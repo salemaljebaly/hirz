@@ -112,8 +112,18 @@ export async function testBrowser(settings: Record<string, string> = {}) {
 }
 export type TestBrowser = Awaited<ReturnType<typeof testBrowser>>;
 
-/** What axe finds and a person with a screen reader or weak sight would hit. */
+/** What axe finds and a person with a screen reader or weak sight would hit, and sentences with an empty blank. */
 export async function accessibilityProblems(page: Page) {
+  const blanks = await page.evaluate(() =>
+    [
+      // biome-ignore lint/performance/useDomNodeTextContent: only what a person sees, not the scripts
+      document.body.innerText,
+      ...[...document.querySelectorAll("[aria-label]")].map((e) => e.getAttribute("aria-label")),
+    ]
+      .join("\n")
+      .match(/\{[a-z]\w*\}/gi),
+  );
+  if (blanks) return blanks.map((blank) => `not filled in: ${blank}`);
   await page.evaluate(axe.source);
   const { violations } = await page.evaluate(() =>
     (window as unknown as { axe: typeof axe }).axe.run(document, { resultTypes: ["violations"] }),

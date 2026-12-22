@@ -217,7 +217,7 @@ function Details({ machine }: { machine: Machine }) {
             title={t("state")}
             footer={
               <Button size="sm" look="danger" icon={<Trash2 className="size-4" />} onClick={() => setAsking("delete")}>
-                {t("delete")}
+                {t("delete", { name: machine.name })}
               </Button>
             }
           >
@@ -254,9 +254,9 @@ function Details({ machine }: { machine: Machine }) {
         <Confirm
           open
           onClose={close}
-          title={t("delete")}
+          title={t("delete", { name: machine.name })}
           description={t("deleteText")}
-          action={t("delete")}
+          action={t("delete", { name: machine.name })}
           type={machine.name}
           busy={remove.isPending}
           onConfirm={() => remove.mutate({ machine: machine.id })}
