@@ -28,6 +28,7 @@
     "@hirz/db": "workspace:*",
     "@hirz/permissions": "workspace:*",
     "@hirz/sdk": "workspace:*",
+    "@modelcontextprotocol/client": "2.6.0",
     "@types/bun": "1.5.0",
     "@types/pg": "8.23.1",
     "axe-core": "4.14.1",

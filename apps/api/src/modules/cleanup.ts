@@ -6,6 +6,7 @@ const steps: Record<string, ReturnType<typeof sql>> = {
   "answers kept for repeated requests": sql`delete from idempotency_keys where created_at < now() - interval '24 hours'`,
   "limit counters": sql`delete from rate_limits where resets_at < now()`,
   "used proofs": sql`delete from used_proofs where expires_at < now()`,
+  "agent codes": sql`delete from agent_codes where expires_at < now()`,
   "sign-in codes": sql`delete from device_logins where expires_at < now()`,
   "ended links": sql`delete from shares where expires_at < now() - interval '7 days'`,
   "old invitations": sql`delete from invitations where accepted_at is null and expires_at < now() - interval '30 days'`,

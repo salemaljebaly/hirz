@@ -1,5 +1,6 @@
 import { createServer } from "node:net";
 import axe from "axe-core";
+import { $ } from "bun";
 import { type BrowserContextOptions, chromium, type Page } from "playwright-core";
 import { type Client, testServer } from "./server";
 
@@ -12,10 +13,32 @@ const freePort = () =>
     });
   });
 
+/** A test against an old build says nothing, so the build is made again when a file is newer. */
+async function buildIfOld() {
+  const built = Bun.file(`${root}/apps/web/.next/standalone/apps/web/server.js`);
+  const since = (await built.exists()) ? built.lastModified : 0;
+  const sources = [
+    "apps/web/{app,components,lib,messages,public}/**",
+    "apps/web/*.{ts,json}",
+    "packages/{contracts,permissions,formats,config}/src/**",
+  ];
+  let seen = 0;
+  for (const pattern of sources) {
+    for await (const file of new Bun.Glob(pattern).scan({ cwd: root, onlyFiles: true })) {
+      seen++;
+      if (file.includes(".test.") || file.endsWith("next-env.d.ts")) continue;
+      if (Bun.file(`${root}/${file}`).lastModified <= since) continue;
+      const { exitCode, stderr, stdout } = await $`bun run build`.cwd(`${root}/apps/web`).quiet().nothrow();
+      if (exitCode) throw new Error(`The dashboard does not build:\n${stdout}\n${stderr}`);
+      return;
+    }
+  }
+  if (seen < 50) throw new Error("The sources of the dashboard were not found.");
+}
+
 /** The dashboard as it is shipped, in front of a new server, with a real browser. */
 export async function testBrowser(settings: Record<string, string> = {}) {
-  if (!(await Bun.file(`${root}/apps/web/.next/standalone/apps/web/server.js`).exists()))
-    throw new Error("Build the dashboard first: bun run --filter @hirz/web build");
+  await buildIfOld();
   const port = await freePort();
   const url = `http://localhost:${port}`;
   const server = await testServer({ HIRZ_URL: url, ...settings });

@@ -95,6 +95,19 @@ function options(settings: Settings, pool: Pool, system: Database, send: SendMai
       }),
     ],
     databaseHooks: {
+      session: {
+        create: {
+          before: async (session) => {
+            // Straight to work: the organisation used last, or else the first one joined.
+            const { rows } = await system.execute<{ id: string }>(sql`
+              select m.org_id as id from members m
+              left join auth."session" s on s."organizationId" = m.org_id::text and s."userId"::text = m.user_id
+              where m.user_id = ${session.userId} and m.suspended_at is null
+              order by s."updatedAt" desc nulls last, m.created_at limit 1`);
+            return { data: { ...session, organizationId: rows[0]?.id ?? null } };
+          },
+        },
+      },
       user: {
         create: {
           before: async (user) => {

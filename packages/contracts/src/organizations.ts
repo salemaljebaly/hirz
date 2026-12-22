@@ -178,7 +178,7 @@ export const organizations = {
   stopAssuming: post("/v1/session/stop-assuming", {
     summary: "Be yourself again",
     access: "signed-in",
-    agent: "never",
+    agent: "write",
     response: done,
   }),
   invitations: get("/v1/invitations", {
@@ -403,6 +403,71 @@ export const devices = {
     access: "signed-in",
     agent: "never",
     body: z.object({ days: z.number().int().min(1).max(365).default(90) }),
+    response: done,
+  }),
+};
+
+/** What a person lets an agent do with their own rights. It never gets more than the person has. */
+const agentRights = {
+  values: z.boolean().default(false).describe("It may read the values of secrets, not only their names."),
+  changes: z.boolean().default(true).describe("It may change things. Big changes still ask twice."),
+  days: z.number().int().min(1).max(365).default(30),
+};
+export const Agent = z.object({
+  id,
+  name: z.string(),
+  values: z.boolean(),
+  changes: z.boolean(),
+  hint: z.string(),
+  createdAt: when,
+  expiresAt: when.nullable(),
+  lastUsedAt: when.nullable(),
+});
+/** What an agent's program sends the browser with, as OAuth 2.1 names it. */
+const authorization = {
+  client_id: z.string().max(4000),
+  redirect_uri: z.string().max(1000),
+  response_type: z.literal("code"),
+  code_challenge: z.string().regex(/^[\w-]{43}$/, "is not a challenge"),
+  code_challenge_method: z.literal("S256"),
+  state: z.string().max(2000).optional(),
+  resource: z.string().max(500).optional(),
+};
+export const agents = {
+  list: get("/v1/agents", {
+    summary: "Agents that work in my name",
+    access: "agents.use",
+    agent: "never",
+    quiet: true,
+    response: z.object({ items: z.array(Agent) }),
+  }),
+  create: post("/v1/agents", {
+    summary: "Connect an agent with a token, when its program cannot open a browser",
+    access: "agents.use",
+    agent: "never",
+    status: 201,
+    body: z.object({ name, ...agentRights }),
+    response: Agent.extend({ token: secret(z.string()) }),
+  }),
+  look: get("/v1/agents/request", {
+    summary: "Which program asks to be connected",
+    access: "agents.use",
+    agent: "never",
+    quiet: true,
+    query: authorization,
+    response: z.object({ name: z.string(), returnsTo: z.string(), local: z.boolean() }),
+  }),
+  approve: post("/v1/agents/approve", {
+    summary: "Connect an agent",
+    access: "agents.use",
+    agent: "never",
+    body: z.object({ request: z.object(authorization), ...agentRights }),
+    response: z.object({ redirect: secret(z.string()) }),
+  }),
+  revoke: del("/v1/agents/{agent}", {
+    summary: "Disconnect an agent at once",
+    access: "agents.use",
+    agent: "never",
     response: done,
   }),
 };

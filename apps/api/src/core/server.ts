@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import {
   type Answer,
   type AnswerInput,
@@ -41,6 +42,8 @@ type Entry = {
   open: boolean;
 };
 const isOpen = Symbol("open");
+/** Where an agent repeats the code of a change its person agreed to. */
+export const confirmHeader = "hirz-confirm";
 
 /** Marks a handler that does its own checks, for sign-in, links and choosing an organisation. */
 export const open = <R extends Route>(handler: OpenHandler<R>): Handler<R> =>
@@ -187,6 +190,7 @@ export class Api {
       query: parse(z.object(route.query ?? {}), raw.query, "query"),
       body: route.body && parse(route.body, raw.body, "body"),
     };
+    if (caller?.actor.kind === "agent") this.#agentGate(entry, caller.actor, input, headers.get(confirmHeader));
     const after: (() => Promise<void> | void)[] = [];
     const notes: { target?: string; projectId?: string; details: Record<string, unknown> } = {
       details: {},
@@ -279,6 +283,24 @@ export class Api {
       ).catch((failure) => services.log.error("A refusal could not be written to the audit log", { error: failure }));
       throw error;
     }
+  }
+
+  /**
+   * Agents pass here at every door, HTTP as well as tools. Some routes are not
+   * for them. A big change answers with a code first, and runs only when the
+   * same request comes again with it, so nothing big happens by one wrong step.
+   */
+  #agentGate({ id, route }: Entry, actor: Actor, input: object, given: string | null) {
+    const { agent = "never" } = route;
+    if (agent === "never") throw new Refusal("not_allowed", `Agents may not do this: ${route.summary}.`);
+    if (agent !== "confirm") return;
+    const codeAt = (step: number) =>
+      createHmac("sha256", this.services.settings.HIRZ_SESSION_SECRET)
+        .update(JSON.stringify(["confirm", actor.id, id, input, Math.floor(Date.now() / 600_000) + step]))
+        .digest("hex")
+        .slice(0, 12);
+    if (given && [0, -1].some((step) => sha256(given) === sha256(codeAt(step)))) return;
+    throw new Refusal("confirmation_needed", `Ask your person first: ${route.summary}?`, { confirm: codeAt(0) });
   }
 
   #door(own: Standing, actor: Actor, ip: string, entry: Entry) {

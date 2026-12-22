@@ -6,7 +6,7 @@ import { owner } from "../support/server";
 let hirz: TestBrowser;
 beforeAll(async () => {
   hirz = await testBrowser();
-}, 90_000);
+}, 240_000);
 afterAll(() => hirz.stop());
 const noProblems = () => expect(hirz.problems.splice(0)).toEqual([]);
 
@@ -150,6 +150,12 @@ test("every page in the menu is reached by keyboard alone", async () => {
     await page.keyboard.press("Control+K");
     await page.getByRole("combobox", { name: "Find anything" }).waitFor();
     await page.keyboard.type(words);
+    // A person presses Enter on what they see, and the pages of a project come with the project.
+    await page
+      .getByRole("option", { selected: true })
+      .or(page.locator("[role=option][data-highlighted]"))
+      .first()
+      .waitFor();
     await page.keyboard.press("Enter");
     await page.waitForURL(`**${url}`);
     await page.getByRole("dialog").waitFor({ state: "hidden" });
@@ -208,4 +214,59 @@ test("a refused, an empty and a failed screen each say what they are", async () 
   await page.getByRole("alert").getByRole("button", { name: "Try again" }).waitFor({ timeout: 15_000 });
   await page.context().close();
   hirz.problems.splice(0);
+}, 60_000);
+
+test("an invited person opens the link, signs up and lands in the organisation", async () => {
+  const me = await owner(hirz, "Host");
+  const { link } = await me.call(contract.organizations.invite, { body: { email: "rana@example.com" } });
+  const page = await hirz.open();
+  await page.goto(new URL(link).pathname + new URL(link).hash);
+  await page.getByRole("link", { name: "Sign up" }).click();
+  await page.getByLabel("Your name").fill("Rana");
+  await page.getByLabel("Email").fill("rana@example.com");
+  await page.getByLabel("Password").fill("a long enough password");
+  await page.getByRole("button", { name: "Sign up" }).click();
+  await page.getByRole("button", { name: "Join" }).click();
+  await page.getByRole("heading", { name: "Projects" }).waitFor();
+  await page.getByText("Host Ltd").first().waitFor();
+  noProblems();
+  await page.context().close();
+}, 60_000);
+
+test("a person signs a command line in after signing in, and connects an agent", async () => {
+  const me = await owner(hirz, "Connector");
+  const started = await hirz.client().call(contract.devices.start, {
+    body: { name: "sami on laptop", proof: new Bun.CryptoHasher("sha256").update("own").digest("hex") },
+  });
+  const page = await hirz.open();
+  await page.goto(`/device?code=${started.code}`);
+  await page.getByLabel("Email").fill(me.person.email);
+  await page.getByLabel("Password").fill(me.person.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByText("sami on laptop asks to work as you").waitFor();
+  await page.getByRole("button", { name: "Sign it in" }).click();
+  await page.getByText("Go back to your terminal").waitFor();
+  const answer = await hirz.client().call(contract.devices.claim, { device: started.id, body: { secret: "own" } });
+  expect(answer.token).toStartWith("hzp_");
+
+  const { client_id } = await (
+    await me.fetch("/oauth/register", {
+      method: "POST",
+      body: { client_name: "Editor", redirect_uris: ["http://127.0.0.1/back"] },
+    })
+  ).json();
+  const back = Bun.serve({ port: 0, fetch: () => new Response("Back in the program") });
+  const redirect_uri = `http://127.0.0.1:${back.port}/back`;
+  const challenge = { code_challenge: "a".repeat(43), code_challenge_method: "S256" };
+  await page.goto(
+    `/connect?${new URLSearchParams({ client_id, redirect_uri, response_type: "code", state: "s1", ...challenge })}`,
+  );
+  await page.getByRole("heading", { name: "Editor wants to work in your name" }).waitFor();
+  await page.getByRole("button", { name: "Allow", exact: true }).click();
+  await page.getByText("Back in the program").waitFor();
+  expect(new URL(page.url()).searchParams.get("state")).toBe("s1");
+  expect(new URL(page.url()).searchParams.get("code")).toStartWith("hzc_");
+  await back.stop(true);
+  noProblems();
+  await page.context().close();
 }, 60_000);

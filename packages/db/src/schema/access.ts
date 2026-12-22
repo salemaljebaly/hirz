@@ -230,3 +230,19 @@ export const deviceLogins = pgTable("device_logins", {
   expiresAt: time().notNull(),
   createdAt: createdAt(),
 });
+
+/** Between a person's yes and the agent's program collecting its token. Lives for minutes, used once. */
+export const agentCodes = pgTable("agent_codes", {
+  hash: text().primaryKey(),
+  organizationId: uuid()
+    .notNull()
+    .references(() => organizations.id, { onDelete: "cascade" }),
+  userId: text().notNull(),
+  name: text().notNull(),
+  clientId: text().notNull(),
+  redirectUri: text().notNull(),
+  challenge: text().notNull(),
+  limits: jsonb().$type<Rule[]>().notNull(),
+  days: integer().notNull(),
+  expiresAt: time().notNull(),
+});

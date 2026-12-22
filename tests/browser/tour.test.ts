@@ -72,6 +72,15 @@ beforeAll(async () => {
   });
   await me.call(contract.organizations.invite, { body: { email: "nour@example.com" } });
   await me.call(contract.tokens.create, { body: { name: "My laptop" } });
+  await me.call(contract.agents.create, { body: { name: "Helper in the editor" } });
+  await me.call(contract.agents.create, { body: { name: "Night report", changes: false, values: true } });
+  const { client_id } = await (
+    await me.fetch("/oauth/register", {
+      method: "POST",
+      body: { client_name: "Code helper", redirect_uris: ["http://127.0.0.1/back"] },
+    })
+  ).json();
+  pages.connect = `/connect?${new URLSearchParams({ client_id, redirect_uri: "http://127.0.0.1:9999/back", response_type: "code", code_challenge: "a".repeat(43), code_challenge_method: "S256" })}`;
   await me.call(contract.shares.create, {
     body: { kind: "request", title: "The key of the bank" },
   });
@@ -80,7 +89,7 @@ beforeAll(async () => {
       body: { scope: "project", slug: "x", name: "x", rules: [] },
     })
     .catch(() => {});
-}, 90_000);
+}, 240_000);
 afterAll(() => hirz.stop());
 
 const pages: Record<string, string> = {
@@ -92,9 +101,12 @@ const pages: Record<string, string> = {
   "project-settings": "/projects/web-shop/settings",
   people: "/people",
   shares: "/shares",
+  agents: "/agents",
   audit: "/audit",
   settings: "/settings",
   account: "/account",
+  device: "/device",
+  connect: "/connect?",
 };
 const outside: Record<string, string> = {
   "sign-in": "/sign-in",

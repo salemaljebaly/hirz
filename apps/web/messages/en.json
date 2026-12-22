@@ -49,7 +49,8 @@
     "provider_failed": "The other service refused or failed.",
     "provider_unknown": "The other service did not answer, so the result is not known.",
     "unavailable": "Not available right now. Try again soon.",
-    "unreachable": "The server cannot be reached. Check your connection."
+    "unreachable": "The server cannot be reached. Check your connection.",
+    "confirmation_needed": "This asks for a second yes. Try again."
   },
   "shell": {
     "organizations": "Organisations",
@@ -78,7 +79,8 @@
     "secrets": "Secrets",
     "history": "History",
     "access": "Access",
-    "projectSettings": "Settings"
+    "projectSettings": "Settings",
+    "agents": "Agents"
   },
   "palette": {
     "title": "Find anything",
@@ -835,7 +837,10 @@
     "shares_fill": "Request answered",
     "organizations_enter": "Organisation entered",
     "devices_approve": "Command line signed in",
-    "tokens_revokeSelf": "Command line signed out"
+    "tokens_revokeSelf": "Command line signed out",
+    "agents_create": "Agent connected",
+    "agents_approve": "Agent allowed",
+    "agents_revoke": "Agent disconnected"
   },
   "device": {
     "title": "Sign in a command line",
@@ -847,5 +852,43 @@
     "approve": "Sign it in",
     "done": "Done. Go back to your terminal.",
     "missing": "This code is not known, or its ten minutes are over."
+  },
+  "agents": {
+    "title": "Agents",
+    "text": "Programs that work in your name. They see what you allow, and you can cut them off at any time.",
+    "name": "Name",
+    "rights": "It may",
+    "values": "Read values",
+    "namesOnly": "Names only",
+    "changes": "Change things",
+    "readOnly": "Only look",
+    "used": "Last used",
+    "never": "Never",
+    "ends": "Ends",
+    "disconnect": "Disconnect {name}",
+    "connect": "Connect an agent",
+    "emptyTitle": "No agent is connected",
+    "emptyText": "An agent can look around, make changes and set up projects for you, without ever seeing a value.",
+    "byBrowser": "With sign-in",
+    "byBrowserText": "Add this address to your agent's program as an MCP server. It opens this site and asks for your yes.",
+    "byToken": "With a token",
+    "byTokenText": "For a program that cannot open a browser, such as one on a server.",
+    "make": "Make a token",
+    "ready": "Add this to your agent's program",
+    "readyText": "It holds the token and is shown once.",
+    "allowValues": "Let it read the values of secrets",
+    "allowValuesText": "Leave this off. Programs get values with “hirz run”, so the agent does not need them.",
+    "allowChanges": "Let it change things",
+    "allowChangesText": "Big changes, such as deleting, still ask twice.",
+    "lasts": "Works for",
+    "days": "{days, plural, other {# days}}",
+    "ask": "{name} wants to work in your name",
+    "askText": "In {organization}, with your own rights and never more.",
+    "returnsHere": "It runs on this computer.",
+    "returnsTo": "It leads back to {address}. Go on only if you know this address.",
+    "allow": "Allow",
+    "refuse": "Do not allow",
+    "wrong": "This request is not complete or not valid. Start again from your agent's program.",
+    "sent": "Done. You can close this page."
   }
 }
