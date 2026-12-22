@@ -1,11 +1,12 @@
 import type { Services } from "./core/context";
-import type { JobData, JobName } from "./core/jobs";
+import { type JobData, type JobName, queues } from "./core/jobs";
 import { askOutsideFor } from "./modules/approvals";
 import { deliverAudit } from "./modules/audit/streams";
 import { cleanUp } from "./modules/cleanup";
 import { syncDirectories } from "./modules/directories/github";
 import { sendMail } from "./modules/mails";
 import { remind } from "./modules/reminders";
+import { dueSyncs, runSync } from "./modules/syncs/engine";
 
 type Handler<N extends JobName> = (services: Services, data: JobData[N]) => Promise<void>;
 const handlers: { [N in JobName]?: Handler<N> } = {
@@ -15,6 +16,8 @@ const handlers: { [N in JobName]?: Handler<N> } = {
   "requests.ask-outside": askOutsideFor,
   "directories.sync": syncDirectories,
   "audit.deliver": deliverAudit,
+  "syncs.run": runSync,
+  "syncs.due": dueSyncs,
 };
 
 /** Starts taking jobs. A handler that throws is tried again, later and later, then lands in the dead letters. */
@@ -22,7 +25,7 @@ export async function work(services: Services) {
   for (const [name, handler] of Object.entries(handlers) as [JobName, Handler<JobName>][]) {
     await services.jobs.boss.work(
       name,
-      { pollingIntervalSeconds: 1 },
+      { pollingIntervalSeconds: 1, localConcurrency: queues[name].atOnce ?? 1 },
       async (jobs: { id: string; data: unknown }[]) => {
         for (const job of jobs) {
           try {

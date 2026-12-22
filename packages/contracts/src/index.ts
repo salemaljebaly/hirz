@@ -1,14 +1,17 @@
 import { policies, requests } from "./approvals";
 import { audit } from "./audit";
+import { connections } from "./connections";
 import { insights } from "./insights";
 import { machines, machineTemplates } from "./machines";
 import { agents, devices, jobs, organizations, tokens } from "./organizations";
 import { folders, projects, rules, secrets, shares } from "./projects";
 import { directories, oauthApps, signIn } from "./sign-in";
+import { syncs } from "./syncs";
 import { groups, templates } from "./teams";
 
 export * from "./approvals";
 export * from "./audit";
+export * from "./connections";
 export * from "./errors";
 export * from "./insights";
 export * from "./machines";
@@ -17,6 +20,7 @@ export * from "./organizations";
 export * from "./projects";
 export * from "./route";
 export * from "./sign-in";
+export * from "./syncs";
 export * from "./teams";
 
 /** The whole API. A route that is not here does not exist. */
@@ -42,6 +46,8 @@ export const contract = {
   requests,
   shares,
   insights,
+  connections,
+  syncs,
 };
 export type Contract = typeof contract;
 export * from "./client";

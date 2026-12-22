@@ -14,16 +14,22 @@ export type JobData = {
   "secrets.remind": Record<string, never>;
   "cleanup.run": Record<string, never>;
   "audit.deliver": Record<string, never>;
+  /** With `check` the other side is looked at even when nothing changed here. */
+  "syncs.run": { id: string; check?: boolean };
+  "syncs.due": Record<string, never>;
 };
 export type JobName = keyof JobData;
 
-export const queues: Record<JobName, { schedule?: string; retries?: number; seconds?: number }> = {
+export const queues: Record<JobName, { schedule?: string; retries?: number; seconds?: number; atOnce?: number }> = {
   "mail.send": { retries: 8 },
   "requests.ask-outside": { retries: 0, seconds: 60 },
   "directories.sync": { schedule: "23 * * * *", retries: 1 },
   "secrets.remind": { schedule: "*/15 * * * *" },
   "cleanup.run": { schedule: "7 * * * *", seconds: 900 },
   "audit.deliver": { schedule: "* * * * *", retries: 0, seconds: 600 },
+  // The sync itself remembers when to try again.
+  "syncs.run": { retries: 0, seconds: 660, atOnce: 8 },
+  "syncs.due": { schedule: "* * * * *", retries: 0 },
 };
 export const deadLetter = "dead-letters";
 export const jobsSchema = "jobs";

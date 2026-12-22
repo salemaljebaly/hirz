@@ -8,6 +8,7 @@ import { Api } from "./core/server";
 import { agentsModule } from "./modules/agents";
 import { approvalsModule } from "./modules/approvals";
 import { auditModule } from "./modules/audit";
+import { connectionsModule } from "./modules/connections";
 import { devicesModule } from "./modules/devices";
 import { directoriesModule } from "./modules/directories";
 import { groupsModule } from "./modules/groups";
@@ -19,6 +20,7 @@ import { projectsModule } from "./modules/projects";
 import { secretsModule } from "./modules/secrets";
 import { sharesModule } from "./modules/shares";
 import { signInModule } from "./modules/sign-in";
+import { syncsModule } from "./modules/syncs";
 import { templatesModule } from "./modules/templates";
 import { tokensModule } from "./modules/tokens";
 
@@ -70,5 +72,7 @@ export function createApi(services: Services): Api {
   approvalsModule(api);
   sharesModule(api);
   insightsModule(api);
+  connectionsModule(api);
+  syncsModule(api);
   return api;
 }

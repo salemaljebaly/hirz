@@ -77,6 +77,8 @@ export const isSecret = (type: z.ZodType | undefined): boolean => {
   if (type.meta()?.["x-secret"]) return true;
   return isSecret((type.def as { innerType?: z.ZodType }).innerType);
 };
+/** Marks a field whose values another service can list, so a person picks instead of typing. */
+export const picked = <T extends z.ZodType>(type: T): T => type.meta({ ...type.meta(), "x-picked": true });
 /** A certificate or a key, as the text that every tool writes. */
 export const pem = z
   .string()

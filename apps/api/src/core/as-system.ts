@@ -14,7 +14,8 @@ const everything: Rule[] = [{ effect: "allow", actions: ["*"] }];
 export async function asSystem<T>(
   services: Services,
   where: { orgId: string; projectId: string },
-  who: { id: string; name: string; action: string },
+  /** Without an action nothing is written down: for looking whether there is work at all. */
+  who: { id: string; name: string; action?: string },
   work: (ctx: Context) => Promise<T>,
 ): Promise<T | undefined> {
   const after: (() => Promise<void> | void)[] = [];
@@ -59,18 +60,19 @@ export async function asSystem<T>(
       after: (step) => void after.push(step),
     };
     const result = await work(ctx);
-    await record(tx, {
-      orgId: org.id,
-      projectId: row.id,
-      actor,
-      action: who.action,
-      outcome: "allowed",
-      target: notes.target,
-      ip: request.ip,
-      client: request.client,
-      requestId: request.id,
-      details: notes.details,
-    });
+    if (who.action)
+      await record(tx, {
+        orgId: org.id,
+        projectId: row.id,
+        actor,
+        action: who.action,
+        outcome: "allowed",
+        target: notes.target,
+        ip: request.ip,
+        client: request.client,
+        requestId: request.id,
+        details: notes.details,
+      });
     return result;
   });
   for (const step of after) await step();

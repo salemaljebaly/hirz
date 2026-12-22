@@ -14,6 +14,7 @@ import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { Context } from "../../core/context";
 import { Refusal } from "../../core/errors";
 import type { ProjectKeys } from "../../core/keys";
+import { wakeSyncs } from "../syncs/engine";
 import { type Environment, type Folder, makeFolder } from "./places";
 import { checkRules } from "./rules";
 
@@ -379,7 +380,7 @@ async function pathOfFolder(tx: Transaction, id: string) {
 /** The environment has to be locked by the caller. */
 export async function writeCommit(
   ctx: Context,
-  environment: Pick<Environment, "id" | "orgId" | "projectId">,
+  environment: Pick<Environment, "id" | "slug" | "orgId" | "projectId">,
   id: string,
   message: string,
 ) {
@@ -400,6 +401,7 @@ export async function writeCommit(
     actorId: ctx.actor.id,
     actorName: ctx.actor.name,
   });
+  await wakeSyncs(ctx, environment);
 }
 
 function notManaged(ctx: Context, row: SecretRow) {

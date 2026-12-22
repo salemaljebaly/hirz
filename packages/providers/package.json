@@ -8,6 +8,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@hirz/contracts": "workspace:*",
     "@hirz/crypto": "workspace:*",
     "aws4fetch": "1.0.20"
   }

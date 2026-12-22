@@ -19,6 +19,7 @@ import { refuse } from "../../core/access";
 import type { Context } from "../../core/context";
 import { done, notFound, Refusal } from "../../core/errors";
 import type { Api } from "../../core/server";
+import { wakeSyncs } from "../syncs/engine";
 import { change, needOpenPath, type Outcome } from "./change";
 import { type Environment, environmentOf, folderAt, inFolderTree, isInside, makeFolder, needFolder } from "./places";
 import { type Found, mine, Reader, secretsIn, seen } from "./read";
@@ -860,6 +861,7 @@ export function secretsModule(api: Api) {
       }
       await ctx.tx.delete(imports).where(eq(imports.folderId, folder.id));
       if (rows.length) await ctx.tx.insert(imports).values(rows);
+      await wakeSyncs(ctx, environment);
       ctx.note({ target: `${environment.slug}:${body.path}`, imports: body.imports });
       return done;
     },
