@@ -1,5 +1,5 @@
 import type { ConnectionSettings } from "@hirz/contracts";
-import { type Fetch, part, rest, slashless } from "../http";
+import { type Fetch, ProviderError, part, rest, slashless } from "../http";
 import { allAtOnce, type Choice, syncing } from "../sync";
 
 export function portainerConnection({ url, apiKey }: ConnectionSettings<"portainer">, send: Fetch) {
@@ -13,6 +13,8 @@ type Stack = {
   Name: string;
   EndpointId: number;
   Env: Pair[] | null;
+  /** 3 is "being deployed", and Portainer takes no change until that is over. */
+  Status?: number;
   GitConfig?: { ReferenceName?: string } | null;
 };
 
@@ -20,9 +22,17 @@ export const portainerSync = syncing<Portainer, "portainer">("portainer", {
   place({ api }, { stack }) {
     const at = `/stacks/${part(stack)}`;
     let now: Stack;
+    const settle = async () => {
+      for (let i = 0; i < 60; i++) {
+        now = await api<Stack>("GET", at);
+        if (now.Status !== 3) return;
+        await new Promise((go) => setTimeout(go, 1000));
+      }
+      throw new ProviderError("Portainer", 503, "busy", "Portainer is still deploying this stack.");
+    };
     return allAtOnce(
       async () => {
-        now = await api<Stack>("GET", at);
+        await settle();
         return (now.Env ?? []).map(({ name, value }) => ({ key: name, value }));
       },
       // Portainer has one request for the variables and the file. It starts the stack again with both.

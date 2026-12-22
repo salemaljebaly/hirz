@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import * as fc from "fast-check";
-import { formatOf, formats, parse, print } from "./index";
+import { editEnv, formatOf, formats, parse, print } from "./index";
 
 const name = fc.stringMatching(/^[A-Za-z_][A-Za-z0-9_.-]{0,20}$/);
 const value = fc.oneof(
@@ -83,4 +83,38 @@ test("a broken file says where", () => {
   expect(() => parse("just words", "env")).toThrow("Line 1");
   expect(() => parse("[1]", "json")).toThrow("object");
   expect(() => parse("a,b\n1,2", "csv")).toThrow("columns");
+});
+
+test("changing an .env file leaves everything else in it as it was", () => {
+  const file = `# The shop
+APP_NAME="My Shop"   # shown to people
+
+export DB_PASSWORD='old'
+MULTI="one
+two"
+DB_PASSWORD=again
+LAST=1`;
+  const next = editEnv(
+    file,
+    new Map([
+      ["DB_PASSWORD", `it's "$new"\nline`],
+      ["MULTI", undefined],
+      ["ADDED", "a b"],
+      ["NEVER", undefined],
+    ]),
+  );
+  expect(next).toBe(`# The shop
+APP_NAME="My Shop"   # shown to people
+
+DB_PASSWORD="it's \\"\\$new\\"\\nline"
+LAST=1
+ADDED='a b'
+`);
+  expect(parse(next, "env").map(({ name, value }) => [name, value])).toEqual([
+    ["APP_NAME", "My Shop"],
+    ["DB_PASSWORD", `it's "$new"\nline`],
+    ["LAST", "1"],
+    ["ADDED", "a b"],
+  ]);
+  expect(editEnv("", new Map([["A", ""]]))).toBe("A=\n");
 });

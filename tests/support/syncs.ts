@@ -12,7 +12,7 @@ export class Road {
   writes: { host: string; method: string; path: string }[] = [];
   routes: StandIn["routes"] = {};
   isWrite: NonNullable<StandIn["isWrite"]> = (request) => request.method !== "GET";
-  use(stand: StandIn) {
+  use(stand: Pick<StandIn, "routes" | "isWrite">) {
     Object.assign(this.routes, stand.routes);
     this.isWrite = stand.isWrite ?? ((request) => request.method !== "GET");
     this.trouble = "none";
@@ -70,7 +70,7 @@ export async function syncBench() {
       }),
     remove: (path: string, names: string[]) =>
       boss.call(contract.secrets.delete, { project, body: { environment: "dev", path, names } }),
-    async prepare(kind: SyncKind, stand: StandIn, path: string, more: object = {}) {
+    async prepare(kind: SyncKind, stand: Pick<StandIn, "connection" | "target">, path: string, more: object = {}) {
       const connection = await this.connect(stand);
       const body = { name: `${kind} ${++count}`, kind, connection: connection.id, environment: "dev", path };
       return boss.call(contract.syncs.create, { project, body: { ...body, target: stand.target, ...more } });
