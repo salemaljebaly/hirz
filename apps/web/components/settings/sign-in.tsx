@@ -243,7 +243,11 @@ function ConnectionDialog({ connection, onClose }: { connection: Connection | nu
   const [role, setRole] = useState(connection?.role ?? "member");
   const [groups, setGroups] = useState(connection?.groups ?? []);
   const { data: known } = useApi(contract.groups.list);
-  const create = useChange(contract.signIn.create, { onDone: setMade, quiet: true });
+  const create = useChange(contract.signIn.create, {
+    // A directory has nothing to be told about us.
+    onDone: (connection) => (connection.kind === "ldap" ? onClose() : setMade(connection)),
+    quiet: true,
+  });
   const update = useChange(contract.signIn.update, { onDone: onClose, quiet: true });
   const shown = made ?? connection;
   const addresses = shown && shown.kind !== "ldap" && (

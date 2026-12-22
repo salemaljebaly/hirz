@@ -1,6 +1,6 @@
 "use client";
 import { ApiError } from "@hirz/contracts";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import type { z } from "zod";
 import { useAdvanced } from "@/lib/advanced";
@@ -9,8 +9,18 @@ import { Field, Input, Textarea, Toggle } from "./ui/field";
 import { Select } from "./ui/select";
 
 type Problem = { field: string; problem: string };
-const problemsOf = (error: unknown) =>
-  error instanceof ApiError ? ((error.details.problems as Problem[] | undefined) ?? []) : [];
+/** Why each field was refused. The server says it in English; other languages get a plain sentence. */
+function useProblems(error: unknown) {
+  const t = useTranslations("fields");
+  const locale = useLocale();
+  if (!(error instanceof ApiError)) return () => undefined;
+  const { problems = [], fields = [] } = error.details as { problems?: Problem[]; fields?: string[] };
+  return (name: string) => {
+    if (fields.includes(name)) return t("again");
+    const found = problems.find((p) => p.field.split(".")[1] === name);
+    return found && (locale === "en" ? found.problem : t("notValid"));
+  };
+}
 
 /** The state of a form that is made from a schema. */
 export function useSettingsForm(type: z.ZodType, settings?: Record<string, unknown>) {
@@ -35,7 +45,7 @@ export function SettingsFields({
   const t = useTranslations("fields");
   const common = useTranslations("common");
   const [advanced] = useAdvanced();
-  const problems = problemsOf(error);
+  const problemOf = useProblems(error);
   const words = (field: SettingsField, area: "labels" | "hints") => {
     const own = `${area}.${of}_${field.name}` as "labels.url";
     const shared = `${area}.${field.name}` as "labels.url";
@@ -63,7 +73,7 @@ export function SettingsFields({
           key={name}
           label={label}
           hint={hint}
-          error={problems.find((p) => p.field.split(".")[1] === name)?.problem}
+          error={problemOf(name)}
           {...(!required && { optional: common("optional") })}
         >
           {kind === "choice" ? (

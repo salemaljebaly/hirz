@@ -1576,6 +1576,8 @@
       "stream": "Such as Custom-Hirz_CL",
       "ids": "Such as spiffe://example.org/ns/*/sa/api",
       "trustDomain": "Such as example.org"
-    }
+    },
+    "again": "The address changed, so type this again.",
+    "notValid": "This is not valid."
   }
 }

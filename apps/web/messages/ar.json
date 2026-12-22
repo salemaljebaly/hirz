@@ -1576,6 +1576,8 @@
       "stream": "مثل Custom-Hirz_CL",
       "ids": "مثل spiffe://example.org/ns/*/sa/api",
       "trustDomain": "مثل example.org"
-    }
+    },
+    "again": "تغيّر العنوان، فاكتبه من جديد.",
+    "notValid": "هذه القيمة غير صالحة."
   }
 }
