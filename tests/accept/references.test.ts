@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { contract } from "@hirz/contracts";
-import { type Client, join, owner, refused, testServer, type TestServer } from "../support/server";
+import { type Client, join, owner, refused, type TestServer, testServer } from "../support/server";
 
 let server: TestServer;
 let me: Awaited<ReturnType<typeof owner>>;
@@ -14,16 +14,37 @@ afterAll(() => server.stop());
 
 const { secrets, projects, organizations } = contract;
 const put = (environment: string, path: string, values: Record<string, string>, who: Client = me) =>
-  who.call(secrets.write, { project, body: { environment, path, secrets: Object.entries(values).map(([name, value]) => ({ name, value })) } });
+  who.call(secrets.write, {
+    project,
+    body: {
+      environment,
+      path,
+      secrets: Object.entries(values).map(([name, value]) => ({ name, value })),
+    },
+  });
 const get = async (environment: string, path: string, name: string, who: Client = me) =>
-  (await who.call(secrets.get, { project, name, query: { environment, path, reveal: "true", resolve: "true" } })).value;
+  (
+    await who.call(secrets.get, {
+      project,
+      name,
+      query: { environment, path, reveal: "true", resolve: "true" },
+    })
+  ).value;
 
 test("references are filled in within a folder, across folders and across environments", async () => {
   await put("prod", "/api/db", { "HOST.NAME": "db.example.com", PORT: "5432" });
-  await put("dev", "/", { USER: "app", URL: "postgres://${USER}@${prod.api.db.HOST.NAME}:${prod.api.db.PORT}/x", LITERAL: "$${USER} costs $5" });
+  await put("dev", "/", {
+    USER: "app",
+    URL: "postgres://${USER}@${prod.api.db.HOST.NAME}:${prod.api.db.PORT}/x",
+    LITERAL: "$${USER} costs $5",
+  });
   expect(await get("dev", "/", "URL")).toBe("postgres://app@db.example.com:5432/x");
   expect(await get("dev", "/", "LITERAL")).toBe("${USER} costs $5");
-  const raw = await me.call(secrets.get, { project, name: "URL", query: { environment: "dev", path: "/", reveal: "true" } });
+  const raw = await me.call(secrets.get, {
+    project,
+    name: "URL",
+    query: { environment: "dev", path: "/", reveal: "true" },
+  });
   expect(raw.value).toContain("${USER}");
 });
 
@@ -31,8 +52,18 @@ test("a reference to a secret the reader may not read answers 403, never the val
   await put("prod", "/", { CARD: "canary-prod-only" });
   await put("dev", "/", { LINK: "see ${prod.CARD}" });
   const dev = await join(server, me, "Dev");
-  await me.call(organizations.createRole, { body: { scope: "project", slug: "dev-only", name: "Dev only", rules: [{ effect: "allow", actions: ["project.read", "secrets.*"], environments: ["dev"] }] } });
-  await me.call(projects.grant, { project, body: { principal: { kind: "user", id: dev.person.id }, role: "dev-only" } });
+  await me.call(organizations.createRole, {
+    body: {
+      scope: "project",
+      slug: "dev-only",
+      name: "Dev only",
+      rules: [{ effect: "allow", actions: ["project.read", "secrets.*"], environments: ["dev"] }],
+    },
+  });
+  await me.call(projects.grant, {
+    project,
+    body: { principal: { kind: "user", id: dev.person.id }, role: "dev-only" },
+  });
   const no = await refused(get("dev", "/", "LINK", dev));
   expect(no.status).toBe(403);
   expect(JSON.stringify(no) + no.message).not.toContain("canary-prod-only");
@@ -41,7 +72,7 @@ test("a reference to a secret the reader may not read answers 403, never the val
 });
 
 test("a reference loop is refused with the path of the loop", async () => {
-  await put("dev", "/loop", { A: "${B}", });
+  await put("dev", "/loop", { A: "${B}" });
   await put("dev", "/loop", { B: "${C}" });
   const no = await refused(put("dev", "/loop", { C: "x${dev.loop.A}" }));
   expect(no).toMatchObject({ status: 422, code: "reference_loop" });

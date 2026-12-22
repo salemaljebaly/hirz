@@ -1,0 +1,146 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { mkdirSync } from "node:fs";
+import { contract } from "@hirz/contracts";
+import { accessibilityProblems, sidewaysScroll, type TestBrowser, testBrowser } from "../support/browser";
+import { join, owner } from "../support/server";
+
+let hirz: TestBrowser;
+let me: Awaited<ReturnType<typeof owner>>;
+const pictures = process.env.PICTURES;
+beforeAll(async () => {
+  hirz = await testBrowser();
+  me = await owner(hirz, "Lina");
+  await me.call(contract.projects.create, {
+    body: { name: "Web shop", description: "The shop and its checkout" },
+  });
+  await me.call(contract.projects.create, { body: { name: "Mobile app" } });
+  const project = "web-shop";
+  await me.call(contract.secrets.createTag, { project, body: { name: "public" } });
+  const base = {
+    DATABASE_URL: "postgres://shop:local@db/shop",
+    SESSION_SECRET: "0a1b2c",
+    STRIPE_KEY: "sk_test_123",
+    NEXT_PUBLIC_API: "https://api.example.com",
+    CERTIFICATE: "line one\nline two",
+  };
+  const write = (environment: string, values: Record<string, string>, message: string, path = "/") =>
+    me.call(contract.secrets.write, {
+      project,
+      body: {
+        environment,
+        path,
+        message,
+        secrets: Object.entries(values).map(([name, value]) => ({
+          name,
+          value,
+          ...(name.startsWith("NEXT_PUBLIC") && { tags: ["public"] }),
+        })),
+      },
+    });
+  await write("dev", base, "First secrets");
+  await write("staging", { ...base, STRIPE_KEY: "sk_test_456" }, "Copy from development");
+  await write(
+    "prod",
+    {
+      DATABASE_URL: "postgres://shop@prod/shop",
+      STRIPE_KEY: "sk_live_1",
+      NEXT_PUBLIC_API: base.NEXT_PUBLIC_API,
+      SESSION_SECRET: "",
+    },
+    "Launch",
+  );
+  await write("dev", { SMTP_URL: "smtp://localhost" }, "Mail", "/mail");
+  await write("prod", { STRIPE_KEY: "sk_live_2" }, "New key from Stripe");
+  await me.call(contract.rules.create, {
+    project,
+    body: {
+      name: "Live keys",
+      environments: ["prod"],
+      names: "STRIPE_*",
+      rule: { prefix: "sk_live_" },
+    },
+  });
+  const omar = await join(hirz, me, "Omar", "admin");
+  await join(hirz, me, "سلمى");
+  await me.call(contract.projects.grant, {
+    project,
+    body: {
+      principal: { kind: "user", id: omar.person.id },
+      role: "developer",
+      reason: "On the checkout team",
+    },
+  });
+  await me.call(contract.organizations.invite, { body: { email: "nour@example.com" } });
+  await me.call(contract.tokens.create, { body: { name: "My laptop" } });
+  await me.call(contract.shares.create, {
+    body: { kind: "request", title: "The key of the bank" },
+  });
+  await omar
+    .call(contract.organizations.createRole, {
+      body: { scope: "project", slug: "x", name: "x", rules: [] },
+    })
+    .catch(() => {});
+}, 90_000);
+afterAll(() => hirz.stop());
+
+const pages: Record<string, string> = {
+  projects: "/",
+  matrix: "/projects/web-shop",
+  environment: "/projects/web-shop?environment=prod",
+  history: "/projects/web-shop/history",
+  access: "/projects/web-shop/access",
+  "project-settings": "/projects/web-shop/settings",
+  people: "/people",
+  shares: "/shares",
+  audit: "/audit",
+  settings: "/settings",
+  account: "/account",
+};
+const outside: Record<string, string> = {
+  "sign-in": "/sign-in",
+  "sign-up": "/sign-up",
+  forgot: "/forgot-password",
+  shared: "/s/00000000-0000-4000-8000-000000000000#x",
+};
+const looks = [
+  { name: "en-light", language: "en", theme: "light" },
+  { name: "en-dark", language: "en", theme: "dark" },
+  { name: "ar-light", language: "ar", theme: "light" },
+  { name: "ar-dark", language: "ar", theme: "dark" },
+] as const;
+
+for (const look of looks) {
+  test(`every screen is readable, fits a phone and has no accessibility problem: ${look.name}`, async () => {
+    const found: Record<string, unknown> = {};
+    const page = await hirz.open({ as: me, ...look });
+    const guest = await hirz.open(look);
+    for (const [list, tab] of [
+      [pages, page],
+      [outside, guest],
+    ] as const) {
+      for (const [name, path] of Object.entries(list)) {
+        for (const [size, width] of [
+          ["wide", 1280],
+          ["phone", 375],
+        ] as const) {
+          await tab.setViewportSize({ width, height: 800 });
+          await tab.goto(path);
+          await tab.locator("h1").first().waitFor();
+          await tab.waitForLoadState("networkidle");
+          await tab.waitForFunction(() => !document.querySelector(".animate-pulse"));
+          if (pictures) {
+            mkdirSync(pictures, { recursive: true });
+            await tab.screenshot({ path: `${pictures}/${name}-${look.name}-${size}.png` });
+          }
+          const problems = await accessibilityProblems(tab);
+          const sideways = await sidewaysScroll(tab);
+          if (problems.length || sideways > 0) found[`${name} ${size}`] = { problems, sideways };
+        }
+      }
+    }
+    await page.context().close();
+    await guest.context().close();
+    expect(found).toEqual({});
+    expect(hirz.problems.splice(0)).toEqual([]);
+  }, 180_000);
+}

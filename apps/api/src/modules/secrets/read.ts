@@ -5,7 +5,13 @@ import { notFound, Refusal } from "../../core/errors";
 import { type Environment, inFolderTree } from "./places";
 import { type Content, openContent, type SecretRow } from "./store";
 
-export type Found = SecretRow & { path: string; environment: string; sealed: Buffer; print: Buffer; from: string | null };
+export type Found = SecretRow & {
+  path: string;
+  environment: string;
+  sealed: Buffer;
+  print: Buffer;
+  from: string | null;
+};
 
 /** Nobody else's personal values, and none at all while somebody looks as another member. */
 export function mine(ctx: Context) {
@@ -13,19 +19,42 @@ export function mine(ctx: Context) {
   return principal.kind === "user" && kind === "user" && !assumedBy ? principal.id : null;
 }
 
-export async function secretsIn(ctx: Context, environment: Environment, path: string, options: { recursive?: boolean; personal?: boolean; name?: string } = {}): Promise<Found[]> {
+export async function secretsIn(
+  ctx: Context,
+  environment: Environment,
+  path: string,
+  options: { recursive?: boolean; personal?: boolean; name?: string } = {},
+): Promise<Found[]> {
   const me = options.personal ? mine(ctx) : null;
   const rows = await ctx.tx
-    .select({ secret: secrets, path: folders.path, sealed: secretVersions.sealed, print: secretVersions.fingerprint })
-    .from(secrets).innerJoin(folders, eq(folders.id, secrets.folderId))
-    .innerJoin(secretVersions, and(eq(secretVersions.secretId, secrets.id), eq(secretVersions.version, secrets.version)))
-    .where(and(
-      eq(secrets.environmentId, environment.id), isNull(secrets.deletedAt),
-      options.recursive ? inFolderTree(folders.path, path) : eq(folders.path, path),
-      options.name === undefined ? undefined : eq(secrets.name, options.name),
-      me ? or(isNull(secrets.ownerId), eq(secrets.ownerId, me)) : isNull(secrets.ownerId),
-    )).orderBy(asc(folders.path), asc(secrets.name));
-  const found = rows.map(({ secret, ...rest }) => ({ ...secret, ...rest, environment: environment.slug, from: null }));
+    .select({
+      secret: secrets,
+      path: folders.path,
+      sealed: secretVersions.sealed,
+      print: secretVersions.fingerprint,
+    })
+    .from(secrets)
+    .innerJoin(folders, eq(folders.id, secrets.folderId))
+    .innerJoin(
+      secretVersions,
+      and(eq(secretVersions.secretId, secrets.id), eq(secretVersions.version, secrets.version)),
+    )
+    .where(
+      and(
+        eq(secrets.environmentId, environment.id),
+        isNull(secrets.deletedAt),
+        options.recursive ? inFolderTree(folders.path, path) : eq(folders.path, path),
+        options.name === undefined ? undefined : eq(secrets.name, options.name),
+        me ? or(isNull(secrets.ownerId), eq(secrets.ownerId, me)) : isNull(secrets.ownerId),
+      ),
+    )
+    .orderBy(asc(folders.path), asc(secrets.name));
+  const found = rows.map(({ secret, ...rest }) => ({
+    ...secret,
+    ...rest,
+    environment: environment.slug,
+    from: null,
+  }));
   if (!me) return found;
   // A personal value stands in front of the shared one.
   const chosen = new Map<string, Found>();
@@ -46,18 +75,26 @@ export class Reader {
   readonly #opened = new Map<string, Content>();
   constructor(
     private readonly ctx: Context,
-    private readonly options: { personal: boolean; check: boolean } = { personal: false, check: true },
+    private readonly options: { personal: boolean; check: boolean } = {
+      personal: false,
+      check: true,
+    },
   ) {}
 
   async #environment(slug: string) {
-    this.#environments ??= new Map((await this.ctx.tx.select().from(environments).where(eq(environments.projectId, this.ctx.project.row.id))).map((e) => [e.slug, e]));
+    this.#environments ??= new Map(
+      (await this.ctx.tx.select().from(environments).where(eq(environments.projectId, this.ctx.project.row.id))).map(
+        (e) => [e.slug, e],
+      ),
+    );
     return this.#environments.get(slug);
   }
 
   async content(row: Found): Promise<Content> {
     const key = `${row.id}/${row.version}`;
     let content = this.#opened.get(key);
-    if (!content) this.#opened.set(key, (content = openContent(await this.ctx.project.keys(), row, row.version, row.sealed)));
+    if (!content)
+      this.#opened.set(key, (content = openContent(await this.ctx.project.keys(), row, row.version, row.sealed)));
     return content;
   }
 
@@ -73,14 +110,23 @@ export class Reader {
   }
   async #load(environment: Environment, path: string, trail: string[]) {
     const result = new Map<string, Found>();
-    const list = await this.ctx.tx.select({ source: environments, path: imports.sourcePath }).from(imports)
-      .innerJoin(folders, eq(folders.id, imports.folderId)).innerJoin(environments, eq(environments.id, imports.sourceEnvironmentId))
-      .where(and(eq(folders.environmentId, environment.id), eq(folders.path, path), isNull(folders.deletedAt))).orderBy(asc(imports.position));
+    const list = await this.ctx.tx
+      .select({ source: environments, path: imports.sourcePath })
+      .from(imports)
+      .innerJoin(folders, eq(folders.id, imports.folderId))
+      .innerJoin(environments, eq(environments.id, imports.sourceEnvironmentId))
+      .where(and(eq(folders.environmentId, environment.id), eq(folders.path, path), isNull(folders.deletedAt)))
+      .orderBy(asc(imports.position));
     for (const item of list) {
       const from = `${item.source.slug}${item.path}`;
       if (trail.includes(from)) continue;
       for (const row of (await this.folder(item.source, item.path, trail)).values()) {
-        const place = { environment: row.environment, path: row.path, name: row.name, tags: row.tags };
+        const place = {
+          environment: row.environment,
+          path: row.path,
+          name: row.name,
+          tags: row.tags,
+        };
         if (this.options.check && !this.ctx.project.can("secrets.list", place)) continue;
         result.set(row.name, { ...row, from: row.from ?? from });
       }
@@ -95,10 +141,16 @@ export class Reader {
     const here = `${row.environment}${row.path === "/" ? "/" : `${row.path}/`}${row.name}`;
     if (trail.includes(here)) {
       const loop = [...trail.slice(trail.indexOf(here)), here];
-      throw new Refusal("reference_loop", `These references go in a circle: ${loop.join(" → ")}`, { loop });
+      throw new Refusal("reference_loop", `These references go in a circle: ${loop.join(" → ")}`, {
+        loop,
+      });
     }
     if (this.options.check && !this.ctx.project.can("secrets.read", place)) {
-      throw new Refusal("not_allowed", `You may not read ${here}${trail.length ? `, which ${trail.at(-1)} refers to` : ""}.`, { action: "secrets.read", ...place });
+      throw new Refusal(
+        "not_allowed",
+        `You may not read ${here}${trail.length ? `, which ${trail.at(-1)} refers to` : ""}.`,
+        { action: "secrets.read", ...place },
+      );
     }
     const { value } = await this.content(row);
     if (!value.includes("${")) return value;
@@ -127,7 +179,9 @@ export class Reader {
         if (row) return this.value(row, trail);
       }
     }
-    throw new Refusal("not_found", `${trail.at(-1)} refers to ${text}, which does not exist.`, { reference: text });
+    throw new Refusal("not_found", `${trail.at(-1)} refers to ${text}, which does not exist.`, {
+      reference: text,
+    });
   }
 
   async named(environment: Environment, path: string, name: string): Promise<Found> {
@@ -143,6 +197,13 @@ export function seen(ctx: Context, rows: Found[]) {
   if (!ids.length) return;
   const orgId = ctx.org.id;
   ctx.after(() => {
-    void ctx.services.system.execute(sql`update secrets set last_read_at = now() where org_id = ${orgId} and id in (${sql.join(ids.map((id) => sql`${id}`), sql`, `)})`).catch(() => {});
+    void ctx.services.system
+      .execute(
+        sql`update secrets set last_read_at = now() where org_id = ${orgId} and id in (${sql.join(
+          ids.map((id) => sql`${id}`),
+          sql`, `,
+        )})`,
+      )
+      .catch(() => {});
   });
 }

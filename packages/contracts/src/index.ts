@@ -8,5 +8,16 @@ export * from "./projects";
 export * from "./route";
 
 /** The whole API. A route that is not here does not exist. */
-export const contract = { organizations, tokens, audit, jobs, projects, folders, secrets, rules, shares };
+export const contract = {
+  organizations,
+  tokens,
+  audit,
+  jobs,
+  projects,
+  folders,
+  secrets,
+  rules,
+  shares,
+};
 export type Contract = typeof contract;
+export * from "./client";

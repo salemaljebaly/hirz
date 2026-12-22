@@ -1,7 +1,7 @@
+import { readFileSync } from "node:fs";
 import type { Settings } from "@hirz/config";
 import { localRootKey, parseRootKey, type RootKey, sha256 } from "@hirz/crypto";
 import { connect, migrateDatabase } from "@hirz/db";
-import { readFileSync } from "node:fs";
 import { makeAuth, migrateAuth } from "./core/auth";
 import type { Services } from "./core/context";
 import { Jobs, migrateJobs } from "./core/jobs";
@@ -16,7 +16,9 @@ const local = (text: string | undefined): RootKey => {
 };
 
 export function rootKeyOf(settings: Settings): RootKey {
-  return local(settings.HIRZ_ROOT_KEY_FILE ? readFileSync(settings.HIRZ_ROOT_KEY_FILE, "utf8") : settings.HIRZ_ROOT_KEY);
+  return local(
+    settings.HIRZ_ROOT_KEY_FILE ? readFileSync(settings.HIRZ_ROOT_KEY_FILE, "utf8") : settings.HIRZ_ROOT_KEY,
+  );
 }
 
 export async function migrate(settings: Settings) {
@@ -28,7 +30,10 @@ export async function migrate(settings: Settings) {
   }
 }
 
-export async function start(settings: Settings, options: { worker?: boolean; mail?: SendMail; log?: (line: string) => void } = {}): Promise<Services & { stop(): Promise<void> }> {
+export async function start(
+  settings: Settings,
+  options: { worker?: boolean; mail?: SendMail; log?: (line: string) => void } = {},
+): Promise<Services & { stop(): Promise<void> }> {
   const log = makeLog(settings.LOG_LEVEL, options.log);
   const root = rootKeyOf(settings);
   const previous = settings.HIRZ_PREVIOUS_ROOT_KEY ? local(settings.HIRZ_PREVIOUS_ROOT_KEY) : undefined;
@@ -39,7 +44,14 @@ export async function start(settings: Settings, options: { worker?: boolean; mai
   const jobs = new Jobs(settings.DATABASE_URL, log, { worker: !!options.worker });
   await jobs.start();
   return {
-    settings, app, system, auth, keys: new Keys(root, previous), jobs, log, mail,
+    settings,
+    app,
+    system,
+    auth,
+    keys: new Keys(root, previous),
+    jobs,
+    log,
+    mail,
     async stop() {
       await jobs.stop();
       await Promise.all([auth.close(), app.$client.end(), system.$client.end()]);

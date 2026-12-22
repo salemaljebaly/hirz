@@ -1,0 +1,145 @@
+@import "tailwindcss";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-400.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-500.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-600.css";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  color-scheme: light;
+  --page: #fbfbfa;
+  --surface: #ffffff;
+  --raised: #ffffff;
+  --sunken: #f4f4f2;
+  --hover: #efefec;
+  --line: #e6e6e2;
+  --line-strong: #d2d2cc;
+  --ink: #171715;
+  --muted: #62625c;
+  --faint: #73736c;
+  --brand: #c2410c;
+  --brand-soft: #fff1e8;
+  --on-brand: #ffffff;
+  --strong: #1d1d1b;
+  --on-strong: #ffffff;
+  --good: #15713f;
+  --good-soft: #e7f6ed;
+  --warn: #8a5300;
+  --warn-soft: #fdf3dc;
+  --bad: #bb2020;
+  --bad-soft: #fdecec;
+  --info: #1f5fbf;
+  --info-soft: #e9f1fd;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0e0e0d;
+  --surface: #151514;
+  --raised: #1c1c1a;
+  --sunken: #1a1a18;
+  --hover: #242422;
+  --line: #2a2a27;
+  --line-strong: #3d3d39;
+  --ink: #f1f1ee;
+  --muted: #a5a59d;
+  --faint: #92928a;
+  --brand: #ff8a4c;
+  --brand-soft: #2e1a10;
+  --on-brand: #1c0d04;
+  --strong: #f1f1ee;
+  --on-strong: #151514;
+  --good: #5fd08f;
+  --good-soft: #10291b;
+  --warn: #eeb550;
+  --warn-soft: #2d210b;
+  --bad: #ff8a85;
+  --bad-soft: #331616;
+  --info: #86b5ff;
+  --info-soft: #14233b;
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-sunken: var(--sunken);
+  --color-hover: var(--hover);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-on-brand: var(--on-brand);
+  --color-strong: var(--strong);
+  --color-on-strong: var(--on-strong);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --font-sans: var(--font-geist-sans), "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), "IBM Plex Sans Arabic", ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--brand-soft);
+  }
+  button:not(:disabled),
+  [role="button"],
+  [role="menuitem"],
+  [role="option"] {
+    cursor: pointer;
+  }
+  [dir="rtl"] .flip {
+    transform: scaleX(-1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 1ms !important;
+      transition-duration: 1ms !important;
+    }
+  }
+}
+
+/* Popups share one entrance, so everything that opens feels the same. */
+@utility popup {
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow:
+    0 8px 30px -8px rgb(0 0 0 / 0.22),
+    0 2px 6px -2px rgb(0 0 0 / 0.08);
+  transition:
+    opacity 120ms,
+    transform 120ms;
+  &[data-starting-style],
+  &[data-ending-style] {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}

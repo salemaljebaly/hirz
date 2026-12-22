@@ -5,19 +5,10 @@
     "module": "preserve",
     "moduleResolution": "bundler",
     "target": "esnext",
-    "types": [
-      "bun"
-    ],
+    "types": ["bun"],
     "noEmit": true,
     "jsx": "react-jsx",
     "skipLibCheck": true
   },
-  "include": [
-    "tools",
-    "tests",
-    "packages",
-    "apps/api",
-    "apps/worker",
-    "apps/cli"
-  ]
+  "include": ["tools", "tests", "packages", "apps/api", "apps/worker", "apps/cli"]
 }

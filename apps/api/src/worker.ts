@@ -1,6 +1,6 @@
 import { readSettings } from "@hirz/config";
-import { migrate, start } from "./services";
 import { work } from "./jobs";
+import { migrate, start } from "./services";
 
 const settings = readSettings();
 await migrate(settings);

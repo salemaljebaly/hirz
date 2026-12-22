@@ -27,14 +27,27 @@ export class Jobs {
   constructor(url: string, log: Log, options: { worker: boolean; watchSeconds?: number }) {
     const watch = options.watchSeconds ?? 15;
     this.boss = new PgBoss({
-      connectionString: url, schema: jobsSchema, max: options.worker ? 6 : 2, migrate: false, createSchema: false,
-      supervise: options.worker, schedule: options.worker, superviseIntervalSeconds: watch, monitorIntervalSeconds: watch, application_name: "hirz-jobs",
+      connectionString: url,
+      schema: jobsSchema,
+      max: options.worker ? 6 : 2,
+      migrate: false,
+      createSchema: false,
+      supervise: options.worker,
+      schedule: options.worker,
+      superviseIntervalSeconds: watch,
+      monitorIntervalSeconds: watch,
+      application_name: "hirz-jobs",
     });
     this.boss.on("error", (error) => log.error("The job queue reported an error", { error }));
   }
 
   /** The job is stored in the caller's transaction: no commit, no job. */
-  async send<N extends JobName>(tx: Queries, name: N, data: JobData[N], options: { startAfter?: Date | number; singletonKey?: string } = {}) {
+  async send<N extends JobName>(
+    tx: Queries,
+    name: N,
+    data: JobData[N],
+    options: { startAfter?: Date | number; singletonKey?: string } = {},
+  ) {
     return this.boss.send(name, data, {
       ...options,
       db: {
@@ -56,13 +69,26 @@ function bind(text: string, values: unknown[]) {
 }
 
 export const migrateJobs = (url: string) => async (client: Client) => {
-  const boss = new PgBoss({ connectionString: url, schema: jobsSchema, supervise: false, schedule: false, max: 2 });
+  const boss = new PgBoss({
+    connectionString: url,
+    schema: jobsSchema,
+    supervise: false,
+    schedule: false,
+    max: 2,
+  });
   boss.on("error", () => {});
   await boss.start();
   try {
     await boss.createQueue(deadLetter, { retryLimit: 0, retentionSeconds: 90 * 24 * 3600 });
     for (const [name, queue] of Object.entries(queues)) {
-      const settings = { retryLimit: queue.retries ?? 3, retryDelay: 5, retryBackoff: true, expireInSeconds: queue.seconds ?? 300, heartbeatSeconds: 10, deadLetter };
+      const settings = {
+        retryLimit: queue.retries ?? 3,
+        retryDelay: 5,
+        retryBackoff: true,
+        expireInSeconds: queue.seconds ?? 300,
+        heartbeatSeconds: 10,
+        deadLetter,
+      };
       await boss.createQueue(name, settings);
       await boss.updateQueue(name, settings);
       if (queue.schedule) await boss.schedule(name, queue.schedule);

@@ -1,11 +1,27 @@
 import { sql } from "drizzle-orm";
 import {
-  bigint, boolean, check, date, foreignKey, index, integer, jsonb, pgTable, primaryKey, text, unique, uniqueIndex, uuid,
+  bigint,
+  boolean,
+  check,
+  date,
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  unique,
+  uniqueIndex,
+  uuid,
 } from "drizzle-orm/pg-core";
 import { bytes, createdAt, id, time } from "./columns";
 import { organizations, type Rule } from "./organizations";
 
-const org = () => uuid().notNull().references(() => organizations.id, { onDelete: "cascade" });
+const org = () =>
+  uuid()
+    .notNull()
+    .references(() => organizations.id, { onDelete: "cascade" });
 
 export const projects = pgTable(
   "projects",
@@ -21,15 +37,15 @@ export const projects = pgTable(
     deletedAt: time(),
     createdAt: createdAt(),
   },
-  (t) => [
-    unique().on(t.orgId, t.id),
-    uniqueIndex("projects_slug").on(t.orgId, t.slug).where(sql`deleted_at is null`),
-  ],
+  (t) => [unique().on(t.orgId, t.id), uniqueIndex("projects_slug").on(t.orgId, t.slug).where(sql`deleted_at is null`)],
 );
 
 /** A child of a project always belongs to the same organisation as the project. */
 const inProject = (t: { orgId: any; projectId: any }) =>
-  foreignKey({ columns: [t.orgId, t.projectId], foreignColumns: [projects.orgId, projects.id] }).onDelete("cascade");
+  foreignKey({
+    columns: [t.orgId, t.projectId],
+    foreignColumns: [projects.orgId, projects.id],
+  }).onDelete("cascade");
 
 export const projectKeys = pgTable(
   "project_keys",
@@ -111,7 +127,9 @@ export const secrets = pgTable(
   },
   (t) => [
     uniqueIndex("secrets_shared_name").on(t.folderId, t.name).where(sql`owner_id is null and deleted_at is null`),
-    uniqueIndex("secrets_personal_name").on(t.folderId, t.name, t.ownerId).where(sql`owner_id is not null and deleted_at is null`),
+    uniqueIndex("secrets_personal_name")
+      .on(t.folderId, t.name, t.ownerId)
+      .where(sql`owner_id is not null and deleted_at is null`),
     unique().on(t.orgId, t.projectId, t.id),
     foreignKey({
       columns: [t.orgId, t.environmentId, t.folderId],
@@ -165,13 +183,21 @@ export const commits = pgTable(
 );
 
 /** Where a secret was before and after. `null` means it was not there. */
-export type Place = { folderId: string; path: string; name: string; version: number; tags: string[] };
+export type Place = {
+  folderId: string;
+  path: string;
+  name: string;
+  version: number;
+  tags: string[];
+};
 
 export const commitChanges = pgTable(
   "commit_changes",
   {
     orgId: org(),
-    commitId: uuid().notNull().references(() => commits.id, { onDelete: "cascade" }),
+    commitId: uuid()
+      .notNull()
+      .references(() => commits.id, { onDelete: "cascade" }),
     secretId: uuid().notNull(),
     ownerId: text(),
     before: jsonb().$type<Place>(),
@@ -188,7 +214,9 @@ export const imports = pgTable(
     projectId: uuid().notNull(),
     environmentId: uuid().notNull(),
     folderId: uuid().notNull(),
-    sourceEnvironmentId: uuid().notNull().references(() => environments.id, { onDelete: "cascade" }),
+    sourceEnvironmentId: uuid()
+      .notNull()
+      .references(() => environments.id, { onDelete: "cascade" }),
     sourcePath: text().notNull(),
     position: integer().notNull(),
     createdAt: createdAt(),
@@ -217,8 +245,12 @@ export const tags = pgTable(
 );
 
 export type ValidationRule = {
-  namePattern?: string; valuePattern?: string; prefix?: string;
-  minLength?: number; maxLength?: number; forbidReuse?: boolean;
+  namePattern?: string;
+  valuePattern?: string;
+  prefix?: string;
+  minLength?: number;
+  maxLength?: number;
+  forbidReuse?: boolean;
 };
 
 export const validationRules = pgTable(
@@ -281,7 +313,9 @@ export const grants = pgTable(
   (t) => [
     inProject(t),
     index().on(t.principalId),
-    uniqueIndex("grants_one_role").on(t.projectId, t.principalKind, t.principalId, t.role).where(sql`role is not null and expires_at is null`),
+    uniqueIndex("grants_one_role")
+      .on(t.projectId, t.principalKind, t.principalId, t.role)
+      .where(sql`role is not null and expires_at is null`),
     check("grants_role_or_rules", sql`num_nonnulls(${t.role}, ${t.rules}) = 1`),
     check("grants_kind", sql`${t.principalKind} in ('user','machine','group')`),
   ],
@@ -290,7 +324,13 @@ export const grants = pgTable(
 export type TemplateContent = {
   environments: { name: string; slug: string }[];
   groups: { slug: string; role: string }[];
-  policies: { kind: "access" | "change"; name: string; environments: string[]; path: string; steps: PolicyStep[] }[];
+  policies: {
+    kind: "access" | "change";
+    name: string;
+    environments: string[];
+    path: string;
+    steps: PolicyStep[];
+  }[];
 };
 export type PolicyStep = { approvers: { kind: "user" | "group"; id: string }[]; needed: number };
 
@@ -333,7 +373,10 @@ export const requests = pgTable(
     projectId: uuid().notNull(),
     policyId: uuid(),
     kind: text().$type<"access" | "change">().notNull(),
-    status: text().$type<"open" | "approved" | "merged" | "refused" | "canceled" | "expired">().notNull().default("open"),
+    status: text()
+      .$type<"open" | "approved" | "merged" | "refused" | "canceled" | "expired">()
+      .notNull()
+      .default("open"),
     /** The policy as it was when the request was made. */
     steps: jsonb().$type<PolicyStep[]>().notNull(),
     requesterKind: text().notNull(),
@@ -359,7 +402,9 @@ export const reviews = pgTable(
   "reviews",
   {
     orgId: org(),
-    requestId: uuid().notNull().references(() => requests.id, { onDelete: "cascade" }),
+    requestId: uuid()
+      .notNull()
+      .references(() => requests.id, { onDelete: "cascade" }),
     step: integer().notNull(),
     reviewerId: text().notNull(),
     reviewerName: text().notNull(),
@@ -367,5 +412,8 @@ export const reviews = pgTable(
     comment: text().notNull().default(""),
     createdAt: createdAt(),
   },
-  (t) => [primaryKey({ columns: [t.requestId, t.reviewerId] }), check("reviews_decision", sql`${t.decision} in ('approve','refuse')`)],
+  (t) => [
+    primaryKey({ columns: [t.requestId, t.reviewerId] }),
+    check("reviews_decision", sql`${t.decision} in ('approve','refuse')`),
+  ],
 );

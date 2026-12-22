@@ -37,7 +37,8 @@ export function inOrganization<T>(db: Database, orgId: string, work: (tx: Transa
 /** The database's own code for "this already exists". Drizzle wraps the original error. */
 export function violated(error: unknown): { code: string; constraint: string } | undefined {
   for (let at: any = error; at; at = at.cause) {
-    if (typeof at.code === "string" && /^[0-9A-Z]{5}$/.test(at.code)) return { code: at.code, constraint: at.constraint ?? "" };
+    if (typeof at.code === "string" && /^[0-9A-Z]{5}$/.test(at.code))
+      return { code: at.code, constraint: at.constraint ?? "" };
   }
 }
 export const isDuplicate = (error: unknown) => violated(error)?.code === "23505";

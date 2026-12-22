@@ -4,7 +4,7 @@ import { inOrganization } from "@hirz/db";
 import { sql } from "drizzle-orm";
 import { Jobs } from "../../apps/api/src/core/jobs";
 import { makeLog } from "../../apps/api/src/core/log";
-import { owner, testServer, type TestServer } from "../support/server";
+import { owner, type TestServer, testServer } from "../support/server";
 
 let server: TestServer;
 let me: Awaited<ReturnType<typeof owner>>;
@@ -19,7 +19,9 @@ const until = async (check: () => Promise<boolean>, seconds: number) => {
   for (const end = Date.now() + seconds * 1000; Date.now() < end; await Bun.sleep(200)) if (await check()) return;
   throw new Error(`Nothing after ${seconds} seconds.`);
 };
-const runs = async (job: string) => (await server.database.system.execute<{ n: number }>(sql`select count(*)::int as n from runs where job = ${job}`)).rows[0]!.n;
+const runs = async (job: string) =>
+  (await server.database.system.execute<{ n: number }>(sql`select count(*)::int as n from runs where job = ${job}`))
+    .rows[0]!.n;
 beforeAll(async () => {
   server = await testServer();
   me = await owner(server);
@@ -30,11 +32,17 @@ beforeAll(async () => {
   await admin.end();
 }, 60_000);
 afterAll(() => server.stop());
-const worker = (mode: "hang" | "work") => Bun.spawn(["bun", `${import.meta.dir}/../support/job-worker.ts`, server.database.url, mode], { stdout: "pipe", stderr: "inherit" });
+const worker = (mode: "hang" | "work") =>
+  Bun.spawn(["bun", `${import.meta.dir}/../support/job-worker.ts`, server.database.url, mode], {
+    stdout: "pipe",
+    stderr: "inherit",
+  });
 
 test("a job enqueued in a transaction that rolls back never runs", async () => {
   await send("gone", true).catch(() => {});
-  const { rows } = await server.database.system.execute<{ n: number }>(sql`select count(*)::int as n from jobs.job where name = 'mail.send'`);
+  const { rows } = await server.database.system.execute<{ n: number }>(
+    sql`select count(*)::int as n from jobs.job where name = 'mail.send'`,
+  );
   expect(rows[0]!.n).toBe(0);
   expect(await send("kept")).toBeString();
   await server.database.system.execute(sql`delete from jobs.job where name = 'mail.send'`);
@@ -47,14 +55,23 @@ test("a worker killed in the middle of a job runs it again exactly once more and
   first.kill("SIGKILL");
   await first.exited;
   const second = worker("work");
-  await until(async () => (await server.database.system.execute<{ state: string }>(sql`select state from jobs.job where id = ${job}`)).rows[0]?.state === "completed", 60);
+  await until(
+    async () =>
+      (await server.database.system.execute<{ state: string }>(sql`select state from jobs.job where id = ${job}`))
+        .rows[0]?.state === "completed",
+    60,
+  );
   await Bun.sleep(1500);
   expect(await runs(job)).toBe(2);
   second.kill("SIGKILL");
 }, 90_000);
 
 test("a job that always fails lands in the dead letters, is shown, and can be tried again", async () => {
-  const jobs = new Jobs(server.database.url, makeLog("error", () => {}), { worker: true, watchSeconds: 1 });
+  const jobs = new Jobs(
+    server.database.url,
+    makeLog("error", () => {}),
+    { worker: true, watchSeconds: 1 },
+  );
   await jobs.start();
   await jobs.boss.updateQueue("mail.send", { retryLimit: 1, retryDelay: 1, retryBackoff: false });
   let healthy = false;

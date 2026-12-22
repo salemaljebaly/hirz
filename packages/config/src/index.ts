@@ -9,7 +9,10 @@ const yes = z.enum(["true", "false"]).transform((v) => v === "true");
 
 const Settings = z.object({
   /** The address people open. Links, cookies and redirects are built from it. */
-  HIRZ_URL: z.url().default("http://localhost:3000").transform((v) => v.replace(/\/$/, "")),
+  HIRZ_URL: z
+    .url()
+    .default("http://localhost:3000")
+    .transform((v) => v.replace(/\/$/, "")),
   HIRZ_PORT: z.coerce.number().int().default(4000),
   DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, "has to start with postgres://"),
   DATABASE_POOL: z.coerce.number().int().min(2).default(10),

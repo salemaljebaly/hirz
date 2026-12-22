@@ -1,7 +1,15 @@
-import {
-  commitChanges, commits, environments, folders, type Place, type Reminder, secrets, secretVersions, type Transaction,
-} from "@hirz/db";
 import { fingerprint } from "@hirz/crypto";
+import {
+  commitChanges,
+  commits,
+  environments,
+  folders,
+  type Place,
+  type Reminder,
+  secrets,
+  secretVersions,
+  type Transaction,
+} from "@hirz/db";
 import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { Context } from "../../core/context";
 import { Refusal } from "../../core/errors";
@@ -15,30 +23,60 @@ export type SecretRow = typeof secrets.$inferSelect;
 /** One wish in a commit. All of them happen, or none. */
 export type Wish =
   | {
-      kind: "write"; path: string; name: string; ownerId: string | null; newName?: string | undefined; expected?: number | undefined;
-      value?: string | undefined; comment?: string | undefined; metadata?: Record<string, string> | undefined;
-      tags?: string[] | undefined; reminder?: Reminder | null | undefined;
+      kind: "write";
+      path: string;
+      name: string;
+      ownerId: string | null;
+      newName?: string | undefined;
+      expected?: number | undefined;
+      value?: string | undefined;
+      comment?: string | undefined;
+      metadata?: Record<string, string> | undefined;
+      tags?: string[] | undefined;
+      reminder?: Reminder | null | undefined;
     }
   | { kind: "delete"; path: string; name: string; ownerId: string | null }
   /** Puts a secret at a place with the content of one of its versions. Used to go back in time. */
   | { kind: "put"; secretId: string; place: Place };
 
-export type Applied = { commitId: string | null; written: { name: string; version: number; secretId: string }[] };
+export type Applied = {
+  commitId: string | null;
+  written: { name: string; version: number; secretId: string }[];
+};
 
-const placeOf = (row: { environmentId: string; id: string }, version: number) => ({ environment: row.environmentId, secret: row.id, version });
-export function sealContent(keys: ProjectKeys, row: { environmentId: string; id: string }, version: number, content: Content) {
+const placeOf = (row: { environmentId: string; id: string }, version: number) => ({
+  environment: row.environmentId,
+  secret: row.id,
+  version,
+});
+export function sealContent(
+  keys: ProjectKeys,
+  row: { environmentId: string; id: string },
+  version: number,
+  content: Content,
+) {
   return {
     sealed: keys.seal(JSON.stringify(content), placeOf(row, version)),
     fingerprint: fingerprint(keys.fingerprintKey, content.value),
   };
 }
-export function openContent(keys: ProjectKeys, row: { environmentId: string; id: string }, version: number, sealed: Buffer): Content {
+export function openContent(
+  keys: ProjectKeys,
+  row: { environmentId: string; id: string },
+  version: number,
+  sealed: Buffer,
+): Content {
   return JSON.parse(keys.open(sealed, placeOf(row, version)).toString("utf8"));
 }
 
 const nextDay = (days: number, timeZone: string) => {
   const date = new Date(Date.now() + days * 86_400_000);
-  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
 };
 
 /**
@@ -46,7 +84,12 @@ const nextDay = (days: number, timeZone: string) => {
  * commit with every change, and seals each new value. Callers check who may
  * do what; `change.ts` checks whether an approval is needed first.
  */
-export async function applyWishes(ctx: Context, environment: Environment, wishes: Wish[], message: string): Promise<Applied> {
+export async function applyWishes(
+  ctx: Context,
+  environment: Environment,
+  wishes: Wish[],
+  message: string,
+): Promise<Applied> {
   const { tx } = ctx;
   const keys = await ctx.project.keys();
   await tx.select({ id: environments.id }).from(environments).where(eq(environments.id, environment.id)).for("update");
@@ -55,20 +98,51 @@ export async function applyWishes(ctx: Context, environment: Environment, wishes
   const at = new Map<string, Folder>();
   for (const path of paths) at.set(path, await makeFolder(tx, environment, path));
 
-  const live = await tx.select().from(secrets).where(and(
-    inArray(secrets.folderId, [...at.values()].map((f) => f.id)), isNull(secrets.deletedAt),
-    ...(wishes.length < 200 ? [or(...wishes.map((w) => w.kind === "put" ? eq(secrets.id, w.secretId) : inArray(secrets.name, [w.name, w.kind === "write" ? (w.newName ?? w.name) : w.name])))] : []),
-  ));
+  const live = await tx
+    .select()
+    .from(secrets)
+    .where(
+      and(
+        inArray(
+          secrets.folderId,
+          [...at.values()].map((f) => f.id),
+        ),
+        isNull(secrets.deletedAt),
+        ...(wishes.length < 200
+          ? [
+              or(
+                ...wishes.map((w) =>
+                  w.kind === "put"
+                    ? eq(secrets.id, w.secretId)
+                    : inArray(secrets.name, [w.name, w.kind === "write" ? (w.newName ?? w.name) : w.name]),
+                ),
+              ),
+            ]
+          : []),
+      ),
+    );
   const keyOf = (folderId: string, name: string, ownerId: string | null) => `${folderId}\n${name}\n${ownerId ?? ""}`;
   const byName = new Map(live.map((row) => [keyOf(row.folderId, row.name, row.ownerId), row]));
   const pathOf = new Map([...at.values()].map((f) => [f.id, f.path]));
-  const show = (row: SecretRow): Place => ({ folderId: row.folderId, path: pathOf.get(row.folderId) ?? "/", name: row.name, version: row.version, tags: row.tags });
+  const show = (row: SecretRow): Place => ({
+    folderId: row.folderId,
+    path: pathOf.get(row.folderId) ?? "/",
+    name: row.name,
+    version: row.version,
+    tags: row.tags,
+  });
 
   const latest = new Map<string, Buffer>();
   const ids = live.map((row) => row.id);
   if (ids.length) {
-    const rows = await tx.select({ id: secrets.id, sealed: secretVersions.sealed }).from(secrets)
-      .innerJoin(secretVersions, and(eq(secretVersions.secretId, secrets.id), eq(secretVersions.version, secrets.version))).where(inArray(secrets.id, ids));
+    const rows = await tx
+      .select({ id: secrets.id, sealed: secretVersions.sealed })
+      .from(secrets)
+      .innerJoin(
+        secretVersions,
+        and(eq(secretVersions.secretId, secrets.id), eq(secretVersions.version, secrets.version)),
+      )
+      .where(inArray(secrets.id, ids));
     for (const row of rows) latest.set(row.id, row.sealed);
   }
 
@@ -96,20 +170,33 @@ export async function applyWishes(ctx: Context, environment: Environment, wishes
       if (!row) throw new Refusal("not_found", `${wish.name} was not found.`);
       notManaged(ctx, row);
       updates.push({ id: row.id, set: { deletedAt: new Date(), updatedAt: new Date() } });
-      changes.push({ orgId, commitId, secretId: row.id, ownerId: row.ownerId, before: show(row), after: null });
+      changes.push({
+        orgId,
+        commitId,
+        secretId: row.id,
+        ownerId: row.ownerId,
+        before: show(row),
+        after: null,
+      });
       written.push({ name: row.name, version: row.version, secretId: row.id });
       byName.delete(key);
       continue;
     }
     if (wish.expected !== undefined && wish.expected !== (row?.version ?? 0)) {
-      throw new Refusal("conflict", `${wish.name} was changed by somebody else. Look at the new version first.`, { name: wish.name, seen: wish.expected, current: row?.version ?? 0 });
+      throw new Refusal("conflict", `${wish.name} was changed by somebody else. Look at the new version first.`, {
+        name: wish.name,
+        seen: wish.expected,
+        current: row?.version ?? 0,
+      });
     }
     const name = wish.newName ?? wish.name;
     if (name !== wish.name) {
       const other = keyOf(folder.id, name, wish.ownerId);
-      if (byName.has(other) || touched.has(other)) throw new Refusal("already_exists", `${name} already exists in this folder.`);
+      if (byName.has(other) || touched.has(other))
+        throw new Refusal("already_exists", `${name} already exists in this folder.`);
     }
-    if (!row && wish.value === undefined) throw new Refusal("not_found", `${wish.name} does not exist yet, so it needs a value.`);
+    if (!row && wish.value === undefined)
+      throw new Refusal("not_found", `${wish.name} does not exist yet, so it needs a value.`);
     const old = row ? openContent(keys, row, row.version, latest.get(row.id)!) : undefined;
     const content: Content = { value: wish.value ?? old!.value };
     const comment = wish.comment ?? old?.comment;
@@ -118,11 +205,21 @@ export async function applyWishes(ctx: Context, environment: Environment, wishes
     if (metadata && Object.keys(metadata).length) content.metadata = metadata;
     const tags = wish.tags ? [...new Set(wish.tags)].sort() : (row?.tags ?? []);
     if (row && wish.value !== undefined && wish.value !== old!.value) notManaged(ctx, row);
-    const same = row && old && name === row.name && content.value === old.value && (content.comment ?? "") === (old.comment ?? "") &&
-      JSON.stringify(content.metadata ?? {}) === JSON.stringify(old.metadata ?? {}) && JSON.stringify(tags) === JSON.stringify(row.tags);
-    const reminder = wish.reminder === undefined ? {} : {
-      reminder: wish.reminder, remindOn: wish.reminder ? nextDay(wish.reminder.everyDays, ctx.org.timeZone) : null,
-    };
+    const same =
+      row &&
+      old &&
+      name === row.name &&
+      content.value === old.value &&
+      (content.comment ?? "") === (old.comment ?? "") &&
+      JSON.stringify(content.metadata ?? {}) === JSON.stringify(old.metadata ?? {}) &&
+      JSON.stringify(tags) === JSON.stringify(row.tags);
+    const reminder =
+      wish.reminder === undefined
+        ? {}
+        : {
+            reminder: wish.reminder,
+            remindOn: wish.reminder ? nextDay(wish.reminder.everyDays, ctx.org.timeZone) : null,
+          };
     if (same) {
       if (wish.reminder !== undefined) updates.push({ id: row.id, set: reminder });
       written.push({ name, version: row.version, secretId: row.id });
@@ -133,11 +230,44 @@ export async function applyWishes(ctx: Context, environment: Environment, wishes
     const next: SecretRow = { ...(row ?? blank(id, folder)), id, name, version, tags };
     checks.push({ path: wish.path, name, value: content.value, tags, secretId: id });
     // A changed value starts its reminder again.
-    const again = row?.reminder && wish.reminder === undefined && wish.value !== undefined ? { remindOn: nextDay(row.reminder.everyDays, ctx.org.timeZone) } : {};
-    if (row) updates.push({ id, set: { name, version, tags, updatedAt: new Date(), ...again, ...reminder } });
-    else inserts.push({ id, orgId, projectId, environmentId, folderId: folder.id, name, ownerId: wish.ownerId, version, tags, ...reminder });
-    versions.push({ orgId, projectId, secretId: id, version, commitId, ...sealContent(keys, { environmentId, id }, version, content) });
-    changes.push({ orgId, commitId, secretId: id, ownerId: wish.ownerId, before: row ? show(row) : null, after: show(next) });
+    const again =
+      row?.reminder && wish.reminder === undefined && wish.value !== undefined
+        ? { remindOn: nextDay(row.reminder.everyDays, ctx.org.timeZone) }
+        : {};
+    if (row)
+      updates.push({
+        id,
+        set: { name, version, tags, updatedAt: new Date(), ...again, ...reminder },
+      });
+    else
+      inserts.push({
+        id,
+        orgId,
+        projectId,
+        environmentId,
+        folderId: folder.id,
+        name,
+        ownerId: wish.ownerId,
+        version,
+        tags,
+        ...reminder,
+      });
+    versions.push({
+      orgId,
+      projectId,
+      secretId: id,
+      version,
+      commitId,
+      ...sealContent(keys, { environmentId, id }, version, content),
+    });
+    changes.push({
+      orgId,
+      commitId,
+      secretId: id,
+      ownerId: wish.ownerId,
+      before: row ? show(row) : null,
+      after: show(next),
+    });
     written.push({ name, version, secretId: id });
     byName.delete(key);
     byName.set(keyOf(folder.id, name, wish.ownerId), next);
@@ -146,24 +276,75 @@ export async function applyWishes(ctx: Context, environment: Environment, wishes
 
   function blank(id: string, folder: Folder): SecretRow {
     return {
-      id, orgId, projectId, environmentId, folderId: folder.id, name: "", ownerId: null, version: 0, tags: [], reminder: null, remindOn: null,
-      managedBy: null, lastReadAt: null, deletedAt: null, createdAt: new Date(), updatedAt: new Date(),
+      id,
+      orgId,
+      projectId,
+      environmentId,
+      folderId: folder.id,
+      name: "",
+      ownerId: null,
+      version: 0,
+      tags: [],
+      reminder: null,
+      remindOn: null,
+      managedBy: null,
+      lastReadAt: null,
+      deletedAt: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
     };
   }
 
   async function put(wish: Extract<Wish, { kind: "put" }>) {
-    const [row] = await tx.select().from(secrets).where(and(eq(secrets.id, wish.secretId), eq(secrets.environmentId, environmentId)));
-    const [source] = await tx.select().from(secretVersions).where(and(eq(secretVersions.secretId, wish.secretId), eq(secretVersions.version, wish.place.version)));
-    if (!row || !source) throw new Refusal("not_found", `${wish.place.name} can no longer be restored: that version was cleaned up.`);
+    const [row] = await tx
+      .select()
+      .from(secrets)
+      .where(and(eq(secrets.id, wish.secretId), eq(secrets.environmentId, environmentId)));
+    const [source] = await tx
+      .select()
+      .from(secretVersions)
+      .where(and(eq(secretVersions.secretId, wish.secretId), eq(secretVersions.version, wish.place.version)));
+    if (!row || !source)
+      throw new Refusal("not_found", `${wish.place.name} can no longer be restored: that version was cleaned up.`);
     const folder = at.get(wish.place.path)!;
     const before = row.deletedAt ? null : { ...show(row), path: (await pathOfFolder(tx, row.folderId)) ?? "/" };
-    const [last] = await tx.select({ version: sql<number>`max(${secretVersions.version})::int` }).from(secretVersions).where(eq(secretVersions.secretId, row.id));
+    const [last] = await tx
+      .select({ version: sql<number>`max(${secretVersions.version})::int` })
+      .from(secretVersions)
+      .where(eq(secretVersions.secretId, row.id));
     const version = (last?.version ?? row.version) + 1;
     const content = openContent(keys, row, source.version, source.sealed);
-    const set = { name: wish.place.name, folderId: folder.id, tags: wish.place.tags, version, deletedAt: null, updatedAt: new Date() };
+    const set = {
+      name: wish.place.name,
+      folderId: folder.id,
+      tags: wish.place.tags,
+      version,
+      deletedAt: null,
+      updatedAt: new Date(),
+    };
     updates.push({ id: row.id, set });
-    versions.push({ orgId, projectId, secretId: row.id, version, commitId, ...sealContent(keys, row, version, content) });
-    changes.push({ orgId, commitId, secretId: row.id, ownerId: row.ownerId, before, after: { folderId: folder.id, path: wish.place.path, name: wish.place.name, version, tags: wish.place.tags } });
+    versions.push({
+      orgId,
+      projectId,
+      secretId: row.id,
+      version,
+      commitId,
+      ...sealContent(keys, row, version, content),
+    });
+    changes.push({
+      orgId,
+      commitId,
+      secretId: row.id,
+      ownerId: row.ownerId,
+      before,
+      after: {
+        folderId: folder.id,
+        path: wish.place.path,
+        name: wish.place.name,
+        version,
+        tags: wish.place.tags,
+      },
+    });
     written.push({ name: wish.place.name, version, secretId: row.id });
   }
 
@@ -175,8 +356,16 @@ export async function applyWishes(ctx: Context, environment: Environment, wishes
   await writeCommit(ctx, environment, commitId, message);
   // Names are freed before they are taken, so two secrets can swap names in one commit.
   const freed = updates.filter((u) => u.set.deletedAt || u.set.name || u.set.folderId).map((u) => u.id);
-  if (freed.length > 1) await tx.update(secrets).set({ deletedAt: new Date() }).where(and(inArray(secrets.id, freed), isNull(secrets.deletedAt)));
-  for (const { id, set } of updates) await tx.update(secrets).set(freed.length > 1 && !set.deletedAt && freed.includes(id) ? { ...set, deletedAt: null } : set).where(eq(secrets.id, id));
+  if (freed.length > 1)
+    await tx
+      .update(secrets)
+      .set({ deletedAt: new Date() })
+      .where(and(inArray(secrets.id, freed), isNull(secrets.deletedAt)));
+  for (const { id, set } of updates)
+    await tx
+      .update(secrets)
+      .set(freed.length > 1 && !set.deletedAt && freed.includes(id) ? { ...set, deletedAt: null } : set)
+      .where(eq(secrets.id, id));
   for (const part of chunks(inserts)) await tx.insert(secrets).values(part);
   for (const part of chunks(versions)) await tx.insert(secretVersions).values(part);
   for (const part of chunks(changes)) await tx.insert(commitChanges).values(part);
@@ -188,16 +377,38 @@ async function pathOfFolder(tx: Transaction, id: string) {
 }
 
 /** The environment has to be locked by the caller. */
-export async function writeCommit(ctx: Context, environment: Pick<Environment, "id" | "orgId" | "projectId">, id: string, message: string) {
-  const [last] = await ctx.tx.select({ number: commits.number }).from(commits).where(eq(commits.environmentId, environment.id)).orderBy(desc(commits.number)).limit(1);
+export async function writeCommit(
+  ctx: Context,
+  environment: Pick<Environment, "id" | "orgId" | "projectId">,
+  id: string,
+  message: string,
+) {
+  const [last] = await ctx.tx
+    .select({ number: commits.number })
+    .from(commits)
+    .where(eq(commits.environmentId, environment.id))
+    .orderBy(desc(commits.number))
+    .limit(1);
   await ctx.tx.insert(commits).values({
-    id, orgId: environment.orgId, projectId: environment.projectId, environmentId: environment.id, number: (last?.number ?? 0) + 1, message,
-    actorKind: ctx.actor.kind, actorId: ctx.actor.id, actorName: ctx.actor.name,
+    id,
+    orgId: environment.orgId,
+    projectId: environment.projectId,
+    environmentId: environment.id,
+    number: (last?.number ?? 0) + 1,
+    message,
+    actorKind: ctx.actor.kind,
+    actorId: ctx.actor.id,
+    actorName: ctx.actor.name,
   });
 }
 
 function notManaged(ctx: Context, row: SecretRow) {
-  if (row.managedBy && !ctx.actor.system) throw new Refusal("protected", `${row.name} is managed by ${row.managedBy.split(":")[0]}, so it is changed there.`, { managedBy: row.managedBy });
+  if (row.managedBy && !ctx.actor.system)
+    throw new Refusal(
+      "protected",
+      `${row.name} is managed by ${row.managedBy.split(":")[0]}, so it is changed there.`,
+      { managedBy: row.managedBy },
+    );
 }
 export function* chunks<T>(items: T[], size = 500) {
   for (let i = 0; i < items.length; i += size) yield items.slice(i, i + size);

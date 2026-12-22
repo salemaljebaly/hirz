@@ -1,6 +1,17 @@
 import { sql } from "drizzle-orm";
 import {
-  type AnyPgColumn, check, foreignKey, index, integer, jsonb, pgTable, primaryKey, text, unique, uniqueIndex, uuid,
+  type AnyPgColumn,
+  check,
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  unique,
+  uniqueIndex,
+  uuid,
 } from "drizzle-orm/pg-core";
 import { bytes, createdAt, id, time } from "./columns";
 
@@ -22,7 +33,10 @@ export const organizations = pgTable("organizations", {
   createdAt: createdAt(),
 });
 
-const org = () => uuid().notNull().references(() => organizations.id, { onDelete: "cascade" });
+const org = () =>
+  uuid()
+    .notNull()
+    .references(() => organizations.id, { onDelete: "cascade" });
 
 export const organizationKeys = pgTable(
   "organization_keys",
@@ -121,7 +135,10 @@ export const groupMembers = pgTable(
   },
   (t) => [
     primaryKey({ columns: [t.groupId, t.principalKind, t.principalId] }),
-    foreignKey({ columns: [t.orgId, t.groupId], foreignColumns: [groups.orgId, groups.id] }).onDelete("cascade"),
+    foreignKey({
+      columns: [t.orgId, t.groupId],
+      foreignColumns: [groups.orgId, groups.id],
+    }).onDelete("cascade"),
     index().on(t.principalId),
     check("group_members_kind", sql`${t.principalKind} in ('user','machine')`),
   ],

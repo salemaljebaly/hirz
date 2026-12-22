@@ -24,7 +24,13 @@ test("AES-256-GCM matches the vector of the GCM specification (test case 16)", (
 });
 
 test("HKDF-SHA-256 matches RFC 5869, test case 1", () => {
-  const out = hkdfSync("sha256", hex("0b".repeat(22)), hex("000102030405060708090a0b0c"), hex("f0f1f2f3f4f5f6f7f8f9"), 42);
+  const out = hkdfSync(
+    "sha256",
+    hex("0b".repeat(22)),
+    hex("000102030405060708090a0b0c"),
+    hex("f0f1f2f3f4f5f6f7f8f9"),
+    42,
+  );
   expect(Buffer.from(out).toString("hex")).toBe(
     "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865",
   );

@@ -1,6 +1,16 @@
 import { expect, test } from "bun:test";
 import * as fc from "fast-check";
-import { type Action, beyond, can, matches, organizationActions, projectActions, projectRoles, type Rule, withAttributes } from "./index";
+import {
+  type Action,
+  beyond,
+  can,
+  matches,
+  organizationActions,
+  projectActions,
+  projectRoles,
+  type Rule,
+  withAttributes,
+} from "./index";
 
 const environments = ["dev", "staging", "prod"];
 const paths = ["/", "/api", "/api/db", "/web", "/api-old"];
@@ -15,13 +25,20 @@ const rule: fc.Arbitrary<Rule> = fc.record({
   tags: some(["critical", "public"]),
 });
 const place = fc.record({
-  environment: fc.constantFrom(...environments), path: fc.constantFrom(...paths), name: fc.constant("KEY"),
+  environment: fc.constantFrom(...environments),
+  path: fc.constantFrom(...paths),
+  name: fc.constant("KEY"),
   tags: fc.subarray(["critical", "public"]),
 });
 
 /** Slow and obvious: list every place a pattern names, by hand. */
 const named: Record<string, string[]> = {
-  "/**": paths, "/": ["/"], "/api": ["/api"], "/api/**": ["/api", "/api/db"], "/*": ["/", "/api", "/web", "/api-old"], "/web": ["/web"],
+  "/**": paths,
+  "/": ["/"],
+  "/api": ["/api"],
+  "/api/**": ["/api", "/api/db"],
+  "/*": ["/", "/api", "/web", "/api-old"],
+  "/web": ["/web"],
 };
 function obvious(rules: Rule[], action: string, at: { environment: string; path: string; tags: string[] }) {
   const hit = (r: Rule) =>
@@ -45,8 +62,14 @@ test("agrees with a slow, obvious evaluator, whatever the order of the rules", (
 
 test("a role that its giver may give never allows what the giver cannot do", () => {
   fc.assert(
-    fc.property(fc.array(rule, { maxLength: 4 }), fc.array(rule, { maxLength: 4 }), place, fc.constantFrom(...actions), (own, given, at, action) =>
-      beyond(own, given, actions).length > 0 || !can(given, action, at) || can(own, action, at)),
+    fc.property(
+      fc.array(rule, { maxLength: 4 }),
+      fc.array(rule, { maxLength: 4 }),
+      place,
+      fc.constantFrom(...actions),
+      (own, given, at, action) =>
+        beyond(own, given, actions).length > 0 || !can(given, action, at) || can(own, action, at),
+    ),
     { numRuns: 20_000 },
   );
 });

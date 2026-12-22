@@ -8,14 +8,23 @@ export type Environment = typeof environments.$inferSelect;
 export type Folder = typeof folders.$inferSelect;
 
 export async function environmentOf(ctx: Context, name: string): Promise<Environment> {
-  const [row] = await ctx.tx.select().from(environments)
-    .where(and(eq(environments.projectId, ctx.project.row.id), isUuid(name) ? eq(environments.id, name) : eq(environments.slug, name)));
+  const [row] = await ctx.tx
+    .select()
+    .from(environments)
+    .where(
+      and(
+        eq(environments.projectId, ctx.project.row.id),
+        isUuid(name) ? eq(environments.id, name) : eq(environments.slug, name),
+      ),
+    );
   if (!row) throw notFound(`The environment ${name}`);
   return row;
 }
 
 export async function folderAt(tx: Transaction, environmentId: string, path: string): Promise<Folder | undefined> {
-  const [row] = await tx.select().from(folders)
+  const [row] = await tx
+    .select()
+    .from(folders)
     .where(and(eq(folders.environmentId, environmentId), eq(folders.path, path), isNull(folders.deletedAt)));
   return row;
 }
@@ -26,14 +35,31 @@ export async function needFolder(tx: Transaction, environmentId: string, path: s
 }
 
 /** Makes a folder and every folder above it that is not there yet. */
-export async function makeFolder(tx: Transaction, environment: Pick<Environment, "id" | "orgId" | "projectId">, path: string): Promise<Folder> {
+export async function makeFolder(
+  tx: Transaction,
+  environment: Pick<Environment, "id" | "orgId" | "projectId">,
+  path: string,
+): Promise<Folder> {
   const parts = path.split("/").filter(Boolean);
   const paths = ["/", ...parts.map((_, i) => `/${parts.slice(0, i + 1).join("/")}`)];
-  await tx.insert(folders).values(paths.map((p) => ({ orgId: environment.orgId, projectId: environment.projectId, environmentId: environment.id, path: p })))
-    .onConflictDoNothing({ target: [folders.environmentId, folders.path], where: sql`deleted_at is null` });
+  await tx
+    .insert(folders)
+    .values(
+      paths.map((p) => ({
+        orgId: environment.orgId,
+        projectId: environment.projectId,
+        environmentId: environment.id,
+        path: p,
+      })),
+    )
+    .onConflictDoNothing({
+      target: [folders.environmentId, folders.path],
+      where: sql`deleted_at is null`,
+    });
   return needFolder(tx, environment.id, path);
 }
 
-export const isInside = (path: string, parent: string) => parent === "/" || path === parent || path.startsWith(`${parent}/`);
+export const isInside = (path: string, parent: string) =>
+  parent === "/" || path === parent || path.startsWith(`${parent}/`);
 export const inFolderTree = (column: any, parent: string) =>
   parent === "/" ? undefined : sql`(${column} = ${parent} or starts_with(${column}, ${`${parent}/`}))`;

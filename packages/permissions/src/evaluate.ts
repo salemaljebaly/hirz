@@ -22,7 +22,13 @@ export function matches(pattern: string, value: string): boolean {
     const source = pattern
       .split(/(\/\*\*$|\*\*|\*)/)
       .map((part) =>
-        part === "/**" ? "(?:/.*)?" : part === "**" ? ".*" : part === "*" ? "[^/]*" : part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+        part === "/**"
+          ? "(?:/.*)?"
+          : part === "**"
+            ? ".*"
+            : part === "*"
+              ? "[^/]*"
+              : part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
       )
       .join("");
     expression = new RegExp(`^${source}$`, "s");
@@ -46,7 +52,9 @@ function applies(rule: Rule, place: Place): boolean {
     !patterns?.length || (value === undefined ? whenUnknown : patterns.some((p) => matches(p, value)));
   const tagged =
     !rule.tags?.length || (place.tags === undefined ? whenUnknown : rule.tags.some((tag) => place.tags?.includes(tag)));
-  return one(rule.environments, place.environment) && one(rule.paths, place.path) && one(rule.names, place.name) && tagged;
+  return (
+    one(rule.environments, place.environment) && one(rule.paths, place.path) && one(rule.names, place.name) && tagged
+  );
 }
 
 /** A deny always wins, in whatever order the rules come. */
@@ -75,7 +83,10 @@ export function withAttributes(rules: readonly Rule[], attributes: Record<string
       );
     const filled: Rule = {
       ...rule,
-      environments: fill(rule.environments), paths: fill(rule.paths), names: fill(rule.names), tags: fill(rule.tags),
+      environments: fill(rule.environments),
+      paths: fill(rule.paths),
+      names: fill(rule.names),
+      tags: fill(rule.tags),
     };
     if (!missing) return [filled];
     return rule.effect === "allow" ? [] : [{ effect: "deny", actions: rule.actions } satisfies Rule];
@@ -86,9 +97,17 @@ const covers = (own: string[] | undefined, given: string[] | undefined) => {
   if (!own?.length) return true;
   if (!given?.length) return own.some((p) => p === "*" || p === "**" || p === "/**");
   return given.every((g) =>
-    own.some((o) => o === g || o === "**" || o === "/**" || (o === "*" && !g.includes("/")) ||
-      (o.endsWith("/**") && !o.slice(0, -3).includes("*") && (g === o.slice(0, -3) || g.startsWith(o.slice(0, -2)))) ||
-      (!g.includes("*") && matches(o, g))),
+    own.some(
+      (o) =>
+        o === g ||
+        o === "**" ||
+        o === "/**" ||
+        (o === "*" && !g.includes("/")) ||
+        (o.endsWith("/**") &&
+          !o.slice(0, -3).includes("*") &&
+          (g === o.slice(0, -3) || g.startsWith(o.slice(0, -2)))) ||
+        (!g.includes("*") && matches(o, g)),
+    ),
   );
 };
 const sameList = (a: string[] | undefined, b: string[] | undefined) =>
@@ -103,12 +122,21 @@ export function beyond(own: readonly Rule[], given: readonly Rule[], all: readon
     const ownAllows = own.filter((r) => r.effect === "allow" && actionMatches(r, action));
     const ownDenies = own.filter((r) => r.effect === "deny" && actionMatches(r, action));
     const allowed = allows.every((g) =>
-      ownAllows.some((o) => covers(o.environments, g.environments) && covers(o.paths, g.paths) && covers(o.names, g.names) &&
-        (!o.tags?.length || (!!g.tags?.length && g.tags.every((tag) => o.tags?.includes(tag))))),
+      ownAllows.some(
+        (o) =>
+          covers(o.environments, g.environments) &&
+          covers(o.paths, g.paths) &&
+          covers(o.names, g.names) &&
+          (!o.tags?.length || (!!g.tags?.length && g.tags.every((tag) => o.tags?.includes(tag)))),
+      ),
     );
     const denied = ownDenies.every((o) =>
-      given.some((g) => g.effect === "deny" && actionMatches(g, action) && (["environments", "paths", "names", "tags"] as const)
-        .every((k) => !g[k]?.length || sameList(g[k], o[k]))),
+      given.some(
+        (g) =>
+          g.effect === "deny" &&
+          actionMatches(g, action) &&
+          (["environments", "paths", "names", "tags"] as const).every((k) => !g[k]?.length || sameList(g[k], o[k])),
+      ),
     );
     if (!allowed || !denied) missing.add(action);
   }

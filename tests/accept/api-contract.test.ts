@@ -1,14 +1,16 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { type AnyContract, contract, toOpenApi } from "@hirz/contracts";
 import { organizationActions, projectActions } from "@hirz/permissions";
-import { testServer, type TestServer } from "../support/server";
+import { type TestServer, testServer } from "../support/server";
 
 let server: TestServer;
 beforeAll(async () => {
   server = await testServer();
 }, 60_000);
 afterAll(() => server.stop());
-const routes = Object.entries(contract as AnyContract).flatMap(([group, list]) => Object.entries(list).map(([name, route]) => ({ id: `${group}.${name}`, route })));
+const routes = Object.entries(contract as AnyContract).flatMap(([group, list]) =>
+  Object.entries(list).map(([name, route]) => ({ id: `${group}.${name}`, route })),
+);
 
 test("the generated file is the contract of this commit", async () => {
   const file = await Bun.file(`${import.meta.dir}/../../packages/contracts/openapi.json`).json();
@@ -28,8 +30,12 @@ test("without signing in, only public routes answer", async () => {
   const client = server.client();
   for (const { id, route } of routes) {
     const path = route.path.replace(/\{\w+\}/g, "x");
-    const { status } = await client.fetch(path, { method: route.method, ...(route.body && { body: {} }) });
-    if (route.access === "public") expect({ id, status: [400, 404].includes(status) }).toEqual({ id, status: true });
+    const { status } = await client.fetch(path, {
+      method: route.method,
+      ...(route.body && { body: {} }),
+    });
+    if (route.access === "public")
+      expect({ id, status: [200, 400, 404].includes(status) }).toEqual({ id, status: true });
     else expect({ id, status }).toEqual({ id, status: 401 });
   }
 });

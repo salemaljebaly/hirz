@@ -1,0 +1,75 @@
+"use client";
+import { useTranslations } from "next-intl";
+import { type FormEvent, type ReactNode, useState } from "react";
+import { Button } from "./ui/button";
+import { Notice } from "./ui/parts";
+
+type Result =
+  { error: { code?: string | undefined; message?: string | undefined; status: number } | null } | undefined | void;
+const known = [
+  "INVALID_EMAIL_OR_PASSWORD",
+  "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL",
+  "PASSWORD_TOO_SHORT",
+  "INVALID_TOKEN",
+  "INVALID_CODE",
+  "INVALID_BACKUP_CODE",
+  "too_many_requests",
+  "INVITATION_NEEDED",
+  "INVALID_PASSWORD",
+] as const;
+
+/** One question at a time: a heading, the fields, one button, and one place for what went wrong. */
+export function AuthForm({
+  title,
+  description,
+  action,
+  onSubmit,
+  children,
+  after,
+  look = "primary",
+}: {
+  title: ReactNode;
+  description?: ReactNode;
+  action: string;
+  onSubmit: (values: Record<string, string>) => Promise<Result>;
+  children?: ReactNode;
+  after?: ReactNode;
+  look?: "primary" | "secondary";
+}) {
+  const t = useTranslations("auth.problems");
+  const [problem, setProblem] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const values = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
+    setBusy(true);
+    setProblem(undefined);
+    try {
+      const error = (await onSubmit(values))?.error;
+      if (error) {
+        const code = error.status === 429 ? "too_many_requests" : known.find((k) => k === error.code);
+        setProblem(code ? t(code) : t("other"));
+      }
+    } catch {
+      setProblem(t("unreachable"));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="grid gap-5">
+      <header className="grid gap-1">
+        <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+        {description && <p className="text-muted">{description}</p>}
+      </header>
+      <form onSubmit={submit} className="grid gap-4">
+        {problem && <Notice tone="bad">{problem}</Notice>}
+        {children}
+        <Button type="submit" look={look} busy={busy} className="w-full">
+          {action}
+        </Button>
+      </form>
+      {after}
+    </div>
+  );
+}

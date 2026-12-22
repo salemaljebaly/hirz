@@ -1,0 +1,107 @@
+import { createServer } from "node:net";
+import axe from "axe-core";
+import { type BrowserContextOptions, chromium, type Page } from "playwright-core";
+import { type Client, testServer } from "./server";
+
+const root = `${import.meta.dir}/../..`;
+const freePort = () =>
+  new Promise<number>((done) => {
+    const probe = createServer().listen(0, () => {
+      const { port } = probe.address() as { port: number };
+      probe.close(() => done(port));
+    });
+  });
+
+/** The dashboard as it is shipped, in front of a new server, with a real browser. */
+export async function testBrowser(settings: Record<string, string> = {}) {
+  if (!(await Bun.file(`${root}/apps/web/.next/standalone/apps/web/server.js`).exists()))
+    throw new Error("Build the dashboard first: bun run --filter @hirz/web build");
+  const port = await freePort();
+  const url = `http://localhost:${port}`;
+  const server = await testServer({ HIRZ_URL: url, ...settings });
+  const web = Bun.spawn(["node", "server.js"], {
+    cwd: `${root}/apps/web/.next/standalone/apps/web`,
+    stdout: "ignore",
+    stderr: "inherit",
+    env: {
+      PATH: process.env.PATH,
+      PORT: String(port),
+      HOSTNAME: "localhost",
+      HIRZ_API_URL: server.url,
+      NODE_ENV: "production",
+    },
+  });
+  for (let i = 0; ; i++) {
+    if (
+      await fetch(`${url}/sign-in`).then(
+        (r) => r.ok,
+        () => false,
+      )
+    )
+      break;
+    if (i > 100) throw new Error("The dashboard did not start.");
+    await Bun.sleep(100);
+  }
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH ?? "/opt/pw-browsers/chromium",
+  });
+  const problems: string[] = [];
+  return {
+    ...server,
+    webUrl: url,
+    browser,
+    problems,
+    /** A new window. With a client, it is signed in as that person. */
+    async open(
+      options: BrowserContextOptions & {
+        as?: Client;
+        language?: "en" | "ar";
+        theme?: "light" | "dark";
+      } = {},
+    ): Promise<Page> {
+      const { as, language = "en", theme = "light", ...rest } = options;
+      const context = await browser.newContext({
+        baseURL: url,
+        locale: language,
+        colorScheme: theme,
+        viewport: { width: 1280, height: 800 },
+        permissions: ["clipboard-read", "clipboard-write"],
+        ...rest,
+      });
+      if (as) await context.addCookies([...as.cookies].map(([name, value]) => ({ name, value, url })));
+      const page = await context.newPage();
+      page.on("pageerror", (error) => problems.push(`${page.url()}: ${error.message}`));
+      page.on("console", (message) => {
+        // A refusal the page handles still prints a line in the console of the browser.
+        if (message.type() === "error" && !/Failed to load resource/.test(message.text()))
+          problems.push(`${page.url()}: ${message.text()}`);
+      });
+      return page;
+    },
+    async stop() {
+      await browser.close();
+      web.kill();
+      await server.stop();
+    },
+  };
+}
+export type TestBrowser = Awaited<ReturnType<typeof testBrowser>>;
+
+/** What axe finds and a person with a screen reader or weak sight would hit. */
+export async function accessibilityProblems(page: Page) {
+  await page.evaluate(axe.source);
+  const { violations } = await page.evaluate(() =>
+    (window as unknown as { axe: typeof axe }).axe.run(document, { resultTypes: ["violations"] }),
+  );
+  return violations
+    .filter((v) => v.impact === "serious" || v.impact === "critical")
+    .map(
+      (v) =>
+        `${v.id}: ${v.nodes
+          .slice(0, 3)
+          .map((n) => n.html.slice(0, 160))
+          .join(" | ")}`,
+    );
+}
+export const sidewaysScroll = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

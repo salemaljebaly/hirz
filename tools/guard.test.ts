@@ -13,9 +13,7 @@ test("refuses a test that is switched off", () => {
   expect(rules("packages/a/a.test.ts", 'test("x", () => {})')).toHaveLength(0);
 });
 test("refuses a private key and reports its line", () => {
-  expect(check("docs/a.md", `one\n${key}`)).toEqual([
-    { file: "docs/a.md", line: 2, rule: "holds a private key" },
-  ]);
+  expect(check("docs/a.md", `one\n${key}`)).toEqual([{ file: "docs/a.md", line: 2, rule: "holds a private key" }]);
 });
 test("refuses process.env outside the config package", () => {
   expect(rules("apps/api/src/a.ts", "process.env.X")).toHaveLength(1);

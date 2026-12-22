@@ -40,10 +40,17 @@ function options(settings: Settings, pool: Pool, system: Database, send: SendMai
       revokeSessionsOnPasswordReset: true,
       resetPasswordTokenExpiresIn: 30 * 60,
       sendResetPassword: async ({ user, url }: { user: { email: string }; url: string }) => {
-        await send({ to: user.email, subject: "Choose a new password", text: `Open this link within 30 minutes to choose a new password:\n\n${url}\n\nIf you did not ask for this, do nothing.` });
+        await send({
+          to: user.email,
+          subject: "Choose a new password",
+          text: `Open this link within 30 minutes to choose a new password:\n\n${url}\n\nIf you did not ask for this, do nothing.`,
+        });
       },
     },
-    account: { accountLinking: { enabled: true, trustedProviders: [], requireLocalEmailVerified: true }, encryptOAuthTokens: true },
+    account: {
+      accountLinking: { enabled: true, trustedProviders: [], requireLocalEmailVerified: true },
+      encryptOAuthTokens: true,
+    },
     session: {
       expiresIn: 7 * 24 * 3600,
       updateAge: 24 * 3600,
@@ -52,7 +59,16 @@ function options(settings: Settings, pool: Pool, system: Database, send: SendMai
         assuming: { type: "string", required: false, input: false },
       },
     },
-    rateLimit: { enabled: true, storage: "database", window: 60, max: 100, customRules: { "/sign-in/*": { window: 60, max: 20 }, "/sign-up/*": { window: 3600, max: 30 } } },
+    rateLimit: {
+      enabled: true,
+      storage: "database",
+      window: 60,
+      max: 100,
+      customRules: {
+        "/sign-in/*": { window: 60, max: 20 },
+        "/sign-up/*": { window: 3600, max: 30 },
+      },
+    },
     advanced: {
       cookiePrefix: "hirz",
       useSecureCookies: settings.HIRZ_URL.startsWith("https://"),
@@ -64,12 +80,38 @@ function options(settings: Settings, pool: Pool, system: Database, send: SendMai
         issuer: "Hirz",
         otpOptions: {
           sendOTP: async ({ user, otp }) => {
-            await send({ to: user.email, subject: "Your sign-in code", text: `Your code is ${otp}. It works for three minutes.` });
+            await send({
+              to: user.email,
+              subject: "Your sign-in code",
+              text: `Your code is ${otp}. It works for three minutes.`,
+            });
           },
         },
       }),
-      passkey({ rpName: "Hirz", rpID: new URL(settings.HIRZ_URL).hostname, origin: settings.HIRZ_URL }),
+      passkey({
+        rpName: "Hirz",
+        rpID: new URL(settings.HIRZ_URL).hostname,
+        origin: settings.HIRZ_URL,
+      }),
     ],
+    databaseHooks: {
+      user: {
+        create: {
+          before: async (user) => {
+            if (settings.HIRZ_SIGN_UP === "open") return;
+            // The first person sets the server up. After that an invitation is needed.
+            const { rows } = await system.execute<{ welcome: boolean }>(sql`
+              select not exists (select from auth."user") or exists (
+                select from invitations where email = ${user.email.toLowerCase()} and accepted_at is null and expires_at > now()) as welcome`);
+            if (!rows[0]?.welcome)
+              throw new APIError("FORBIDDEN", {
+                message: "You need an invitation to sign up here.",
+                code: "INVITATION_NEEDED",
+              });
+          },
+        },
+      },
+    },
     hooks: {
       before: createAuthMiddleware(async (context) => {
         // One account under attack from many addresses is slowed down as a whole.
@@ -86,7 +128,10 @@ function options(settings: Settings, pool: Pool, system: Database, send: SendMai
           const first = await firstUse(system, newSession.user.id, String(context.body?.code));
           if (first) return;
           await context.context.internalAdapter.deleteSession(newSession.session.token);
-          throw new APIError("UNAUTHORIZED", { message: "This code was already used. Wait for the next one.", code: "INVALID_CODE" });
+          throw new APIError("UNAUTHORIZED", {
+            message: "This code was already used. Wait for the next one.",
+            code: "INVALID_CODE",
+          });
         }
       }),
     },
@@ -108,18 +153,25 @@ function asApiError(error: unknown): never {
 
 export function makeAuth(settings: Settings, system: Database, send: SendMail) {
   const pool = new Pool({
-    connectionString: settings.DATABASE_URL, max: settings.DATABASE_POOL,
+    connectionString: settings.DATABASE_URL,
+    max: settings.DATABASE_POOL,
     options: "-c role=hirz_system -c search_path=auth -c statement_timeout=30000",
   });
   pool.on("error", () => {});
-  return Object.assign(betterAuth(options(settings, pool, system, send)), { close: () => pool.end() });
+  return Object.assign(betterAuth(options(settings, pool, system, send)), {
+    close: () => pool.end(),
+  });
 }
 export type Auth = ReturnType<typeof makeAuth>;
 
 /** Creates and updates the sign-in tables. Runs inside the migration lock. */
 export const migrateAuth = (settings: Settings, system: Database) => async (client: Client) => {
   await client.query("create schema if not exists auth");
-  const pool = new Pool({ connectionString: settings.DATABASE_URL, max: 2, options: "-c search_path=auth" });
+  const pool = new Pool({
+    connectionString: settings.DATABASE_URL,
+    max: 2,
+    options: "-c search_path=auth",
+  });
   try {
     const plan = await getMigrations(options(settings, pool, system, async () => {}));
     await plan.runMigrations();

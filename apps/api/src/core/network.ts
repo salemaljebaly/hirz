@@ -2,7 +2,11 @@ import { BlockList, isIP } from "node:net";
 
 /** `::ffff:10.0.0.1` and `10.0.0.1` are the same machine. */
 export function plainAddress(address: string): string {
-  const trimmed = address.trim().replace(/^\[|\]$/g, "").replace(/%.*$/, "").toLowerCase();
+  const trimmed = address
+    .trim()
+    .replace(/^\[|\]$/g, "")
+    .replace(/%.*$/, "")
+    .toLowerCase();
   const mapped = trimmed.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
   if (mapped) return mapped[1]!;
   const hex = trimmed.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);

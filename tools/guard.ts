@@ -43,21 +43,12 @@ export function check(file: string, text: string): Problem[] {
   return text
     .split("\n")
     .flatMap((content, index) =>
-      active
-        .filter((rule) => rule.pattern.test(content))
-        .map(({ rule }) => ({ file, line: index + 1, rule })),
+      active.filter((rule) => rule.pattern.test(content)).map(({ rule }) => ({ file, line: index + 1, rule })),
     );
 }
 
 if (import.meta.main) {
-  const list = Bun.spawnSync([
-    "git",
-    "ls-files",
-    "-z",
-    "--cached",
-    "--others",
-    "--exclude-standard",
-  ]);
+  const list = Bun.spawnSync(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"]);
   if (!list.success) throw new Error(list.stderr.toString());
   const problems: Problem[] = [];
   for (const file of list.stdout.toString().split("\0").filter(Boolean)) {

@@ -65,4 +65,7 @@ export type Context = {
   /** Runs after the transaction is committed. */
   after(work: () => Promise<void> | void): void;
 };
-export type OpenContextWithActor = Pick<Context, "services" | "request" | "note" | "after"> & { actor: Actor; orgId: string | null };
+export type OpenContextWithActor = Pick<Context, "services" | "request" | "note" | "after"> & {
+  actor: Actor;
+  orgId: string | null;
+};

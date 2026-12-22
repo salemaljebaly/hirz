@@ -1,11 +1,24 @@
 import { sql } from "drizzle-orm";
 import {
-  bigint, check, foreignKey, index, integer, jsonb, pgTable, primaryKey, text, unique, uuid,
+  bigint,
+  check,
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  unique,
+  uuid,
 } from "drizzle-orm/pg-core";
 import { bytes, createdAt, id, time } from "./columns";
 import { type Attributes, organizations, type Rule } from "./organizations";
 
-const org = () => uuid().notNull().references(() => organizations.id, { onDelete: "cascade" });
+const org = () =>
+  uuid()
+    .notNull()
+    .references(() => organizations.id, { onDelete: "cascade" });
 
 export const machines = pgTable(
   "machines",
@@ -22,8 +35,19 @@ export const machines = pgTable(
 );
 
 export type MachineMethod =
-  | "universal" | "token" | "aws" | "gcp" | "azure" | "kubernetes" | "oidc" | "jwt"
-  | "ldap" | "tls" | "spiffe" | "alicloud" | "oci";
+  | "universal"
+  | "token"
+  | "aws"
+  | "gcp"
+  | "azure"
+  | "kubernetes"
+  | "oidc"
+  | "jwt"
+  | "ldap"
+  | "tls"
+  | "spiffe"
+  | "alicloud"
+  | "oci";
 
 export const machineTemplates = pgTable(
   "machine_templates",
@@ -57,7 +81,10 @@ export const machineMethods = pgTable(
   },
   (t) => [
     unique().on(t.machineId, t.kind),
-    foreignKey({ columns: [t.orgId, t.machineId], foreignColumns: [machines.orgId, machines.id] }).onDelete("cascade"),
+    foreignKey({
+      columns: [t.orgId, t.machineId],
+      foreignColumns: [machines.orgId, machines.id],
+    }).onDelete("cascade"),
     check("machine_methods_seconds", sql`${t.tokenSeconds} between 60 and 31536000`),
   ],
 );
@@ -67,7 +94,9 @@ export const clientSecrets = pgTable(
   {
     id: id(),
     orgId: org(),
-    methodId: uuid().notNull().references(() => machineMethods.id, { onDelete: "cascade" }),
+    methodId: uuid()
+      .notNull()
+      .references(() => machineMethods.id, { onDelete: "cascade" }),
     label: text().notNull().default(""),
     hash: text().notNull().unique(),
     hint: text().notNull(),
@@ -180,6 +209,10 @@ export const idempotencyKeys = pgTable(
 /** Counters for limits. Rows are short-lived and hold no personal data. */
 export const rateLimits = pgTable(
   "rate_limits",
-  { key: text().primaryKey(), count: bigint({ mode: "number" }).notNull(), resetsAt: time().notNull() },
+  {
+    key: text().primaryKey(),
+    count: bigint({ mode: "number" }).notNull(),
+    resetsAt: time().notNull(),
+  },
   (t) => [index().on(t.resetsAt)],
 );

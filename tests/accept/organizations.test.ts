@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { contract } from "@hirz/contracts";
-import { type Client, join, owner, refused, testServer, type TestServer } from "../support/server";
+import { type Client, join, owner, refused, type TestServer, testServer } from "../support/server";
 
 let server: TestServer;
 let me: Awaited<ReturnType<typeof owner>>;
@@ -11,7 +11,8 @@ beforeAll(async () => {
 afterAll(() => server.stop());
 
 const { organizations } = contract;
-const memberOf = async (who: { person: { id: string } }) => (await me.call(organizations.members, {})).items.find((m) => m.userId === who.person.id)!;
+const memberOf = async (who: { person: { id: string } }) =>
+  (await me.call(organizations.members, {})).items.find((m) => m.userId === who.person.id)!;
 
 test("a removed member loses access on the next request", async () => {
   const other = await join(server, me, "Other");
@@ -37,13 +38,22 @@ test("a suspended member is out, and in again when it ends", async () => {
 test("the last owner cannot leave or be removed, even when two owners go at the same instant", async () => {
   const own = await memberOf(me);
   expect((await refused(me.call(organizations.removeMember, { member: own.id }))).code).toBe("protected");
-  expect((await refused(me.call(organizations.updateMember, { member: own.id, body: { role: "member" } }))).code).toBe("protected");
-  expect((await refused(me.call(organizations.updateMember, { member: own.id, body: { suspended: true } }))).code).toBe("protected");
+  expect((await refused(me.call(organizations.updateMember, { member: own.id, body: { role: "member" } }))).code).toBe(
+    "protected",
+  );
+  expect((await refused(me.call(organizations.updateMember, { member: own.id, body: { suspended: true } }))).code).toBe(
+    "protected",
+  );
   const second = await join(server, me, "Second", "owner");
   const theirs = await memberOf(second);
-  const both = await Promise.allSettled([me.call(organizations.removeMember, { member: theirs.id }), second.call(organizations.removeMember, { member: own.id })]);
+  const both = await Promise.allSettled([
+    me.call(organizations.removeMember, { member: theirs.id }),
+    second.call(organizations.removeMember, { member: own.id }),
+  ]);
   expect(both.filter((r) => r.status === "fulfilled")).toHaveLength(1);
-  const { rows } = await server.database.system.execute<{ n: number }>("select count(*)::int as n from members where role = 'owner'" as never);
+  const { rows } = await server.database.system.execute<{ n: number }>(
+    "select count(*)::int as n from members where role = 'owner'" as never,
+  );
   expect(rows[0]!.n).toBe(1);
   me = both[0]!.status === "fulfilled" ? me : Object.assign(second, { organization: me.organization });
 });
@@ -66,8 +76,12 @@ test("an invitation works once, for its own email address, and only while it is 
 test("an administrator cannot make themselves or somebody else an owner", async () => {
   const admin = await join(server, me, "Admin", "admin");
   const own = await memberOf(admin);
-  expect((await refused(admin.call(organizations.updateMember, { member: own.id, body: { role: "owner" } }))).status).toBe(403);
-  expect((await refused(admin.call(organizations.invite, { body: { email: "x@example.com", role: "owner" } }))).status).toBe(403);
+  expect(
+    (await refused(admin.call(organizations.updateMember, { member: own.id, body: { role: "owner" } }))).status,
+  ).toBe(403);
+  expect(
+    (await refused(admin.call(organizations.invite, { body: { email: "x@example.com", role: "owner" } }))).status,
+  ).toBe(403);
   const boss = (await me.call(organizations.members, {})).items.find((m) => m.role === "owner")!;
   expect((await refused(admin.call(organizations.removeMember, { member: boss.id }))).status).toBe(403);
 });
@@ -82,4 +96,5 @@ test("switching organisations changes what the next request sees", async () => {
   await me.call(organizations.enter, { organization: first.id });
   expect((await me.call(contract.projects.list)).items.map((p) => p.name)).toEqual(["First"]);
 });
+
 export type { Client };

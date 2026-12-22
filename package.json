@@ -9,13 +9,16 @@
     "packages/*"
   ],
   "scripts": {
-    "guard": "bun tools/guard.ts",
+    "dev": "bun tools/dev.ts",
+    "contract": "bun tools/contract.ts",
+    "guard": "bun tools/guard.ts && bun tools/licences.ts && bun tools/skills.ts",
     "lint": "biome check .",
-    "types": "bun check",
+    "types": "bun check && bun run --filter @hirz/web types",
     "test": "bun test packages apps tools",
     "accept": "bun tools/accept.ts",
-    "verify": "bun run guard && bun run lint && bun run types && bun run test",
-    "verify:full": "bun run verify && bun test tests"
+    "verify": "bun run guard && bun tools/contract.ts --check && bun run lint && bun run types && bun run test",
+    "verify:full": "bun run verify && bun test tests",
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
@@ -26,8 +29,10 @@
     "@hirz/permissions": "workspace:*",
     "@types/bun": "1.5.0",
     "@types/pg": "8.23.1",
+    "axe-core": "4.14.1",
     "drizzle-orm": "0.45.4",
     "fast-check": "5.0.1",
-    "pg": "8.23.1"
+    "pg": "8.23.1",
+    "playwright-core": "1.66.1"
   }
 }

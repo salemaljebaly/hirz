@@ -1,8 +1,8 @@
 # Working in this repository
 
 Hirz is an open-source secrets manager: a Bun and TypeScript monorepo with an
-API (`apps/api`, Hono), a dashboard (`apps/web`, Next.js), a worker
-(`apps/worker`), a CLI (`apps/cli`) and shared packages, on PostgreSQL.
+API with its worker (`apps/api`, Hono), a dashboard (`apps/web`, Next.js), a
+CLI (`apps/cli`) and shared packages, on PostgreSQL.
 People trust it with their keys. When safety and speed pull apart, choose
 safety and say so.
 
@@ -28,10 +28,29 @@ This file holds what is true for every task. How to do one kind of task is in
 7. Every state has a way out, a time limit and somebody who can act on it.
 8. A rule that must always hold is a database constraint.
 
+## Skills
+
+| When                                                                                                                    | Skill             |
+| ----------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| Adding or changing a route of the API, its query, its body, its answer or an error code                                 | `add-route`       |
+| Adding or changing a table, a column, an index or a constraint                                                          | `write-migration` |
+| Reading or writing the database, or adding search, sorting or paging                                                    | `write-query`     |
+| Adding a right, a role or a rule, or when somebody sees or may do too much or too little                                | `permissions`     |
+| Something changes state, or a screen or a program still shows the old value                                             | `change-state`    |
+| Showing a list of records in the dashboard                                                                              | `add-table`       |
+| Adding or changing a page, a dialog or a form of the dashboard                                                          | `add-screen`      |
+| Connecting to another service: a sync, a rotation, dynamic credentials, a certificate authority or an identity provider | `add-provider`    |
+| Deciding which test proves a change, or writing one                                                                     | `write-test`      |
+| Something does not work as it should                                                                                    | `fix-bug`         |
+| Behaviour, a setting or a command changed, or a page of the documentation is written                                    | `write-docs`      |
+| Adding, updating or removing a package or an image                                                                      | `add-dependency`  |
+| Touching encryption, keys, tokens, signatures or anything random                                                        | `cryptography`    |
+
 ## Where code comes from
 
 - Written here, or from a dependency with a licence on the allow list
-  (MIT, Apache-2.0, BSD, ISC, MPL-2.0, 0BSD, Unlicense).
+  (MIT, Apache-2.0, BSD, ISC, MPL-2.0, 0BSD, Unlicense and their kind; the full
+  list is in `tools/licences.ts`).
 - The reference folder outside this repository is for checking behaviour.
   Anything reused keeps its notice in `THIRD_PARTY_NOTICES.md`.
 - Never open code under a commercial or source-available licence.

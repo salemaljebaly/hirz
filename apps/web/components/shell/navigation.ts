@@ -1,0 +1,42 @@
+"use client";
+import type { OrganizationAction, ProjectAction } from "@hirz/permissions";
+import { Boxes, Clock, FileLock2, KeyRound, Link2, ScrollText, Settings, Users, UsersRound } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useSession } from "@/lib/session";
+
+/** The pages, in one place. The sidebar, the palette and the page titles read it. */
+export const organizationPages = [
+  { key: "projects", href: "/", icon: Boxes },
+  { key: "people", href: "/people", icon: UsersRound, needs: "members.read" },
+  { key: "shares", href: "/shares", icon: Link2, needs: "shares.create" },
+  { key: "audit", href: "/audit", icon: ScrollText, needs: "audit.read" },
+  { key: "settings", href: "/settings", icon: Settings, needs: "organization.read" },
+] as const satisfies {
+  key: string;
+  href: string;
+  icon: typeof Boxes;
+  needs?: OrganizationAction;
+}[];
+
+export const projectPages = [
+  { key: "secrets", href: "", icon: KeyRound, needs: "secrets.list" },
+  { key: "history", href: "/history", icon: Clock, needs: "secrets.list" },
+  { key: "access", href: "/access", icon: Users, needs: "access.read" },
+  { key: "projectSettings", href: "/settings", icon: FileLock2, needs: "project.read" },
+] as const satisfies { key: string; href: string; icon: typeof Boxes; needs?: ProjectAction }[];
+
+export function usePagesOf(project?: { slug: string; actions: string[] }) {
+  const t = useTranslations("nav");
+  const { can } = useSession();
+  return project
+    ? projectPages
+        .filter((page) => project.actions.includes(page.needs))
+        .map((page) => ({
+          ...page,
+          title: t(page.key),
+          href: `/projects/${project.slug}${page.href}`,
+        }))
+    : organizationPages
+        .filter((page) => !("needs" in page) || can(page.needs))
+        .map((page) => ({ ...page, title: t(page.key), href: page.href as string }));
+}

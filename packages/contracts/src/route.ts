@@ -20,11 +20,15 @@ export type RouteOptions<Q extends Shape, B extends z.ZodType, R extends z.ZodTy
   /** The answer holds secret values. Agents get it masked, and logs never see it. */
   sensitive?: boolean;
   status?: 200 | 201;
-  /** Too frequent and harmless to be written to the audit log. */
-  quiet?: boolean;
+  /** Harmless and too frequent for the audit log. `names-only` is written down once values are asked for. */
+  quiet?: boolean | "names-only";
 };
-export type Route<P extends string = string, Q extends Shape = Shape, B extends z.ZodType = z.ZodType, R extends z.ZodType = z.ZodType> =
-  RouteOptions<Q, B, R> & { method: Method; path: P };
+export type Route<
+  P extends string = string,
+  Q extends Shape = Shape,
+  B extends z.ZodType = z.ZodType,
+  R extends z.ZodType = z.ZodType,
+> = RouteOptions<Q, B, R> & { method: Method; path: P };
 
 type ParamNames<P extends string> = P extends `${string}{${infer Name}}${infer Rest}` ? Name | ParamNames<Rest> : never;
 export type Params<R extends Route> = { [K in ParamNames<R["path"]>]: string };
@@ -50,12 +54,15 @@ export const del = make("DELETE");
 
 export const done = z.object({ done: z.literal(true) });
 export const page = <T extends z.ZodType>(item: T) =>
-  z.object({ items: z.array(item), next: z.string().nullable().describe("Pass it as `after` to get the next page.") });
+  z.object({
+    items: z.array(item),
+    next: z.string().nullable().describe("Pass it as `after` to get the next page."),
+  });
 export const paging = {
   limit: z.coerce.number().int().min(1).max(200).default(50),
   after: z.string().max(200).optional(),
 };
-export const flag = z.stringbool().default(false);
+export const flag = z.union([z.boolean(), z.stringbool()]).default(false);
 export const id = z.uuid();
 export const slug = z.string().regex(/^[a-z0-9][a-z0-9-]{0,62}$/, "Use small letters, digits and dashes.");
 export const name = z.string().trim().min(1).max(100);

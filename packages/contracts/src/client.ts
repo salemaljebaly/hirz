@@ -1,0 +1,77 @@
+import { ErrorBody, type ErrorCode } from "./errors";
+import type { Answer, BodyInput, Params, QueryInput, Route } from "./route";
+
+type Optional<T> = T extends undefined ? { body?: undefined } : {} extends T ? { body?: T } : { body: T };
+type Needs<T> = {} extends T ? { query?: T } : { query: T };
+export type CallInput<R extends Route> = Params<R> & Needs<QueryInput<R>> & Optional<BodyInput<R>>;
+export type CallArguments<R extends Route> =
+  {} extends CallInput<R>
+    ? [input?: CallInput<R>, options?: CallOptions]
+    : [input: CallInput<R>, options?: CallOptions];
+export type CallOptions = {
+  signal?: AbortSignal | undefined;
+  headers?: Record<string, string>;
+  idempotencyKey?: string;
+};
+
+export class ApiError extends Error {
+  override name = "ApiError";
+  constructor(
+    readonly status: number,
+    readonly code: ErrorCode | "unreachable",
+    message: string,
+    readonly details: Record<string, unknown> = {},
+    readonly requestId?: string,
+  ) {
+    super(message);
+  }
+}
+
+export type Caller = <R extends Route>(route: R, ...input: CallArguments<R>) => Promise<Answer<R>>;
+
+/** The typed client that the dashboard, the command line and the SDK share. */
+export function client(options: {
+  url: string;
+  token?: () => string | undefined | Promise<string | undefined>;
+  agent?: string;
+  fetch?: typeof fetch;
+}): Caller {
+  return async (route, ...[input, call]) => {
+    const { query, body, ...params } = (input ?? {}) as {
+      query?: Record<string, unknown>;
+      body?: unknown;
+    } & Record<string, unknown>;
+    const path = route.path.replace(/\{(\w+)\}/g, (_, name: string) =>
+      encodeURIComponent(String((params as Record<string, unknown>)[name])),
+    );
+    const search = new URLSearchParams();
+    for (const [name, value] of Object.entries(query ?? {}))
+      if (value !== undefined && value !== "") search.set(name, String(value));
+    const token = await options.token?.();
+    let response: Response;
+    try {
+      response = await (options.fetch ?? fetch)(`${options.url}${path}${search.size ? `?${search}` : ""}`, {
+        method: route.method,
+        headers: {
+          accept: "application/json",
+          ...(token && { authorization: `Bearer ${token}` }),
+          ...(options.agent && { "user-agent": options.agent }),
+          ...(route.body && { "content-type": "application/json" }),
+          ...(call?.idempotencyKey && { "idempotency-key": call.idempotencyKey }),
+          ...call?.headers,
+        },
+        ...(route.body && { body: JSON.stringify(body ?? {}) }),
+        ...(call?.signal && { signal: call.signal }),
+      });
+    } catch (error) {
+      if (call?.signal?.aborted) throw error;
+      throw new ApiError(0, "unreachable", "The server cannot be reached.");
+    }
+    const answer = await response.json().catch(() => null);
+    if (response.ok && answer) return answer;
+    const failure = ErrorBody.safeParse(answer);
+    if (!failure.success) throw new ApiError(response.status, "failed", `The server answered ${response.status}.`);
+    const { code, message, details, requestId } = failure.data.error;
+    throw new ApiError(response.status, code, message, details, requestId);
+  };
+}

@@ -1,0 +1,9 @@
+# Decisions
+
+One page per decision that is hard to take back: what we chose, what we turned
+down, and what would make us change our minds.
+
+| Decision                                                       | Since      |
+| -------------------------------------------------------------- | ---------- |
+| [How a value is encrypted](encryption.md)                      | 2026-12-22 |
+| [Every page of the dashboard is rendered on request](pages.md) | 2026-12-22 |

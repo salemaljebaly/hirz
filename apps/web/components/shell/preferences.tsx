@@ -1,0 +1,66 @@
+"use client";
+import { Languages, Monitor, Moon, Sun } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import { useSyncExternalStore } from "react";
+import { MenuItem, MenuSeparator } from "@/components/ui/menu";
+import { localeCookie, localeNames, locales } from "@/i18n/locales";
+
+const key = "hirz-theme";
+const subscribe = (listener: () => void) => {
+  addEventListener(key, listener);
+  return () => removeEventListener(key, listener);
+};
+export function useTheme() {
+  const theme = useSyncExternalStore(
+    subscribe,
+    () => localStorage.getItem(key) ?? "system",
+    () => "system",
+  );
+  return [
+    theme,
+    (next: string) => {
+      localStorage.setItem(key, next);
+      dispatchEvent(new Event(key));
+    },
+  ] as const;
+}
+export function useLanguage() {
+  const router = useRouter();
+  return (locale: string) => {
+    // biome-ignore lint/suspicious/noDocumentCookie: the server reads it on the next render
+    document.cookie = `${localeCookie}=${locale}; path=/; max-age=31536000; samesite=lax`;
+    router.refresh();
+  };
+}
+
+export function PreferenceItems() {
+  const t = useTranslations("shell");
+  const [theme, setTheme] = useTheme();
+  const setLanguage = useLanguage();
+  const locale = useLocale();
+  const themes = [
+    ["light", Sun],
+    ["dark", Moon],
+    ["system", Monitor],
+  ] as const;
+  return (
+    <>
+      {locales
+        .filter((other) => other !== locale)
+        .map((other) => (
+          <MenuItem key={other} icon={<Languages />} onSelect={() => setLanguage(other)}>
+            <span lang={other}>{localeNames[other]}</span>
+          </MenuItem>
+        ))}
+      <MenuSeparator />
+      {themes
+        .filter(([name]) => name !== theme)
+        .map(([name, Icon]) => (
+          <MenuItem key={name} icon={<Icon />} onSelect={() => setTheme(name)}>
+            {t(`theme.${name}`)}
+          </MenuItem>
+        ))}
+    </>
+  );
+}

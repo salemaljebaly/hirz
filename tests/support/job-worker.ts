@@ -1,7 +1,8 @@
 /** A worker of its own, so a test can kill it. Says on standard output when it holds a job. */
+
+import { Client } from "pg";
 import { Jobs } from "../../apps/api/src/core/jobs";
 import { makeLog } from "../../apps/api/src/core/log";
-import { Client } from "pg";
 
 const [url, hang] = process.argv.slice(2) as [string, string];
 const jobs = new Jobs(url, makeLog("error"), { worker: true, watchSeconds: 1 });

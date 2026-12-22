@@ -74,7 +74,18 @@ export type Action = OrganizationAction | ProjectAction;
 
 /** Rules on these actions can be narrowed to environments, paths, names and tags. */
 export const placedActions = new Set<Action>([
-  "folders.manage", "secrets.list", "secrets.read", "secrets.write", "secrets.delete", "secrets.rollback",
-  "imports.manage", "syncs.read", "syncs.manage", "rotations.read", "rotations.manage",
-  "dynamic.read", "dynamic.lease", "dynamic.manage",
+  "folders.manage",
+  "secrets.list",
+  "secrets.read",
+  "secrets.write",
+  "secrets.delete",
+  "secrets.rollback",
+  "imports.manage",
+  "syncs.read",
+  "syncs.manage",
+  "rotations.read",
+  "rotations.manage",
+  "dynamic.read",
+  "dynamic.lease",
+  "dynamic.manage",
 ]);

@@ -1,4 +1,13 @@
-import { type Answer, type AnswerInput, type Body, contract, type Params, type Query, type Route, toOpenApi } from "@hirz/contracts";
+import {
+  type Answer,
+  type AnswerInput,
+  type Body,
+  contract,
+  type Params,
+  type Query,
+  type Route,
+  toOpenApi,
+} from "@hirz/contracts";
 import { sha256 } from "@hirz/crypto";
 import { idempotencyKeys, inOrganization, type Transaction, violated } from "@hirz/db";
 import { sql } from "drizzle-orm";
@@ -16,12 +25,21 @@ import { callerAddress, inNetworks } from "./network";
 type Input<R extends Route> = { params: Params<R>; query: Query<R>; body: Body<R> };
 export type Handler<R extends Route> = (ctx: Context, input: Input<R>) => Promise<AnswerInput<R>>;
 /** A route that works before an organisation is chosen. It gets no tenant transaction. */
-export type OpenContext = Omit<Context, "tx" | "org" | "project" | "openProject" | "rules" | "can" | "need" | "actor"> & {
-  actor: Actor | null; orgId: string | null;
+export type OpenContext = Omit<
+  Context,
+  "tx" | "org" | "project" | "openProject" | "rules" | "can" | "need" | "actor"
+> & {
+  actor: Actor | null;
+  orgId: string | null;
 };
 export type OpenHandler<R extends Route> = (ctx: OpenContext, input: Input<R>) => Promise<AnswerInput<R>>;
 
-type Entry = { id: string; route: Route; handler: (ctx: any, input: any) => Promise<unknown>; open: boolean };
+type Entry = {
+  id: string;
+  route: Route;
+  handler: (ctx: any, input: any) => Promise<unknown>;
+  open: boolean;
+};
 const isOpen = Symbol("open");
 
 /** Marks a handler that does its own checks, for sign-in, links and choosing an organisation. */
@@ -38,7 +56,9 @@ export class Api {
   readonly http = new Hono<Vars>();
   constructor(readonly services: Services) {
     this.http.use(async (c, next) => {
-      const direct = (c.env as { requestIP?: (r: Request) => { address: string } | null } | undefined)?.requestIP?.(c.req.raw)?.address;
+      const direct = (c.env as { requestIP?: (r: Request) => { address: string } | null } | undefined)?.requestIP?.(
+        c.req.raw,
+      )?.address;
       const ip = callerAddress(direct, c.req.header("x-forwarded-for") ?? null, services.settings.HIRZ_TRUSTED_PROXIES);
       const id = crypto.randomUUID();
       c.set("info", { ip, id });
@@ -48,16 +68,32 @@ export class Api {
       c.header("referrer-policy", "no-referrer");
       const started = performance.now();
       await next();
-      services.log.debug("Answered", { method: c.req.method, path: routePath(c), status: c.res.status, ms: Math.round(performance.now() - started), requestId: id });
+      services.log.debug("Answered", {
+        method: c.req.method,
+        path: routePath(c),
+        status: c.res.status,
+        ms: Math.round(performance.now() - started),
+        requestId: id,
+      });
     });
     this.http.onError((error, c) => this.#failure(c as Http<Vars>, error));
-    this.http.notFound((c) => this.#failure(c as Http<Vars>, new Refusal("not_found", "There is nothing at this address.")));
+    this.http.notFound((c) =>
+      this.#failure(c as Http<Vars>, new Refusal("not_found", "There is nothing at this address.")),
+    );
     this.http.on(["GET", "POST"], "/api/auth/*", (c) => {
       const headers = new Headers(c.req.raw.headers);
       headers.set(addressHeader, c.get("info").ip);
       return services.auth.handler(new Request(c.req.raw, { headers }));
     });
-    this.http.use("/v1/*", bodyLimit({ maxSize: 25_000_000, onError: () => { throw new Refusal("too_large", "The request is too large."); } }));
+    this.http.use(
+      "/v1/*",
+      bodyLimit({
+        maxSize: 25_000_000,
+        onError: () => {
+          throw new Refusal("too_large", "The request is too large.");
+        },
+      }),
+    );
   }
 
   group<G extends Record<string, Route>>(name: string, routes: G, handlers: Handlers<G>) {
@@ -75,7 +111,11 @@ export class Api {
           throw new Refusal("invalid_request", "The body is not valid JSON.");
         }
         const result = await this.run(entry, caller, {
-          params: c.req.param() as Record<string, string>, query: c.req.query(), body, headers: c.req.raw.headers, info: c.get("info"),
+          params: c.req.param() as Record<string, string>,
+          query: c.req.query(),
+          body,
+          headers: c.req.raw.headers,
+          info: c.get("info"),
         });
         const headers = c.req.raw.headers;
         const etag = (result as { etag?: unknown } | null)?.etag;
@@ -103,29 +143,57 @@ export class Api {
     }
     const { user, session } = found;
     const actor: Actor = {
-      kind: "user", principal: { kind: "user", id: user.id }, id: user.id, name: user.name, email: user.email,
-      secondFactor: !!user.twoFactorEnabled, sessionId: session.id, limits: null,
+      kind: "user",
+      principal: { kind: "user", id: user.id },
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      secondFactor: !!user.twoFactorEnabled,
+      sessionId: session.id,
+      limits: null,
     };
     if (session.assuming) {
       const other = await personById(system, session.assuming);
-      if (other) Object.assign(actor, { principal: { kind: "user", id: other.id }, id: other.id, name: other.name, email: other.email, assumedBy: { id: user.id, name: user.name } });
+      if (other)
+        Object.assign(actor, {
+          principal: { kind: "user", id: other.id },
+          id: other.id,
+          name: other.name,
+          email: other.email,
+          assumedBy: { id: user.id, name: user.name },
+        });
     }
     return { actor, orgId: session.organizationId ?? null };
   }
 
   /** One request, from any door: HTTP or an agent's tool call. */
-  async run(entry: Entry, caller: Caller | { actor: Actor; orgId: string | null } | null, raw: {
-    params: Record<string, string>; query: unknown; body: unknown; headers: Headers; info: RequestInfo;
-  }): Promise<unknown> {
+  async run(
+    entry: Entry,
+    caller: Caller | { actor: Actor; orgId: string | null } | null,
+    raw: {
+      params: Record<string, string>;
+      query: unknown;
+      body: unknown;
+      headers: Headers;
+      info: RequestInfo;
+    },
+  ): Promise<unknown> {
     const { route } = entry;
     const { services } = this;
     const { info, headers } = raw;
     if (!caller && route.access !== "public") throw new Refusal("not_signed_in", "Sign in first.");
-    const input = { params: raw.params, query: parse(z.object(route.query ?? {}), raw.query, "query"), body: route.body && parse(route.body, raw.body, "body") };
+    const input = {
+      params: raw.params,
+      query: parse(z.object(route.query ?? {}), raw.query, "query"),
+      body: route.body && parse(route.body, raw.body, "body"),
+    };
     const after: (() => Promise<void> | void)[] = [];
-    const notes: { target?: string; projectId?: string; details: Record<string, unknown> } = { details: {} };
+    const notes: { target?: string; projectId?: string; details: Record<string, unknown> } = {
+      details: {},
+    };
     const base = {
-      services, request: { id: info.id, ip: info.ip, client: headers.get("user-agent"), headers },
+      services,
+      request: { id: info.id, ip: info.ip, client: headers.get("user-agent"), headers },
       note: ({ target, projectId, ...details }: { target?: string; projectId?: string } & Record<string, unknown>) => {
         if (target !== undefined) notes.target = target;
         if (projectId !== undefined) notes.projectId = projectId;
@@ -137,36 +205,59 @@ export class Api {
       for (const work of after) await work();
       return route.response.parse(answer);
     };
-    if (entry.open) return finish(await entry.handler({ ...base, actor: caller?.actor ?? null, orgId: caller?.orgId ?? null }, input));
+    if (entry.open)
+      return finish(
+        await entry.handler({ ...base, actor: caller?.actor ?? null, orgId: caller?.orgId ?? null }, input),
+      );
 
     const { actor, orgId } = caller!;
     if (!orgId) throw new Refusal("not_allowed", "Choose an organisation first.", { choose: "organization" });
     const event = (outcome: "allowed" | "refused" | "failed", details: Record<string, unknown>) => ({
-      orgId, actor, action: entry.id, outcome, target: notes.target ?? Object.values(raw.params).at(-1), projectId: notes.projectId,
-      ip: info.ip, client: headers.get("user-agent"), requestId: info.id, details,
+      orgId,
+      actor,
+      action: entry.id,
+      outcome,
+      target: notes.target ?? Object.values(raw.params).at(-1),
+      projectId: notes.projectId,
+      ip: info.ip,
+      client: headers.get("user-agent"),
+      requestId: info.id,
+      details,
     });
     try {
       const answer = await inOrganization(services.app, orgId, async (tx) => {
         const own = await standing(tx, actor);
-        if (!own) throw new Refusal("not_allowed", "You are not a member of this organisation.", { choose: "organization" });
+        if (!own)
+          throw new Refusal("not_allowed", "You are not a member of this organisation.", {
+            choose: "organization",
+          });
         this.#door(own, actor, info.ip, entry);
         const ctx: Context = {
-          ...base, tx, actor, org: own.org, rules: own.rules,
+          ...base,
+          tx,
+          actor,
+          org: own.org,
+          rules: own.rules,
           can: (action) => allowed(own.rules, actor.limits, action),
           need: (action) => ctx.can(action) || refuse(action),
           openProject: (name, options) => projectContext(ctx, own, name, options),
-          get project(): never { throw new Error(`${entry.id} has no project in its path.`); },
+          get project(): never {
+            throw new Error(`${entry.id} has no project in its path.`);
+          },
         };
         const { access } = route;
         if (raw.params.project !== undefined) {
-          const project = await ctx.openProject(raw.params.project, { deleted: entry.id === "projects.restore" });
+          const project = await ctx.openProject(raw.params.project, {
+            deleted: entry.id === "projects.restore",
+          });
           Object.defineProperty(ctx, "project", { value: project });
           notes.projectId = project.row.id;
           if (access !== "public" && access !== "signed-in") project.need(access);
         } else if (access !== "public" && access !== "signed-in") ctx.need(access);
         const work = async () => {
           const result = await entry.handler(ctx, input);
-          if (!route.quiet) await record(tx, event("allowed", notes.details));
+          if (!route.quiet || (route.quiet === "names-only" && (input.query as { reveal?: boolean }).reveal))
+            await record(tx, event("allowed", notes.details));
           return route.response.parse(result);
         };
         const key = route.method === "GET" ? null : headers.get("idempotency-key");
@@ -178,7 +269,13 @@ export class Api {
       const refusal = asRefusal(error);
       // Written on its own: the transaction of the request is gone.
       await inOrganization(services.app, orgId, (tx) =>
-        record(tx, event(refusal && refusal.status < 500 ? "refused" : "failed", { ...notes.details, reason: refusal?.code ?? "failed" })),
+        record(
+          tx,
+          event(refusal && refusal.status < 500 ? "refused" : "failed", {
+            ...notes.details,
+            reason: refusal?.code ?? "failed",
+          }),
+        ),
       ).catch((failure) => services.log.error("A refusal could not be written to the audit log", { error: failure }));
       throw error;
     }
@@ -201,9 +298,14 @@ export class Api {
     const actorId = ctx.actor.id;
     const requestHash = sha256(JSON.stringify([entry.id, input]));
     const place = { use: "idempotency", actor: actorId, key };
-    const claimed = await tx.insert(idempotencyKeys).values({ orgId: ctx.org.id, actorId, key, requestHash }).onConflictDoNothing();
+    const claimed = await tx
+      .insert(idempotencyKeys)
+      .values({ orgId: ctx.org.id, actorId, key, requestHash })
+      .onConflictDoNothing();
     if (!claimed.rowCount) {
-      const [first] = await tx.select().from(idempotencyKeys)
+      const [first] = await tx
+        .select()
+        .from(idempotencyKeys)
         .where(sql`${idempotencyKeys.actorId} = ${actorId} and ${idempotencyKeys.key} = ${key}`);
       if (!first?.response || first.requestHash !== requestHash) {
         throw new Refusal("key_reused", "This idempotency key was used for a different request.");
@@ -212,7 +314,9 @@ export class Api {
     }
     const answer = await work();
     const response = await keys.sealFor(tx, ctx.org.id, JSON.stringify(answer), place);
-    await tx.update(idempotencyKeys).set({ response, status: entry.route.status ?? 200 })
+    await tx
+      .update(idempotencyKeys)
+      .set({ response, status: entry.route.status ?? 200 })
       .where(sql`${idempotencyKeys.actorId} = ${actorId} and ${idempotencyKeys.key} = ${key}`);
     return answer;
   }
@@ -223,8 +327,17 @@ export class Api {
     if (!refusal) this.services.log.error("A request failed", { requestId, path: routePath(c), error });
     for (const [name, value] of Object.entries(refusal?.headers ?? {})) c.header(name, value);
     const body = refusal
-      ? { code: refusal.code, message: refusal.message, ...(refusal.details && { details: refusal.details }), requestId }
-      : { code: "failed", message: "Something went wrong on our side. Nothing was changed.", requestId };
+      ? {
+          code: refusal.code,
+          message: refusal.message,
+          ...(refusal.details && { details: refusal.details }),
+          requestId,
+        }
+      : {
+          code: "failed",
+          message: "Something went wrong on our side. Nothing was changed.",
+          requestId,
+        };
     return c.json({ error: body }, (refusal?.status ?? 500) as 500);
   }
 
@@ -236,7 +349,9 @@ function parse(schema: z.ZodType, value: unknown, where: string) {
   if (result.success) return result.data;
   // Which field and why, never what was sent: it may be a secret.
   throw new Refusal("invalid_request", "The request is not complete or not valid.", {
-    problems: result.error.issues.slice(0, 20).map((issue) => ({ field: [where, ...issue.path].join("."), problem: issue.message })),
+    problems: result.error.issues
+      .slice(0, 20)
+      .map((issue) => ({ field: [where, ...issue.path].join("."), problem: issue.message })),
   });
 }
 
@@ -245,6 +360,8 @@ function asRefusal(error: unknown): Refusal | undefined {
   const broken = violated(error);
   if (broken?.code === "23505") return new Refusal("already_exists", "This already exists.");
   if (broken?.code === "23503") return new Refusal("in_use", "This is still in use, or what it points to is gone.");
-  if (broken?.code === "23514" || broken?.code === "22P02") return new Refusal("invalid_request", "The request is not valid.");
+  if (broken?.code === "23514" || broken?.code === "22P02")
+    return new Refusal("invalid_request", "The request is not valid.");
 }
+
 export type { Answer };

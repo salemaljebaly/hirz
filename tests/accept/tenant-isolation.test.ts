@@ -26,11 +26,27 @@ beforeAll(async () => {
        where a.attrelid = $1::regclass and a.attnum > 0 and not a.attisdropped and a.attnotnull and d.oid is null and a.attname <> 'org_id'`,
       [table],
     );
-    const checks = await owner.query("select conname from pg_constraint where conrelid = $1::regclass and contype = 'c'", [table]);
+    const checks = await owner.query(
+      "select conname from pg_constraint where conrelid = $1::regclass and contype = 'c'",
+      [table],
+    );
     for (const { conname } of checks.rows) await owner.query(`alter table ${table} drop constraint "${conname}"`);
     const example = (type: string, org: string) =>
-      type === "uuid" ? `'${org}'` : type === "bytea" ? `'\\x${org.replaceAll("-", "")}'` : type.startsWith("timestamp") ? "now()"
-        : type === "jsonb" ? "'{}'" : type.endsWith("[]") ? "'{}'" : /int/.test(type) ? "1" : type === "boolean" ? "false" : `'${org}'`;
+      type === "uuid"
+        ? `'${org}'`
+        : type === "bytea"
+          ? `'\\x${org.replaceAll("-", "")}'`
+          : type.startsWith("timestamp")
+            ? "now()"
+            : type === "jsonb"
+              ? "'{}'"
+              : type.endsWith("[]")
+                ? "'{}'"
+                : /int/.test(type)
+                  ? "1"
+                  : type === "boolean"
+                    ? "false"
+                    : `'${org}'`;
     for (const org of [a, b]) {
       const names = ["org_id", ...columns.rows.map((c) => `"${c.name}"`)];
       const values = [`'${org}'`, ...columns.rows.map((c) => example(c.type, org))];
@@ -51,7 +67,9 @@ test("with no tenant set, every tenant table returns zero rows", async () => {
 
 test("as organisation A, reading, updating and deleting a row of organisation B affects zero rows", async () => {
   for (const table of tables) {
-    const seen = await inOrganization(db.app, a, (tx) => tx.execute<{ org_id: string }>(sql.raw(`select org_id from ${table}`)));
+    const seen = await inOrganization(db.app, a, (tx) =>
+      tx.execute<{ org_id: string }>(sql.raw(`select org_id from ${table}`)),
+    );
     expect({ table, orgs: seen.rows.map((r) => r.org_id) }).toEqual({ table, orgs: [a] });
     const attempt = (statement: string) =>
       inOrganization(db.app, a, async (tx) => (await tx.execute(sql.raw(statement))).rowCount).catch((error) => {
@@ -59,16 +77,29 @@ test("as organisation A, reading, updating and deleting a row of organisation B 
         if (/permission denied/.test(String(error.cause ?? error))) return 0;
         throw error;
       });
-    expect({ table, n: await attempt(`update ${table} set org_id = org_id where org_id = '${b}'`) }).toEqual({ table, n: 0 });
-    expect({ table, n: await attempt(`delete from ${table} where org_id = '${b}'`) }).toEqual({ table, n: 0 });
+    expect({
+      table,
+      n: await attempt(`update ${table} set org_id = org_id where org_id = '${b}'`),
+    }).toEqual({ table, n: 0 });
+    expect({ table, n: await attempt(`delete from ${table} where org_id = '${b}'`) }).toEqual({
+      table,
+      n: 0,
+    });
   }
 });
 
 test("a row cannot be moved or written into another organisation", async () => {
   for (const table of tables) {
     const move = inOrganization(db.app, a, (tx) => tx.execute(sql.raw(`update ${table} set org_id = '${b}'`)));
-    const message = await move.then(() => "it was allowed", (error) => String(error.cause ?? error));
-    expect({ table, refused: /row-level security|permission denied/.test(message), message }).toMatchObject({ table, refused: true });
+    const message = await move.then(
+      () => "it was allowed",
+      (error) => String(error.cause ?? error),
+    );
+    expect({
+      table,
+      refused: /row-level security|permission denied/.test(message),
+      message,
+    }).toMatchObject({ table, refused: true });
   }
 });
 

@@ -4,7 +4,7 @@ import { localRootKey, newKey, open } from "@hirz/crypto";
 import { organizationKeys, projectKeys, secretVersions } from "@hirz/db";
 import { sql } from "drizzle-orm";
 import { Keys } from "../../apps/api/src/core/keys";
-import { type Client, owner, testServer, type TestServer } from "../support/server";
+import { type Client, owner, type TestServer, testServer } from "../support/server";
 
 const { secrets, projects } = contract;
 let server: TestServer;
@@ -27,8 +27,16 @@ test("the database alone, without the root key, decrypts nothing", async () => {
   const [version] = await db.select().from(secretVersions);
   // Everything an attacker holds is tried as a key for everything else.
   const material = [organization!.wrapped, wrapped!.wrapped, version!.sealed, version!.fingerprint];
-  const candidates = material.flatMap((b) => Array.from({ length: Math.max(0, b.length - 31) }, (_, i) => Buffer.from(b.subarray(i, i + 32))));
-  const context = { org: version!.orgId, project: version!.projectId, environment: (await db.execute<{ id: string }>(sql`select environment_id as id from secrets`)).rows[0]!.id, secret: version!.secretId, version: 1 };
+  const candidates = material.flatMap((b) =>
+    Array.from({ length: Math.max(0, b.length - 31) }, (_, i) => Buffer.from(b.subarray(i, i + 32))),
+  );
+  const context = {
+    org: version!.orgId,
+    project: version!.projectId,
+    environment: (await db.execute<{ id: string }>(sql`select environment_id as id from secrets`)).rows[0]!.id,
+    secret: version!.secretId,
+    version: 1,
+  };
   for (const key of candidates) expect(() => open(key, version!.sealed, context)).toThrow();
   const stranger = new Keys(localRootKey(newKey(), organization!.rootKeyId));
   expect(stranger.project(db, organization!.orgId, version!.projectId)).rejects.toThrow();
@@ -37,11 +45,18 @@ test("the database alone, without the root key, decrypts nothing", async () => {
 test("rotating a project key keeps every old version readable and encrypts new writes with the new key", async () => {
   await me.call(projects.rotateKey, { project });
   await put("after the rotation");
-  const { items } = await me.call(secrets.versions, { project, name: "A", query: { ...at, reveal: "true" } });
+  const { items } = await me.call(secrets.versions, {
+    project,
+    name: "A",
+    query: { ...at, reveal: "true" },
+  });
   expect(items.map((i) => i.value)).toEqual(["after the rotation", "canary-dump"]);
   const rows = await server.database.system.select().from(secretVersions);
   expect(rows.sort((a, b) => a.version - b.version).map((r) => r.sealed.readUInt32BE(1))).toEqual([1, 2]);
-  await me.call(secrets.write, { project, body: { ...at, secrets: [{ name: "B", value: "canary-dump" }] } });
+  await me.call(secrets.write, {
+    project,
+    body: { ...at, secrets: [{ name: "B", value: "canary-dump" }] },
+  });
   await put("canary-dump");
   expect((await me.call(secrets.search, { project, body: { value: "canary-dump" } })).items).toHaveLength(2);
 });
@@ -52,12 +67,20 @@ test("rewrapping under a new root key is resumable after a crash", async () => {
   const oldRoot = server.services.keys["root" as never] as ReturnType<typeof localRootKey>;
   const fresh = localRootKey(newKey(), "fresh");
   let left = 3;
-  const crashing = { ...fresh, wrap: async (...args: Parameters<typeof fresh.wrap>) => {
-    if (left-- === 0) throw new Error("the process died");
-    return fresh.wrap(...args);
-  } };
+  const crashing = {
+    ...fresh,
+    wrap: async (...args: Parameters<typeof fresh.wrap>) => {
+      if (left-- === 0) throw new Error("the process died");
+      return fresh.wrap(...args);
+    },
+  };
   expect(new Keys(crashing, oldRoot).moveToCurrentRoot(db, 2)).rejects.toThrow("the process died");
-  const count = async () => (await db.execute<{ id: string; n: number }>(sql`select root_key_id as id, count(*)::int as n from organization_keys group by 1 order by 2`)).rows.map((r) => r.n);
+  const count = async () =>
+    (
+      await db.execute<{ id: string; n: number }>(
+        sql`select root_key_id as id, count(*)::int as n from organization_keys group by 1 order by 2`,
+      )
+    ).rows.map((r) => r.n);
   expect(await count()).toEqual([3, 4]);
   // Between the crash and the next run, both halves are readable.
   const both = new Keys(fresh, oldRoot);

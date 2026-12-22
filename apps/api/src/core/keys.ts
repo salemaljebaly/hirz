@@ -32,11 +32,20 @@ export class Keys {
   }
 
   async addProjectKey(db: Queries, orgId: string, projectId: string): Promise<number> {
-    const [last] = await db.select({ version: projectKeys.version }).from(projectKeys)
-      .where(eq(projectKeys.projectId, projectId)).orderBy(desc(projectKeys.version)).limit(1).for("update");
+    const [last] = await db
+      .select({ version: projectKeys.version })
+      .from(projectKeys)
+      .where(eq(projectKeys.projectId, projectId))
+      .orderBy(desc(projectKeys.version))
+      .limit(1)
+      .for("update");
     const version = (last?.version ?? 0) + 1;
     const own = await this.#organization(db, orgId);
-    const wrapped = seal(own.key, own.version, newKey(), { org: orgId, project: projectId, version });
+    const wrapped = seal(own.key, own.version, newKey(), {
+      org: orgId,
+      project: projectId,
+      version,
+    });
     await db.insert(projectKeys).values({ orgId, projectId, version, orgKeyVersion: own.version, wrapped });
     return version;
   }
@@ -52,7 +61,11 @@ export class Keys {
   }
 
   async project(db: Queries, orgId: string, projectId: string): Promise<ProjectKeys> {
-    const rows = await db.select().from(projectKeys).where(eq(projectKeys.projectId, projectId)).orderBy(desc(projectKeys.version));
+    const rows = await db
+      .select()
+      .from(projectKeys)
+      .where(eq(projectKeys.projectId, projectId))
+      .orderBy(desc(projectKeys.version));
     const opened = new Map<number, Buffer>();
     for (const row of rows) {
       const name = `project/${projectId}/${row.version}`;
@@ -62,7 +75,11 @@ export class Keys {
         continue;
       }
       const own = await this.#organization(db, orgId, row.orgKeyVersion);
-      const key = open(own.key, row.wrapped, { org: orgId, project: projectId, version: row.version });
+      const key = open(own.key, row.wrapped, {
+        org: orgId,
+        project: projectId,
+        version: row.version,
+      });
       this.#keep(name, key);
       opened.set(row.version, key);
     }
@@ -78,9 +95,17 @@ export class Keys {
       const held = this.#held.get(`org/${orgId}/${version}`);
       if (held && held.until > Date.now()) return { key: held.key, version };
     }
-    const [row] = await db.select().from(organizationKeys)
-      .where(and(eq(organizationKeys.orgId, orgId), version === undefined ? undefined : eq(organizationKeys.version, version)))
-      .orderBy(desc(organizationKeys.version)).limit(1);
+    const [row] = await db
+      .select()
+      .from(organizationKeys)
+      .where(
+        and(
+          eq(organizationKeys.orgId, orgId),
+          version === undefined ? undefined : eq(organizationKeys.version, version),
+        ),
+      )
+      .orderBy(desc(organizationKeys.version))
+      .limit(1);
     if (!row) throw new Error("The organisation has no key.");
     this.#newest.set(orgId, { version: row.version, until: Date.now() + FRESH });
     const name = `org/${orgId}/${row.version}`;
@@ -109,7 +134,11 @@ export class Keys {
   async moveToCurrentRoot(system: Queries, batch = 100): Promise<number> {
     let moved = 0;
     while (true) {
-      const rows = await system.select().from(organizationKeys).where(ne(organizationKeys.rootKeyId, this.root.id)).limit(batch);
+      const rows = await system
+        .select()
+        .from(organizationKeys)
+        .where(ne(organizationKeys.rootKeyId, this.root.id))
+        .limit(batch);
       if (!rows.length) return moved;
       for (const row of rows) {
         if (!this.previous || row.rootKeyId !== this.previous.id) {
@@ -117,8 +146,16 @@ export class Keys {
         }
         const context = { org: row.orgId, version: row.version };
         const wrapped = await this.root.wrap(await this.previous.unwrap(row.wrapped, context), context);
-        await system.update(organizationKeys).set({ wrapped, rootKeyId: this.root.id })
-          .where(and(eq(organizationKeys.orgId, row.orgId), eq(organizationKeys.version, row.version), eq(organizationKeys.rootKeyId, row.rootKeyId)));
+        await system
+          .update(organizationKeys)
+          .set({ wrapped, rootKeyId: this.root.id })
+          .where(
+            and(
+              eq(organizationKeys.orgId, row.orgId),
+              eq(organizationKeys.version, row.version),
+              eq(organizationKeys.rootKeyId, row.rootKeyId),
+            ),
+          );
         moved++;
       }
     }
@@ -133,7 +170,11 @@ export class ProjectKeys {
     private readonly keys: Map<number, Buffer>,
   ) {}
   seal(value: string | Buffer, context: Context): Buffer {
-    return seal(this.keys.get(this.newest)!, this.newest, value, { ...context, org: this.orgId, project: this.projectId });
+    return seal(this.keys.get(this.newest)!, this.newest, value, {
+      ...context,
+      org: this.orgId,
+      project: this.projectId,
+    });
   }
   open(sealed: Buffer, context: Context): Buffer {
     const key = this.keys.get(keyVersionOf(sealed));
