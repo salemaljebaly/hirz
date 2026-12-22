@@ -26,6 +26,15 @@ hirz run -- npm start
 
 The secrets reach the app as environment variables. No file is written. There are also [libraries for eight languages](sdks) and a tool server for agents at `/mcp`.
 
+## Go on
+
+- [Move here](docs/migrate/README.md) from `.env` files or another tool
+- [Syncs, webhooks and notices](docs/syncs.md)
+- [Builds](docs/ci.md): GitHub, GitLab, Bitbucket, Jenkins
+- [Kubernetes](docs/kubernetes.md)
+- [Terraform, OpenTofu and Pulumi](docs/terraform.md)
+- [Files that keep themselves up to date](docs/agent.md)
+
 ## Work on it
 
 You need Bun and a PostgreSQL to test with.
