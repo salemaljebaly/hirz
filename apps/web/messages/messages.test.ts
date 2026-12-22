@@ -1,17 +1,23 @@
 import { expect, test } from "bun:test";
 import {
   type AnyContract,
+  connectionSettings,
   contract,
   directorySettings,
   machineSettings,
+  migrationKinds,
   signInSettings,
   streamSettings,
+  syncKinds,
+  webhookSettings,
 } from "@hirz/contracts";
 import { organizationActions, projectActions } from "@hirz/permissions";
 import { fieldsOf } from "../lib/settings-fields";
 import ar from "./ar.json";
 import en from "./en.json";
 
+const mapValues = <T, R>(all: Record<string, T>, to: (one: T) => R) =>
+  Object.fromEntries(Object.entries(all).map(([key, one]) => [key, to(one)]));
 const flat = (value: object, before = ""): [string, string][] =>
   Object.entries(value).flatMap(([key, v]) =>
     typeof v === "string" ? [[before + key, v] as [string, string]] : flat(v, `${before}${key}.`),
@@ -48,6 +54,10 @@ test("every field of every form that is made from a schema has a label in both l
     signIn_: signInSettings,
     directory_: directorySettings,
     stream_: streamSettings,
+    connection_: connectionSettings,
+    sync_: mapValues(syncKinds, ({ target }) => target),
+    webhook_: webhookSettings,
+    migration_: mapValues(migrationKinds, ({ source }) => source),
   };
   const missing = Object.entries(forms).flatMap(([before, kinds]) =>
     Object.entries(kinds).flatMap(([kind, type]) =>

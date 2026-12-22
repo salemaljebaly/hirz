@@ -21,6 +21,9 @@ export function formatOf(fileName: string): Format | undefined {
   return ({ json: "json", yaml: "yaml", yml: "yaml", csv: "csv" } as const)[end.split(".").at(-1) as "json"];
 }
 
+/** Folders that hold what tools have made or fetched. */
+export const skippedFolders = /^(node_modules|vendor|dist|build|target|\.git|\.next|\.venv)$/;
+
 export function parse(text: string, format: Format): Item[] {
   const clean = text.replace(/^\uFEFF/, "");
   const items = { env: parseEnv, json: fromJson, yaml: fromYaml, csv: parseCsv }[format](clean);

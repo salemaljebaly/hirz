@@ -10,6 +10,9 @@ import {
   Inbox,
   KeyRound,
   Link2,
+  Plug,
+  Radio,
+  RefreshCw,
   ScrollText,
   Settings,
   Users,
@@ -25,6 +28,7 @@ export const organizationPages = [
   { key: "people", href: "/people", icon: UsersRound, needs: "members.read" },
   { key: "shares", href: "/shares", icon: Link2, needs: "shares.create" },
   { key: "machines", href: "/machines", icon: Cpu, needs: "machines.read" },
+  { key: "connections", href: "/connections", icon: Plug, needs: "connections.read" },
   { key: "agents", href: "/agents", icon: Bot, needs: "agents.use" },
   { key: "audit", href: "/audit", icon: ScrollText, needs: "audit.read" },
   { key: "settings", href: "/settings", icon: Settings, needs: "organization.read" },
@@ -37,7 +41,9 @@ export const organizationPages = [
 
 export const projectPages = [
   { key: "secrets", href: "", icon: KeyRound, needs: "secrets.list" },
+  { key: "syncs", href: "/syncs", icon: RefreshCw, needs: "syncs.read" },
   { key: "history", href: "/history", icon: Clock, needs: "secrets.list" },
+  { key: "events", href: "/events", icon: Radio, needs: "project.read" },
   { key: "insights", href: "/insights", icon: ChartNoAxesColumn, needs: "project.read" },
   { key: "access", href: "/access", icon: Users, needs: "access.read" },
   { key: "projectSettings", href: "/settings", icon: FileLock2, needs: "project.read" },

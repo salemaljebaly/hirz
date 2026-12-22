@@ -50,7 +50,7 @@ test("a credential is tried before it is stored, and no route ever gives it back
 
   road.trouble = "denied";
   expect(await boss.call(connections.check, { connection: made.id })).toMatchObject({
-    lastError: "GitHub refused: 401 (401).",
+    lastError: "GitHub refused: it does not accept the credential (401).",
   });
   road.trouble = "none";
   expect((await boss.call(connections.check, { connection: made.id })).failingSince).toBeNull();

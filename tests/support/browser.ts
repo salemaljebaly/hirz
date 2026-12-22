@@ -3,6 +3,7 @@ import axe from "axe-core";
 import { $ } from "bun";
 import { type BrowserContextOptions, chromium, type Page } from "playwright-core";
 import { type Client, testServer } from "./server";
+import { Road } from "./syncs";
 
 const root = `${import.meta.dir}/../..`;
 const freePort = () =>
@@ -41,7 +42,9 @@ export async function testBrowser(settings: Record<string, string> = {}) {
   await buildIfOld();
   const port = await freePort();
   const url = `http://localhost:${port}`;
-  const server = await testServer({ HIRZ_URL: url, ...settings });
+  /** Services that the server talks to can be put on it, as in the tests of the syncs. */
+  const road = new Road();
+  const server = await testServer({ HIRZ_URL: url, ...settings }, { send: road.send });
   const web = Bun.spawn(["node", "server.js"], {
     cwd: `${root}/apps/web/.next/standalone/apps/web`,
     stdout: "ignore",
@@ -73,6 +76,7 @@ export async function testBrowser(settings: Record<string, string> = {}) {
     ...server,
     webUrl: url,
     browser,
+    road,
     problems,
     /** A new window. With a client, it is signed in as that person. */
     async open(

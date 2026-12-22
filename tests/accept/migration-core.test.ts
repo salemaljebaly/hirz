@@ -35,6 +35,15 @@ test("a dry run writes nothing and lists everything that has no equal", async ()
   expect(items.map(({ name }) => name)).not.toContain("Looked at");
 });
 
+test("what somebody saw is what they get, whatever the new project is called", async () => {
+  await shop("Twice");
+  for (const name of ["المتجر", "商店", "twice"]) {
+    const body = from({ ".env": "A=1\n" }, { to: { name } });
+    const { id, project } = await bench.boss.call(compare, { body });
+    expect(await bench.boss.call(write, { body: { ...body, id } })).toMatchObject({ written: true, project });
+  }
+});
+
 test("what is here stays unless somebody says so, and nothing is ever deleted", async () => {
   const project = await shop("Kept");
   const at = { environment: "dev", path: "/" };

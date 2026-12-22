@@ -80,7 +80,7 @@ export async function checkConnections(services: Services, { id }: { id?: string
           kind: "connection-failing",
           about: `${row.id}/${now.failingSince.toISOString()}`,
           data: { name: row.name, place: row.name, reason: now.lastError ?? "" },
-          page: "/settings/connections",
+          page: "/connections",
         });
     }).catch((error) => services.log.error("A connection could not be checked", { connection: row.id, error }));
 }

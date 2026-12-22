@@ -1,11 +1,11 @@
 "use client";
 import { contract } from "@hirz/contracts";
-import { Boxes, Plus, RotateCcw } from "lucide-react";
+import { Boxes, FolderInput, Plus, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type FormEvent, Suspense, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonStyle } from "@/components/ui/button";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
 import { Badge, Card, Empty, Page, Skeleton } from "@/components/ui/parts";
@@ -32,9 +32,15 @@ function Projects() {
   const restore = useChange(contract.projects.restore, { onDone: () => setDeleted(false) });
   const shown = data?.items.filter((p) => `${p.name} ${p.slug}`.toLowerCase().includes(search.toLowerCase())) ?? [];
   const add = can("projects.create") && (
-    <Button look="primary" icon={<Plus className="size-4" />} onClick={() => router.push("/?new=1")}>
-      {t("new")}
-    </Button>
+    <>
+      <Link href="/migrate" className={buttonStyle()}>
+        <FolderInput className="size-4" aria-hidden />
+        {t("moveHere")}
+      </Link>
+      <Button look="primary" icon={<Plus className="size-4" />} onClick={() => router.push("/?new=1")}>
+        {t("new")}
+      </Button>
+    </>
   );
   return (
     <Page

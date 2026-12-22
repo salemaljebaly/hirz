@@ -32,6 +32,14 @@ export class ProviderError extends Error {
 export type Fetch = (url: string | URL | Request, init?: RequestInit) => Promise<Response>;
 export type Environment = Record<string, string | undefined>;
 
+/** Says what a bare number means. What a service writes itself may repeat what we sent, so only its code is told. */
+const refusal = (provider: string, status: number, code: string) => {
+  const why = { 401: "it does not accept the credential", 403: "the credential may not do this", 404: "not found" }[
+    status
+  ];
+  const own = code === String(status) ? "" : `, ${code}`;
+  return why ? `${provider} refused: ${why} (${status}${own}).` : `${provider} refused: ${code} (${status}).`;
+};
 const readCode = (answer: any, status: number): string => {
   const code =
     answer?.__type ??
@@ -96,7 +104,7 @@ export async function ask<T>(
     provider,
     limited ? 429 : response.status,
     code,
-    limited ? `${provider} asks to wait.` : `${provider} refused: ${code} (${response.status}).`,
+    limited ? `${provider} asks to wait.` : refusal(provider, response.status, code),
     limited || response.status === 503 ? waitOf(response) : undefined,
   );
 }

@@ -17,8 +17,9 @@ import { auth } from "@/lib/auth";
 import { cn } from "@/lib/cn";
 import { useSession } from "@/lib/session";
 import { usePagesOf } from "./navigation";
+import { Notices } from "./notices";
 import { openPalette, Palette } from "./palette";
-import { PreferenceItems } from "./preferences";
+import { PreferenceItems, useMailLanguage } from "./preferences";
 
 const row =
   "flex h-9 items-center gap-2.5 rounded-lg px-2.5 transition-colors hover:bg-hover [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted";
@@ -139,7 +140,12 @@ function Sidebar({ onGo }: { onGo?: () => void }) {
   const t = useTranslations("shell");
   return (
     <div className="flex h-full flex-col gap-3 p-3">
-      <OrganizationSwitcher />
+      <div className="flex items-center gap-1">
+        <div className="min-w-0 grow">
+          <OrganizationSwitcher />
+        </div>
+        {!onGo && <Notices />}
+      </div>
       <button
         type="button"
         onClick={openPalette}
@@ -164,6 +170,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const { actor } = useSession();
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  useMailLanguage();
   const stop = useChange(contract.organizations.stopAssuming, { onDone: () => startAt("/") });
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new page closes the drawer
   useEffect(() => setOpen(false), [pathname]);
@@ -184,6 +191,7 @@ export function Shell({ children }: { children: ReactNode }) {
           Hirz
         </Link>
         <div className="flex">
+          <Notices />
           <IconButton label={t("find")} onClick={openPalette} icon={<Search className="size-4" />} />
           <IconButton label={t("menu")} onClick={() => setOpen(true)} icon={<MenuIcon className="size-4" />} />
         </div>

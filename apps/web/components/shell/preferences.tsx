@@ -2,10 +2,12 @@
 import { Languages, Monitor, Moon, SlidersHorizontal, Sun } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { MenuItem, MenuSeparator } from "@/components/ui/menu";
 import { localeCookie, localeNames, locales } from "@/i18n/locales";
 import { useAdvanced } from "@/lib/advanced";
+import { auth } from "@/lib/auth";
+import { useSession } from "@/lib/session";
 
 const key = "hirz-theme";
 const subscribe = (listener: () => void) => {
@@ -33,6 +35,20 @@ export function useLanguage() {
     document.cookie = `${localeCookie}=${locale}; path=/; max-age=31536000; samesite=lax`;
     router.refresh();
   };
+}
+
+/** Mails are written in the language that the dashboard was last used in. */
+export function useMailLanguage() {
+  const { actor } = useSession();
+  const locale = useLocale();
+  useEffect(() => {
+    const now = `${actor.id} ${locale}`;
+    // Somebody who sees the product as another person does not change that person's mails.
+    if (actor.assumedBy || sessionStorage.getItem(localeCookie) === now) return;
+    void auth.updateUser({ language: locale }).then(({ error }) => {
+      if (!error) sessionStorage.setItem(localeCookie, now);
+    });
+  }, [actor.id, actor.assumedBy, locale]);
 }
 
 export function PreferenceItems() {

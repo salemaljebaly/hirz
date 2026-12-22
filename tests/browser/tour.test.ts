@@ -2,8 +2,11 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { mkdirSync } from "node:fs";
 import { contract } from "@hirz/contracts";
 import { sql } from "drizzle-orm";
+import { runSync } from "../../apps/api/src/modules/syncs/engine";
 import { accessibilityProblems, sidewaysScroll, type TestBrowser, testBrowser } from "../support/browser";
 import { join, owner } from "../support/server";
+import { standIns } from "../support/services";
+import type { StandIn } from "../support/services/stand-in";
 
 let hirz: TestBrowser;
 let me: Awaited<ReturnType<typeof owner>>;
@@ -86,6 +89,7 @@ beforeAll(async () => {
     body: { kind: "request", title: "The key of the bank" },
   });
   await teams(omar, project);
+  await services(project);
   await omar
     .call(contract.organizations.createRole, {
       body: { scope: "project", slug: "x", name: "x", rules: [] },
@@ -93,6 +97,35 @@ beforeAll(async () => {
     .catch(() => {});
 }, 240_000);
 afterAll(() => hirz.stop());
+
+/** Connections, syncs, webhooks and events in the states that somebody meets them in. */
+async function services(project: string) {
+  const [github, heroku] = [await standIns.github!(), await standIns.heroku!()];
+  hirz.road.use({ routes: { ...github.routes, ...heroku.routes } });
+  const connect = ([kind, settings]: StandIn["connection"], name: string) =>
+    me.call(contract.connections.create, { body: { kind, name, settings } });
+  const [first, second] = [
+    await connect(github.connection, "GitHub"),
+    await connect(heroku.connection, "Shop at Heroku"),
+  ];
+  const sync = (name: string, kind: "github" | "heroku", connection: string, target: object) =>
+    me.call(contract.syncs.create, { project, body: { name, kind, connection, environment: "dev", target } as never });
+  const ready = await sync("Build secrets", "github", first.id, github.target);
+  const broken = await sync("Heroku", "heroku", second.id, heroku.target);
+  await sync("Preview", "github", first.id, { ...github.target, environment: "preview" });
+  for (const { id } of [ready, broken]) {
+    const plan = await me.call(contract.syncs.plan, { project, sync: id });
+    await me.call(contract.syncs.start, { project, sync: id, body: { plan: plan.id } });
+    await runSync(hirz.services, { id });
+  }
+  hirz.road.trouble = "denied";
+  await runSync(hirz.services, { id: broken.id, check: true });
+  hirz.road.trouble = "none";
+  await me.call(contract.webhooks.create, {
+    project,
+    body: { kind: "slack", name: "Channel of the team", settings: { url: "https://hooks.slack.com/services/a/b" } },
+  });
+}
 
 /** Groups, machines, approvals, sign-in and what somebody read over a month. */
 async function teams(omar: Awaited<ReturnType<typeof join>>, project: string) {
@@ -190,6 +223,11 @@ const pages: Record<string, string> = {
   history: "/projects/web-shop/history",
   access: "/projects/web-shop/access",
   policies: "/projects/web-shop/access?view=policies",
+  syncs: "/projects/web-shop/syncs",
+  events: "/projects/web-shop/events",
+  webhooks: "/projects/web-shop/events?view=webhooks",
+  connections: "/connections",
+  migrate: "/migrate",
   insights: "/projects/web-shop/insights",
   "project-settings": "/projects/web-shop/settings",
   requests: "/requests",
@@ -228,19 +266,21 @@ for (const look of looks) {
   test(`every screen is readable, fits a phone and has no accessibility problem: ${look.name}`, async () => {
     const found: Record<string, unknown> = {};
     const sharp = pictures ? { deviceScaleFactor: 2 } : {};
-    const page = await hirz.open({ as: me, ...look, ...sharp });
-    const guest = await hirz.open({ ...look, ...sharp });
-    for (const [list, tab] of [
-      [pages, page],
-      [outside, guest],
-    ] as const) {
-      for (const [name, path] of Object.entries(list)) {
+    const visits = [
+      ...Object.entries(pages).map(([name, path]) => ({ name, path, as: me })),
+      ...Object.entries(outside).map(([name, path]) => ({ name, path })),
+    ];
+    // Most of a visit is waiting for the page to be quiet, so a few go on side by side.
+    const visitor = async () => {
+      for (let visit = visits.shift(); visit; visit = visits.shift()) {
+        const { name, path, ...who } = visit;
+        const tab = await hirz.open({ ...who, ...look, ...sharp });
         for (const [size, width] of [
           ["wide", 1280],
           ["phone", 375],
         ] as const) {
           await tab.setViewportSize({ width, height: 800 });
-          await tab.goto(path);
+          if (size === "wide") await tab.goto(path);
           await tab.locator("h1").first().waitFor();
           await tab.waitForLoadState("networkidle");
           await tab.waitForFunction(() => !document.querySelector(".animate-pulse"));
@@ -252,10 +292,10 @@ for (const look of looks) {
           const sideways = await sidewaysScroll(tab);
           if (problems.length || sideways > 0) found[`${name} ${size}`] = { problems, sideways };
         }
+        await tab.context().close();
       }
-    }
-    await page.context().close();
-    await guest.context().close();
+    };
+    await Promise.all([visitor(), visitor(), visitor()]);
     expect(found).toEqual({});
     expect(hirz.problems.splice(0)).toEqual([]);
   }, 400_000);

@@ -11,6 +11,8 @@ export type SettingsField = {
   needed: boolean;
   usual: unknown;
   choices: string[];
+  /** The other service knows what there is to choose from. */
+  picked: boolean;
 };
 export type Draft = Record<string, string | boolean>;
 type Inner = {
@@ -55,6 +57,7 @@ export function fieldsOf(type: z.ZodType): SettingsField[] {
       main: !empty.success || marked(field, "x-main"),
       usual: empty.data,
       choices: Object.values((core(field).def as unknown as Inner).entries ?? {}),
+      picked: marked(field, "x-picked"),
     };
   });
 }

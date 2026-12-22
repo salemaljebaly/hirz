@@ -1,14 +1,12 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
 import { type Answer, contract, leftovers, type MigrationKind, migrationKinds } from "@hirz/contracts";
-import { formatOf } from "@hirz/formats";
+import { formatOf, skippedFolders } from "@hirz/formats";
 import { command } from "../command";
 import { exits, type Output, Stop, usage } from "../output";
 
 type Report = Answer<typeof contract.migrations.compare>;
 const kinds = Object.keys(migrationKinds) as MigrationKind[];
-/** Folders that hold what tools have made or fetched. */
-const skipped = /^(node_modules|vendor|dist|build|target|\.git|\.next|\.venv)$/;
 
 /** Every file with secrets under a folder. Links are not followed, so nothing outside is read by accident. */
 function filesIn(root: string) {
@@ -17,7 +15,7 @@ function filesIn(root: string) {
   const walk = (folder: string) => {
     for (const entry of readdirSync(folder, { withFileTypes: true })) {
       const path = join(folder, entry.name);
-      if (entry.isDirectory() && !skipped.test(entry.name)) walk(path);
+      if (entry.isDirectory() && !skippedFolders.test(entry.name)) walk(path);
       else if (entry.isFile() && formatOf(entry.name) === "env")
         found.push({ path: relative(root, path).replaceAll("\\", "/"), content: readFileSync(path, "utf8") });
     }

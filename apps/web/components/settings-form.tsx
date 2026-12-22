@@ -1,7 +1,7 @@
 "use client";
 import { ApiError } from "@hirz/contracts";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import type { z } from "zod";
 import { useAdvanced } from "@/lib/advanced";
 import { type Draft, fieldsOf, type SettingsField, toDraft, toSettings } from "@/lib/settings-fields";
@@ -34,6 +34,7 @@ export function SettingsFields({
   of,
   kept = false,
   error,
+  pick,
 }: {
   form: ReturnType<typeof useSettingsForm>;
   /** What the settings are for. A word that means something else there has its own label. */
@@ -41,6 +42,14 @@ export function SettingsFields({
   /** Secrets are stored already, so they may stay empty. */
   kept?: boolean;
   error?: unknown;
+  /** Draws a field whose values the other service can list. */
+  pick?: (given: {
+    field: string;
+    label: string;
+    value: string;
+    required: boolean;
+    set: (next: string) => void;
+  }) => ReactNode;
 }) {
   const t = useTranslations("fields");
   const common = useTranslations("common");
@@ -76,7 +85,9 @@ export function SettingsFields({
           error={problemOf(name)}
           {...(!required && { optional: common("optional") })}
         >
-          {kind === "choice" ? (
+          {field.picked && pick ? (
+            pick({ field: name, label, value: text, required, set })
+          ) : kind === "choice" ? (
             <Select
               label={label}
               value={text}

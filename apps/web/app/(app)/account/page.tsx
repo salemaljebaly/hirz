@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fingerprint, KeyRound, Monitor, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
+import { Mails } from "@/components/account/mails";
 import { AuthForm } from "@/components/auth-form";
 import { SetUpSecondFactor } from "@/components/second-factor";
 import { Button, IconButton } from "@/components/ui/button";
@@ -26,6 +27,7 @@ export default function AccountPage() {
       <SecondFactor />
       <Passkeys />
       <Tokens />
+      <Mails />
       <Sessions />
     </Page>
   );
