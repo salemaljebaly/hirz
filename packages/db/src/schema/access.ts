@@ -112,7 +112,7 @@ export const clientSecrets = pgTable(
 /** Proofs that may be used once, kept until they expire on their own. */
 export const usedProofs = pgTable(
   "used_proofs",
-  { orgId: org(), hash: text().notNull(), expiresAt: time().notNull() },
+  { orgId: org(), hash: text().notNull(), address: text().notNull(), expiresAt: time().notNull() },
   (t) => [primaryKey({ columns: [t.orgId, t.hash] }), index().on(t.expiresAt)],
 );
 
@@ -128,6 +128,8 @@ export const tokens = pgTable(
     principalKind: text().$type<"user" | "machine">().notNull(),
     principalId: text().notNull(),
     parentId: uuid(),
+    /** The way a machine signed in to get it. Without that way the token is gone too. */
+    methodId: uuid().references(() => machineMethods.id, { onDelete: "cascade" }),
     name: text().notNull(),
     hash: text().notNull().unique(),
     hint: text().notNull(),

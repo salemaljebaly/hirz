@@ -4,6 +4,7 @@ import {
   grants,
   groupMembers,
   groups,
+  machineMethods,
   machines,
   members,
   organizations,
@@ -42,9 +43,15 @@ export async function byToken(system: Database, token: string, ip: string): Prom
     or(isNull(tokens.expiresAt), gt(tokens.expiresAt, sql`now()`)),
     or(isNull(tokens.maxUses), sql`${tokens.uses} < ${tokens.maxUses}`),
   );
-  const [row] = await system.select().from(tokens).where(live);
-  if (!row) throw refused();
-  if (row.networks.length && !inNetworks(ip, row.networks)) {
+  const [found] = await system
+    .select({ row: tokens, networks: machineMethods.networks })
+    .from(tokens)
+    .leftJoin(machineMethods, eq(machineMethods.id, tokens.methodId))
+    .where(live);
+  if (!found) throw refused();
+  const { row, networks } = found;
+  // The networks of the way it was made with count as they are now, not as they were then.
+  if ([row.networks, networks].some((list) => list?.length && !inNetworks(ip, list))) {
     throw new Refusal("network_not_allowed", "This token may not be used from this network.");
   }
   if (row.maxUses !== null) {

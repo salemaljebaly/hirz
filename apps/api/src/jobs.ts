@@ -1,13 +1,16 @@
 import type { Services } from "./core/context";
 import type { JobData, JobName } from "./core/jobs";
+import { askOutsideFor } from "./modules/approvals";
 import { cleanUp } from "./modules/cleanup";
-import { remind, sendMail } from "./modules/reminders";
+import { sendMail } from "./modules/mails";
+import { remind } from "./modules/reminders";
 
 type Handler<N extends JobName> = (services: Services, data: JobData[N]) => Promise<void>;
 const handlers: { [N in JobName]?: Handler<N> } = {
   "secrets.remind": remind,
   "cleanup.run": cleanUp,
   "mail.send": sendMail,
+  "requests.ask-outside": askOutsideFor,
 };
 
 /** Starts taking jobs. A handler that throws is tried again, later and later, then lands in the dead letters. */

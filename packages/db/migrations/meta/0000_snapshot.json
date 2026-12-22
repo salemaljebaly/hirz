@@ -1,5 +1,5 @@
 {
-  "id": "67ef3568-e49b-435c-864e-beb26ecf322a",
+  "id": "7029d0d5-4f10-4f9d-8aa5-86ecead1e9ce",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -1107,6 +1107,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "method_id": {
+          "name": "method_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "name": {
           "name": "name",
           "type": "text",
@@ -1228,6 +1234,19 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
+        },
+        "tokens_method_id_machine_methods_id_fk": {
+          "name": "tokens_method_id_machine_methods_id_fk",
+          "tableFrom": "tokens",
+          "tableTo": "machine_methods",
+          "columnsFrom": [
+            "method_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1265,6 +1284,12 @@
         },
         "hash": {
           "name": "hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "address": {
+          "name": "address",
           "type": "text",
           "primaryKey": false,
           "notNull": true
@@ -2849,6 +2874,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "auto": {
+          "name": "auto",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sealed": {
+          "name": "sealed",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -3251,6 +3288,18 @@
           "notNull": true,
           "default": false
         },
+        "ticket": {
+          "name": "ticket",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "auto_state": {
+          "name": "auto_state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "expires_at": {
           "name": "expires_at",
           "type": "timestamp with time zone",
@@ -3317,7 +3366,7 @@
       "checkConstraints": {
         "requests_status": {
           "name": "requests_status",
-          "value": "\"requests\".\"status\" in ('open','approved','merged','refused','canceled','expired')"
+          "value": "\"requests\".\"status\" in ('open','approved','merged','refused','canceled','expired','outdated')"
         }
       },
       "isRLSEnabled": false

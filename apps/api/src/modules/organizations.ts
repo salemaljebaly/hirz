@@ -11,7 +11,6 @@ import {
   type Transaction,
 } from "@hirz/db";
 import {
-  beyond,
   can,
   organizationActions,
   organizationRoles,
@@ -25,6 +24,7 @@ import { allowed, standing } from "../core/access";
 import { record } from "../core/audit";
 import type { Actor, Context, OpenContextWithActor, Organization } from "../core/context";
 import { done, notFound, Refusal } from "../core/errors";
+import { mayGive, mayHandOver, organizationRole } from "../core/give";
 import { type Api, open } from "../core/server";
 import { slugFor } from "../core/slug";
 
@@ -48,25 +48,6 @@ const inBrowser = (ctx: { actor: Actor | null }) => {
 
 const orgActions = Object.keys(organizationActions);
 const allActions = [...orgActions, ...Object.keys(projectActions)];
-export function mayGive(own: Rule[], given: Rule[], scope: "organization" | "project") {
-  const extra = beyond(own, given, scope === "organization" ? allActions : Object.keys(projectActions));
-  if (extra.length)
-    throw new Refusal("not_allowed", "You cannot give rights that you do not have.", {
-      missing: extra,
-    });
-}
-
-export async function organizationRole(tx: Transaction, slug: string) {
-  const builtIn = organizationRoles.find((r) => r.slug === slug);
-  if (builtIn) return builtIn;
-  const [own] = await tx
-    .select()
-    .from(roles)
-    .where(and(eq(roles.scope, "organization"), eq(roles.slug, slug)));
-  if (!own) throw notFound(`The role ${slug}`);
-  return own;
-}
-
 /** Holds the organisation still while owners are counted, so two owners cannot remove each other. */
 async function keepAnOwner(tx: Transaction, exceptMember: string) {
   await tx.select({ id: organizations.id }).from(organizations).for("update");
@@ -162,9 +143,19 @@ export function organizationsModule(api: Api) {
       return inOrganization(ctx.services.app, ctx.orgId, async (tx) => {
         const own = await standing(tx, actor);
         if (!own) return nobody;
+        const { parentId } = own.org;
+        const [inParent] = parentId
+          ? await ctx.services.system
+              .select({ id: members.id })
+              .from(members)
+              .where(
+                and(eq(members.orgId, parentId), eq(members.userId, actor.principal.id), isNull(members.suspendedAt)),
+              )
+          : [];
         return {
           ...nobody,
-          organization: showOrganization(own.org),
+          // As in the list: a parent somebody does not belong to stays unknown to them.
+          organization: { ...showOrganization(own.org), parentId: inParent ? parentId : null },
           actions: orgActions.filter((a) => allowed(own.rules, actor.limits, a as "organization.read")),
           needsSecondFactor: !!own.org.settings.requireSecondFactor && actor.secondFactor === false,
         };
@@ -224,6 +215,13 @@ export function organizationsModule(api: Api) {
       });
       return showOrganization(org);
     }),
+    subs: async (ctx) => {
+      // A child is another tenant, so its name is read with the role that sees all, for this parent only.
+      const { rows } = await ctx.services.system.execute<{ id: string; name: string; members: number; at: string }>(sql`
+        select o.id, o.name, o.created_at as at, (select count(*)::int from members m where m.org_id = o.id) as members
+        from organizations o where o.parent_id = ${ctx.org.id} order by o.name`);
+      return { items: rows.map(({ at, ...row }) => ({ ...row, createdAt: new Date(at).toISOString() })) };
+    },
     enter: open(async (ctx, { params }) => {
       const actor = inBrowser(ctx);
       const [found] = await ctx.services.system
@@ -280,8 +278,11 @@ export function organizationsModule(api: Api) {
     },
     updateMember: async (ctx, { params, body }) => {
       const row = await member(ctx.tx, params.member);
-      mayGive(ctx.rules, (await organizationRole(ctx.tx, row.role)).rules, "organization");
-      if (body.role) mayGive(ctx.rules, (await organizationRole(ctx.tx, body.role)).rules, "organization");
+      mayGive(ctx, (await organizationRole(ctx.tx, row.role)).rules, "organization");
+      if (body.role) mayGive(ctx, (await organizationRole(ctx.tx, body.role)).rules, "organization");
+      // Rules name attributes, so a new attribute can open a door.
+      if (body.attributes)
+        await mayHandOver(ctx, { kind: "user", id: row.userId, role: null, attributes: body.attributes });
       if (row.role === "owner" && ((body.role && body.role !== "owner") || body.suspended))
         await keepAnOwner(ctx.tx, row.id);
       const { suspended, ...rest } = body;
@@ -300,7 +301,7 @@ export function organizationsModule(api: Api) {
       const leaving = row.userId === ctx.actor.principal.id;
       if (!leaving) {
         ctx.need("members.manage");
-        mayGive(ctx.rules, (await organizationRole(ctx.tx, row.role)).rules, "organization");
+        mayGive(ctx, (await organizationRole(ctx.tx, row.role)).rules, "organization");
       }
       if (row.role === "owner") await keepAnOwner(ctx.tx, row.id);
       await forget(ctx, row.userId);
@@ -311,7 +312,7 @@ export function organizationsModule(api: Api) {
       const actor = inBrowser(ctx);
       const row = await member(ctx.tx, params.member);
       if (row.userId === actor.id) throw new Refusal("invalid_request", "This is you.");
-      mayGive(ctx.rules, (await organizationRole(ctx.tx, row.role)).rules, "organization");
+      await mayHandOver(ctx, { kind: "user", id: row.userId, role: row.role, attributes: row.attributes });
       await ctx.services.system.execute(
         sql`update auth.session set assuming = ${row.userId} where id::text = ${actor.sessionId}`,
       );
@@ -333,7 +334,7 @@ export function organizationsModule(api: Api) {
       return { items: rows.map(showInvitation) };
     },
     invite: async (ctx, { body }) => {
-      mayGive(ctx.rules, (await organizationRole(ctx.tx, body.role)).rules, "organization");
+      mayGive(ctx, (await organizationRole(ctx.tx, body.role)).rules, "organization");
       const [already] = await memberQuery(ctx.tx).where(sql`person.email = ${body.email}`);
       if (already) throw new Refusal("already_exists", "This person is already a member.");
       const token = newToken("hzi");
@@ -433,7 +434,7 @@ export function organizationsModule(api: Api) {
       knownActions(body.rules);
       if ((body.scope === "organization" ? organizationRoles : projectRoles).some((r) => r.slug === body.slug))
         throw new Refusal("already_exists", "A built-in role has this name.");
-      mayGive(ctx.rules, body.rules, "organization");
+      mayGive(ctx, body.rules, "organization");
       const [row] = await ctx.tx
         .insert(roles)
         .values({ orgId: ctx.org.id, ...body, rules: body.rules as Rule[] as never })
@@ -446,8 +447,8 @@ export function organizationsModule(api: Api) {
       if (!old) throw notFound("The role");
       if (body.rules) {
         knownActions(body.rules);
-        mayGive(ctx.rules, old.rules, "organization");
-        mayGive(ctx.rules, body.rules, "organization");
+        mayGive(ctx, old.rules, "organization");
+        mayGive(ctx, body.rules, "organization");
       }
       const [row] = await ctx.tx
         .update(roles)
@@ -480,6 +481,9 @@ export async function forget(ctx: Pick<Context, "tx">, userId: string) {
   await tx.execute(sql`delete from grants where principal_kind = 'user' and principal_id = ${userId}`);
   await tx.execute(
     sql`update tokens set revoked_at = now() where principal_kind = 'user' and principal_id = ${userId} and revoked_at is null`,
+  );
+  await tx.execute(
+    sql`update requests set status = 'canceled', closed_at = now() where requester_kind = 'user' and requester_id = ${userId} and status = 'open'`,
   );
   await tx.execute(sql`delete from secrets where owner_id = ${userId}`);
   await tx.delete(members).where(eq(members.userId, userId));

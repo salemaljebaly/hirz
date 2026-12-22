@@ -8,6 +8,7 @@ import type { Log } from "./log";
 export type JobData = {
   /** `id` is what the mail is about, and `to` the person who gets it. */
   "mail.send": { orgId: string; kind: string; id: string; to?: string };
+  "requests.ask-outside": { orgId: string; projectId: string; id: string };
   "secrets.remind": Record<string, never>;
   "cleanup.run": Record<string, never>;
   "audit.deliver": { orgId: string; streamId: string };
@@ -16,6 +17,7 @@ export type JobName = keyof JobData;
 
 export const queues: Record<JobName, { schedule?: string; retries?: number; seconds?: number }> = {
   "mail.send": { retries: 8 },
+  "requests.ask-outside": { retries: 0, seconds: 60 },
   "secrets.remind": { schedule: "*/15 * * * *" },
   "cleanup.run": { schedule: "7 * * * *", seconds: 900 },
   "audit.deliver": { retries: 0 },

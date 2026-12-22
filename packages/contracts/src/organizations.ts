@@ -121,6 +121,13 @@ export const organizations = {
     }),
     response: Organization,
   }),
+  subs: get("/v1/organization/subs", {
+    summary: "Sub-organisations of this one",
+    access: "organization.create-sub",
+    agent: "read",
+    quiet: true,
+    response: z.object({ items: z.array(z.object({ id, name: z.string(), members: z.number(), createdAt: when })) }),
+  }),
   enter: post("/v1/organizations/{organization}/enter", {
     summary: "Work in another organisation",
     access: "signed-in",

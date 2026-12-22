@@ -2,13 +2,14 @@ import { readFileSync } from "node:fs";
 import { environment, type Settings } from "@hirz/config";
 import { localRootKey, newKey, parseRootKey, type RootKey, sha256 } from "@hirz/crypto";
 import { connect, migrateDatabase } from "@hirz/db";
-import { serviceRootKey } from "@hirz/providers";
+import { type Fetch, serviceRootKey } from "@hirz/providers";
 import { makeAuth, migrateAuth } from "./core/auth";
 import type { Services } from "./core/context";
 import { Jobs, migrateJobs } from "./core/jobs";
 import { Keys } from "./core/keys";
 import { makeLog } from "./core/log";
 import { mailer, type SendMail } from "./core/mail";
+import { outside } from "./core/outside";
 import { Telemetry } from "./core/telemetry";
 
 /** The name of a local key says nothing about the key, but tells two of them apart. */
@@ -52,7 +53,7 @@ export async function migrate(settings: Settings) {
 
 export async function start(
   settings: Settings,
-  options: { worker?: boolean; mail?: SendMail; log?: (line: string) => void } = {},
+  options: { worker?: boolean; mail?: SendMail; log?: (line: string) => void; send?: Fetch } = {},
 ): Promise<Services & { stop(): Promise<void> }> {
   const telemetry = new Telemetry(
     settings.OTEL_EXPORTER_OTLP_ENDPOINT,
@@ -81,6 +82,7 @@ export async function start(
     log,
     mail,
     telemetry,
+    send: options.send ?? outside(settings),
     async stop() {
       await jobs.stop();
       await Promise.all([auth.close(), app.$client.end(), system.$client.end()]);

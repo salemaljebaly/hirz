@@ -324,12 +324,15 @@ export const grants = pgTable(
 export type TemplateContent = {
   environments: { name: string; slug: string }[];
   groups: { slug: string; role: string }[];
+  roles: { slug: string; name: string; description: string; rules: Rule[] }[];
   policies: {
     kind: "access" | "change";
     name: string;
     environments: string[];
     path: string;
     steps: PolicyStep[];
+    breakGlass: boolean;
+    maxHours: number | null;
   }[];
 };
 export type PolicyStep = { approvers: { kind: "user" | "group"; id: string }[]; needed: number };
@@ -347,6 +350,12 @@ export const projectTemplates = pgTable(
   (t) => [unique().on(t.orgId, t.name)],
 );
 
+export type AutoRule =
+  | { kind: "pagerduty"; schedule: string }
+  | { kind: "jira"; site: string; statuses: string[] }
+  | { kind: "servicenow"; site: string }
+  | { kind: "webhook"; url: string };
+
 export const policies = pgTable(
   "policies",
   {
@@ -360,6 +369,9 @@ export const policies = pgTable(
     steps: jsonb().$type<PolicyStep[]>().notNull(),
     breakGlass: boolean().notNull().default(false),
     maxHours: integer(),
+    /** An outside system that may approve, and its sealed sign-in. */
+    auto: jsonb().$type<AutoRule>(),
+    sealed: bytes(),
     createdAt: createdAt(),
   },
   (t) => [inProject(t), check("policies_kind", sql`${t.kind} in ('access','change')`)],
@@ -374,7 +386,7 @@ export const requests = pgTable(
     policyId: uuid(),
     kind: text().$type<"access" | "change">().notNull(),
     status: text()
-      .$type<"open" | "approved" | "merged" | "refused" | "canceled" | "expired">()
+      .$type<"open" | "approved" | "merged" | "refused" | "canceled" | "expired" | "outdated">()
       .notNull()
       .default("open"),
     /** The policy as it was when the request was made. */
@@ -387,6 +399,8 @@ export const requests = pgTable(
     content: bytes().notNull(),
     summary: jsonb().$type<Record<string, unknown>>().notNull(),
     brokeGlass: boolean().notNull().default(false),
+    ticket: text(),
+    autoState: text().$type<"waiting" | "yes" | "no" | "unreachable">(),
     expiresAt: time().notNull(),
     closedAt: time(),
     createdAt: createdAt(),
@@ -394,7 +408,10 @@ export const requests = pgTable(
   (t) => [
     inProject(t),
     index().on(t.projectId, t.status),
-    check("requests_status", sql`${t.status} in ('open','approved','merged','refused','canceled','expired')`),
+    check(
+      "requests_status",
+      sql`${t.status} in ('open','approved','merged','refused','canceled','expired','outdated')`,
+    ),
   ],
 );
 

@@ -239,6 +239,7 @@ export const folders = {
     }),
     response: z.object({
       applied: z.boolean(),
+      requests: z.array(id).describe("Set for each environment where the copy waits for approval."),
       changes: z.array(Change.extend({ environment: z.string() })),
     }),
   }),
@@ -460,7 +461,12 @@ export const secrets = {
     access: "secrets.rollback",
     agent: "confirm",
     body: z.object({ path: path.optional(), apply: z.boolean().default(false) }),
-    response: z.object({ applied: z.boolean(), commit: id.nullable(), changes: z.array(Change) }),
+    response: z.object({
+      applied: z.boolean(),
+      commit: id.nullable(),
+      request: id.nullable(),
+      changes: z.array(Change),
+    }),
   }),
   tags: get("/v1/projects/{project}/tags", {
     quiet: true,

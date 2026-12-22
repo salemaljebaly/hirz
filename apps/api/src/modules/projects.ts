@@ -7,18 +7,17 @@ import {
   machines,
   projects,
   projectTemplates,
-  roles,
   type Transaction,
 } from "@hirz/db";
-import { projectActions, projectRoles, type Rule } from "@hirz/permissions";
+import { projectActions, type Rule } from "@hirz/permissions";
 import { and, asc, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { isUuid, refuse } from "../core/access";
 import type { Context, Project } from "../core/context";
 import { done, notFound, Refusal } from "../core/errors";
+import { mayGive, projectRole } from "../core/give";
 import type { Api } from "../core/server";
 import { slugFor } from "../core/slug";
-import { mayGive } from "./organizations";
-import { needOpenPath } from "./secrets/change";
+import { needOpenEnvironment, needOpenPath } from "./secrets/change";
 import { type Environment, environmentOf } from "./secrets/places";
 
 type Shown = AnswerInput<typeof contract.projects.create>;
@@ -189,7 +188,7 @@ export function projectsModule(api: Api) {
     updateEnvironment: async (ctx, { params, body }) => {
       const row = await environmentOf(ctx, params.environment);
       // A new slug would step out of the policies that name the old one.
-      if (body.slug && body.slug !== row.slug) await needOpenPath(ctx, row, ["/"]);
+      if (body.slug && body.slug !== row.slug) await needOpenEnvironment(ctx, row);
       const [next] = await ctx.tx.update(environments).set(body).where(eq(environments.id, row.id)).returning();
       ctx.note({ target: row.slug, ...body });
       return showEnvironment(next!);
@@ -213,9 +212,11 @@ export function projectsModule(api: Api) {
     },
     access: async (ctx) => ({ items: await listGrants(ctx) }),
     grant: async (ctx, { body }) => {
-      const { row, rules } = ctx.project;
+      const { row } = ctx.project;
       const given = body.role ? (await projectRole(ctx.tx, body.role)).rules : (body.rules as Rule[]);
-      mayGive(rules, given, "project");
+      mayGive({ ...ctx, rules: ctx.project.rules }, given, "project");
+      if (body.expiresAt && Date.parse(body.expiresAt) <= Date.now())
+        throw new Refusal("invalid_request", "This time is already over.");
       await needPrincipal(ctx, body.principal);
       const [grant] = await ctx.tx
         .insert(grants)
@@ -243,23 +244,12 @@ export function projectsModule(api: Api) {
       const [grant] = await listGrants(ctx, params.grant);
       if (!grant) throw notFound("The access");
       const held = grant.role ? (await projectRole(ctx.tx, grant.role)).rules : (grant.rules as Rule[]);
-      mayGive(ctx.project.rules, held, "project");
+      mayGive({ ...ctx, rules: ctx.project.rules }, held, "project");
       await ctx.tx.delete(grants).where(eq(grants.id, grant.id));
       ctx.note({ target: grant.principal.name, role: grant.role });
       return done;
     },
   });
-}
-
-export async function projectRole(tx: Transaction, slug: string) {
-  const builtIn = projectRoles.find((r) => r.slug === slug);
-  if (builtIn) return builtIn;
-  const [own] = await tx
-    .select()
-    .from(roles)
-    .where(and(eq(roles.scope, "project"), eq(roles.slug, slug)));
-  if (!own) throw notFound(`The role ${slug}`);
-  return own;
 }
 
 export async function needPrincipal(ctx: Context, principal: { kind: string; id: string }) {

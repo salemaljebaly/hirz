@@ -6,11 +6,15 @@ import { jobsSchema } from "./core/jobs";
 import { mcp } from "./core/mcp";
 import { Api } from "./core/server";
 import { agentsModule } from "./modules/agents";
+import { approvalsModule } from "./modules/approvals";
 import { devicesModule } from "./modules/devices";
+import { groupsModule } from "./modules/groups";
+import { machinesModule } from "./modules/machines";
 import { organizationsModule } from "./modules/organizations";
 import { projectsModule } from "./modules/projects";
 import { secretsModule } from "./modules/secrets";
 import { sharesModule } from "./modules/shares";
+import { templatesModule } from "./modules/templates";
 import { tokensModule } from "./modules/tokens";
 
 /** What waits, what is late, and what gave up. */
@@ -45,12 +49,16 @@ export function createApi(services: Services): Api {
   });
   api.http.get("/openapi.json", (c) => c.json(api.openApi()));
   organizationsModule(api);
+  groupsModule(api);
+  templatesModule(api);
   tokensModule(api);
+  machinesModule(api);
   devicesModule(api);
   agentsModule(api);
   mcp(api);
   projectsModule(api);
   secretsModule(api);
+  approvalsModule(api);
   sharesModule(api);
   return api;
 }

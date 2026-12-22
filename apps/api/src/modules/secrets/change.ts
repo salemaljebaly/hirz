@@ -57,6 +57,8 @@ export async function change(
     },
     expiresAt: new Date(Date.now() + 30 * 86_400_000),
   });
+  const { opened } = await import("../approvals");
+  await opened(ctx, id);
   ctx.note({ request: id, policy: policy.name });
   return { commitId: null, written: [], requestId: id };
 }
@@ -85,6 +87,16 @@ export async function needOpenPath(ctx: Context, environment: Environment, paths
       `This path is protected by the policy "${policy.name}". Change the secrets in it through a request.`,
       { policy: policy.name },
     );
+}
+
+/** Renaming an environment would take it out from under the policies that name it. */
+export async function needOpenEnvironment(ctx: Context, environment: Environment) {
+  const rows = await ctx.tx.select().from(policies).where(eq(policies.projectId, environment.projectId));
+  const policy = rows.find((p) => p.environments.some((e) => matches(e, environment.slug)));
+  if (policy)
+    throw new Refusal("approval_needed", `This environment is protected by the policy "${policy.name}".`, {
+      policy: policy.name,
+    });
 }
 
 /** Writes down exactly what reviewers will see: full content, and the version it replaces. */

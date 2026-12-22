@@ -529,10 +529,10 @@ export function secretsModule(api: Api) {
         applied: body.apply,
         count: changes.length,
       });
-      if (!body.apply || !wishes.length) return { applied: false, commit: null, changes };
+      if (!body.apply || !wishes.length) return { applied: false, commit: null, request: null, changes };
       await needOpenPath(ctx, environment, [...new Set(changes.map((c) => c.path))]);
       const outcome = await change(ctx, environment, wishes, `Rolled back to #${commit.number}`);
-      return { applied: true, commit: outcome.commitId, changes };
+      return { applied: !outcome.requestId, commit: outcome.commitId, request: outcome.requestId, changes };
     },
     tags: async (ctx) => ({
       items: await ctx.tx.select().from(tags).where(eq(tags.projectId, ctx.project.row.id)).orderBy(asc(tags.name)),
@@ -800,16 +800,24 @@ export function secretsModule(api: Api) {
         }
         if (wishes.length) plans.push({ environment, wishes });
       }
+      const waiting: string[] = [];
       if (body.apply)
-        for (const plan of plans)
-          await change(ctx, plan.environment, plan.wishes, `Copied from ${from.slug}:${body.path}`);
+        for (const plan of plans) {
+          const { requestId } = await change(
+            ctx,
+            plan.environment,
+            plan.wishes,
+            `Copied from ${from.slug}:${body.path}`,
+          );
+          if (requestId) waiting.push(requestId);
+        }
       ctx.note({
         target: `${from.slug}:${body.path}`,
         to: body.to,
         applied: body.apply,
         count: changes.length,
       });
-      return { applied: body.apply, changes };
+      return { applied: body.apply && waiting.length < plans.length, requests: waiting, changes };
     },
     imports: async (ctx, { query }) => {
       const environment = await environmentOf(ctx, query.environment);

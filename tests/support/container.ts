@@ -8,7 +8,7 @@ export async function container(
     env?: Record<string, string>;
     args?: string[];
     command?: string[];
-    ready?: (at: string) => Promise<boolean>;
+    ready?: (at: string, id: string) => Promise<boolean>;
   },
 ) {
   const env = Object.entries(options.env ?? {}).flatMap(([name, value]) => ["-e", `${name}=${value}`]);
@@ -21,7 +21,7 @@ export async function container(
   try {
     const address = (await $`docker port ${id} ${options.port}`.quiet().text()).trim().split("\n")[0]!;
     const ready = options.ready ?? ((at: string) => fetch(`http://${at}/`).then(() => true));
-    for (let i = 0; !(await ready(address).catch(() => false)); i++) {
+    for (let i = 0; !(await ready(address, id).catch(() => false)); i++) {
       if (i > 300) throw new Error(`${image} did not start:\n${await $`docker logs --tail 40 ${id}`.nothrow().text()}`);
       await Bun.sleep(200);
     }

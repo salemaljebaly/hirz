@@ -1,7 +1,6 @@
-import { environments, members, organizations, projects, secrets } from "@hirz/db";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { members, organizations, projects, secrets } from "@hirz/db";
+import { sql } from "drizzle-orm";
 import type { Services } from "../core/context";
-import type { JobData } from "../core/jobs";
 
 /**
  * Finds the secrets that are due, from nine in the morning where the
@@ -27,33 +26,4 @@ export async function remind({ system, jobs }: Services) {
     for (const { id, org_id, to } of rows)
       await jobs.send(tx, "mail.send", { orgId: org_id, kind: "reminder", id, ...(to && { to }) });
   });
-}
-
-/** One mail to one person. Everything it says is read when it is sent. */
-async function reminder({ system, mail, settings }: Services, { id, to }: JobData["mail.send"]) {
-  const [row] = await system
-    .select({
-      name: secrets.name,
-      reminder: secrets.reminder,
-      project: projects.name,
-      slug: projects.slug,
-      environment: environments.name,
-    })
-    .from(secrets)
-    .innerJoin(environments, eq(environments.id, secrets.environmentId))
-    .innerJoin(projects, eq(projects.id, secrets.projectId))
-    .where(and(eq(secrets.id, id), isNull(secrets.deletedAt), isNull(projects.deletedAt)));
-  const person = await system.execute<{ email: string }>(sql`select email from auth."user" where id::text = ${to}`);
-  const email = person.rows[0]?.email;
-  if (!row || !email) return;
-  const note = row.reminder?.note;
-  await mail({
-    to: email,
-    subject: `Time to change ${row.name} in ${row.project}`,
-    text: `${row.name} (${row.project}, ${row.environment}) is due to be changed.${note ? `\n\n${note}` : ""}\n\n${settings.HIRZ_URL}/projects/${row.slug}`,
-  });
-}
-const mails: Record<string, (services: Services, data: JobData["mail.send"]) => Promise<void>> = { reminder };
-export async function sendMail(services: Services, data: JobData["mail.send"]) {
-  await mails[data.kind]?.(services, data);
 }

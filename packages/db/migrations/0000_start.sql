@@ -136,6 +136,7 @@ CREATE TABLE "tokens" (
 	"principal_kind" text NOT NULL,
 	"principal_id" text NOT NULL,
 	"parent_id" uuid,
+	"method_id" uuid,
 	"name" text NOT NULL,
 	"hash" text NOT NULL,
 	"hint" text NOT NULL,
@@ -155,6 +156,7 @@ CREATE TABLE "tokens" (
 CREATE TABLE "used_proofs" (
 	"org_id" uuid NOT NULL,
 	"hash" text NOT NULL,
+	"address" text NOT NULL,
 	"expires_at" timestamp with time zone NOT NULL,
 	CONSTRAINT "used_proofs_org_id_hash_pk" PRIMARY KEY("org_id","hash")
 );
@@ -342,6 +344,8 @@ CREATE TABLE "policies" (
 	"steps" jsonb NOT NULL,
 	"break_glass" boolean DEFAULT false NOT NULL,
 	"max_hours" integer,
+	"auto" jsonb,
+	"sealed" "bytea",
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "policies_kind" CHECK ("policies"."kind" in ('access','change'))
 );
@@ -395,10 +399,12 @@ CREATE TABLE "requests" (
 	"content" "bytea" NOT NULL,
 	"summary" jsonb NOT NULL,
 	"broke_glass" boolean DEFAULT false NOT NULL,
+	"ticket" text,
+	"auto_state" text,
 	"expires_at" timestamp with time zone NOT NULL,
 	"closed_at" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "requests_status" CHECK ("requests"."status" in ('open','approved','merged','refused','canceled','expired'))
+	CONSTRAINT "requests_status" CHECK ("requests"."status" in ('open','approved','merged','refused','canceled','expired','outdated'))
 );
 --> statement-breakpoint
 CREATE TABLE "reviews" (
@@ -497,6 +503,7 @@ ALTER TABLE "machine_methods" ADD CONSTRAINT "machine_methods_org_id_machine_id_
 ALTER TABLE "machine_templates" ADD CONSTRAINT "machine_templates_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "machines" ADD CONSTRAINT "machines_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "tokens" ADD CONSTRAINT "tokens_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "tokens" ADD CONSTRAINT "tokens_method_id_machine_methods_id_fk" FOREIGN KEY ("method_id") REFERENCES "public"."machine_methods"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "used_proofs" ADD CONSTRAINT "used_proofs_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "domains" ADD CONSTRAINT "domains_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "group_members" ADD CONSTRAINT "group_members_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint

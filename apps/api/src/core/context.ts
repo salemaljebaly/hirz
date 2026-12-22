@@ -1,6 +1,7 @@
 import type { Settings } from "@hirz/config";
 import type { Database, organizations, projects, Transaction } from "@hirz/db";
 import type { Action, Place, Rule } from "@hirz/permissions";
+import type { Fetch } from "@hirz/providers";
 import type { Auth } from "./auth";
 import type { Jobs } from "./jobs";
 import type { Keys, ProjectKeys } from "./keys";
@@ -19,6 +20,8 @@ export type Services = {
   log: Log;
   mail: SendMail;
   telemetry: Telemetry;
+  /** Every request to somebody else goes through here, so none reaches a private network by accident. */
+  send: Fetch;
 };
 
 export type Actor = {
@@ -58,6 +61,8 @@ export type Context = {
   rules: Rule[];
   can(action: Action): boolean;
   need(action: Action): void;
+  /** What the actor may do in a project, before the limits of a token. */
+  rulesIn(projectId: string): Promise<Rule[]>;
   /** Set when the route has `{project}` in its path. */
   project: ProjectContext;
   openProject(idOrSlug: string, options?: { deleted?: boolean }): Promise<ProjectContext>;

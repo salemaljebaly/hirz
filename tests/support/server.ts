@@ -2,6 +2,7 @@ import { readSettings } from "@hirz/config";
 import type { Answer, BodyInput, Params, QueryInput, Route } from "@hirz/contracts";
 import { newKey } from "@hirz/crypto";
 import { testDatabase } from "@hirz/db/testing";
+import type { Fetch } from "@hirz/providers";
 import { createApi } from "../../apps/api/src/app";
 import type { Mail } from "../../apps/api/src/core/mail";
 import { migrate, start } from "../../apps/api/src/services";
@@ -108,7 +109,7 @@ export class Client {
 }
 
 /** The whole server on a new database, answering on a real port. */
-export async function testServer(settings: Record<string, string> = {}) {
+export async function testServer(settings: Record<string, string> = {}, options: { send?: Fetch } = {}) {
   const database = await testDatabase();
   const rootKey = settings.HIRZ_ROOT_KEY ?? newKey().toString("hex");
   const config = readSettings({
@@ -126,6 +127,7 @@ export async function testServer(settings: Record<string, string> = {}) {
   const mails: Mail[] = [];
   const logs: string[] = [];
   const services = await start(config, {
+    ...options,
     mail: async (mail) => void mails.push(mail),
     log: (line) => {
       logs.push(line);

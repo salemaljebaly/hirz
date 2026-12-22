@@ -11,12 +11,23 @@ import {
 } from "@hirz/contracts";
 import { sha256 } from "@hirz/crypto";
 import { idempotencyKeys, inOrganization, type Transaction, violated } from "@hirz/db";
+import { ProviderError } from "@hirz/providers";
 import { sql } from "drizzle-orm";
 import { Hono, type Context as Http } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { routePath } from "hono/route";
 import { z } from "zod";
-import { allowed, byToken, type Caller, personById, projectContext, refuse, type Standing, standing } from "./access";
+import {
+  allowed,
+  byToken,
+  type Caller,
+  personById,
+  projectContext,
+  projectRules,
+  refuse,
+  type Standing,
+  standing,
+} from "./access";
 import { record } from "./audit";
 import { addressHeader } from "./auth";
 import type { Actor, Context, Services } from "./context";
@@ -28,7 +39,7 @@ export type Handler<R extends Route> = (ctx: Context, input: Input<R>) => Promis
 /** A route that works before an organisation is chosen. It gets no tenant transaction. */
 export type OpenContext = Omit<
   Context,
-  "tx" | "org" | "project" | "openProject" | "rules" | "can" | "need" | "actor"
+  "tx" | "org" | "project" | "openProject" | "rulesIn" | "rules" | "can" | "need" | "actor"
 > & {
   actor: Actor | null;
   orgId: string | null;
@@ -258,6 +269,7 @@ export class Api {
           rules: own.rules,
           can: (action) => allowed(own.rules, actor.limits, action),
           need: (action) => ctx.can(action) || refuse(action),
+          rulesIn: (id) => projectRules(tx, actor, own, id),
           openProject: (name, options) => projectContext(ctx, own, name, options),
           get project(): never {
             throw new Error(`${entry.id} has no project in its path.`);
@@ -393,9 +405,12 @@ function parse(schema: z.ZodType, value: unknown, where: string) {
 
 function asRefusal(error: unknown): Refusal | undefined {
   if (error instanceof Refusal) return error;
+  if (error instanceof ProviderError)
+    return new Refusal("provider_failed", error.message, { provider: error.provider, code: error.code });
   const broken = violated(error);
   if (broken?.code === "23505") return new Refusal("already_exists", "This already exists.");
-  if (broken?.code === "23503") return new Refusal("in_use", "This is still in use, or what it points to is gone.");
+  if (broken?.code === "23503" || broken?.code === "23001")
+    return new Refusal("in_use", "This is still in use, or what it points to is gone.");
   if (broken?.code === "23514" || broken?.code === "22P02")
     return new Refusal("invalid_request", "The request is not valid.");
 }
