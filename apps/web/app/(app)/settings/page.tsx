@@ -9,6 +9,7 @@ import { Field, Input, Textarea, Toggle } from "@/components/ui/field";
 import { Code, Page, Setting } from "@/components/ui/parts";
 import { Select } from "@/components/ui/select";
 import { say } from "@/components/ui/toast";
+import { Advanced, MoreOptions, useAdvanced } from "@/lib/advanced";
 import { useApi, useChange } from "@/lib/api";
 import { useDates } from "@/lib/format";
 import { useSession } from "@/lib/session";
@@ -52,10 +53,12 @@ export default function SettingsPage() {
               />
             </Field>
           </fieldset>
-          <p className="flex items-center gap-2 text-[13px] text-muted">
-            {t("id")} <Code>{organization.id}</Code>
-            <Copy value={organization.id} />
-          </p>
+          <Advanced>
+            <p className="flex items-center gap-2 text-[13px] text-muted">
+              {t("id")} <Code>{organization.id}</Code>
+              <Copy value={organization.id} />
+            </p>
+          </Advanced>
         </Setting>
       </form>
       <Setting title={t("security")}>
@@ -67,32 +70,34 @@ export default function SettingsPage() {
           onCheckedChange={(requireSecondFactor) => update.mutate({ body: { settings: { requireSecondFactor } } })}
         />
       </Setting>
-      <form
-        onSubmit={(event) =>
-          update.mutate({
-            body: {
-              settings: {
-                allowedNetworks: form(event)
-                  .networks!.split(/[\s,]+/)
-                  .filter(Boolean),
+      <Advanced used={!!settings.allowedNetworks?.length}>
+        <form
+          onSubmit={(event) =>
+            update.mutate({
+              body: {
+                settings: {
+                  allowedNetworks: form(event)
+                    .networks!.split(/[\s,]+/)
+                    .filter(Boolean),
+                },
               },
-            },
-          })
-        }
-      >
-        <Setting title={t("networks")} description={t("networksText")} footer={footer}>
-          <Field label={t("networksLabel")}>
-            <Textarea
-              name="networks"
-              disabled={!mine}
-              defaultValue={settings.allowedNetworks?.join("\n")}
-              dir="ltr"
-              placeholder={"203.0.113.0/24\n2001:db8::/32"}
-              className="font-mono text-[13px]"
-            />
-          </Field>
-        </Setting>
-      </form>
+            })
+          }
+        >
+          <Setting title={t("networks")} description={t("networksText")} footer={footer}>
+            <Field label={t("networksLabel")}>
+              <Textarea
+                name="networks"
+                disabled={!mine}
+                defaultValue={settings.allowedNetworks?.join("\n")}
+                dir="ltr"
+                placeholder={"203.0.113.0/24\n2001:db8::/32"}
+                className="font-mono text-[13px]"
+              />
+            </Field>
+          </Setting>
+        </form>
+      </Advanced>
       <form
         onSubmit={(event) => {
           const f = form(event);
@@ -148,6 +153,7 @@ export default function SettingsPage() {
         </Setting>
       </form>
       {can("audit.read") && <Failed />}
+      <MoreOptions what={t("moreWhat")} />
     </Page>
   );
 }
@@ -158,7 +164,9 @@ function Failed() {
   const { ago } = useDates();
   const { can } = useSession();
   const { data } = useApi(contract.jobs.failed);
+  const [advanced] = useAdvanced();
   const retry = useChange(contract.jobs.retry);
+  if (!advanced && !data?.items.length) return null;
   return (
     <Setting title={t("title")} description={data?.items.length ? t("text") : t("none")}>
       {!!data?.items.length && (

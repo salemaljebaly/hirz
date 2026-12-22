@@ -36,10 +36,11 @@ async function show(
   ctx: Context,
   reader: Reader,
   row: Found,
-  options: { reveal: boolean; resolve: boolean },
+  options: { reveal: boolean; resolve: boolean; words?: boolean },
 ): Promise<ShownSecret> {
   const readable = ctx.project.can("secrets.read", placeOf(row));
-  const content = readable && options.reveal ? await reader.content(row) : null;
+  // The words are sealed with the value, so whoever may not read it does not get them.
+  const content = readable && (options.reveal || options.words) ? await reader.content(row) : null;
   return {
     id: row.id,
     name: row.name,
@@ -48,9 +49,9 @@ async function show(
     version: row.version,
     tags: row.tags,
     personal: !!row.ownerId,
-    value: content ? (options.resolve ? await reader.value(row) : content.value) : null,
-    comment: content?.comment ?? null,
-    metadata: content?.metadata ?? null,
+    value: content && options.reveal ? (options.resolve ? await reader.value(row) : content.value) : null,
+    comment: content && (content.comment ?? ""),
+    metadata: content && (content.metadata ?? {}),
     reminder: row.reminder,
     managedBy: row.managedBy,
     from: row.from,
@@ -169,10 +170,10 @@ export function secretsModule(api: Api) {
           .from(secretVersions)
           .where(and(eq(secretVersions.secretId, row.id), eq(secretVersions.version, query.version)));
         if (!old) throw notFound(`Version ${query.version} of ${params.name}`);
-        return show(ctx, reader, { ...row, version: old.version, sealed: old.sealed }, query);
+        return show(ctx, reader, { ...row, version: old.version, sealed: old.sealed }, { ...query, words: true });
       }
       if (query.reveal) seen(ctx, [row]);
-      return show(ctx, reader, row, query);
+      return show(ctx, reader, row, { ...query, words: true });
     },
     write: async (ctx, { body }) => {
       const environment = await environmentOf(ctx, body.environment);

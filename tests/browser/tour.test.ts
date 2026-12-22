@@ -114,18 +114,20 @@ const outside: Record<string, string> = {
   forgot: "/forgot-password",
   shared: "/s/00000000-0000-4000-8000-000000000000#x",
 };
+/** The dark ones are seen in advanced mode, so every screen is checked in both. */
 const looks = [
   { name: "en-light", language: "en", theme: "light" },
-  { name: "en-dark", language: "en", theme: "dark" },
+  { name: "en-dark", language: "en", theme: "dark", advanced: true },
   { name: "ar-light", language: "ar", theme: "light" },
-  { name: "ar-dark", language: "ar", theme: "dark" },
+  { name: "ar-dark", language: "ar", theme: "dark", advanced: true },
 ] as const;
 
 for (const look of looks) {
   test(`every screen is readable, fits a phone and has no accessibility problem: ${look.name}`, async () => {
     const found: Record<string, unknown> = {};
-    const page = await hirz.open({ as: me, ...look });
-    const guest = await hirz.open(look);
+    const sharp = pictures ? { deviceScaleFactor: 2 } : {};
+    const page = await hirz.open({ as: me, ...look, ...sharp });
+    const guest = await hirz.open({ ...look, ...sharp });
     for (const [list, tab] of [
       [pages, page],
       [outside, guest],

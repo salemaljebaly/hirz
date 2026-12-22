@@ -80,9 +80,10 @@ export async function testBrowser(settings: Record<string, string> = {}) {
         as?: Client;
         language?: "en" | "ar";
         theme?: "light" | "dark";
+        advanced?: boolean;
       } = {},
     ): Promise<Page> {
-      const { as, language = "en", theme = "light", ...rest } = options;
+      const { as, language = "en", theme = "light", advanced = false, ...rest } = options;
       const context = await browser.newContext({
         baseURL: url,
         locale: language,
@@ -91,6 +92,7 @@ export async function testBrowser(settings: Record<string, string> = {}) {
         permissions: ["clipboard-read", "clipboard-write"],
         ...rest,
       });
+      if (advanced) await context.addInitScript(() => localStorage.setItem("hirz-advanced", "yes"));
       if (as) await context.addCookies([...as.cookies].map(([name, value]) => ({ name, value, url })));
       const page = await context.newPage();
       page.on("pageerror", (error) => problems.push(`${page.url()}: ${error.message}`));

@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Menu, MenuItem, MenuSeparator } from "@/components/ui/menu";
 import { Page } from "@/components/ui/parts";
 import { Tabs } from "@/components/ui/tabs";
+import { Advanced } from "@/lib/advanced";
 import { useApi } from "@/lib/api";
 import { useProject } from "@/lib/project";
 
@@ -89,14 +90,16 @@ function Secrets() {
                     {t("folders.new")}
                   </MenuItem>
                 )}
-                {project.can("imports.manage") && (
-                  <MenuItem icon={<Import />} onSelect={() => setPanel("imports")}>
-                    {t("imports.button")}
+                <Advanced>
+                  {project.can("imports.manage") && (
+                    <MenuItem icon={<Import />} onSelect={() => setPanel("imports")}>
+                      {t("imports.button")}
+                    </MenuItem>
+                  )}
+                  <MenuItem icon={<CopyPlus />} onSelect={() => setPanel("replicate")}>
+                    {t("replicate.button")}
                   </MenuItem>
-                )}
-                <MenuItem icon={<CopyPlus />} onSelect={() => setPanel("replicate")}>
-                  {t("replicate.button")}
-                </MenuItem>
+                </Advanced>
               </Menu>
             </div>
           )}

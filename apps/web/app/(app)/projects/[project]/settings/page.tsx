@@ -11,6 +11,7 @@ import { Field, Input, Toggle } from "@/components/ui/field";
 import { Badge, Code, Page, Setting } from "@/components/ui/parts";
 import { Select } from "@/components/ui/select";
 import { say } from "@/components/ui/toast";
+import { Advanced, MoreOptions } from "@/lib/advanced";
 import { fieldProblem, useApi, useChange } from "@/lib/api";
 import { useProject } from "@/lib/project";
 
@@ -22,8 +23,11 @@ export default function ProjectSettingsPage() {
       <Environments />
       <Rules />
       <Tags />
-      <Key />
+      <Advanced>
+        <Key />
+      </Advanced>
       <Danger />
+      <MoreOptions what={t("moreWhat")} />
     </Page>
   );
 }
@@ -44,11 +48,12 @@ function General() {
     event.preventDefault();
     const { name, slug, description, keepVersions } = Object.fromEntries(new FormData(event.currentTarget)) as Record<
       string,
-      string
+      string | undefined
     >;
     update.mutate({
       project: project.id,
-      body: { name: name!, slug: slug!, description, keepVersions: Number(keepVersions) },
+      // What is not on the screen is not sent, so it stays as it is.
+      body: { name, slug, description, ...(keepVersions !== undefined && { keepVersions: Number(keepVersions) }) },
     });
   };
   return (
@@ -67,27 +72,40 @@ function General() {
           <Field label={common("name")} error={fieldProblem(update.error, "name")}>
             <Input name="name" defaultValue={project.name} required maxLength={100} />
           </Field>
-          <Field label={t("slug")} error={fieldProblem(update.error, "slug")}>
-            <Input
-              name="slug"
-              defaultValue={project.slug}
-              required
-              dir="ltr"
-              pattern="[a-z0-9][a-z0-9\-]*"
-              className="font-mono text-[13px]"
-            />
-          </Field>
+          <Advanced>
+            <Field label={t("slug")} error={fieldProblem(update.error, "slug")}>
+              <Input
+                name="slug"
+                defaultValue={project.slug}
+                required
+                dir="ltr"
+                pattern="[a-z0-9][a-z0-9\-]*"
+                className="font-mono text-[13px]"
+              />
+            </Field>
+          </Advanced>
           <Field label={t("description")}>
             <Input name="description" defaultValue={project.description} maxLength={500} />
           </Field>
-          <Field label={t("keep")} hint={t("keepHint")}>
-            <Input name="keepVersions" type="number" min={0} max={1000} defaultValue={project.keepVersions} dir="ltr" />
-          </Field>
+          <Advanced>
+            <Field label={t("keep")} hint={t("keepHint")}>
+              <Input
+                name="keepVersions"
+                type="number"
+                min={0}
+                max={1000}
+                defaultValue={project.keepVersions}
+                dir="ltr"
+              />
+            </Field>
+          </Advanced>
         </fieldset>
-        <p className="flex items-center gap-2 text-[13px] text-muted">
-          {t("id")} <Code>{project.id}</Code>
-          <Copy value={project.id} />
-        </p>
+        <Advanced>
+          <p className="flex items-center gap-2 text-[13px] text-muted">
+            {t("id")} <Code>{project.id}</Code>
+            <Copy value={project.id} />
+          </p>
+        </Advanced>
       </Setting>
     </form>
   );
@@ -246,107 +264,109 @@ function Rules() {
     });
   };
   return (
-    <Setting
-      title={t("title")}
-      description={t("text")}
-      footer={
-        mine && (
-          <Button size="sm" icon={<Plus className="size-4" />} onClick={() => setAdding(true)}>
-            {t("add")}
-          </Button>
-        )
-      }
-    >
-      {!!data?.items.length && (
-        <ul className="divide-y divide-line rounded-lg border border-line">
-          {data.items.map((rule) => (
-            <li key={rule.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
-              <span className="font-medium">{rule.name}</span>
-              <Badge>
-                <span dir="ltr">
-                  {rule.environments.join(", ")} {rule.path} {rule.names}
-                </span>
-              </Badge>
-              {Object.entries(rule.rule).map(([key, value]) => (
-                <Badge key={key} tone="info">
-                  {t(key as "prefix")}
-                  {typeof value !== "boolean" && (
-                    <span dir="ltr" className="font-mono">
-                      {String(value)}
-                    </span>
-                  )}
+    <Advanced used={!!data?.items.length}>
+      <Setting
+        title={t("title")}
+        description={t("text")}
+        footer={
+          mine && (
+            <Button size="sm" icon={<Plus className="size-4" />} onClick={() => setAdding(true)}>
+              {t("add")}
+            </Button>
+          )
+        }
+      >
+        {!!data?.items.length && (
+          <ul className="divide-y divide-line rounded-lg border border-line">
+            {data.items.map((rule) => (
+              <li key={rule.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
+                <span className="font-medium">{rule.name}</span>
+                <Badge>
+                  <span dir="ltr">
+                    {rule.environments.join(", ")} {rule.path} {rule.names}
+                  </span>
                 </Badge>
-              ))}
-              {mine && (
-                <span className="ms-auto">
-                  <IconButton
-                    label={t("delete", { name: rule.name })}
-                    icon={<Trash2 className="size-4" />}
-                    onClick={() => remove.mutate({ project: project.slug, rule: rule.id })}
-                  />
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      <Dialog open={adding} wide onClose={() => setAdding(false)} title={t("add")} description={t("addText")}>
-        <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
-          <Field label={common("name")}>
-            <Input name="name" required maxLength={100} autoFocus />
-          </Field>
-          <Field label={t("environment")}>
-            <Select
-              label={t("environment")}
-              value={environment}
-              onChange={setEnvironment}
-              options={[
-                { value: "*", label: common("all") },
-                ...project.environments.map((e) => ({ value: e.slug, label: e.name })),
-              ]}
-            />
-          </Field>
-          <Field label={t("names")} hint={t("namesHint")}>
-            <Input name="names" placeholder="*" dir="ltr" className="font-mono text-[13px]" />
-          </Field>
-          <Field label={t("path")}>
-            <Input name="path" placeholder="/**" dir="ltr" className="font-mono text-[13px]" />
-          </Field>
-          <Field label={t("namePattern")}>
-            <Input name="namePattern" placeholder="^[A-Z][A-Z0-9_]*$" dir="ltr" className="font-mono text-[13px]" />
-          </Field>
-          <Field label={t("valuePattern")}>
-            <Input name="valuePattern" dir="ltr" className="font-mono text-[13px]" />
-          </Field>
-          <Field label={t("prefix")}>
-            <Input name="prefix" placeholder="sk_live_" dir="ltr" className="font-mono text-[13px]" />
-          </Field>
-          <div className="grid grid-cols-2 gap-4">
-            <Field label={t("minLength")}>
-              <Input name="minLength" type="number" min={0} dir="ltr" />
+                {Object.entries(rule.rule).map(([key, value]) => (
+                  <Badge key={key} tone="info">
+                    {t(key as "prefix")}
+                    {typeof value !== "boolean" && (
+                      <span dir="ltr" className="font-mono">
+                        {String(value)}
+                      </span>
+                    )}
+                  </Badge>
+                ))}
+                {mine && (
+                  <span className="ms-auto">
+                    <IconButton
+                      label={t("delete", { name: rule.name })}
+                      icon={<Trash2 className="size-4" />}
+                      onClick={() => remove.mutate({ project: project.slug, rule: rule.id })}
+                    />
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        <Dialog open={adding} wide onClose={() => setAdding(false)} title={t("add")} description={t("addText")}>
+          <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
+            <Field label={common("name")}>
+              <Input name="name" required maxLength={100} autoFocus />
             </Field>
-            <Field label={t("maxLength")}>
-              <Input name="maxLength" type="number" min={1} dir="ltr" />
+            <Field label={t("environment")}>
+              <Select
+                label={t("environment")}
+                value={environment}
+                onChange={setEnvironment}
+                options={[
+                  { value: "*", label: common("all") },
+                  ...project.environments.map((e) => ({ value: e.slug, label: e.name })),
+                ]}
+              />
             </Field>
-          </div>
-          <div className="sm:col-span-2">
-            <Toggle
-              label={t("forbidReuse")}
-              hint={t("forbidReuseHint")}
-              checked={forbidReuse}
-              onCheckedChange={setForbidReuse}
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <DialogActions onCancel={() => setAdding(false)}>
-              <Button type="submit" look="primary" busy={create.isPending}>
-                {common("add")}
-              </Button>
-            </DialogActions>
-          </div>
-        </form>
-      </Dialog>
-    </Setting>
+            <Field label={t("names")} hint={t("namesHint")}>
+              <Input name="names" placeholder="*" dir="ltr" className="font-mono text-[13px]" />
+            </Field>
+            <Field label={t("path")}>
+              <Input name="path" placeholder="/**" dir="ltr" className="font-mono text-[13px]" />
+            </Field>
+            <Field label={t("namePattern")}>
+              <Input name="namePattern" placeholder="^[A-Z][A-Z0-9_]*$" dir="ltr" className="font-mono text-[13px]" />
+            </Field>
+            <Field label={t("valuePattern")}>
+              <Input name="valuePattern" dir="ltr" className="font-mono text-[13px]" />
+            </Field>
+            <Field label={t("prefix")}>
+              <Input name="prefix" placeholder="sk_live_" dir="ltr" className="font-mono text-[13px]" />
+            </Field>
+            <div className="grid grid-cols-2 gap-4">
+              <Field label={t("minLength")}>
+                <Input name="minLength" type="number" min={0} dir="ltr" />
+              </Field>
+              <Field label={t("maxLength")}>
+                <Input name="maxLength" type="number" min={1} dir="ltr" />
+              </Field>
+            </div>
+            <div className="sm:col-span-2">
+              <Toggle
+                label={t("forbidReuse")}
+                hint={t("forbidReuseHint")}
+                checked={forbidReuse}
+                onCheckedChange={setForbidReuse}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <DialogActions onCancel={() => setAdding(false)}>
+                <Button type="submit" look="primary" busy={create.isPending}>
+                  {common("add")}
+                </Button>
+              </DialogActions>
+            </div>
+          </form>
+        </Dialog>
+      </Setting>
+    </Advanced>
   );
 }
 

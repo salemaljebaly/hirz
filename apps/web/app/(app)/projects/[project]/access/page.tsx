@@ -9,6 +9,7 @@ import { Field, Input } from "@/components/ui/field";
 import { Badge, Empty, Page } from "@/components/ui/parts";
 import { Select } from "@/components/ui/select";
 import { Table } from "@/components/ui/table";
+import { Advanced, MoreOptions } from "@/lib/advanced";
 import { useApi, useChange, useErrorText } from "@/lib/api";
 import { useDates } from "@/lib/format";
 import { useProject } from "@/lib/project";
@@ -183,20 +184,23 @@ function Give({ onClose }: { onClose: () => void }) {
             }))}
           />
         </Field>
-        <Field label={t("howLong")}>
-          <Select
-            label={t("howLong")}
-            value={duration}
-            onChange={setDuration}
-            options={(Object.keys(durations) as (keyof typeof durations)[]).map((d) => ({
-              value: d,
-              label: t(`durations.${d}`),
-            }))}
-          />
-        </Field>
-        <Field label={t("reason")} optional={common("optional")}>
-          <Input name="reason" maxLength={300} />
-        </Field>
+        <Advanced>
+          <Field label={t("howLong")}>
+            <Select
+              label={t("howLong")}
+              value={duration}
+              onChange={setDuration}
+              options={(Object.keys(durations) as (keyof typeof durations)[]).map((d) => ({
+                value: d,
+                label: t(`durations.${d}`),
+              }))}
+            />
+          </Field>
+          <Field label={t("reason")} optional={common("optional")}>
+            <Input name="reason" maxLength={300} />
+          </Field>
+        </Advanced>
+        <MoreOptions what={t("moreWhat")} />
         <DialogActions onCancel={onClose}>
           <Button type="submit" look="primary" disabled={!person} busy={grant.isPending}>
             {t("give")}

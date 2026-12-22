@@ -10,7 +10,8 @@ import { Badge, Notice, Skeleton } from "@/components/ui/parts";
 import { Select } from "@/components/ui/select";
 import { Tabs } from "@/components/ui/tabs";
 import { say } from "@/components/ui/toast";
-import { useApi, useChange } from "@/lib/api";
+import { Advanced } from "@/lib/advanced";
+import { useApi, useChange, useErrorText } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useDates } from "@/lib/format";
 import { useProject } from "@/lib/project";
@@ -58,7 +59,21 @@ export function SecretDetails({ row, onClose }: { row: SecretRow; onClose: () =>
   );
 }
 
+/** A list does not bring the words of a secret, so they are read before the form is shown. */
 function Settings({ row, onClose }: { row: SecretRow; onClose: () => void }) {
+  const project = useProject();
+  const text = useErrorText();
+  const { data, error } = useApi(contract.secrets.get, {
+    project: project.slug,
+    name: row.name,
+    query: { environment: row.environment, path: row.path, personal: row.personal, resolve: !!row.from },
+  });
+  if (error) return <Notice tone="bad">{text(error)}</Notice>;
+  if (!data) return <Skeleton className="h-64" />;
+  return <SettingsForm row={data} onClose={onClose} />;
+}
+
+function SettingsForm({ row, onClose }: { row: SecretRow; onClose: () => void }) {
   const t = useTranslations("secrets.details");
   const common = useTranslations("common");
   const project = useProject();
@@ -75,6 +90,7 @@ function Settings({ row, onClose }: { row: SecretRow; onClose: () => void }) {
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
+    // A field that is not on the screen is left as it is.
     const metadata = Object.fromEntries(
       (form.metadata ?? "")
         .split("\n")
@@ -91,9 +107,9 @@ function Settings({ row, onClose }: { row: SecretRow; onClose: () => void }) {
           {
             name: row.name,
             version: row.version,
-            comment: form.comment ?? "",
+            ...(form.comment !== undefined && { comment: form.comment }),
             tags: chosen,
-            metadata,
+            ...(form.metadata !== undefined && { metadata }),
             ...(form.name && form.name !== row.name && { newName: form.name }),
             reminder: every === "0" ? null : { everyDays: Number(every), ...(form.note && { note: form.note }) },
           },
@@ -108,9 +124,11 @@ function Settings({ row, onClose }: { row: SecretRow; onClose: () => void }) {
         <Field label={common("name")}>
           <Input name="name" defaultValue={row.name} dir="ltr" className="font-mono" pattern="[^\s\/=:]+" required />
         </Field>
-        <Field label={t("comment")} hint={t("commentHint")}>
-          <Textarea name="comment" defaultValue={row.comment ?? ""} maxLength={5000} />
-        </Field>
+        {row.comment !== null && (
+          <Field label={t("comment")} hint={t("commentHint")}>
+            <Textarea name="comment" defaultValue={row.comment} maxLength={5000} />
+          </Field>
+        )}
         <div className="grid gap-1.5">
           <span className="text-[13px] font-medium">{t("tags")}</span>
           {tags?.items.length ? (
@@ -156,16 +174,20 @@ function Settings({ row, onClose }: { row: SecretRow; onClose: () => void }) {
             </Field>
           )}
         </div>
-        <Field label={t("metadata")} hint={t("metadataHint")}>
-          <Textarea
-            name="metadata"
-            dir="ltr"
-            className="font-mono text-[13px]"
-            defaultValue={Object.entries(row.metadata ?? {})
-              .map(([k, v]) => `${k}=${v}`)
-              .join("\n")}
-          />
-        </Field>
+        {row.metadata && (
+          <Advanced used={!!Object.keys(row.metadata).length}>
+            <Field label={t("metadata")} hint={t("metadataHint")}>
+              <Textarea
+                name="metadata"
+                dir="ltr"
+                className="font-mono text-[13px]"
+                defaultValue={Object.entries(row.metadata)
+                  .map(([k, v]) => `${k}=${v}`)
+                  .join("\n")}
+              />
+            </Field>
+          </Advanced>
+        )}
       </fieldset>
       <DialogActions onCancel={onClose}>
         {mine && (

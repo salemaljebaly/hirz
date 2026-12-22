@@ -399,7 +399,8 @@
       "developer": "Reads and changes secrets.",
       "viewer": "Reads secrets, changes nothing.",
       "names-only": "Sees which secrets exist, never a value."
-    }
+    },
+    "moreWhat": "an end date and a reason"
   },
   "roles": {
     "builtIn": {
@@ -495,7 +496,8 @@
       "delete": "Delete the project",
       "protect": "Protect from deletion",
       "protectHint": "Nobody can delete the project while this is on."
-    }
+    },
+    "moreWhat": "rules for values, short name, versions to keep, the project key"
   },
   "people": {
     "title": "People",
@@ -527,7 +529,8 @@
     "noInvitations": "No open invitations",
     "email": "Email",
     "ends": "Ends",
-    "cancelInvitation": "Cancel the invitation of {email}"
+    "cancelInvitation": "Cancel the invitation of {email}",
+    "moreWhat": "roles of your own"
   },
   "audit": {
     "title": "Audit log",
@@ -643,7 +646,8 @@
       "title": "Failed background work",
       "text": "It was tried several times and waits for you.",
       "none": "Nothing failed."
-    }
+    },
+    "moreWhat": "allowed networks, identifiers, failed jobs"
   },
   "account": {
     "title": "Your account",
@@ -890,5 +894,10 @@
     "refuse": "Do not allow",
     "wrong": "This request is not complete or not valid. Start again from your agent's program.",
     "sent": "Done. You can close this page."
+  },
+  "advanced": {
+    "show": "Show advanced options",
+    "hide": "Hide advanced options",
+    "more": "More options: {what}"
   }
 }

@@ -25,6 +25,7 @@ import { Select } from "@/components/ui/select";
 import { SearchBox, Table } from "@/components/ui/table";
 import { Tabs } from "@/components/ui/tabs";
 import { say } from "@/components/ui/toast";
+import { MoreOptions, useAdvanced } from "@/lib/advanced";
 import { startAt } from "@/lib/after-sign-in";
 import { useApi, useChange, useErrorText, usePages } from "@/lib/api";
 import { useDates } from "@/lib/format";
@@ -39,6 +40,9 @@ export default function PeoplePage() {
   const { can } = useSession();
   const [view, setView] = useState<(typeof views)[number]>("members");
   const [inviting, setInviting] = useState(false);
+  const [advanced] = useAdvanced();
+  const { data: roles } = useApi(contract.organizations.roles, {}, { enabled: can("roles.read") });
+  const withRoles = can("roles.read") && (advanced || roles?.items.some((role) => !role.builtIn));
   return (
     <Page
       title={t("title")}
@@ -54,9 +58,10 @@ export default function PeoplePage() {
         label={t("title")}
         value={view}
         onChange={setView}
-        tabs={views.filter((v) => v !== "roles" || can("roles.read")).map((value) => ({ value, title: t(value) }))}
+        tabs={views.filter((v) => v !== "roles" || withRoles).map((value) => ({ value, title: t(value) }))}
       />
       {view === "members" ? <Members /> : view === "invitations" ? <Invitations /> : <Roles />}
+      <MoreOptions what={t("moreWhat")} />
       {inviting && <Invite onClose={() => setInviting(false)} />}
     </Page>
   );

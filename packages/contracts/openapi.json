@@ -6694,6 +6694,7 @@
                             "description": "Null when it was not asked for, or may not be read."
                           },
                           "comment": {
+                            "description": "Null when the value may not be read, and in a list without values.",
                             "type": [
                               "string",
                               "null"
@@ -6715,7 +6716,8 @@
                               {
                                 "type": "null"
                               }
-                            ]
+                            ],
+                            "description": "As with the comment."
                           },
                           "reminder": {
                             "anyOf": [
@@ -7172,6 +7174,7 @@
                       "description": "Null when it was not asked for, or may not be read."
                     },
                     "comment": {
+                      "description": "Null when the value may not be read, and in a list without values.",
                       "type": [
                         "string",
                         "null"
@@ -7193,7 +7196,8 @@
                         {
                           "type": "null"
                         }
-                      ]
+                      ],
+                      "description": "As with the comment."
                     },
                     "reminder": {
                       "anyOf": [

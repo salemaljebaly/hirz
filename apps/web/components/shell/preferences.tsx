@@ -1,10 +1,11 @@
 "use client";
-import { Languages, Monitor, Moon, Sun } from "lucide-react";
+import { Languages, Monitor, Moon, SlidersHorizontal, Sun } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useSyncExternalStore } from "react";
 import { MenuItem, MenuSeparator } from "@/components/ui/menu";
 import { localeCookie, localeNames, locales } from "@/i18n/locales";
+import { useAdvanced } from "@/lib/advanced";
 
 const key = "hirz-theme";
 const subscribe = (listener: () => void) => {
@@ -39,6 +40,8 @@ export function PreferenceItems() {
   const [theme, setTheme] = useTheme();
   const setLanguage = useLanguage();
   const locale = useLocale();
+  const [advanced, setAdvanced] = useAdvanced();
+  const more = useTranslations("advanced");
   const themes = [
     ["light", Sun],
     ["dark", Moon],
@@ -53,6 +56,9 @@ export function PreferenceItems() {
             <span lang={other}>{localeNames[other]}</span>
           </MenuItem>
         ))}
+      <MenuItem icon={<SlidersHorizontal />} onSelect={() => setAdvanced(!advanced)}>
+        {more(advanced ? "hide" : "show")}
+      </MenuItem>
       <MenuSeparator />
       {themes
         .filter(([name]) => name !== theme)
