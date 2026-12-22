@@ -101,7 +101,7 @@ for (const kind of kinds.filter((kind) => standIns[kind] && (!only || only.inclu
     // What somebody else put there was never touched.
     expect(there.values).toMatchObject(others);
 
-    await boss.call(contract.syncs.delete, { project, sync: id, query: { remove: true } });
+    await boss.call(contract.syncs.delete, { project, sync: id, query: { remove: "true" } });
     await bench.run(id).catch(() => undefined);
     expect(there.values).toEqual(others);
   }, 30_000);

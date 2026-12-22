@@ -68,7 +68,7 @@ test("turning a sync off leaves the other side as it is, unless deletion is chos
 
   const second = await bench.prepare("github", github, path);
   await bench.start(second.id);
-  await boss.call(syncs.delete, { project, sync: second.id, query: { remove: true } });
+  await boss.call(syncs.delete, { project, sync: second.id, query: { remove: "true" } });
   expect(await bench.get(second.id)).toMatchObject({ removing: true });
   await runSync(bench.server.services, { id: second.id, check: true });
   expect(github.there.values).toEqual({ SOMEBODY_ELSES: "theirs" });

@@ -22,6 +22,7 @@ export type SyncFacts = {
   wide?: (target: Record<string, unknown>) => boolean;
 };
 const variable = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const deploy = z.boolean().default(false).describe("Bring the new values into the running application at once.");
 
 /** Every service that secrets can be sent to, and what it can and cannot do. */
 export const syncKinds = {
@@ -73,6 +74,134 @@ export const syncKinds = {
     }),
     shows: "values",
     names: /^[^\s]{1,512}$/,
+  },
+  vercel: {
+    title: "Vercel",
+    connection: ["vercel"],
+    target: z.object({
+      project: pick,
+      environment: picked(text.default("production")).describe(
+        "production, preview, development, or the id of your own.",
+      ),
+      branch: text.optional().describe("Only for one Git branch of the preview environment."),
+    }),
+    shows: "times",
+    names: variable,
+    bytes: 65_536,
+  },
+  netlify: {
+    title: "Netlify",
+    connection: ["netlify"],
+    target: z.object({
+      account: pick,
+      site: main(picked(text.optional())).describe("Empty means every site of the team."),
+      context: main(z.enum(["production", "deploy-preview", "branch-deploy", "dev", "all"]).default("production")),
+      readable: z.boolean().default(false).describe("Members of the team can read the values at Netlify."),
+    }),
+    shows: "times",
+    names: variable,
+  },
+  render: {
+    title: "Render",
+    connection: ["render"],
+    target: z
+      .object({
+        service: main(picked(text.optional())),
+        group: main(picked(text.optional())).describe("An environment group, instead of a service."),
+        deploy,
+      })
+      .refine(({ service, group }) => !service !== !group, {
+        path: ["service"],
+        message: "Choose a service or an environment group.",
+      }),
+    shows: "values",
+    names: variable,
+  },
+  railway: {
+    title: "Railway",
+    connection: ["railway"],
+    target: z.object({
+      project: pick,
+      environment: pick,
+      service: main(picked(text.optional())).describe("Empty means the shared variables of the environment."),
+      deploy,
+    }),
+    shows: "values",
+    names: /^(?!RAILWAY_)[^\s=]{1,256}$/,
+  },
+  flyio: {
+    title: "Fly.io",
+    connection: ["flyio"],
+    target: z.object({ app: pick }),
+    shows: "times",
+    names: variable,
+  },
+  heroku: {
+    title: "Heroku",
+    connection: ["heroku"],
+    target: z.object({ app: pick }),
+    shows: "values",
+    names: variable,
+  },
+  "digital-ocean-app-platform": {
+    title: "DigitalOcean App Platform",
+    connection: ["digital-ocean"],
+    target: z.object({
+      app: pick,
+      component: main(picked(text.optional())).describe("Empty means every component of the app."),
+    }),
+    shows: "times",
+    names: variable,
+  },
+  "cloudflare-workers": {
+    title: "Cloudflare Workers",
+    connection: ["cloudflare"],
+    target: z.object({ script: pick }),
+    shows: "names",
+    names: variable,
+    bytes: 5120,
+  },
+  "cloudflare-pages": {
+    title: "Cloudflare Pages",
+    connection: ["cloudflare"],
+    target: z.object({ project: pick, environment: main(z.enum(["production", "preview"]).default("production")) }),
+    shows: "names",
+    names: variable,
+    bytes: 5120,
+  },
+  "cloudflare-secrets-store": {
+    title: "Cloudflare Secrets Store",
+    connection: ["cloudflare"],
+    target: z.object({ store: pick }),
+    shows: "times",
+    names: /^[A-Za-z0-9_-]{1,255}$/,
+    noEmpty: true,
+    bytes: 65_536,
+  },
+  northflank: {
+    title: "Northflank",
+    connection: ["northflank"],
+    target: z.object({ project: pick, group: pick.describe("A secret group of the project.") }),
+    shows: "values",
+    names: /^[A-Za-z0-9_./-]+$/,
+  },
+  qovery: {
+    title: "Qovery",
+    connection: ["qovery"],
+    target: z.object({
+      scope: main(z.enum(["PROJECT", "ENVIRONMENT", "APPLICATION", "CONTAINER", "JOB", "HELM"]).default("ENVIRONMENT")),
+      parent: pick,
+    }),
+    shows: "times",
+    names: variable,
+  },
+  supabase: {
+    title: "Supabase",
+    connection: ["supabase"],
+    target: z.object({ project: pick }),
+    shows: "times",
+    names: /^(?!SUPABASE_)[A-Za-z_][A-Za-z0-9_]{0,255}$/,
+    bytes: 24_576,
   },
 } satisfies Record<string, SyncFacts>;
 

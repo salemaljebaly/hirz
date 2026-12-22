@@ -172,3 +172,23 @@ export function renewing<T extends { until: number }>(load: () => Promise<T>): (
     return held;
   };
 }
+
+/** Answers of GraphQL say 200 and put what went wrong inside. */
+export const graphql =
+  (provider: string, api: Rest, path = "") =>
+  async <T = any>(query: string, variables: Record<string, unknown> = {}): Promise<T> => {
+    type Answer = { data?: T; errors?: { message?: string; extensions?: { code?: string } }[] };
+    const { data, errors } = await api<Answer>("POST", path, { query, variables });
+    if (!errors?.length) return data as T;
+    const said = errors[0]!;
+    const text = `${said.extensions?.code ?? ""} ${said.message ?? ""}`;
+    const status = /unauth|not authorized|forbidden|access denied|not logged in/i.test(text)
+      ? 401
+      : /rate.?limit|too many/i.test(text)
+        ? 429
+        : /not.?found/i.test(text)
+          ? 404
+          : 400;
+    const code = said.extensions?.code?.slice(0, 100) ?? "refused";
+    throw new ProviderError(provider, status, code, `${provider} refused: ${code}.`);
+  };

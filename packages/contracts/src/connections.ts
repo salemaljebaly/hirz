@@ -37,6 +37,20 @@ export const connectionSettings = {
     secretId: token.optional(),
     namespace: text.optional(),
   }),
+  vercel: z.object({
+    token,
+    team: main(text.optional()).describe("The id of the team. Empty means your own account."),
+  }),
+  netlify: z.object({ token }),
+  render: z.object({ apiKey: token }),
+  railway: z.object({ token }),
+  flyio: z.object({ token }),
+  heroku: z.object({ token }),
+  "digital-ocean": z.object({ token }),
+  cloudflare: z.object({ account: text, token }),
+  northflank: z.object({ token }),
+  qovery: z.object({ token }),
+  supabase: z.object({ token }),
 } satisfies Record<string, z.ZodType>;
 
 export type ConnectionKind = keyof typeof connectionSettings;
