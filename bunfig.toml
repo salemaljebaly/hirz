@@ -1,0 +1,5 @@
+[install]
+exact = true
+linker = "isolated"
+# A package version has to be three days old before it can be installed.
+minimumReleaseAge = "3d"

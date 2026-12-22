@@ -1,0 +1,24 @@
+{
+  "name": "hirz",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "packageManager": "bun@1.5.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "guard": "bun tools/guard.ts",
+    "lint": "biome check .",
+    "types": "bun check",
+    "test": "bun test packages apps tools",
+    "accept": "bun tools/accept.ts",
+    "verify": "bun run guard && bun run lint && bun run types && bun run test",
+    "verify:full": "bun run verify && bun test tests"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@types/bun": "1.5.0"
+  }
+}
