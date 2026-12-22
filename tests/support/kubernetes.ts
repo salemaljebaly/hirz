@@ -42,6 +42,7 @@ async function install(
   const [image, tag] = operator.split(":");
   const settings = [
     `url=${url}`,
+    "allowHttp=true",
     `image.repository=${image}`,
     `image.tag=${tag}`,
     `injector.image.tag=${cli.split(":")[1]}`,

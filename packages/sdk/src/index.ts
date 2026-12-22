@@ -1,4 +1,4 @@
-import { ApiError, type Caller, client } from "@hirz/contracts";
+import { ApiError, type Caller, client, isOpen } from "@hirz/contracts";
 
 export { ApiError, contract } from "@hirz/contracts";
 
@@ -55,8 +55,7 @@ export class Hirz {
       throw new TypeError(`Hirz needs ${what}: pass it, or set ${name}.`);
     };
     const url = new URL(need(options.url ?? setting("HIRZ_URL"), "the address of the server", "HIRZ_URL"));
-    const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-    if (url.protocol !== "https:" && !local && setting("HIRZ_ALLOW_HTTP") !== "1") {
+    if (isOpen(url.href) && setting("HIRZ_ALLOW_HTTP") !== "1") {
       throw new TypeError(
         `${url.origin} is not encrypted. Use https, or set HIRZ_ALLOW_HTTP=1 on a network you trust.`,
       );

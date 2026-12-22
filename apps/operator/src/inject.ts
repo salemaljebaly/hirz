@@ -27,7 +27,7 @@ const Wish = z.strictObject({
   /** `template.<file name>`: a template for a file of its own. */
   templates: z.record(z.string().regex(/^[-._\w]+$/), z.string()),
 });
-export type InjectOptions = { server: string; image: string };
+export type InjectOptions = { server: string; image: string; allowHttp?: boolean };
 type Container = { name: string; volumeMounts?: object[]; [key: string]: unknown };
 type Pod = {
   metadata: Metadata;
@@ -40,7 +40,7 @@ const own = (names: Record<string, string> = {}) =>
     name.startsWith(prefix) ? [[name.slice(prefix.length), value]] : [],
   );
 /** The changes to a pod that bring its secrets into a volume in memory. */
-export function inject(pod: Pod, { server, image }: InjectOptions): Patch {
+export function inject(pod: Pod, { server, image, allowHttp }: InjectOptions): Patch {
   const { metadata, spec } = pod;
   if (metadata.labels?.[`${prefix}inject`] !== "true" || metadata.annotations?.[`${prefix}injected`]) return [];
   const templates: Record<string, string> = {};
@@ -75,6 +75,7 @@ export function inject(pod: Pod, { server, image }: InjectOptions): Patch {
       { name: "HIRZ_MACHINE", value: machine },
       { name: "HIRZ_TOKEN_FILE", value: "/hirz/identity/token" },
       { name: "HOME", value: "/hirz/home" },
+      ...(allowHttp ? [{ name: "HIRZ_ALLOW_HTTP", value: "1" }] : []),
     ],
     resources: { requests: { cpu: "10m", memory: "48Mi" }, limits: { memory: "192Mi" } },
     securityContext: {

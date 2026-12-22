@@ -1,4 +1,5 @@
 import { environment } from "@hirz/config";
+import { isOpen } from "@hirz/contracts";
 import { z } from "zod";
 import { ownCertificate } from "./certificate";
 import { controller } from "./controller";
@@ -10,10 +11,17 @@ const list = z
   .string()
   .default("")
   .transform((text) => text.split(/[\s,]+/).filter(Boolean));
-const address = z.url().transform((url) => url.replace(/\/$/, ""));
+const allowed = environment().HIRZ_ALLOW_HTTP === "1";
+const address = z
+  .url()
+  .refine(
+    (url) => allowed || !isOpen(url),
+    "This is not encrypted. Use https, or set allowHttp on a network you trust.",
+  )
+  .transform((url) => url.replace(/\/$/, ""));
 const Settings = z.object({
   HIRZ_URL: address,
-  HIRZ_OTHER_SERVERS: list,
+  HIRZ_OTHER_SERVERS: list.pipe(z.array(address)),
   HIRZ_NAMESPACES: list,
   HIRZ_EVERY: z.coerce.number().int().min(5).default(60),
   /** The image of the command line, for the pods that ask for their secrets as files. Without it none are changed. */
@@ -26,7 +34,7 @@ const Settings = z.object({
 });
 const log = (text: string) => console.log(`${new Date().toISOString()} ${text}`);
 
-const read = Settings.safeParse(environment);
+const read = Settings.safeParse(environment());
 if (!read.success) {
   console.error(read.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`).join("\n"));
   process.exit(1);
@@ -44,7 +52,7 @@ if (process.argv[2] === "csi") {
     process.exit(0);
   });
 } else {
-  const cluster = kubernetes(environment);
+  const cluster = kubernetes(environment());
   Bun.serve({ port: 8080, fetch: () => new Response("ok") });
   const { HIRZ_AGENT_IMAGE: image } = settings;
   if (image) {
@@ -52,7 +60,7 @@ if (process.argv[2] === "csi") {
     const answers = async (request: Request) => {
       if (request.method !== "POST") return new Response("ok");
       const body = (await request.json()) as Parameters<typeof review>[0];
-      return Response.json(review(body, { server: settings.HIRZ_URL, image }));
+      return Response.json(review(body, { server: settings.HIRZ_URL, image, allowHttp: allowed }));
     };
     const tls = await ownCertificate(cluster, at);
     const hook = Bun.serve({ port: 8443, tls, maxRequestBodySize: 8 * 1024 * 1024, fetch: answers });

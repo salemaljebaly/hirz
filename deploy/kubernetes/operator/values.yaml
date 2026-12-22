@@ -2,6 +2,8 @@
 url: ""
 # Other servers that objects may name. No other one ever gets a token of a service account.
 otherServers: []
+# Only for a server inside a network you trust: tokens and values travel in the clear.
+allowHttp: false
 
 # Without any, the operator looks after the whole cluster. With some, it has
 # rights in these namespaces only.

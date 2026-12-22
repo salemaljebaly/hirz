@@ -1,6 +1,6 @@
 import { parseArgs } from "node:util";
 import { environment } from "@hirz/config";
-import { type Caller, client } from "@hirz/contracts";
+import { type Caller, client, isOpen } from "@hirz/contracts";
 import { machineToken, signInFrom } from "@hirz/machine";
 import { exits, type Output, Stop, usage } from "./output";
 import { findLink, readConfig, savedToken } from "./store";
@@ -50,13 +50,8 @@ export class Context {
     if (!url)
       throw new Stop("No server is chosen yet.", "no_server", exits.usage, "Run `hirz login --server https://…`.");
     if (!URL.canParse(url)) throw usage(`${url} is not an address.`);
-    const { protocol, hostname, origin } = new URL(url);
-    // A token sent without encryption can be read on the way.
-    if (
-      protocol !== "https:" &&
-      !["localhost", "127.0.0.1", "[::1]"].includes(hostname) &&
-      this.env.HIRZ_ALLOW_HTTP !== "1"
-    ) {
+    const { origin } = new URL(url);
+    if (isOpen(url) && this.env.HIRZ_ALLOW_HTTP !== "1") {
       throw new Stop(
         `${origin} is not encrypted.`,
         "not_encrypted",

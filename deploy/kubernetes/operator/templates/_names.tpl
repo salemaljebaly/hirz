@@ -15,6 +15,9 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 - { name: HIRZ_URL, value: {{ required "Set url to the address of your Hirz server." .Values.url | quote }} }
 - { name: HIRZ_OTHER_SERVERS, value: {{ join "," .Values.otherServers | quote }} }
 - { name: HIRZ_VERSION, value: {{ .Chart.AppVersion | quote }} }
+{{- if .Values.allowHttp }}
+- { name: HIRZ_ALLOW_HTTP, value: "1" }
+{{- end }}
 {{- end }}
 {{- define "hirz.locked" -}}
 runAsUser: {{ . }}

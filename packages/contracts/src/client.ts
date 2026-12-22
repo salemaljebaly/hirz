@@ -29,6 +29,12 @@ export class ApiError extends Error {
 
 export type Caller = <R extends Route>(route: R, ...input: CallArguments<R>) => Promise<Answer<R>>;
 
+/** True for an address on the way to which somebody else could read a token. */
+export const isOpen = (address: string) => {
+  const { protocol, hostname } = new URL(address);
+  return protocol !== "https:" && !["localhost", "127.0.0.1", "[::1]"].includes(hostname);
+};
+
 /** The typed client that the dashboard, the command line and the SDK share. */
 export function client(options: {
   url: string;

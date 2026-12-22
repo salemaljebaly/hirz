@@ -58,12 +58,14 @@ member: uid=sami,ou=users,dc=example,dc=org
 }
 
 const kubernetesImage = "rancher/k3s:v1.35.2-k3s1";
+const sans = "--tls-san=localhost,127.0.0.1";
 const withoutExtras = "--disable=traefik,servicelb,metrics-server,coredns,local-storage";
 async function k3s(args: string[], command: string[]) {
   const server = await container(kubernetesImage, {
     port: 6443,
-    args: ["--privileged", ...args],
-    command: ["server", withoutExtras, "--tls-san=localhost,127.0.0.1", ...command],
+    args: ["--privileged", "--entrypoint", "sh", ...args],
+    // On a machine of its own mounts are always shared. A storage driver needs that.
+    command: ["-c", 'mount --make-rshared / && exec k3s server "$@"', "k3s", withoutExtras, sans, ...command],
     ready: async (_, id) =>
       (await $`docker exec ${id} kubectl get serviceaccount default`.quiet().nothrow()).exitCode === 0,
   });
