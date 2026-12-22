@@ -1,0 +1,91 @@
+{{- define "hirz.rules" -}}
+- apiGroups: [hirz.dev]
+  resources: [hirzsecrets, hirzpushes]
+  verbs: [get, list, watch]
+- apiGroups: [hirz.dev]
+  resources: [hirzsecrets/status, hirzpushes/status]
+  verbs: [patch]
+- apiGroups: [""]
+  resources: [secrets]
+  verbs: [get, list, watch, create, update, delete]
+# A namespace signs in to Hirz as one of its own service accounts.
+- apiGroups: [""]
+  resources: [serviceaccounts/token]
+  verbs: [create]
+# To start again what uses a Secret that changed.
+- apiGroups: [apps]
+  resources: [deployments, statefulsets, daemonsets]
+  verbs: [list, patch]
+{{- end }}
+{{- $all := . }}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ .Release.Name }}-{{ .Release.Namespace }}
+  labels: {{- include "hirz.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [apiextensions.k8s.io]
+    resources: [customresourcedefinitions]
+    resourceNames: [hirzsecrets.hirz.dev]
+    verbs: [get]
+  {{- if .Values.injector.enabled }}
+  - apiGroups: [admissionregistration.k8s.io]
+    resources: [mutatingwebhookconfigurations]
+    resourceNames: [{{ .Release.Name }}-{{ .Release.Namespace }}]
+    verbs: [get, update]
+  {{- end }}
+  {{- if not .Values.namespaces }}
+  {{- include "hirz.rules" . | nindent 2 }}
+  {{- end }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ .Release.Name }}-{{ .Release.Namespace }}
+  labels: {{- include "hirz.labels" . | nindent 4 }}
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: {{ .Release.Name }}-{{ .Release.Namespace }} }
+subjects: [{ kind: ServiceAccount, name: {{ .Release.Name }}, namespace: {{ .Release.Namespace }} }]
+{{- range .Values.namespaces }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $all.Release.Name }}-{{ $all.Release.Namespace }}
+  namespace: {{ . }}
+  labels: {{- include "hirz.labels" $all | nindent 4 }}
+rules: {{- include "hirz.rules" $all | nindent 2 }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $all.Release.Name }}-{{ $all.Release.Namespace }}
+  namespace: {{ . }}
+  labels: {{- include "hirz.labels" $all | nindent 4 }}
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: {{ $all.Release.Name }}-{{ $all.Release.Namespace }} }
+subjects: [{ kind: ServiceAccount, name: {{ $all.Release.Name }}, namespace: {{ $all.Release.Namespace }} }]
+{{- end }}
+{{- if .Values.injector.enabled }}
+---
+# The certificate of the hook is a Secret of the namespace of the operator itself.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ .Release.Name }}-certificate
+  labels: {{- include "hirz.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    verbs: [create]
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [{{ .Release.Name }}-certificate]
+    verbs: [get, update]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ .Release.Name }}-certificate
+  labels: {{- include "hirz.labels" . | nindent 4 }}
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: {{ .Release.Name }}-certificate }
+subjects: [{ kind: ServiceAccount, name: {{ .Release.Name }}, namespace: {{ .Release.Namespace }} }]
+{{- end }}

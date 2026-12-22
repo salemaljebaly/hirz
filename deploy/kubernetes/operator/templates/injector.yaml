@@ -1,0 +1,39 @@
+{{- if .Values.injector.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}
+  labels: {{- include "hirz.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "hirz.pods" . | nindent 4 }}
+    app.kubernetes.io/component: operator
+  ports: [{ port: 443, targetPort: hook }]
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingWebhookConfiguration
+metadata:
+  name: {{ .Release.Name }}-{{ .Release.Namespace }}
+  labels: {{- include "hirz.labels" . | nindent 4 }}
+webhooks:
+  - name: inject.hirz.dev
+    admissionReviewVersions: [v1]
+    sideEffects: None
+    # A pod that needs its secrets must not start without them. Pods without the label never come here.
+    failurePolicy: Fail
+    reinvocationPolicy: IfNeeded
+    timeoutSeconds: 10
+    objectSelector:
+      matchLabels: { hirz.dev/inject: "true" }
+    {{- with .Values.namespaces }}
+    namespaceSelector:
+      matchExpressions: [{ key: kubernetes.io/metadata.name, operator: In, values: {{ toJson . }} }]
+    {{- end }}
+    clientConfig:
+      service: { name: {{ .Release.Name }}, namespace: {{ .Release.Namespace }}, path: / }
+      {{- $held := lookup "admissionregistration.k8s.io/v1" "MutatingWebhookConfiguration" "" (printf "%s-%s" .Release.Name .Release.Namespace) }}
+      {{- with $held }}
+      caBundle: {{ (index .webhooks 0).clientConfig.caBundle }}
+      {{- end }}
+    rules:
+      - { apiGroups: [""], apiVersions: [v1], operations: [CREATE], resources: [pods], scope: Namespaced }
+{{- end }}

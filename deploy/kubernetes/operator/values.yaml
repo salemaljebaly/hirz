@@ -1,0 +1,36 @@
+# The address of your Hirz server.
+url: ""
+# Other servers that objects may name. No other one ever gets a token of a service account.
+otherServers: []
+
+# Without any, the operator looks after the whole cluster. With some, it has
+# rights in these namespaces only.
+namespaces: []
+
+# How many seconds pass until everything is compared again. A change arrives by itself in a moment.
+every: 60
+
+image:
+  repository: hirz/operator
+  tag: ""
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# Pods with the label `hirz.dev/inject: "true"` get their secrets as files in memory.
+injector:
+  enabled: true
+  image:
+    repository: hirz/cli
+    tag: ""
+
+# The provider for the Secrets Store CSI driver, which has to be installed already.
+csi:
+  enabled: false
+  folder: /etc/kubernetes/secrets-store-csi-providers
+
+resources:
+  requests: { cpu: 25m, memory: 96Mi }
+  limits: { memory: 256Mi }
+nodeSelector: {}
+tolerations: []
+affinity: {}

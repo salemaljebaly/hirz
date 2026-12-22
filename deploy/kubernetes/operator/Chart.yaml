@@ -1,0 +1,7 @@
+apiVersion: v2
+name: hirz-operator
+description: Brings secrets of Hirz into a cluster, as Secrets, as files of a pod, or through the storage driver
+type: application
+version: 0.0.0
+appVersion: "0.0.0"
+kubeVersion: ">=1.29.0-0"

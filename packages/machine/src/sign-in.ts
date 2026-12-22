@@ -23,6 +23,8 @@ export type SignIn = {
   secret?: string | undefined;
   /** Where the token of the platform is, when it is not at its usual place. */
   tokenFile?: string | undefined;
+  /** Makes that token, for whoever signs in for somebody else. */
+  makeToken?: (() => Promise<string>) | undefined;
   /** Whom the token of the platform is for. The address of the server when not given. */
   audience?: string | undefined;
   user?: string | undefined;
@@ -34,7 +36,8 @@ const serviceAccount = "/var/run/secrets/kubernetes.io/serviceaccount/token";
 const text = (response: Response) => response.text();
 
 /** GitHub makes a token for each job, for whoever it is asked for. */
-async function platformToken({ tokenFile, audience }: SignIn, server: string, env: Environment, send: Fetch) {
+async function platformToken(options: SignIn, server: string, env: Environment, send: Fetch) {
+  const { tokenFile, audience } = options;
   const file = tokenFile ?? env.HIRZ_TOKEN_FILE;
   if (file) return readFileSync(file, "utf8").trim();
   if (env.HIRZ_ID_TOKEN) return env.HIRZ_ID_TOKEN;
@@ -51,6 +54,7 @@ async function platformToken({ tokenFile, audience }: SignIn, server: string, en
 
 async function proof(options: SignIn, server: string, env: Environment, send: Fetch): Promise<Body> {
   const { way, machine, secret = "", audience, user = "" } = options;
+  if (options.makeToken) return { method: way, machine, token: await options.makeToken() } as Body;
   switch (way) {
     case "universal":
       return { method: way, clientId: machine, clientSecret: secret };

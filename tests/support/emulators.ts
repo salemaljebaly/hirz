@@ -57,32 +57,86 @@ member: uid=sami,ou=users,dc=example,dc=org
   };
 }
 
-/** A real Kubernetes API server (k3s without a node to run pods on). */
-export async function cluster() {
-  const server = await container("rancher/k3s:v1.35.2-k3s1", {
+const kubernetesImage = "rancher/k3s:v1.35.2-k3s1";
+const withoutExtras = "--disable=traefik,servicelb,metrics-server,coredns,local-storage";
+async function k3s(args: string[], command: string[]) {
+  const server = await container(kubernetesImage, {
     port: 6443,
-    args: ["--privileged"],
-    command: [
-      "server",
-      "--disable-agent",
-      "--disable=traefik,servicelb,metrics-server,coredns,local-storage",
-      "--tls-san=localhost,127.0.0.1",
-      "--kube-apiserver-arg=anonymous-auth=true",
-    ],
+    args: ["--privileged", ...args],
+    command: ["server", withoutExtras, "--tls-san=localhost,127.0.0.1", ...command],
     ready: async (_, id) =>
       (await $`docker exec ${id} kubectl get serviceaccount default`.quiet().nothrow()).exitCode === 0,
   });
-  const kubectl = async (...command: string[]) => (await server.run("kubectl", ...command)).trim();
+  const kubectl = async (...command: string[]) => {
+    const done = await $`docker exec ${server.id} kubectl ${command}`.quiet().nothrow();
+    if (done.exitCode) throw new Error(done.stderr.toString() || done.stdout.toString());
+    return done.stdout.toString().trim();
+  };
   return {
     ...server,
     host: `https://${server.address}`,
     ca: await server.run("cat", "/var/lib/rancher/k3s/server/tls/server-ca.crt"),
     kubectl,
-    apply: (yaml: string) => $`docker exec -i ${server.id} kubectl apply -f - < ${new Response(yaml)}`.quiet().text(),
+    apply: async (yaml: string | object) => {
+      const text = typeof yaml === "string" ? yaml : JSON.stringify(yaml);
+      const done = await $`docker exec -i ${server.id} kubectl apply -f - < ${new Response(text)}`.quiet().nothrow();
+      if (done.exitCode) throw new Error(done.stderr.toString());
+    },
     token: (name: string, namespace = "default", audience?: string) =>
       kubectl("create", "token", name, "-n", namespace, ...(audience ? [`--audience=${audience}`] : [])),
   };
 }
+/** A real Kubernetes API server (k3s without a node to run pods on). */
+export const cluster = () => k3s([], ["--disable-agent", "--kube-apiserver-arg=anonymous-auth=true"]);
+
+/** The same with a node, so pods really run. The images are ours, straight from this machine. */
+export async function clusterWithNode(images: string[], args: string[] = []) {
+  const folder = mkdtempSync(join(tmpdir(), "hirz-cluster-"));
+  // The other settings are for a node that runs inside a container itself.
+  writeFileSync(
+    join(folder, "score.toml"),
+    `version = 3\n[plugins.'io.containerd.cri.v1.runtime']\nrestrict_oom_score_adj = true\n`,
+  );
+  writeFileSync(join(folder, "config.tmpl"), `imports = ["/etc/score.toml"]\n{{ template "base" . }}`);
+  const all = ["rancher/mirrored-pause:3.6", ...images];
+  await $`docker save --platform linux/amd64 ${all} -o ${join(folder, "images.tar")}`.quiet();
+  const state = "/var/lib/rancher/k3s/agent";
+  const mounts = [
+    [join(folder, "score.toml"), "/etc/score.toml"],
+    [join(folder, "config.tmpl"), `${state}/etc/containerd/config-v3.toml.tmpl`],
+    [join(folder, "images.tar"), `${state}/images/images.tar`],
+  ].flatMap(([from, to]) => ["-v", `${from}:${to}:ro`]);
+  const node = ["fail-cgroupv1=false", "cgroups-per-qos=false", "enforce-node-allocatable="];
+  const made = await k3s(
+    ["--cgroupns=host", ...mounts, ...args],
+    ["--snapshotter=native", ...node.map((setting) => `--kubelet-arg=${setting}`)],
+  );
+  await made.kubectl("wait", "--for=create", "node", "--all", "--timeout=60s").catch(() => {});
+  await made.kubectl("wait", "--for=condition=Ready", "node", "--all", "--timeout=90s");
+  // Where a pod reaches what listens on this machine.
+  const gateway = await $`docker network inspect bridge -f ${"{{(index .IPAM.Config 0).Gateway}}"}`.quiet().text();
+  return { ...made, outside: gateway.trim() };
+}
+
+/** Builds one of our images the way `docker build` does for everybody. */
+export async function ownImage(target: string) {
+  const tag = `hirz/${target}:test`;
+  const { HTTPS_PROXY: proxy, NODE_EXTRA_CA_CERTS: ca } = process.env;
+  const more = [
+    ...(proxy ? ["--build-arg", `HTTPS_PROXY=${proxy}`] : []),
+    ...(ca ? ["--secret", `id=ca,src=${ca}`] : []),
+  ];
+  await $`docker build --network host ${more} --target ${target} -t ${tag} .`
+    .cwd(join(import.meta.dir, "../.."))
+    .quiet();
+  return tag;
+}
+/** What `helm template` makes of our chart. */
+export const chart = async (name: string, namespace: string, values: string[]) =>
+  $`${process.env.HELM ?? "helm"} template ${name} deploy/kubernetes/operator --include-crds -n ${namespace} --set ${values.join(",")}`
+    .cwd(join(import.meta.dir, "../.."))
+    .quiet()
+    .text();
 
 const spireVersion = "1.14.2";
 const spireHash = "28edd141ed6a176f8459cc33af52bc38546bdd647dde1c8fcd2f448ca0c108e8";

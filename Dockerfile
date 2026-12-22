@@ -1,5 +1,6 @@
-# Three images from one file: `server` (the API and the worker), `web` (the
-# dashboard) and `tools` (first keys, backup and restore).
+# The images from one file: `server` (the API and the worker), `web` (the
+# dashboard), `tools` (first keys, backup and restore), `cli` (the command line
+# and its agent) and `operator` (for Kubernetes).
 #
 #   docker build --target server .
 #
@@ -12,6 +13,7 @@ COPY package.json bun.lock bunfig.toml ./
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 COPY apps/cli/package.json apps/cli/
+COPY apps/operator/package.json apps/operator/
 COPY packages packages
 RUN find packages -mindepth 2 -maxdepth 2 ! -name package.json -exec rm -rf {} +
 RUN --mount=type=secret,id=ca sh -c '[ ! -f /run/secrets/ca ] || export NODE_EXTRA_CA_CERTS=/run/secrets/ca; \
@@ -51,3 +53,21 @@ CMD ["node", "apps/web/server.js"]
 FROM postgres:19-alpine AS tools
 COPY deploy/tools/ /usr/local/bin/
 ENTRYPOINT []
+
+FROM source AS programs-build
+RUN bun build apps/cli/src/main.ts --target bun --minify-syntax --outfile /out/cli.js \
+  && bun build apps/operator/src/main.ts --target bun --minify-syntax --outfile /out/operator.js
+
+FROM oven/bun:1.5.0-alpine AS cli
+ENV NODE_ENV=production HIRZ_NO_KEYCHAIN=1
+COPY --from=programs-build /out/cli.js /app/
+COPY LICENSE /app/
+USER 65532:65532
+ENTRYPOINT ["bun", "/app/cli.js"]
+
+FROM oven/bun:1.5.0-alpine AS operator
+ENV NODE_ENV=production
+COPY --from=programs-build /out/operator.js /app/
+COPY LICENSE /app/
+USER 65532:65532
+ENTRYPOINT ["bun", "/app/operator.js"]

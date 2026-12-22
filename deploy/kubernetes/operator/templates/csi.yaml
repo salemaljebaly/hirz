@@ -1,0 +1,36 @@
+{{- if .Values.csi.enabled }}
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: {{ .Release.Name }}-csi
+  labels: {{- include "hirz.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels: {{- include "hirz.pods" . | nindent 6 }}
+      app.kubernetes.io/component: csi
+  template:
+    metadata:
+      labels: {{- include "hirz.pods" . | nindent 8 }}
+        app.kubernetes.io/component: csi
+    spec:
+      # It gets the token of each pod from the storage driver and needs none of its own.
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      nodeSelector: { kubernetes.io/os: linux }
+      tolerations: [{ operator: Exists }]
+      containers:
+        - name: provider
+          image: {{ include "hirz.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: [csi]
+          env: {{- include "hirz.settings" . | nindent 12 }}
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+          # The folder of the storage driver belongs to root.
+          securityContext: {{- include "hirz.locked" 0 | nindent 12 }}
+          volumeMounts: [{ name: provider, mountPath: /provider }]
+      volumes:
+        - name: provider
+          hostPath: { path: {{ .Values.csi.folder }}, type: DirectoryOrCreate }
+{{- end }}
