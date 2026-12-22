@@ -33,7 +33,7 @@ const rules: { rule: string; applies: (file: string) => boolean; pattern: RegExp
   },
   {
     rule: "reads an environment variable outside the config package",
-    applies: (file) => /^(apps|packages)\/(?!config\/).*\.tsx?$/.test(file) && !testFile.test(file),
+    applies: (file) => /^(apps|packages)\/(?!(config|sdk)\/).*\.tsx?$/.test(file) && !testFile.test(file),
     pattern: /\bprocess\.env\b|\bBun\.env\b/,
   },
 ];

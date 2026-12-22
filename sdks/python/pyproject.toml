@@ -1,0 +1,11 @@
+[project]
+name = "hirz"
+version = "0.0.0"
+description = "Secrets of a Hirz environment in Python"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
