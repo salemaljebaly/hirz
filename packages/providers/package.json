@@ -10,6 +10,7 @@
   "dependencies": {
     "@hirz/contracts": "workspace:*",
     "@hirz/crypto": "workspace:*",
+    "@hirz/formats": "workspace:*",
     "aws4fetch": "1.0.20"
   }
 }

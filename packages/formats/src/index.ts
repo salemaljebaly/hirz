@@ -72,8 +72,10 @@ function quote(value: string) {
     .replaceAll("\r", "\\r")}"`;
 }
 
-function parseEnv(text: string): Item[] {
-  const items: Item[] = [];
+/** Where an entry stands in the text, without its comments. */
+type Entry = Item & { from: number; to: number };
+function envEntries(text: string): Entry[] {
+  const items: Entry[] = [];
   let comments: string[] = [];
   let at = 0;
   let line = 1;
@@ -95,6 +97,7 @@ function parseEnv(text: string): Item[] {
       skip(comment[0].length);
       continue;
     }
+    const from = at;
     const start = rest().match(/^[^\S\n]*(?:export[^\S\n]+)?([^\s=:#]+)[^\S\n]*(?:=|:[^\S\n])[^\S\n]*/);
     if (!start) throw new FormatError("this is not NAME=value.", line);
     skip(start[0].length);
@@ -120,11 +123,42 @@ function parseEnv(text: string): Item[] {
       name: start[1]!,
       value,
       ...(comments.length && { comment: comments.join("\n") }),
+      from,
+      to: at,
     });
     comments = [];
   }
   return items;
 }
+const parseEnv = (text: string): Item[] => envEntries(text).map(({ from: _, to: __, ...item }) => item);
+
+/** Changes some names of an .env file. Everything else stays as it is, comments and order too. */
+export function editEnv(text: string, changes: ReadonlyMap<string, string | undefined>): string {
+  const left = new Map(changes);
+  let result = "";
+  let at = 0;
+  for (const { name, from, to } of envEntries(text)) {
+    if (!changes.has(name)) continue;
+    const value = changes.get(name);
+    // A name that is there twice is written once.
+    result += text.slice(at, from) + (left.delete(name) && value !== undefined ? line(name, value) : "");
+    at = to;
+  }
+  result += text.slice(at);
+  for (const [name, value] of left)
+    if (value !== undefined) result += `${result && !result.endsWith("\n") ? "\n" : ""}${line(name, value)}`;
+  return result;
+}
+/** Quotes that a shell and the PHP reader of these files both understand. */
+const line = (name: string, value: string) =>
+  `${name}=${
+    /['\r\n]/.test(value)
+      ? `"${value
+          .replace(/[\\"$]/g, "\\$&")
+          .replaceAll("\n", "\\n")
+          .replaceAll("\r", "\\r")}"`
+      : quote(value)
+  }\n`;
 const escapes: Record<string, string> = { n: "\n", r: "\r", t: "\t" };
 const plain = (text: string) =>
   text.replace(/\\([\s\S])/g, (whole, char: string) => escapes[char] ?? (/[\\"$`]/.test(char) ? char : whole));

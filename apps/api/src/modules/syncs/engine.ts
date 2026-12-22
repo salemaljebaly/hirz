@@ -1,4 +1,4 @@
-import { type SyncKind, syncKinds } from "@hirz/contracts";
+import { type SyncFacts, type SyncKind, showsOf, syncKinds } from "@hirz/contracts";
 import { fingerprint, sha256 } from "@hirz/crypto";
 import {
   connections,
@@ -72,22 +72,17 @@ export async function gather(ctx: Context, row: SyncRow, environment: Environmen
   const reader = new Reader(looking, { personal: false, check: true });
   const rows = await reader.folder(environment, row.path);
   const { fingerprintKey } = await project.keys();
-  const facts = syncKinds[row.kind as SyncKind];
-  const {
-    capitals,
-    noEmpty,
-    bytes = 1_000_000,
-  } = facts as {
-    capitals?: boolean;
-    noEmpty?: boolean;
-    bytes?: number;
-  };
+  const facts = factsOf(row.kind);
+  const { capitals, dashes, noEmpty, bytes = 1_000_000 } = facts;
+  const takes = facts.takes?.(row.target);
   const wanted: Wanted = new Map();
   const wrong = { name: [] as string[], twice: [] as string[], empty: [] as string[], long: [] as string[] };
   for (const secret of rows.values()) {
+    if (takes && !Object.hasOwn(takes, secret.name)) continue;
     const value = await reader.value(secret);
-    const plain = `${row.options.prefix}${secret.name}${row.options.suffix}`;
-    const key = capitals ? plain.toUpperCase() : plain;
+    let key = takes?.[secret.name] ?? `${row.options.prefix}${secret.name}${row.options.suffix}`;
+    if (capitals) key = key.toUpperCase();
+    if (dashes) key = key.replaceAll("_", "-");
     if (!facts.names.test(key)) wrong.name.push(secret.name);
     else if (wanted.has(key)) wrong.twice.push(secret.name);
     else if (noEmpty && !value) wrong.empty.push(secret.name);
@@ -134,6 +129,7 @@ export async function openPlace(services: Services, tx: Transaction, row: SyncRo
   const kind = row.kind as SyncKind;
   return syncPlace(kind, await serviceOf(services, tx, connection), syncKinds[kind].target.parse(row.target) as never);
 }
+export const factsOf = (kind: string): SyncFacts => syncKinds[kind as SyncKind];
 const interest = (wanted: Wanted, known: Known) => new Set([...wanted.keys(), ...known.keys()]);
 
 /** Two people who look at the same plan see the same name for it. Any change makes another one. */
@@ -170,10 +166,16 @@ export async function planFor(ctx: Context, row: SyncRow) {
     const known = await knownOf(ctx.tx, row.id);
     const place = await openPlace(ctx.services, ctx.tx, row);
     const there = await place.read(interest(wanted, known));
-    const facts = syncKinds[row.kind as SyncKind];
+    const facts = factsOf(row.kind);
     needFree(facts.title, wanted, there);
-    const changes = comparePlaces({ wanted, there, known, options: row.options, facts, printOf });
-    return { id: planId(row, changes, wanted), changes, counts: countOf(changes), shows: facts.shows, reads };
+    const changes = comparePlaces({ wanted, there, known, options: row.options, printOf });
+    return {
+      id: planId(row, changes, wanted),
+      changes,
+      counts: countOf(changes),
+      shows: showsOf(facts, row.target),
+      reads,
+    };
   } catch (error) {
     if (error instanceof Blocked) throw new Refusal("invalid_request", error.message, { names: error.keys });
     throw error;
@@ -214,7 +216,7 @@ function stateOf(error: unknown): { state: SyncState; problem: string; wait: num
 
 /** One run: read both sides, change what differs, and read the other side again. */
 async function runOnce(services: Services, row: SyncRow, checking: boolean): Promise<Outcome | undefined> {
-  const facts = syncKinds[row.kind as SyncKind];
+  const facts = factsOf(row.kind);
   const where = { orgId: row.orgId, projectId: row.projectId };
   const who = { id: row.id, name: `Sync: ${row.name}` };
   const both = await asSystem(services, where, who, async (ctx) => {
@@ -234,9 +236,10 @@ async function runOnce(services: Services, row: SyncRow, checking: boolean): Pro
 
   const names = interest(wanted, known);
   const before = await place.read(names);
-  const options = row.removing ? { ...row.options, deletes: "ours" as const } : row.options;
+  const deletes = facts.stays ? "never" : row.removing ? "ours" : row.options.deletes;
+  const options = { ...row.options, deletes };
   const { everything } = row;
-  const plan = comparePlaces({ wanted, there: before, known, options, facts, printOf, everything });
+  const plan = comparePlaces({ wanted, there: before, known, options, printOf, everything });
   if (row.plan && row.plan !== planId(row, plan, wanted))
     throw new Blocked("Something changed since the plan was accepted. Look at it again.", [], "asks");
   needFree(facts.title, wanted, before);
@@ -350,7 +353,7 @@ async function remember(
       const old = seen.known.get(key);
       return !old?.print.equals(print) || old.mark !== mark;
     });
-  const leave = row.options.deletes === "never" && !row.removing;
+  const leave = factsOf(row.kind).stays || (row.options.deletes === "never" && !row.removing);
   const gone = [...seen.known.keys()].filter((key) => !seen.wanted.has(key) && (leave || !seen.after.has(key)));
   await services.system.transaction(async (tx) => {
     for (let i = 0; i < items.length; i += 500)

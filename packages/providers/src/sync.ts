@@ -73,6 +73,25 @@ export function allAtOnce(
     },
   };
 }
+/** Adds the values of the names that count here, for services that show one value at a time. */
+export async function valuesOf(
+  there: There[],
+  wanted: ReadonlySet<string>,
+  get: (one: There) => Promise<string | undefined>,
+  atOnce = 8,
+): Promise<There[]> {
+  const waiting = there.filter(({ key }) => wanted.has(key));
+  const gone = new Set<string>();
+  const run = async () => {
+    for (let one = waiting.shift(); one; one = waiting.shift()) {
+      const value = await get(one);
+      if (value === undefined) gone.add(one.key);
+      else one.value = value;
+    }
+  };
+  await Promise.all(Array.from({ length: atOnce }, run));
+  return there.filter(({ key }) => !gone.has(key));
+}
 /** Asks for page after page until there is no next one. */
 export async function pages<T, N>(get: (next: N | undefined) => Promise<{ items: T[]; next?: N | null | undefined }>) {
   const found: T[] = [];

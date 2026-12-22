@@ -107,3 +107,41 @@ export const awsSecretsManager = syncing<AwsService, "aws-secrets-manager">("aws
     };
   },
 });
+
+export const awsParameterStore = syncing<AwsService, "aws-parameter-store">("aws-parameter-store", {
+  place(service, { region, path, key }) {
+    const api = service.service("ssm", region ?? service.region);
+    const call = <T = any>(action: string, body: object) => api.json<T>(`AmazonSSM.${action}`, body);
+    type Parameter = { Name: string; Value: string };
+    return {
+      read: async () =>
+        (
+          await pages<Parameter, string>(async (NextToken) => {
+            const answer = await call("GetParametersByPath", {
+              Path: path,
+              WithDecryption: true,
+              MaxResults: 10,
+              ...(NextToken && { NextToken }),
+            });
+            return { items: answer.Parameters, next: answer.NextToken };
+          })
+        ).map(({ Name, Value }) => ({ key: Name.slice(path.length + 1), value: Value })),
+      apply: oneByOne(
+        {
+          write: (name, Value) =>
+            call("PutParameter", {
+              Name: `${path}/${name}`,
+              Value,
+              Type: "SecureString",
+              Overwrite: true,
+              // Only a value above 4 KB costs money.
+              Tier: "Intelligent-Tiering",
+              ...(key && { KeyId: key }),
+            }),
+          remove: ({ key: name }) => call("DeleteParameter", { Name: `${path}/${name}` }),
+        },
+        2,
+      ),
+    };
+  },
+});

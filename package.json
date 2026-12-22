@@ -25,6 +25,7 @@
     "@hirz/config": "workspace:*",
     "@hirz/contracts": "workspace:*",
     "@hirz/crypto": "workspace:*",
+    "@hirz/formats": "workspace:*",
     "@hirz/db": "workspace:*",
     "@hirz/permissions": "workspace:*",
     "@hirz/providers": "workspace:*",

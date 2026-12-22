@@ -1,11 +1,4 @@
-import {
-  type AnswerInput,
-  type ConnectionKind,
-  contract,
-  type SyncFacts,
-  type SyncKind,
-  syncKinds,
-} from "@hirz/contracts";
+import { type AnswerInput, type ConnectionKind, contract, type SyncKind, showsOf } from "@hirz/contracts";
 import { sha256 } from "@hirz/crypto";
 import { connections, environments, isDuplicate, outer, syncItems, syncRuns, syncs } from "@hirz/db";
 import { syncChoices } from "@hirz/providers";
@@ -19,12 +12,13 @@ import { connectionFor, patient, serviceOf, toRefusal } from "../connections";
 import { change } from "../secrets/change";
 import { environmentOf, needFolder } from "../secrets/places";
 import { secretsIn } from "../secrets/read";
-import { environmentFor, openPlace, planFor, type SyncRow } from "./engine";
+import { environmentFor, factsOf, openPlace, planFor, type SyncRow } from "./engine";
 
-const factsOf = (kind: string): SyncFacts => syncKinds[kind as SyncKind];
-/** Two syncs with the same place write to the same names, whatever connection they use. */
-const placeKey = (kind: string, target: object, account: string | null) =>
-  sha256(JSON.stringify([kind, Object.entries(target).sort(([a], [b]) => (a < b ? -1 : 1)), account]));
+/** Two syncs with the same place write to the same names, whatever connection they use. A switch is how, not where. */
+const placeKey = (kind: string, target: object, account: string | null) => {
+  const where = Object.entries(target).filter(([, value]) => typeof value !== "boolean");
+  return sha256(JSON.stringify([kind, where.sort(([a], [b]) => (a < b ? -1 : 1)), account]));
+};
 
 export function syncsModule(api: Api) {
   const { services } = api;
@@ -60,7 +54,7 @@ export function syncsModule(api: Api) {
     paused: !!row.pausedAt,
     removing: row.removing,
     items,
-    shows: factsOf(row.kind).shows,
+    shows: showsOf(factsOf(row.kind), row.target),
     checkedAt: row.checkedAt?.toISOString() ?? null,
     syncedAt: row.syncedAt?.toISOString() ?? null,
     nextTryAt: row.nextTryAt?.toISOString() ?? null,
@@ -218,7 +212,7 @@ export function syncsModule(api: Api) {
     bring: async (ctx, { params, body }) => {
       const { row, environment: slug } = await one(ctx, params.sync, "syncs.manage");
       const facts = factsOf(row.kind);
-      if (facts.shows !== "values")
+      if (showsOf(facts, row.target) !== "values")
         throw new Refusal("invalid_request", `${facts.title} does not show values, so they cannot be copied here.`);
       const environment = await environmentFor(ctx.tx, row);
       const place = { environment: slug, path: row.path };

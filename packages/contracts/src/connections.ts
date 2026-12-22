@@ -51,6 +51,100 @@ export const connectionSettings = {
   northflank: z.object({ token }),
   qovery: z.object({ token }),
   supabase: z.object({ token }),
+  gitlab: z.object({ token, url: address("https://gitlab.com").describe("Only for a GitLab of your own.") }),
+  bitbucket: z.object({
+    email: text,
+    token: token.describe("An API token that may read and change pipeline variables."),
+  }),
+  "azure-devops": z.object({
+    organization: text,
+    token: token.describe("A personal access token that may manage variable groups."),
+  }),
+  circleci: z.object({ token }),
+  buildkite: z.object({ organization: text, token }),
+  jenkins: z.object({ url: z.url(), user: text, token: token.describe("An API token of this user.") }),
+  teamcity: z.object({ url: z.url(), token }),
+  "travis-ci": z.object({ token }),
+  "octopus-deploy": z.object({ url: z.url(), apiKey: token }),
+  "terraform-cloud": z.object({
+    token,
+    url: address("https://app.terraform.io").describe("Only for Terraform Enterprise."),
+  }),
+  spacelift: z.object({
+    account: z
+      .string()
+      .trim()
+      .regex(/^[a-z0-9-]+$/i, "The first part of its address, such as acme in acme.app.spacelift.io."),
+    keyId: text,
+    keySecret: token,
+  }),
+  "trigger-dev": z.object({ token, url: address("https://api.trigger.dev") }),
+  windmill: z.object({ token, workspace: text, url: address("https://app.windmill.dev") }),
+  rundeck: z.object({ url: z.url(), token }),
+  "laravel-forge": z.object({ organization: text, token }),
+  checkly: z.object({ account: text, apiKey: token }),
+  humanitec: z.object({ organization: text, token }),
+  "hasura-cloud": z.object({ token: token.describe("A personal access token.") }),
+  portainer: z.object({ url: z.url(), apiKey: token }),
+  coolify: z.object({
+    token: token.describe("It needs the rights to write and to read sensitive data."),
+    url: address("https://app.coolify.io"),
+  }),
+  "cloud-66": z.object({ token }),
+  azure: z.object({ tenantId: text, clientId: text, clientSecret: token }),
+  "google-cloud": z.object({
+    key: secret(z.string().min(1).max(20_000)).describe("The JSON key file of a service account."),
+  }),
+  "1password": z.object({ url: z.url().describe("The address of your 1Password Connect server."), token }),
+  infisical: z.object({
+    clientId: text,
+    clientSecret: token.describe("Universal auth of a machine identity."),
+    url: address("https://app.infisical.com"),
+  }),
+  databricks: z.object({
+    url: z.url().describe("The address of the workspace."),
+    clientId: text,
+    clientSecret: token.describe("An OAuth secret of a service principal."),
+  }),
+  snowflake: z.object({
+    account: z
+      .string()
+      .trim()
+      .regex(/^[\w.-]+$/, "Such as acme-production."),
+    token: token.describe("A programmatic access token."),
+    role: main(text.optional()),
+  }),
+  oci: z.object({
+    region: z.string().regex(/^[a-z]{2,3}(-[a-z]+)+-\d$/, "Such as eu-frankfurt-1."),
+    tenancy: text,
+    user: text,
+    fingerprint: text,
+    privateKey: secret(pem),
+  }),
+  ovh: z.object({
+    region: z.string().regex(/^[a-z0-9-]+$/, "Such as eu-west-rbx."),
+    okms: text.describe("The id of the KMS domain."),
+    token: token.describe("A personal access token."),
+  }),
+  chef: z.object({
+    url: z.url().describe("With the organisation: https://chef.example.com/organizations/acme"),
+    user: text,
+    privateKey: secret(pem),
+    bagSecret: token.optional().describe("The shared secret that encrypts data bags."),
+  }),
+  daytona: z.object({ apiKey: token, url: address("https://app.daytona.io/api") }),
+  devin: z.object({ organization: text, token }),
+  ona: z.object({ token, url: address("https://app.gitpod.io/api") }),
+  convex: z.object({
+    url: z.url().describe("The address of the deployment, such as https://happy-otter-123.convex.cloud"),
+    key: token.describe("A deploy key."),
+  }),
+  camunda: z.object({ clientId: text, clientSecret: token }),
+  "keeper-password-manager": z.object({
+    url: z.url().describe("Where Keeper Commander runs in service mode."),
+    apiKey: token,
+  }),
+  zabbix: z.object({ url: z.url(), token }),
 } satisfies Record<string, z.ZodType>;
 
 export type ConnectionKind = keyof typeof connectionSettings;

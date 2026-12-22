@@ -15,6 +15,16 @@ export type SyncFacts = {
   names: RegExp;
   /** The service turns names into capital letters. */
   capitals?: boolean;
+  /** The service has no underscores, so they become dashes. */
+  dashes?: boolean;
+  /** One time of change counts for the whole place, so a change of one name looks like a change of all. */
+  coarse?: boolean;
+  /** Nothing can be deleted there. It stays the way it was last written. */
+  stays?: boolean;
+  /** The target asks for values that nobody can read any more, so only names can be compared. */
+  hides?: (target: Record<string, unknown>) => boolean;
+  /** The place has a fixed set of names: which secret goes under which one. Other secrets are left out. */
+  takes?: (target: Record<string, unknown>) => Record<string, string>;
   noEmpty?: boolean;
   /** The most bytes in one value. */
   bytes?: number;
@@ -22,6 +32,21 @@ export type SyncFacts = {
   wide?: (target: Record<string, unknown>) => boolean;
 };
 const variable = /^[A-Za-z_][A-Za-z0-9_]*$/;
+type Rule = [check: (target: Record<string, unknown>) => boolean, says: { path: string[]; message: string }];
+const exactlyOne = (...fields: [string, ...string[]]): Rule => [
+  (target) => fields.filter((field) => target[field]).length === 1,
+  { path: [fields[0]], message: `Fill in one of these: ${fields.join(", ")}.` },
+];
+const hidden = z
+  .boolean()
+  .default(true)
+  .describe("Nobody can read the values there any more. Changes by hand are then not noticed.");
+const region = main(
+  z
+    .string()
+    .regex(/^[a-z]{2}(-[a-z]+)+-\d$/, "Such as eu-central-1.")
+    .optional(),
+);
 const deploy = z.boolean().default(false).describe("Bring the new values into the running application at once.");
 
 /** Every service that secrets can be sent to, and what it can and cannot do. */
@@ -48,12 +73,7 @@ export const syncKinds = {
     title: "AWS Secrets Manager",
     connection: ["aws"],
     target: z.object({
-      region: main(
-        z
-          .string()
-          .regex(/^[a-z]{2}(-[a-z]+)+-\d$/, "Such as eu-central-1.")
-          .optional(),
-      ),
+      region,
       secret: main(
         text.optional().describe("One secret that holds everything as JSON. Empty means one secret for each name."),
       ),
@@ -203,11 +223,437 @@ export const syncKinds = {
     names: /^(?!SUPABASE_)[A-Za-z_][A-Za-z0-9_]{0,255}$/,
     bytes: 24_576,
   },
+  "aws-parameter-store": {
+    title: "AWS Parameter Store",
+    connection: ["aws"],
+    target: z.object({
+      region,
+      path: z
+        .string()
+        .regex(/^(\/[\w.-]+)+$/, "Such as /shop/production.")
+        .describe("Every secret becomes a parameter below this path."),
+      key: text.optional().describe("The KMS key that encrypts them."),
+    }),
+    shows: "values",
+    names: /^[\w.-]+$/,
+    noEmpty: true,
+    bytes: 8192,
+  },
+  gitlab: {
+    title: "GitLab",
+    connection: ["gitlab"],
+    target: z
+      .object({
+        project: main(picked(text.optional())),
+        group: main(picked(text.optional())).describe("A group, instead of a project."),
+        environment: main(text.default("*")).describe("An environment, or * for all of them."),
+        masked: z.boolean().default(true).describe("Hide the values in job logs. GitLab cannot hide every value."),
+        protected: z.boolean().default(false).describe("Only for protected branches and tags."),
+      })
+      .refine(...exactlyOne("project", "group")),
+    shows: "values",
+    names: /^\w{1,255}$/,
+    bytes: 10_000,
+  },
+  bitbucket: {
+    title: "Bitbucket",
+    connection: ["bitbucket"],
+    target: z.object({
+      workspace: pick,
+      repository: main(picked(text.optional())).describe("Empty means the whole workspace."),
+      environment: picked(text.optional()).describe("A deployment environment of the repository."),
+    }),
+    shows: "names",
+    names: variable,
+    noEmpty: true,
+  },
+  "azure-devops": {
+    title: "Azure DevOps",
+    connection: ["azure-devops"],
+    target: z.object({ project: pick, group: pick.describe("A variable group.") }),
+    shows: "times",
+    coarse: true,
+    names: /^[\w. -]{1,450}$/,
+  },
+  circleci: {
+    title: "CircleCI",
+    connection: ["circleci"],
+    target: z
+      .object({
+        project: main(text.optional()).describe("Such as gh/acme/shop."),
+        context: main(text.optional()).describe("The id of a context, instead of a project."),
+      })
+      .refine(...exactlyOne("project", "context")),
+    shows: "times",
+    names: /^[A-Za-z_]\w{0,299}$/,
+    noEmpty: true,
+    bytes: 32_768,
+  },
+  buildkite: {
+    title: "Buildkite",
+    connection: ["buildkite"],
+    target: z.object({ cluster: pick }),
+    shows: "times",
+    names: /^(?!buildkite|bk)[A-Za-z]\w{0,254}$/i,
+    noEmpty: true,
+    bytes: 8192,
+  },
+  jenkins: {
+    title: "Jenkins",
+    connection: ["jenkins"],
+    target: z.object({
+      folder: main(text.optional()).describe("Such as teams/shop. Empty means the whole server."),
+      domain: text.default("_").describe("A domain of credentials."),
+    }),
+    shows: "names",
+    names: /^[\w.-]{1,255}$/,
+  },
+  teamcity: {
+    title: "TeamCity",
+    connection: ["teamcity"],
+    target: z
+      .object({
+        project: main(picked(text.optional())),
+        build: main(picked(text.optional())).describe("A build configuration, instead of a project."),
+      })
+      .refine(...exactlyOne("project", "build")),
+    shows: "names",
+    names: /^[A-Za-z][\w.-]*$/,
+  },
+  "travis-ci": {
+    title: "Travis CI",
+    connection: ["travis-ci"],
+    target: z.object({ repository: pick, branch: text.optional().describe("Only for one branch.") }),
+    shows: "names",
+    names: variable,
+  },
+  "octopus-deploy": {
+    title: "Octopus Deploy",
+    connection: ["octopus-deploy"],
+    target: z.object({
+      space: pick,
+      project: pick,
+      environment: main(picked(text.optional())).describe("Empty means every environment."),
+    }),
+    shows: "times",
+    coarse: true,
+    names: /^[^\s#{}][^#{}]*$/,
+  },
+  "terraform-cloud": {
+    title: "HCP Terraform",
+    connection: ["terraform-cloud"],
+    target: z
+      .object({
+        workspace: main(text.optional()).describe("The id of a workspace, such as ws-abc."),
+        variableSet: main(text.optional()).describe("The id of a variable set, instead of a workspace."),
+        category: main(z.enum(["env", "terraform"]).default("env")),
+      })
+      .refine(...exactlyOne("workspace", "variableSet")),
+    shows: "times",
+    names: /^[A-Za-z_][\w-]*$/,
+  },
+  spacelift: {
+    title: "Spacelift",
+    connection: ["spacelift"],
+    target: z
+      .object({
+        stack: main(picked(text.optional())),
+        context: main(picked(text.optional())).describe("A context, instead of a stack."),
+      })
+      .refine(...exactlyOne("stack", "context")),
+    shows: "times",
+    names: variable,
+  },
+  "trigger-dev": {
+    title: "Trigger.dev",
+    connection: ["trigger-dev"],
+    target: z.object({
+      project: text.describe("The reference of the project, such as proj_abc."),
+      environment: z.enum(["dev", "staging", "preview", "prod"]).default("prod"),
+      hidden,
+    }),
+    shows: "values",
+    hides: ({ hidden }) => !!hidden,
+    names: /^(?!TRIGGER_)[A-Za-z_]\w*$/,
+  },
+  windmill: {
+    title: "Windmill",
+    connection: ["windmill"],
+    target: z.object({
+      folder: text.regex(/^[fu]\/[\w-]+(\/[\w-]+)*$/, "Such as f/shop.").describe("Where the variables are kept."),
+    }),
+    shows: "values",
+    names: /^[\w-]+$/,
+    bytes: 10_000,
+  },
+  rundeck: {
+    title: "Rundeck",
+    connection: ["rundeck"],
+    target: z.object({ path: text.describe("A folder of the key storage, such as project/shop.") }),
+    shows: "times",
+    names: /^[\w.@-]+$/,
+    noEmpty: true,
+  },
+  "laravel-forge": {
+    title: "Laravel Forge",
+    connection: ["laravel-forge"],
+    target: z.object({ server: pick, site: pick }),
+    shows: "values",
+    names: variable,
+  },
+  checkly: {
+    title: "Checkly",
+    connection: ["checkly"],
+    target: z.object({ hidden }),
+    shows: "values",
+    hides: ({ hidden }) => !!hidden,
+    names: variable,
+    wide: () => true,
+  },
+  humanitec: {
+    title: "Humanitec",
+    connection: ["humanitec"],
+    target: z.object({
+      app: pick,
+      environment: main(picked(text.optional())).describe("Empty means every environment of the app."),
+    }),
+    shows: "times",
+    names: /^[\w.-]+$/,
+  },
+  "hasura-cloud": {
+    title: "Hasura Cloud",
+    connection: ["hasura-cloud"],
+    target: z.object({ project: pick.describe("The id of the tenant behind the project.") }),
+    shows: "values",
+    names: variable,
+    wide: () => true,
+  },
+  portainer: {
+    title: "Portainer",
+    connection: ["portainer"],
+    target: z.object({ stack: pick }),
+    shows: "values",
+    names: variable,
+  },
+  coolify: {
+    title: "Coolify",
+    connection: ["coolify"],
+    target: z.object({
+      type: main(z.enum(["applications", "services", "databases"]).default("applications")),
+      resource: pick,
+      deployment: main(z.enum(["production", "preview"]).default("production")),
+    }),
+    shows: "values",
+    names: variable,
+  },
+  "cloud-66": {
+    title: "Cloud 66",
+    connection: ["cloud-66"],
+    target: z.object({ stack: pick }),
+    shows: "values",
+    names: variable,
+    noEmpty: true,
+  },
+  "azure-key-vault": {
+    title: "Azure Key Vault",
+    connection: ["azure"],
+    target: z.object({
+      vault: text.regex(
+        /^([a-zA-Z0-9-]{3,24}|https:\/\/[a-zA-Z0-9-]{3,24}\.vault\.(azure\.net|azure\.cn|usgovcloudapi\.net)\/?)$/,
+        "The name of the vault.",
+      ),
+    }),
+    shows: "values",
+    dashes: true,
+    names: /^[A-Za-z0-9-]{1,127}$/,
+    bytes: 25_000,
+    wide: () => true,
+  },
+  "azure-app-configuration": {
+    title: "Azure App Configuration",
+    connection: ["azure"],
+    target: z.object({
+      store: text.regex(/^[a-zA-Z0-9-]{5,50}$/, "The name of the store."),
+      label: main(text.optional()).describe("Empty means no label."),
+    }),
+    shows: "values",
+    names: /^(?!\.{1,2}$)[^%\s]+$/,
+    bytes: 9000,
+    wide: () => true,
+  },
+  "azure-entra-id-scim": {
+    title: "Microsoft Entra ID provisioning",
+    connection: ["azure"],
+    target: z.object({
+      application: pick.describe("The enterprise application that Entra ID provisions people to."),
+      token: main(z.string().default("SCIM_TOKEN")).describe("The secret that holds the token of the SCIM server."),
+      address: main(z.string().optional()).describe("The secret that holds the address of the SCIM server."),
+    }),
+    shows: "names",
+    stays: true,
+    takes: ({ token, address }) => ({
+      [token as string]: "SecretToken",
+      ...(!!address && { [address as string]: "BaseAddress" }),
+    }),
+    names: /^(SecretToken|BaseAddress)$/,
+    noEmpty: true,
+  },
+  "gcp-secret-manager": {
+    title: "Google Cloud Secret Manager",
+    connection: ["google-cloud"],
+    target: z.object({
+      project: pick,
+      location: main(text.optional()).describe("Keep the values in this region only, such as europe-west3."),
+    }),
+    shows: "values",
+    names: /^[\w-]{1,255}$/,
+    noEmpty: true,
+    bytes: 65_536,
+    wide: () => true,
+  },
+  "1password": {
+    title: "1Password",
+    connection: ["1password"],
+    target: z.object({ vault: pick }),
+    shows: "values",
+    names: /^\S.*$/,
+  },
+  infisical: {
+    title: "Infisical",
+    connection: ["infisical"],
+    target: z.object({
+      project: pick,
+      environment: main(text.default("prod")),
+      path: main(z.string().startsWith("/").default("/")),
+    }),
+    shows: "values",
+    names: /^[^\s:/]+$/,
+  },
+  databricks: {
+    title: "Databricks",
+    connection: ["databricks"],
+    target: z.object({ scope: pick }),
+    shows: "times",
+    names: /^[\w.@-]{1,128}$/,
+    bytes: 128 * 1024,
+  },
+  snowflake: {
+    title: "Snowflake",
+    connection: ["snowflake"],
+    target: z.object({ database: pick, schema: pick }),
+    shows: "names",
+    capitals: true,
+    names: /^[A-Z_][A-Z0-9_$]{0,254}$/,
+    bytes: 200_000,
+  },
+  "oci-vault": {
+    title: "OCI Vault",
+    connection: ["oci"],
+    target: z.object({
+      compartment: text.describe("The OCID of the compartment."),
+      vault: text.describe("The OCID of the vault."),
+      key: text.describe("The OCID of the key that encrypts them."),
+    }),
+    shows: "values",
+    names: /^[\w.-]{1,255}$/,
+    noEmpty: true,
+    bytes: 25_000,
+  },
+  ovh: {
+    title: "OVHcloud",
+    connection: ["ovh"],
+    target: z.object({
+      path: text
+        .regex(/^[\w.-]+(\/[\w.-]+)*$/, "Such as shop/production.")
+        .describe("One secret that holds everything."),
+    }),
+    shows: "values",
+    names: /^[^\s]{1,255}$/,
+  },
+  chef: {
+    title: "Chef",
+    connection: ["chef"],
+    target: z.object({
+      bag: pick.describe("A data bag."),
+      item: text.regex(/^[\w.:-]+$/).describe("The item that holds everything."),
+      encrypted: z.boolean().default(false).describe("Only nodes with the shared secret can read the values."),
+    }),
+    shows: "values",
+    names: /^(?!id$|chef_type$|data_bag$)\S+$/,
+  },
+  daytona: {
+    title: "Daytona",
+    connection: ["daytona"],
+    target: z.object({}),
+    shows: "times",
+    names: /^[A-Za-z_][\w-]*$/,
+    noEmpty: true,
+    wide: () => true,
+  },
+  devin: {
+    title: "Devin",
+    connection: ["devin"],
+    target: z.object({}),
+    shows: "times",
+    names: variable,
+    noEmpty: true,
+    wide: () => true,
+  },
+  ona: {
+    title: "Ona",
+    connection: ["ona"],
+    target: z.object({ project: pick }),
+    shows: "times",
+    names: variable,
+    noEmpty: true,
+    bytes: 4096,
+  },
+  convex: {
+    title: "Convex",
+    connection: ["convex"],
+    target: z.object({}),
+    shows: "values",
+    names: /^(?!CONVEX_)[A-Za-z][A-Za-z0-9_]{0,39}$/,
+    bytes: 8192,
+  },
+  camunda: {
+    title: "Camunda",
+    connection: ["camunda"],
+    target: z.object({ cluster: pick }),
+    shows: "values",
+    names: /^[\w-]+$/,
+    noEmpty: true,
+  },
+  "keeper-password-manager": {
+    title: "Keeper",
+    connection: ["keeper-password-manager"],
+    target: z.object({ folder: text.describe("The UID of a shared folder.") }),
+    shows: "values",
+    names: /^[^\s"'\\]+$/,
+    noEmpty: true,
+  },
+  zabbix: {
+    title: "Zabbix",
+    connection: ["zabbix"],
+    target: z.object({
+      host: main(picked(text.optional())).describe("Empty means global macros."),
+      hidden,
+    }),
+    shows: "values",
+    hides: ({ hidden }) => !!hidden,
+    capitals: true,
+    names: /^[A-Z0-9_.]{1,250}$/,
+    bytes: 2048,
+    wide: ({ host }) => !host,
+  },
 } satisfies Record<string, SyncFacts>;
 
 export type SyncKind = keyof typeof syncKinds;
 export type SyncTarget<K extends SyncKind> = z.output<(typeof syncKinds)[K]["target"]>;
 export const syncKindNames = Object.keys(syncKinds) as [SyncKind, ...SyncKind[]];
+/** What a service shows of this target. */
+export const showsOf = (facts: SyncFacts, target: Record<string, unknown>): SyncFacts["shows"] =>
+  facts.hides?.(target) ? "names" : facts.shows;
 const kind = z.enum(syncKindNames);
 const target = z.record(z.string().max(60), z.unknown());
 

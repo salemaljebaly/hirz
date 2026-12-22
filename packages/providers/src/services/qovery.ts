@@ -1,5 +1,5 @@
 import type { ConnectionSettings } from "@hirz/contracts";
-import { type Fetch, part, rest } from "../http";
+import { type Fetch, rest } from "../http";
 import { type Choice, oneByOne, syncing } from "../sync";
 
 export function qoveryConnection({ token }: ConnectionSettings<"qovery">, send: Fetch) {

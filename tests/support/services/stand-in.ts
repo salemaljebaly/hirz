@@ -57,7 +57,7 @@ type Answer = Response | object | undefined | null | string;
 /** `"GET /things/{id}"` to what it answers. Nothing is 204, and a number is a refusal with that status. */
 export function answers(
   table: Record<string, (given: Given) => Answer | number | Promise<Answer | number>>,
-  options: { allowed?: (request: Request) => boolean } = {},
+  options: { allowed?: (request: Request, text: string) => boolean } = {},
 ): Route {
   const list = Object.entries(table).map(([name, run]) => {
     const [method, path = ""] = name.split(" ");
@@ -71,8 +71,8 @@ export function answers(
   });
   return async (request) => {
     const url = new URL(request.url);
-    if (options.allowed && !options.allowed(request)) return Response.json({ message: "no" }, { status: 401 });
     const text = await request.text();
+    if (options.allowed && !options.allowed(request, text)) return Response.json({ message: "no" }, { status: 401 });
     for (const { method, pattern, run } of list) {
       const found = method === request.method && pattern.exec(url.pathname);
       if (!found) continue;

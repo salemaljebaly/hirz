@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { contract, type SyncFacts, type SyncKind, syncKinds } from "@hirz/contracts";
+import { contract, type SyncFacts, type SyncKind, showsOf, syncKinds } from "@hirz/contracts";
 import { standIns } from "../support/services";
 import { type SyncBench, syncBench } from "../support/syncs";
 
@@ -17,8 +17,11 @@ test("every service has a stand-in or a real server to prove it", () => {
   expect(kinds.filter((kind) => !standIns[kind] && !elsewhere.includes(kind))).toEqual([]);
 });
 
-for (const kind of kinds.filter((kind) => standIns[kind] && (!only || only.includes(kind)))) {
-  const facts: SyncFacts = syncKinds[kind];
+const factsOf = (kind: SyncKind): SyncFacts => syncKinds[kind];
+// A place with a fixed set of names has a story of its own, below.
+const usual = kinds.filter((kind) => standIns[kind] && !factsOf(kind).takes);
+for (const kind of usual.filter((kind) => !only || only.includes(kind))) {
+  const facts = factsOf(kind);
   test(`${facts.title}: create, change, rename, delete, by hand, and three kinds of trouble`, async () => {
     const stand = await standIns[kind]!();
     const { road, boss, project } = bench;
@@ -53,17 +56,21 @@ for (const kind of kinds.filter((kind) => standIns[kind] && (!only || only.inclu
     await bench.run(id, false);
     expect(Object.keys(there.values).sort()).toEqual([...Object.keys(others), first, renamed].sort());
 
-    if (facts.shows !== "names") {
+    if (showsOf(facts, stand.target) !== "names") {
       // Found and reported, and left alone when that was asked for.
       await boss.call(contract.syncs.update, { project, sync: id, body: { repair: false } });
       there.set(first, "by hand");
-      expect(await bench.run(id)).toMatchObject({ state: "changed-there", keys: [first] });
+      const found = await bench.run(id);
+      expect(found.state).toBe("changed-there");
+      // Some services have one time of change for everything.
+      if (facts.coarse) expect(found.keys).toContain(first);
+      else expect(found.keys).toEqual([first]);
       expect(there.values[first]).toBe("by hand");
       await boss.call(contract.syncs.update, { project, sync: id, body: { repair: true } });
       expect((await bench.run(id)).state).toBe("in-step");
       expect(there.values[first]).toBe("two");
       const [run] = (await boss.call(contract.syncs.runs, { project, sync: id })).items;
-      expect(run).toMatchObject({ repaired: [first], updated: [first] });
+      expect(run).toMatchObject({ repaired: found.keys, updated: found.keys });
     }
     there.delete(first);
     expect((await bench.run(id)).state).toBe("in-step");
@@ -88,11 +95,14 @@ for (const kind of kinds.filter((kind) => standIns[kind] && (!only || only.inclu
     road.writes = [];
     road.trouble = "lost";
     const lost = await bench.run(id, false);
-    const late = Object.keys(there.values).find((key) => /late.one/i.test(key))!;
-    expect(there.values[late]).toBe("late");
+    const lateOne = () => Object.keys(there.values).find((key) => /late.one/i.test(key))!;
     const written = road.writes.length;
-    expect(["in-step", "unknown"]).toContain(lost.state);
+    // Where a write takes two requests, the second one was never sent.
+    if (lateOne()) expect(["in-step", "unknown"]).toContain(lost.state);
+    else expect(lost.state).toBe("unknown");
     expect((await bench.run(id)).state).toBe("in-step");
+    const late = lateOne();
+    expect(there.values[late]).toBe("late");
     if (lost.state === "in-step") expect(road.writes.length).toBe(written);
 
     await bench.remove(path, [renamed]);
@@ -106,3 +116,30 @@ for (const kind of kinds.filter((kind) => standIns[kind] && (!only || only.inclu
     expect(there.values).toEqual(others);
   }, 30_000);
 }
+
+test("Microsoft Entra ID: the token of the SCIM server follows its secret, and stays when the sync goes", async () => {
+  const kind = "azure-entra-id-scim";
+  const stand = await standIns[kind]!();
+  const { road, boss, project } = bench;
+  road.use(stand);
+  const path = await bench.folder({ SCIM_TOKEN: "one", SCIM_URL: "https://scim.example.com", OTHER: "not sent" });
+  const { id } = await bench.prepare(kind, stand, path);
+  expect((await bench.plan(id)).changes.map(({ key }) => key)).toEqual(["BaseAddress", "SecretToken"]);
+  expect(await bench.start(id)).toMatchObject({ state: "in-step", items: 2, shows: "names" });
+  expect(stand.there.values).toEqual({ BaseAddress: "https://scim.example.com", SecretToken: "one" });
+
+  await bench.put(path, { SCIM_TOKEN: "two" });
+  await bench.run(id, false);
+  expect(stand.there.values.SecretToken).toBe("two");
+  road.writes = [];
+  expect((await bench.run(id)).state).toBe("in-step");
+  expect(road.writes).toEqual([]);
+
+  road.trouble = "denied";
+  expect((await bench.run(id)).state).toBe("refused");
+  road.trouble = "none";
+  await boss.call(contract.syncs.delete, { project, sync: id, query: { remove: "true" } });
+  await bench.run(id).catch(() => undefined);
+  expect(stand.there.values.SecretToken).toBe("two");
+  expect((await boss.call(contract.syncs.list, { project })).items.some((sync) => sync.id === id)).toBe(false);
+});

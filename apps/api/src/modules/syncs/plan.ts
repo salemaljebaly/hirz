@@ -1,4 +1,4 @@
-import type { AnswerInput, contract, SyncFacts } from "@hirz/contracts";
+import type { AnswerInput, contract } from "@hirz/contracts";
 import type { SyncOptions } from "@hirz/db";
 import type { There } from "@hirz/providers";
 
@@ -16,11 +16,10 @@ export function comparePlaces(input: {
   there: There[];
   known: Known;
   options: SyncOptions;
-  facts: Pick<SyncFacts, "shows">;
   printOf: (value: string) => Buffer;
   everything?: boolean;
 }): Planned[] {
-  const { wanted, known, options, facts, printOf } = input;
+  const { wanted, known, options, printOf } = input;
   const there = new Map(input.there.map((one) => [one.key, one]));
   const plan: Planned[] = [];
   for (const [key, { value, print }] of wanted) {
@@ -40,7 +39,7 @@ export function comparePlaces(input: {
     else if (changedThere) add("update", "changed-there");
     else if (!ours) add("update", now.value === undefined ? "cannot-tell" : "different-there");
     else if (now.value !== undefined) add("update", "different-there");
-    else add(input.everything ? "update" : "same", facts.shows === "names" ? "cannot-tell" : "as-asked");
+    else add(input.everything ? "update" : "same", now.mark === undefined ? "cannot-tell" : "as-asked");
   }
   for (const { key, fixed } of input.there) {
     if (wanted.has(key)) continue;
