@@ -266,10 +266,10 @@ CREATE TABLE "folders" (
 	"project_id" uuid NOT NULL,
 	"environment_id" uuid NOT NULL,
 	"path" text NOT NULL,
+	"deleted_at" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "folders_environmentId_path_unique" UNIQUE("environment_id","path"),
 	CONSTRAINT "folders_orgId_environmentId_id_unique" UNIQUE("org_id","environment_id","id"),
-	CONSTRAINT "folders_path" CHECK ("folders"."path" = '/' or "folders"."path" ~ '^(/[A-Za-z0-9_.-]+)+$')
+	CONSTRAINT "folders_path" CHECK ("folders"."path" = '/' or "folders"."path" ~ '^(/[A-Za-z0-9_-]+)+$')
 );
 --> statement-breakpoint
 CREATE TABLE "grants" (
@@ -417,7 +417,7 @@ CREATE TABLE "secrets" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "secrets_orgId_projectId_id_unique" UNIQUE("org_id","project_id","id"),
-	CONSTRAINT "secrets_name" CHECK ("secrets"."name" ~ '^[^\s/=:]{1,512}$')
+	CONSTRAINT "secrets_name" CHECK (length("secrets"."name") <= 512 and "secrets"."name" ~ '^[^[:space:]/=:]+$')
 );
 --> statement-breakpoint
 CREATE TABLE "shares" (
@@ -514,6 +514,7 @@ CREATE INDEX "group_members_principal_id_index" ON "group_members" USING btree (
 CREATE UNIQUE INDEX "invitations_open_email" ON "invitations" USING btree ("org_id","email") WHERE accepted_at is null;--> statement-breakpoint
 CREATE INDEX "members_user_id_index" ON "members" USING btree ("user_id");--> statement-breakpoint
 CREATE INDEX "commit_changes_secret_id_index" ON "commit_changes" USING btree ("secret_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "folders_live_path" ON "folders" USING btree ("environment_id","path") WHERE deleted_at is null;--> statement-breakpoint
 CREATE INDEX "grants_principal_id_index" ON "grants" USING btree ("principal_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "grants_one_role" ON "grants" USING btree ("project_id","principal_kind","principal_id","role") WHERE role is not null and expires_at is null;--> statement-breakpoint
 CREATE UNIQUE INDEX "projects_slug" ON "projects" USING btree ("org_id","slug") WHERE deleted_at is null;--> statement-breakpoint

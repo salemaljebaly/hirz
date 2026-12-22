@@ -1,0 +1,68 @@
+import type { Settings } from "@hirz/config";
+import type { Database, organizations, projects, Transaction } from "@hirz/db";
+import type { Action, Place, Rule } from "@hirz/permissions";
+import type { Auth } from "./auth";
+import type { Jobs } from "./jobs";
+import type { Keys, ProjectKeys } from "./keys";
+import type { Log } from "./log";
+import type { SendMail } from "./mail";
+
+/** What the process has: made once at start. */
+export type Services = {
+  settings: Settings;
+  app: Database;
+  system: Database;
+  auth: Auth;
+  keys: Keys;
+  jobs: Jobs;
+  log: Log;
+  mail: SendMail;
+};
+
+export type Actor = {
+  kind: "user" | "machine" | "agent";
+  /** The person or machine whose rights count. */
+  principal: { kind: "user" | "machine"; id: string };
+  id: string;
+  name: string;
+  email: string | null;
+  secondFactor: boolean | null;
+  sessionId?: string;
+  tokenId?: string;
+  assumedBy?: { id: string; name: string };
+  /** A token can only narrow what its owner may do. */
+  limits: Rule[] | null;
+  /** Set only by the worker, for changes the product makes itself. */
+  system?: true;
+};
+export type Organization = typeof organizations.$inferSelect;
+export type Project = typeof projects.$inferSelect;
+
+export type ProjectContext = {
+  row: Project;
+  rules: Rule[];
+  can(action: Action, place?: Place): boolean;
+  /** Refuses unless it is allowed there. */
+  need(action: Action, place?: Place): void;
+  keys(): Promise<ProjectKeys>;
+};
+
+/** What one request has. `tx` is a transaction that sees one organisation. */
+export type Context = {
+  services: Services;
+  tx: Transaction;
+  actor: Actor;
+  org: Organization;
+  rules: Rule[];
+  can(action: Action): boolean;
+  need(action: Action): void;
+  /** Set when the route has `{project}` in its path. */
+  project: ProjectContext;
+  openProject(idOrSlug: string, options?: { deleted?: boolean }): Promise<ProjectContext>;
+  request: { id: string; ip: string; client: string | null; headers: Headers };
+  /** Adds to the audit event of this request. Never pass a value here. */
+  note(details: { target?: string; projectId?: string } & Record<string, unknown>): void;
+  /** Runs after the transaction is committed. */
+  after(work: () => Promise<void> | void): void;
+};
+export type OpenContextWithActor = Pick<Context, "services" | "request" | "note" | "after"> & { actor: Actor; orgId: string | null };

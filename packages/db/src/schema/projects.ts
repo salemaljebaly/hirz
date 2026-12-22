@@ -73,13 +73,15 @@ export const folders = pgTable(
     environmentId: uuid().notNull(),
     /** Always starts with `/`; the root folder is `/` itself. */
     path: text().notNull(),
+    /** Kept, so the history of the secrets that were in it stays readable. */
+    deletedAt: time(),
     createdAt: createdAt(),
   },
   (t) => [
-    unique().on(t.environmentId, t.path),
+    uniqueIndex("folders_live_path").on(t.environmentId, t.path).where(sql`deleted_at is null`),
     unique().on(t.orgId, t.environmentId, t.id),
     inEnvironment(t),
-    check("folders_path", sql`${t.path} = '/' or ${t.path} ~ '^(/[A-Za-z0-9_.-]+)+$'`),
+    check("folders_path", sql`${t.path} = '/' or ${t.path} ~ '^(/[A-Za-z0-9_-]+)+$'`),
   ],
 );
 
@@ -118,7 +120,7 @@ export const secrets = pgTable(
     inEnvironment(t),
     index().on(t.environmentId, t.name),
     index("secrets_reminders").on(t.remindOn).where(sql`remind_on is not null and deleted_at is null`),
-    check("secrets_name", sql`${t.name} ~ '^[^\\s/=:]{1,512}$'`),
+    check("secrets_name", sql`length(${t.name}) <= 512 and ${t.name} ~ '^[^[:space:]/=:]+$'`),
   ],
 );
 

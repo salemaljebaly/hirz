@@ -4,5 +4,11 @@
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
-  "exports": { ".": "./src/index.ts" }
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@hirz/permissions": "workspace:*",
+    "zod": "4.6.7"
+  }
 }

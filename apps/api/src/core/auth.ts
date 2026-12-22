@@ -1,0 +1,141 @@
+import { passkey } from "@better-auth/passkey";
+import type { Settings } from "@hirz/config";
+import { sha256 } from "@hirz/crypto";
+import type { Database } from "@hirz/db";
+import { betterAuth } from "better-auth";
+import { APIError, createAuthMiddleware } from "better-auth/api";
+import { getMigrations } from "better-auth/db/migration";
+import { twoFactor } from "better-auth/plugins";
+import { sql } from "drizzle-orm";
+import { type Client, Pool } from "pg";
+import { Refusal } from "./errors";
+import { clearLimit, limit } from "./limits";
+import type { SendMail } from "./mail";
+
+/** The caller's address, worked out by us. The browser cannot set it: it is overwritten on every request. */
+export const addressHeader = "x-hirz-address";
+const accountKey = (email: unknown) => `sign-in/${String(email).toLowerCase()}`;
+
+function options(settings: Settings, pool: Pool, system: Database, send: SendMail) {
+  const provider = (id: string | undefined, secret: string | undefined) =>
+    id && secret ? { clientId: id, clientSecret: secret } : undefined;
+  const socialProviders = Object.fromEntries(
+    Object.entries({
+      google: provider(settings.GOOGLE_CLIENT_ID, settings.GOOGLE_CLIENT_SECRET),
+      github: provider(settings.GITHUB_CLIENT_ID, settings.GITHUB_CLIENT_SECRET),
+      gitlab: provider(settings.GITLAB_CLIENT_ID, settings.GITLAB_CLIENT_SECRET),
+    }).filter(([, value]) => value),
+  );
+  return {
+    appName: "Hirz",
+    baseURL: settings.HIRZ_URL,
+    basePath: "/api/auth",
+    secret: settings.HIRZ_SESSION_SECRET,
+    database: pool,
+    socialProviders,
+    emailAndPassword: {
+      enabled: true,
+      minPasswordLength: 10,
+      maxPasswordLength: 200,
+      revokeSessionsOnPasswordReset: true,
+      resetPasswordTokenExpiresIn: 30 * 60,
+      sendResetPassword: async ({ user, url }: { user: { email: string }; url: string }) => {
+        await send({ to: user.email, subject: "Choose a new password", text: `Open this link within 30 minutes to choose a new password:\n\n${url}\n\nIf you did not ask for this, do nothing.` });
+      },
+    },
+    account: { accountLinking: { enabled: true, trustedProviders: [], requireLocalEmailVerified: true }, encryptOAuthTokens: true },
+    session: {
+      expiresIn: 7 * 24 * 3600,
+      updateAge: 24 * 3600,
+      additionalFields: {
+        organizationId: { type: "string", required: false, input: false },
+        assuming: { type: "string", required: false, input: false },
+      },
+    },
+    rateLimit: { enabled: true, storage: "database", window: 60, max: 100, customRules: { "/sign-in/*": { window: 60, max: 20 }, "/sign-up/*": { window: 3600, max: 30 } } },
+    advanced: {
+      cookiePrefix: "hirz",
+      useSecureCookies: settings.HIRZ_URL.startsWith("https://"),
+      ipAddress: { ipAddressHeaders: [addressHeader] },
+      database: { generateId: "uuid" },
+    },
+    plugins: [
+      twoFactor({
+        issuer: "Hirz",
+        otpOptions: {
+          sendOTP: async ({ user, otp }) => {
+            await send({ to: user.email, subject: "Your sign-in code", text: `Your code is ${otp}. It works for three minutes.` });
+          },
+        },
+      }),
+      passkey({ rpName: "Hirz", rpID: new URL(settings.HIRZ_URL).hostname, origin: settings.HIRZ_URL }),
+    ],
+    hooks: {
+      before: createAuthMiddleware(async (context) => {
+        // One account under attack from many addresses is slowed down as a whole.
+        if (context.path === "/sign-in/email") {
+          await limit(system, accountKey(context.body?.email), 10, 15 * 60).catch(asApiError);
+        }
+      }),
+      after: createAuthMiddleware(async (context) => {
+        const { newSession } = context.context;
+        if (!newSession) return;
+        if (context.path === "/sign-in/email") await clearLimit(system, accountKey(context.body?.email));
+        if (context.path === "/two-factor/verify-totp") {
+          // A code is good for a minute and a half; seeing it once must not be enough to use it again.
+          const first = await firstUse(system, newSession.user.id, String(context.body?.code));
+          if (first) return;
+          await context.context.internalAdapter.deleteSession(newSession.session.token);
+          throw new APIError("UNAUTHORIZED", { message: "This code was already used. Wait for the next one.", code: "INVALID_CODE" });
+        }
+      }),
+    },
+  } satisfies Parameters<typeof betterAuth>[0];
+}
+
+const firstUse = async (system: Database, userId: string, code: string) => {
+  const key = `code/${sha256(`${userId}/${code}`)}`;
+  const written = await system.execute(sql`
+    insert into rate_limits (key, count, resets_at) values (${key}, 1, now() + interval '3 minutes')
+    on conflict (key) do update set resets_at = excluded.resets_at where rate_limits.resets_at <= now()`);
+  return written.rowCount === 1;
+};
+
+function asApiError(error: unknown): never {
+  if (error instanceof Refusal) throw new APIError("TOO_MANY_REQUESTS", { message: error.message, code: error.code });
+  throw error;
+}
+
+export function makeAuth(settings: Settings, system: Database, send: SendMail) {
+  const pool = new Pool({
+    connectionString: settings.DATABASE_URL, max: settings.DATABASE_POOL,
+    options: "-c role=hirz_system -c search_path=auth -c statement_timeout=30000",
+  });
+  pool.on("error", () => {});
+  return Object.assign(betterAuth(options(settings, pool, system, send)), { close: () => pool.end() });
+}
+export type Auth = ReturnType<typeof makeAuth>;
+
+/** Creates and updates the sign-in tables. Runs inside the migration lock. */
+export const migrateAuth = (settings: Settings, system: Database) => async (client: Client) => {
+  await client.query("create schema if not exists auth");
+  const pool = new Pool({ connectionString: settings.DATABASE_URL, max: 2, options: "-c search_path=auth" });
+  try {
+    const plan = await getMigrations(options(settings, pool, system, async () => {}));
+    await plan.runMigrations();
+  } finally {
+    await pool.end();
+  }
+  await client.query(`
+    grant usage on schema auth to hirz_system, hirz_app;
+    grant select, insert, update, delete on all tables in schema auth to hirz_system;
+    revoke all on all tables in schema auth from hirz_app;
+    grant select (id, name, email, image, "twoFactorEnabled") on auth."user" to hirz_app;
+    alter table auth."user" enable row level security;
+    drop policy if exists system on auth."user";
+    drop policy if exists colleagues on auth."user";
+    create policy system on auth."user" to hirz_system using (true) with check (true);
+    create policy colleagues on auth."user" for select to hirz_app
+      using (exists (select from public.members m where m.user_id = "user".id::text));
+  `);
+};

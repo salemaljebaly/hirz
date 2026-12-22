@@ -1,0 +1,62 @@
+import type { Action } from "@hirz/permissions";
+import { z } from "zod";
+
+/**
+ * One route of the API. The server, the clients, the OpenAPI file and the
+ * tools for agents are all made from these objects, so they cannot disagree.
+ */
+export type Method = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+export type Access = "public" | "signed-in" | Action;
+type Shape = z.ZodRawShape;
+
+export type RouteOptions<Q extends Shape, B extends z.ZodType, R extends z.ZodType> = {
+  summary: string;
+  access: Access;
+  query?: Q;
+  body?: B;
+  response: R;
+  /** What an agent may do with it: read, write, ask a person first, or never. */
+  agent?: "read" | "write" | "confirm" | "never";
+  /** The answer holds secret values. Agents get it masked, and logs never see it. */
+  sensitive?: boolean;
+  status?: 200 | 201;
+  /** Too frequent and harmless to be written to the audit log. */
+  quiet?: boolean;
+};
+export type Route<P extends string = string, Q extends Shape = Shape, B extends z.ZodType = z.ZodType, R extends z.ZodType = z.ZodType> =
+  RouteOptions<Q, B, R> & { method: Method; path: P };
+
+type ParamNames<P extends string> = P extends `${string}{${infer Name}}${infer Rest}` ? Name | ParamNames<Rest> : never;
+export type Params<R extends Route> = { [K in ParamNames<R["path"]>]: string };
+export type Query<R extends Route> = R extends Route<string, infer Q> ? z.output<z.ZodObject<Q>> : never;
+export type QueryInput<R extends Route> = R extends Route<string, infer Q> ? z.input<z.ZodObject<Q>> : never;
+type BodyOf<R extends Route> = R extends { body?: infer B } ? Extract<B, z.ZodType> : never;
+export type Body<R extends Route> = [BodyOf<R>] extends [never] ? undefined : z.output<BodyOf<R>>;
+export type BodyInput<R extends Route> = [BodyOf<R>] extends [never] ? undefined : z.input<BodyOf<R>>;
+export type Answer<R extends Route> = z.output<R["response"]>;
+export type AnswerInput<R extends Route> = z.input<R["response"]>;
+
+function make(method: Method) {
+  return <const P extends string, R extends z.ZodType, Q extends Shape = {}, B extends z.ZodType = never>(
+    path: P,
+    options: RouteOptions<Q, B, R>,
+  ): Route<P, Q, B, R> => ({ method, path, ...options });
+}
+export const get = make("GET");
+export const post = make("POST");
+export const patch = make("PATCH");
+export const put = make("PUT");
+export const del = make("DELETE");
+
+export const done = z.object({ done: z.literal(true) });
+export const page = <T extends z.ZodType>(item: T) =>
+  z.object({ items: z.array(item), next: z.string().nullable().describe("Pass it as `after` to get the next page.") });
+export const paging = {
+  limit: z.coerce.number().int().min(1).max(200).default(50),
+  after: z.string().max(200).optional(),
+};
+export const flag = z.stringbool().default(false);
+export const id = z.uuid();
+export const slug = z.string().regex(/^[a-z0-9][a-z0-9-]{0,62}$/, "Use small letters, digits and dashes.");
+export const name = z.string().trim().min(1).max(100);
+export const when = z.iso.datetime({ offset: true });

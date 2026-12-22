@@ -1,0 +1,78 @@
+import type { Queries } from "@hirz/db";
+import { sql } from "drizzle-orm";
+import type { Client } from "pg";
+import { PgBoss } from "pg-boss";
+import type { Log } from "./log";
+
+/** Every background job. A payload holds ids and never a value. */
+export type JobData = {
+  "mail.send": { orgId: string; kind: string; id: string };
+  "secrets.remind": Record<string, never>;
+  "cleanup.run": Record<string, never>;
+  "audit.deliver": { orgId: string; streamId: string };
+};
+export type JobName = keyof JobData;
+
+export const queues: Record<JobName, { schedule?: string; retries?: number; seconds?: number }> = {
+  "mail.send": { retries: 8 },
+  "secrets.remind": { schedule: "*/15 * * * *" },
+  "cleanup.run": { schedule: "7 * * * *", seconds: 900 },
+  "audit.deliver": { retries: 0 },
+};
+export const deadLetter = "dead";
+export const jobsSchema = "jobs";
+
+export class Jobs {
+  readonly boss: PgBoss;
+  constructor(url: string, log: Log, options: { worker: boolean }) {
+    this.boss = new PgBoss({
+      connectionString: url, schema: jobsSchema, max: options.worker ? 6 : 2, migrate: false, createSchema: false,
+      supervise: options.worker, schedule: options.worker, application_name: "hirz-jobs",
+    });
+    this.boss.on("error", (error) => log.error("The job queue reported an error", { error }));
+  }
+
+  /** The job is stored in the caller's transaction: no commit, no job. */
+  async send<N extends JobName>(tx: Queries, name: N, data: JobData[N], options: { startAfter?: Date | number; singletonKey?: string } = {}) {
+    return this.boss.send(name, data, {
+      ...options,
+      db: {
+        executeSql: async (text, values) => {
+          const { rows } = await tx.execute(bind(text, values ?? []));
+          return { rows };
+        },
+      },
+    });
+  }
+  start = () => this.boss.start();
+  stop = () => this.boss.stop({ graceful: true, timeout: 20_000 });
+}
+
+/** pg-boss speaks `$1`; Drizzle wants its own pieces. */
+function bind(text: string, values: unknown[]) {
+  const parts = text.split(/\$(\d+)/);
+  return sql.join(parts.map((part, i) => (i % 2 ? sql.param(values[Number(part) - 1]) : sql.raw(part))));
+}
+
+export const migrateJobs = (url: string) => async (client: Client) => {
+  const boss = new PgBoss({ connectionString: url, schema: jobsSchema, supervise: false, schedule: false, max: 2 });
+  boss.on("error", () => {});
+  await boss.start();
+  try {
+    await boss.createQueue(deadLetter, { retryLimit: 0, retentionSeconds: 90 * 24 * 3600 });
+    for (const [name, queue] of Object.entries(queues)) {
+      const settings = { retryLimit: queue.retries ?? 3, retryDelay: 5, retryBackoff: true, expireInSeconds: queue.seconds ?? 300, deadLetter };
+      await boss.createQueue(name, settings);
+      await boss.updateQueue(name, settings);
+      if (queue.schedule) await boss.schedule(name, queue.schedule);
+    }
+  } finally {
+    await boss.stop({ graceful: false });
+  }
+  await client.query(`
+    grant usage on schema ${jobsSchema} to hirz_app, hirz_system;
+    grant select, insert on all tables in schema ${jobsSchema} to hirz_app;
+    grant all on all tables in schema ${jobsSchema} to hirz_system;
+    grant execute on all functions in schema ${jobsSchema} to hirz_app, hirz_system;
+  `);
+};

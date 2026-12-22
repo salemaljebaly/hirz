@@ -1,0 +1,148 @@
+import { z } from "zod";
+import { del, done, get, id, name, page, paging, patch, post, slug, when } from "./route";
+
+export const RuleSchema = z.object({
+  effect: z.enum(["allow", "deny"]),
+  actions: z.array(z.string().max(60)).min(1).max(100),
+  environments: z.array(z.string().max(100)).max(50).optional(),
+  paths: z.array(z.string().max(500)).max(50).optional(),
+  names: z.array(z.string().max(200)).max(50).optional(),
+  tags: z.array(z.string().max(60)).max(50).optional(),
+});
+const timeZone = z.string().refine((zone) => {
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: zone });
+    return true;
+  } catch {
+    return false;
+  }
+}, "This is not a time zone.");
+export const attributes = z.record(z.string().regex(/^[\w.-]{1,60}$/), z.string().max(200));
+export const network = z.union([z.cidrv4(), z.cidrv6(), z.ipv4(), z.ipv6()]);
+
+export const Organization = z.object({
+  id, name: z.string(), slug: z.string(), timeZone: z.string(), parentId: id.nullable(),
+  settings: z.object({
+    requireSecondFactor: z.boolean().optional(),
+    allowedNetworks: z.array(z.string()).optional(),
+    auditRetentionDays: z.number().optional(),
+    sharing: z.object({ maxDays: z.number(), external: z.boolean() }).optional(),
+  }),
+  createdAt: when,
+});
+export const Session = z.object({
+  actor: z.object({
+    kind: z.enum(["user", "machine", "agent"]), id: z.string(), name: z.string(), email: z.string().nullable(),
+    secondFactor: z.boolean().nullable(),
+    assumedBy: z.object({ id: z.string(), name: z.string() }).nullable(),
+  }),
+  organization: Organization.nullable(),
+  /** What the role allows, so a screen can hide what would be refused. */
+  actions: z.array(z.string()),
+  needsSecondFactor: z.boolean(),
+});
+export const Member = z.object({
+  id, userId: z.string(), name: z.string(), email: z.string(), role: z.string(), attributes,
+  suspended: z.boolean(), secondFactor: z.boolean(), createdAt: when,
+});
+export const Invitation = z.object({ id, email: z.string(), role: z.string(), expiresAt: when, createdAt: when });
+export const Role = z.object({
+  id: id.nullable(), scope: z.enum(["organization", "project"]), slug: z.string(), name: z.string(), description: z.string(),
+  rules: z.array(RuleSchema), builtIn: z.boolean(),
+});
+
+export const organizations = {
+  session: get("/v1/session", { summary: "Who am I, where, and what may I do", access: "signed-in", response: Session, agent: "read", quiet: true }),
+  list: get("/v1/organizations", {
+    summary: "Organisations I belong to", access: "signed-in", quiet: true,
+    response: z.object({ items: z.array(z.object({ id, name: z.string(), slug: z.string(), role: z.string(), parentId: id.nullable() })) }),
+  }),
+  create: post("/v1/organizations", {
+    summary: "Make an organisation and enter it", access: "signed-in", agent: "never", status: 201,
+    body: z.object({ name, timeZone: timeZone.default("UTC"), parent: z.boolean().default(false).describe("Make it a sub-organisation of the current one.") }),
+    response: Organization,
+  }),
+  enter: post("/v1/organizations/{organization}/enter", {
+    summary: "Work in another organisation", access: "signed-in", agent: "never", response: Organization,
+  }),
+  update: patch("/v1/organization", {
+    summary: "Change the current organisation", access: "organization.update", agent: "confirm",
+    body: z.object({
+      name, timeZone,
+      settings: z.object({
+        requireSecondFactor: z.boolean(), allowedNetworks: z.array(network).max(200),
+        auditRetentionDays: z.number().int().min(1).max(3650),
+        sharing: z.object({ maxDays: z.number().int().min(1).max(365), external: z.boolean() }),
+      }).partial(),
+    }).partial(),
+    response: Organization,
+  }),
+  members: get("/v1/members", { summary: "Members", access: "members.read", agent: "read", query: { ...paging, search: z.string().max(100).optional() }, response: page(Member) }),
+  updateMember: patch("/v1/members/{member}", {
+    summary: "Change the role, attributes or state of a member", access: "members.manage", agent: "confirm",
+    body: z.object({ role: slug, attributes, suspended: z.boolean() }).partial(), response: Member,
+  }),
+  removeMember: del("/v1/members/{member}", { summary: "Remove a member, or leave", access: "signed-in", agent: "confirm", response: done }),
+  assumeMember: post("/v1/members/{member}/assume", {
+    summary: "See the product as this member", access: "members.assume", agent: "never",
+    body: z.object({ reason: z.string().trim().min(3).max(300) }), response: done,
+  }),
+  stopAssuming: post("/v1/session/stop-assuming", { summary: "Be yourself again", access: "signed-in", agent: "never", response: done }),
+  invitations: get("/v1/invitations", { summary: "Open invitations", access: "members.read", response: z.object({ items: z.array(Invitation) }) }),
+  invite: post("/v1/invitations", {
+    summary: "Invite somebody by email", access: "members.manage", agent: "confirm", status: 201,
+    body: z.object({ email: z.email().toLowerCase(), role: slug.default("member") }),
+    response: Invitation.extend({ link: z.string().describe("Shown once. Send it yourself when no mail server is set up.") }),
+  }),
+  cancelInvitation: del("/v1/invitations/{invitation}", { summary: "Cancel an invitation", access: "members.manage", agent: "confirm", response: done }),
+  acceptInvitation: post("/v1/invitations/accept", {
+    summary: "Join with an invitation", access: "signed-in", agent: "never",
+    body: z.object({ token: z.string().max(200) }), response: Organization,
+  }),
+  roles: get("/v1/roles", { summary: "Built-in roles and your own", access: "roles.read", agent: "read", query: { scope: z.enum(["organization", "project"]).optional() }, response: z.object({ items: z.array(Role) }) }),
+  actions: get("/v1/roles/actions", {
+    summary: "Everything a role can allow", access: "roles.read", agent: "read", quiet: true,
+    response: z.object({ organization: z.record(z.string(), z.string()), project: z.record(z.string(), z.string()), placed: z.array(z.string()) }),
+  }),
+  createRole: post("/v1/roles", {
+    summary: "Make a role", access: "roles.manage", agent: "confirm", status: 201,
+    body: z.object({ scope: z.enum(["organization", "project"]), slug, name, description: z.string().max(300).default(""), rules: z.array(RuleSchema).max(100) }),
+    response: Role,
+  }),
+  updateRole: patch("/v1/roles/{role}", {
+    summary: "Change a role", access: "roles.manage", agent: "confirm",
+    body: z.object({ name, description: z.string().max(300), rules: z.array(RuleSchema).max(100) }).partial(), response: Role,
+  }),
+  deleteRole: del("/v1/roles/{role}", { summary: "Delete a role nobody has", access: "roles.manage", agent: "confirm", response: done }),
+};
+
+export const AuditEvent = z.object({
+  id, at: when, projectId: id.nullable(),
+  actor: z.object({ kind: z.string(), id: z.string(), name: z.string() }), onBehalfOf: z.string().nullable(),
+  action: z.string(), outcome: z.enum(["allowed", "refused", "failed", "unknown"]), target: z.string().nullable(),
+  ip: z.string().nullable(), client: z.string().nullable(), requestId: z.string(), details: z.record(z.string(), z.unknown()),
+});
+export const audit = {
+  list: get("/v1/audit", {
+    summary: "Audit log, newest first", access: "audit.read", agent: "read",
+    query: {
+      ...paging, actor: z.string().max(100).optional(), action: z.string().max(100).optional(), project: id.optional(),
+      outcome: z.enum(["allowed", "refused", "failed", "unknown"]).optional(), from: when.optional(), to: when.optional(),
+    },
+    response: page(AuditEvent),
+  }),
+};
+
+export const Token = z.object({
+  id, name: z.string(), kind: z.string(), hint: z.string(), expiresAt: when.nullable(), lastUsedAt: when.nullable(), createdAt: when,
+  limits: z.array(RuleSchema).nullable(),
+});
+export const tokens = {
+  list: get("/v1/tokens", { summary: "My personal tokens", access: "signed-in", response: z.object({ items: z.array(Token) }) }),
+  create: post("/v1/tokens", {
+    summary: "Make a personal token for this organisation", access: "signed-in", agent: "never", sensitive: true, status: 201,
+    body: z.object({ name, days: z.number().int().min(1).max(365).default(90), limits: z.array(RuleSchema).max(50).optional() }),
+    response: Token.extend({ token: z.string() }),
+  }),
+  revoke: del("/v1/tokens/{token}", { summary: "Revoke one of my tokens", access: "signed-in", agent: "confirm", response: done }),
+};

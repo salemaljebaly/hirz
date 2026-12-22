@@ -1,5 +1,5 @@
 {
-  "id": "968c9b87-5ca1-46d2-a2c8-2428ecd4891e",
+  "id": "a717c67a-2ad6-40bf-a8d6-823ca638f18f",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -2217,6 +2217,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -2225,7 +2231,30 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "folders_live_path": {
+          "name": "folders_live_path",
+          "columns": [
+            {
+              "expression": "environment_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "path",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "deleted_at is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "folders_org_id_project_id_environment_id_environments_org_id_project_id_id_fk": {
           "name": "folders_org_id_project_id_environment_id_environments_org_id_project_id_id_fk",
@@ -2247,14 +2276,6 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "folders_environmentId_path_unique": {
-          "name": "folders_environmentId_path_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "environment_id",
-            "path"
-          ]
-        },
         "folders_orgId_environmentId_id_unique": {
           "name": "folders_orgId_environmentId_id_unique",
           "nullsNotDistinct": false,
@@ -2269,7 +2290,7 @@
       "checkConstraints": {
         "folders_path": {
           "name": "folders_path",
-          "value": "\"folders\".\"path\" = '/' or \"folders\".\"path\" ~ '^(/[A-Za-z0-9_.-]+)+$'"
+          "value": "\"folders\".\"path\" = '/' or \"folders\".\"path\" ~ '^(/[A-Za-z0-9_-]+)+$'"
         }
       },
       "isRLSEnabled": false
@@ -3576,7 +3597,7 @@
       "checkConstraints": {
         "secrets_name": {
           "name": "secrets_name",
-          "value": "\"secrets\".\"name\" ~ '^[^\\s/=:]{1,512}$'"
+          "value": "length(\"secrets\".\"name\") <= 512 and \"secrets\".\"name\" ~ '^[^[:space:]/=:]+$'"
         }
       },
       "isRLSEnabled": false
