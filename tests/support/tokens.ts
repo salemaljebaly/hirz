@@ -1,9 +1,9 @@
 import { X509Certificate } from "node:crypto";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { $ } from "bun";
 import { exportJWK, exportSPKI, generateKeyPair, type JWTPayload, SignJWT } from "jose";
+import { scratch } from "./scratch";
 
 /** Somebody who signs tokens, with the keys to check them. */
 export async function signer(alg = "RS256") {
@@ -37,7 +37,7 @@ export const altered = (token: string, claims: Record<string, unknown>) => {
 
 /** A certificate authority made with openssl, the way a company would have one. */
 export async function authority(name: string) {
-  const folder = mkdtempSync(join(tmpdir(), "ca-"));
+  const folder = scratch("ca");
   const at = (file: string) => join(folder, file);
   await $`openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -keyout ca.key -out ca.pem -days 30 -subj /CN=${name} -addext basicConstraints=critical,CA:TRUE -addext keyUsage=critical,keyCertSign,cRLSign`
     .cwd(folder)

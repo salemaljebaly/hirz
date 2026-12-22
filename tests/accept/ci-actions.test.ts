@@ -1,12 +1,12 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { contract } from "@hirz/contracts";
 import { $ } from "bun";
 import { parse, parseAllDocuments } from "yaml";
 import { network } from "../support/clouds";
 import { program } from "../support/programs";
+import { scratch } from "../support/scratch";
 import { owner, type TestServer, testServer } from "../support/server";
 import { signer } from "../support/tokens";
 
@@ -32,7 +32,7 @@ let project: string;
 const keys: Partial<Record<Platform, Awaited<ReturnType<typeof signer>>>> = {};
 /** GitHub's place where a job asks for its token, and a place to download our program from. */
 let platform: ReturnType<typeof Bun.serve>;
-const downloads = mkdtempSync(join(tmpdir(), "hirz-downloads-"));
+const downloads = scratch("hirz-downloads");
 const token = (from: Platform, sub = "main") => keys[from]!.sign({ iss: issuers[from], aud: server.url, sub });
 
 beforeAll(async () => {
@@ -93,7 +93,7 @@ const hides = (log: string) => {
 const checkout = { uses: "actions/checkout@v6" };
 /** A real runner that executes the workflow on this machine. */
 async function workflow(steps: object[]) {
-  const folder = mkdtempSync(join(tmpdir(), "hirz-act-"));
+  const folder = scratch("hirz-act");
   cpSync(join(root, "ci/github"), join(folder, "hirz"), {
     recursive: true,
     filter: (path) => !path.includes("node_modules"),
@@ -179,7 +179,7 @@ test("the file that GitHub runs is the one that these sources make", async () =>
 
 /** Runs the lines of a pipeline as its runner does: one shell, which ends at the first failure. */
 async function lines(script: string[], env: Record<string, string>) {
-  const home = mkdtempSync(join(tmpdir(), "hirz-job-"));
+  const home = scratch("hirz-job");
   const all = {
     PATH: "/usr/bin:/bin",
     HOME: home,
@@ -265,7 +265,7 @@ test("Jenkins: the command of the shared step", async () => {
 test("the installer takes only the file that was published", async () => {
   const env = (from: string) => ({ HIRZ_DOWNLOADS: from });
   const command = [`sh ${installer.slice(7)}`];
-  const other = mkdtempSync(join(tmpdir(), "hirz-other-"));
+  const other = scratch("hirz-other");
   cpSync(join(downloads, "SHA256SUMS"), join(other, "SHA256SUMS"));
   writeFileSync(join(other, "hirz-linux-x64"), "#!/bin/sh\necho somebody else\n");
   const answer = await lines(command, env(`file://${other}`));

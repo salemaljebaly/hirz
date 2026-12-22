@@ -14,8 +14,9 @@ const { projects, secrets } = contract;
 
 test("a new project starts with development, staging and production", async () => {
   const project = await me.call(projects.create, { body: { name: "متجر Shop" } });
-  expect(project.slug).toBe("shop");
+  expect(project.slug).toBe("mtjr-shop");
   expect(project.environments.map((e) => e.slug)).toEqual(["dev", "staging", "prod"]);
+  expect((await me.call(projects.create, { body: { name: "Shop" } })).slug).toBe("shop");
   expect((await me.call(projects.create, { body: { name: "Shop" } })).slug).toMatch(/^shop-[0-9a-f]{6}$/);
 });
 

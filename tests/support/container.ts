@@ -17,7 +17,7 @@ export async function container(
       .quiet()
       .text()
   ).trim();
-  const stop = () => $`docker rm -f ${id}`.quiet().nothrow();
+  const stop = () => $`docker rm -fv ${id}`.quiet().nothrow();
   try {
     const address = (await $`docker port ${id} ${options.port}`.quiet().text()).trim().split("\n")[0]!;
     const ready = options.ready ?? ((at: string) => fetch(`http://${at}/`).then(() => true));

@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { $ } from "bun";
 import { container } from "./container";
+import { scratch } from "./scratch";
 
 /** A real OpenLDAP with two people, one of them in a group. */
 export async function directory() {
@@ -93,7 +94,7 @@ export const cluster = () => k3s([], ["--disable-agent", "--kube-apiserver-arg=a
 
 /** The same with a node, so pods really run. The images are ours, straight from this machine. */
 export async function clusterWithNode(images: string[], args: string[] = []) {
-  const folder = mkdtempSync(join(tmpdir(), "hirz-cluster-"));
+  const folder = scratch("hirz-cluster");
   // The other settings are for a node that runs inside a container itself.
   writeFileSync(
     join(folder, "score.toml"),
@@ -154,7 +155,7 @@ export async function spire(trustDomain: string) {
     writeFileSync(join(cache, "spire.tar.gz"), archive);
     await $`tar xzf spire.tar.gz`.cwd(cache).quiet();
   }
-  const folder = mkdtempSync(join(tmpdir(), "spire-"));
+  const folder = scratch("spire");
   const socket = join(folder, "api.sock");
   const free = Bun.listen({ hostname: "127.0.0.1", port: 0, socket: { data() {} } });
   const { port } = free;

@@ -1,7 +1,6 @@
 import { afterEach, expect, setSystemTime, test } from "bun:test";
 import { constants, generateKeyPairSync, privateDecrypt, publicEncrypt, randomBytes } from "node:crypto";
-import { mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { readSettings } from "@hirz/config";
 import { contract } from "@hirz/contracts";
@@ -11,6 +10,7 @@ import { $ } from "bun";
 import { Keys } from "../../apps/api/src/core/keys";
 import { rootKeyOf, start } from "../../apps/api/src/services";
 import { container } from "../support/container";
+import { scratch } from "../support/scratch";
 import { type Client, owner, testServer } from "../support/server";
 
 const base = { DATABASE_URL: "postgres://x@localhost/x", HIRZ_SESSION_SECRET: "x".repeat(32) };
@@ -145,7 +145,7 @@ test("Google Cloud: with a service account, as its API is described", async () =
     if (url.pathname === `/v1/${key}:decrypt`)
       return Response.json({ plaintext: open(inside, Buffer.from(body.ciphertext!, "base64"), {}).toString("base64") });
   });
-  const file = join(mkdtempSync(join(tmpdir(), "hirz-")), "account.json");
+  const file = join(scratch("hirz"), "account.json");
   writeFileSync(
     file,
     JSON.stringify({
@@ -204,7 +204,7 @@ test("Azure: with an app, and an old key opens with the version that sealed it",
 });
 
 test("a hardware module: the key is made inside, may not leave, and works through PKCS#11", async () => {
-  const folder = mkdtempSync(join(tmpdir(), "hirz-hsm-"));
+  const folder = scratch("hirz-hsm");
   const pin = randomBytes(4).readUInt32BE().toString().padStart(8, "0");
   writeFileSync(join(folder, "pin"), pin, { mode: 0o600 });
   writeFileSync(join(folder, "softhsm2.conf"), `directories.tokendir = ${folder}\nobjectstore.backend = file\n`);

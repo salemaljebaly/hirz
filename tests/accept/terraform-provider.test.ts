@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { contract } from "@hirz/contracts";
 import { program, terraformProvider } from "../support/programs";
+import { scratch } from "../support/scratch";
 import { owner, refused, type TestServer, testServer } from "../support/server";
 
 let server: TestServer;
@@ -19,7 +19,7 @@ afterAll(() => server.stop());
 
 /** A folder with a configuration, and the real program that works in it. */
 async function workspace(name: "terraform" | "tofu", files: Record<string, string>) {
-  const folder = mkdtempSync(join(tmpdir(), `hirz-${name}-`));
+  const folder = scratch(`hirz-${name}`);
   for (const [file, text] of Object.entries(files)) writeFileSync(join(folder, file), text);
   writeFileSync(
     join(folder, "cli.tfrc"),

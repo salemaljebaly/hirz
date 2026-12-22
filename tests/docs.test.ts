@@ -1,12 +1,12 @@
 import { expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { parse } from "yaml";
 import { signature } from "../apps/api/src/modules/events/send";
 import { readJobs } from "../apps/cli/src/commands/agent";
 import { inject } from "../apps/operator/src/inject";
 import { PullSpec, PushSpec } from "../apps/operator/src/schema";
+import { scratch } from "./support/scratch";
 
 const root = `${import.meta.dir}/..`;
 const pages = ["README.md", ...new Bun.Glob("docs/**/*.md").scanSync(root)];
@@ -36,7 +36,7 @@ test("every link leads somewhere, also to a heading", () => {
 });
 
 test("the examples are ones that the programs take", () => {
-  const file = join(mkdtempSync(join(tmpdir(), "hirz-docs-")), "agent.yaml");
+  const file = join(scratch("hirz-docs"), "agent.yaml");
   writeFileSync(file, examples("docs/agent.md", "yaml")[0]!);
   expect(readJobs(file)).toBeTruthy();
   const [pull, push, pod] = examples("docs/kubernetes.md", "yaml").map((text) => parse(text));

@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { contract } from "@hirz/contracts";
 import { program, terraformProvider } from "../support/programs";
+import { scratch } from "../support/scratch";
 import { owner, refused, type TestServer, testServer } from "../support/server";
 
 let server: TestServer;
@@ -17,7 +17,7 @@ afterAll(() => server.stop());
 test("Pulumi applies, finds nothing to do the second time, and destroys, without a value it can be read from", async () => {
   const boss = await owner(server);
   const { token } = await boss.call(contract.tokens.create, { body: { name: "Pulumi", days: 1 } });
-  const folder = mkdtempSync(join(tmpdir(), "hirz-pulumi-"));
+  const folder = scratch("hirz-pulumi");
   const write = (file: string, text: string) => writeFileSync(join(folder, file), text);
   const value = `from-pulumi-${crypto.randomUUID()}`;
   write("Pulumi.yaml", "name: shop\nruntime: nodejs\nmain: index.js\n");
@@ -58,7 +58,8 @@ exports.slug = project.slug;
     if (code) throw new Error(`pulumi ${args[0]} ended with ${code}:\n${out}\n${problems}`);
     return out;
   };
-  await run("login", "--local");
+  // Its own folder: `--local` would keep the state in the home of the person who runs the test.
+  await run("login", `file://${folder}`);
   await run("package", "add", "terraform-provider@1.5.1", join(provider, "terraform-provider-hirz"));
   await run("stack", "init", "test");
   await run("up", "--yes", "--skip-preview");

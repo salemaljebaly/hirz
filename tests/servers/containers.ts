@@ -18,7 +18,7 @@ async function container(
   const full = `hirz-test-${name}`;
   const running = await docker("ps", "--filter", `name=^${full}$`, "--format", "{{.Names}}");
   if (!running.trim()) {
-    await docker("rm", "-f", full).catch(() => undefined);
+    await docker("rm", "-fv", full).catch(() => undefined);
     await docker("run", "-d", "--name", full, ...options, image, ...command);
   }
   for (let i = 0; ; i++)

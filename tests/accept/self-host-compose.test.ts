@@ -1,13 +1,13 @@
 import { afterAll, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { contract } from "@hirz/contracts";
 import { $ } from "bun";
+import { scratch } from "../support/scratch";
 import { Client } from "../support/server";
 
 const root = join(import.meta.dir, "../..");
-const folder = mkdtempSync(join(tmpdir(), "hirz-host-"));
+const folder = scratch("hirz-host");
 const backups = join(folder, "backups");
 const port = 20_000 + Math.floor(Math.random() * 20_000);
 const project = `hirz-test-${port}`;
