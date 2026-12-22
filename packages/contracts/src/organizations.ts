@@ -133,6 +133,14 @@ export const audit = {
   }),
 };
 
+export const jobs = {
+  failed: get("/v1/jobs/failed", {
+    summary: "Background work that failed for good and waits for somebody", access: "audit.read", agent: "read",
+    response: z.object({ items: z.array(z.object({ id, job: z.string(), details: z.record(z.string(), z.unknown()), failedAt: when })) }),
+  }),
+  retry: post("/v1/jobs/failed/{job}/retry", { summary: "Try it again", access: "audit.manage", agent: "confirm", response: done }),
+};
+
 export const Token = z.object({
   id, name: z.string(), kind: z.string(), hint: z.string(), expiresAt: when.nullable(), lastUsedAt: when.nullable(), createdAt: when,
   limits: z.array(RuleSchema).nullable(),

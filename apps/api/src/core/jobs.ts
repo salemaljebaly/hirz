@@ -19,15 +19,16 @@ export const queues: Record<JobName, { schedule?: string; retries?: number; seco
   "cleanup.run": { schedule: "7 * * * *", seconds: 900 },
   "audit.deliver": { retries: 0 },
 };
-export const deadLetter = "dead";
+export const deadLetter = "dead-letters";
 export const jobsSchema = "jobs";
 
 export class Jobs {
   readonly boss: PgBoss;
-  constructor(url: string, log: Log, options: { worker: boolean }) {
+  constructor(url: string, log: Log, options: { worker: boolean; watchSeconds?: number }) {
+    const watch = options.watchSeconds ?? 15;
     this.boss = new PgBoss({
       connectionString: url, schema: jobsSchema, max: options.worker ? 6 : 2, migrate: false, createSchema: false,
-      supervise: options.worker, schedule: options.worker, application_name: "hirz-jobs",
+      supervise: options.worker, schedule: options.worker, superviseIntervalSeconds: watch, monitorIntervalSeconds: watch, application_name: "hirz-jobs",
     });
     this.boss.on("error", (error) => log.error("The job queue reported an error", { error }));
   }
@@ -61,7 +62,7 @@ export const migrateJobs = (url: string) => async (client: Client) => {
   try {
     await boss.createQueue(deadLetter, { retryLimit: 0, retentionSeconds: 90 * 24 * 3600 });
     for (const [name, queue] of Object.entries(queues)) {
-      const settings = { retryLimit: queue.retries ?? 3, retryDelay: 5, retryBackoff: true, expireInSeconds: queue.seconds ?? 300, deadLetter };
+      const settings = { retryLimit: queue.retries ?? 3, retryDelay: 5, retryBackoff: true, expireInSeconds: queue.seconds ?? 300, heartbeatSeconds: 10, deadLetter };
       await boss.createQueue(name, settings);
       await boss.updateQueue(name, settings);
       if (queue.schedule) await boss.schedule(name, queue.schedule);

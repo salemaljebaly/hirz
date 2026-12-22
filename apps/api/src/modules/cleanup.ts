@@ -1,0 +1,25 @@
+import { sql } from "drizzle-orm";
+import type { Services } from "../core/context";
+
+/** What has an end, ends here. Every statement may run twice without harm. */
+const steps: Record<string, ReturnType<typeof sql>> = {
+  "answers kept for repeated requests": sql`delete from idempotency_keys where created_at < now() - interval '24 hours'`,
+  "limit counters": sql`delete from rate_limits where resets_at < now()`,
+  "used proofs": sql`delete from used_proofs where expires_at < now()`,
+  "ended links": sql`delete from shares where expires_at < now() - interval '7 days'`,
+  "old invitations": sql`delete from invitations where accepted_at is null and expires_at < now() - interval '30 days'`,
+  "requests nobody answered": sql`update requests set status = 'expired', closed_at = now() where status = 'open' and expires_at < now()`,
+  "projects deleted 30 days ago": sql`delete from projects where deleted_at < now() - interval '30 days'`,
+  "ended tokens": sql`delete from tokens where coalesce(revoked_at, expires_at) < now() - interval '90 days'`,
+  "audit events past their time": sql`delete from audit_events e using organizations o where o.id = e.org_id
+    and (o.settings->>'auditRetentionDays') is not null and e.at < now() - make_interval(days => (o.settings->>'auditRetentionDays')::int)`,
+  "old versions": sql`delete from secret_versions v using secrets s, projects p where s.id = v.secret_id and p.id = s.project_id and p.keep_versions > 0
+    and v.version <= s.version - p.keep_versions and v.created_at < now() - interval '1 day'`,
+};
+
+export async function cleanUp({ system, log }: Services) {
+  for (const [what, statement] of Object.entries(steps)) {
+    const { rowCount } = await system.execute(statement);
+    if (rowCount) log.info("Cleaned up", { what, count: rowCount });
+  }
+}

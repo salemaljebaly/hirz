@@ -19,13 +19,15 @@ export class Failed extends Error {
 export class Client {
   cookies = new Map<string, string>();
   token?: string;
+  /** The test server stands behind one proxy, so each client can have its own address. */
+  address = `10.${[1, 2, 3].map(() => Math.floor(Math.random() * 250)).join(".")}`;
   constructor(readonly url: string) {}
 
   async fetch(path: string, init: { method?: string; body?: unknown; headers?: Record<string, string> } = {}) {
     const response = await fetch(this.url + path, {
       method: init.method ?? "GET", redirect: "manual",
       headers: {
-        origin, "user-agent": "test",
+        origin, "user-agent": "test", "x-forwarded-for": this.address,
         ...(this.cookies.size && { cookie: [...this.cookies].map(([k, v]) => `${k}=${v}`).join("; ") }),
         ...(this.token && { authorization: `Bearer ${this.token}` }),
         ...(init.body !== undefined && { "content-type": "application/json" }), ...init.headers,
@@ -66,7 +68,7 @@ export class Client {
 export async function testServer(settings: Record<string, string> = {}) {
   const database = await testDatabase();
   const rootKey = settings.HIRZ_ROOT_KEY ?? newKey().toString("hex");
-  const config = readSettings({ DATABASE_URL: database.url, HIRZ_ROOT_KEY: rootKey, HIRZ_SESSION_SECRET: "test ".repeat(10), LOG_LEVEL: "debug", HIRZ_URL: origin, ...settings });
+  const config = readSettings({ DATABASE_URL: database.url, HIRZ_ROOT_KEY: rootKey, HIRZ_SESSION_SECRET: newKey().toString("hex"), LOG_LEVEL: "debug", HIRZ_URL: origin, HIRZ_TRUSTED_PROXIES: "1", ...settings });
   await migrate(config);
   const mails: Mail[] = [];
   const logs: string[] = [];

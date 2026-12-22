@@ -1,8 +1,9 @@
 import { contract } from "@hirz/contracts";
 import { hashToken, newToken } from "@hirz/crypto";
 import { auditEvents, tokens } from "@hirz/db";
-import { and, desc, eq, gte, isNull, lt, lte } from "drizzle-orm";
+import { and, desc, eq, gte, isNull, lt, lte, sql } from "drizzle-orm";
 import { done, notFound, Refusal } from "../core/errors";
+import { deadLetter, type JobName } from "../core/jobs";
 import type { Api } from "../core/server";
 
 const show = (row: typeof tokens.$inferSelect) => ({
@@ -11,7 +12,26 @@ const show = (row: typeof tokens.$inferSelect) => ({
 });
 export const hintOf = (token: string) => `${token.slice(0, 8)}…${token.slice(-4)}`;
 
+const dead = (orgId: string) => sql`name = ${deadLetter} and data->>'orgId' = ${orgId} and state = 'created'`;
+
 export function tokensModule(api: Api) {
+  api.group("jobs", contract.jobs, {
+    failed: async (ctx) => {
+      const { rows } = await ctx.services.system.execute<{ id: string; data: Record<string, unknown>; source: string | null; created_on: Date }>(
+        sql`select id, data, coalesce(source_name, 'job') as source, created_on from jobs.job where ${dead(ctx.org.id)} order by created_on desc limit 200`,
+      );
+      return { items: rows.map(({ id, data: { orgId: _, ...details }, source, created_on }) => ({ id, job: source ?? "job", details, failedAt: new Date(created_on).toISOString() })) };
+    },
+    retry: async (ctx, { params }) => {
+      const { rows } = await ctx.services.system.execute<{ data: never; source: JobName }>(
+        sql`delete from jobs.job where ${dead(ctx.org.id)} and id::text = ${params.job} returning data, source_name as source`,
+      );
+      if (!rows[0]) throw notFound("The job");
+      await ctx.services.jobs.send(ctx.tx, rows[0].source, rows[0].data);
+      ctx.note({ target: rows[0].source });
+      return done;
+    },
+  });
   api.group("tokens", contract.tokens, {
     list: async (ctx) => {
       const rows = await ctx.tx.select().from(tokens)
