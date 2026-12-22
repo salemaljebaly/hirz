@@ -1,0 +1,63 @@
+import { readFileSync } from "node:fs";
+import { z } from "zod";
+
+/**
+ * Every setting of the servers, read once at start. A missing or wrong one
+ * stops the start with a sentence that says what to do.
+ */
+const yes = z.enum(["true", "false"]).transform((v) => v === "true");
+
+const Settings = z.object({
+  /** The address people open. Links, cookies and redirects are built from it. */
+  HIRZ_URL: z.url().default("http://localhost:3000").transform((v) => v.replace(/\/$/, "")),
+  HIRZ_PORT: z.coerce.number().int().default(4000),
+  DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, "has to start with postgres://"),
+  DATABASE_POOL: z.coerce.number().int().min(2).default(10),
+  /** 32 random bytes, or where to find the key service that holds the root key. */
+  HIRZ_ROOT_KEY: z.string().optional(),
+  HIRZ_ROOT_KEY_FILE: z.string().optional(),
+  HIRZ_ROOT_KEY_SERVICE: z.string().optional(),
+  /** The root key that was used before, while the stored keys move to the new one. */
+  HIRZ_PREVIOUS_ROOT_KEY: z.string().optional(),
+  HIRZ_SESSION_SECRET: z.string().min(32, "has to be 32 characters or more"),
+  /** How many proxies of yours stand in front. Forwarding headers beyond them are ignored. */
+  HIRZ_TRUSTED_PROXIES: z.coerce.number().int().min(0).max(5).default(0),
+  HIRZ_SIGN_UP: z.enum(["open", "invited"]).default("open"),
+  HIRZ_ALLOW_PRIVATE_TARGETS: yes.default(false),
+  SMTP_URL: z.string().optional(),
+  MAIL_FROM: z.string().default("Hirz <no-reply@localhost>"),
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
+  GITHUB_CLIENT_ID: z.string().optional(),
+  GITHUB_CLIENT_SECRET: z.string().optional(),
+  GITLAB_CLIENT_ID: z.string().optional(),
+  GITLAB_CLIENT_SECRET: z.string().optional(),
+  OTEL_EXPORTER_OTLP_ENDPOINT: z.url().optional(),
+  LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
+});
+
+export type Settings = z.output<typeof Settings>;
+
+export class WrongSettings extends Error {
+  override name = "WrongSettings";
+}
+
+/** Any setting can come from a file, the way container platforms hand over secrets. */
+export function readSettings(source: Record<string, string | undefined> = process.env): Settings {
+  const values: Record<string, string> = {};
+  for (const name of Object.keys(Settings.shape)) {
+    const file = name === "HIRZ_ROOT_KEY_FILE" ? undefined : source[`${name}_FILE`];
+    const value = file ? readFileSync(file, "utf8").trim() : source[name];
+    if (value) values[name] = value;
+  }
+  const result = Settings.safeParse(values);
+  if (result.success) return result.data;
+  // The value itself is never repeated: it may be a password with a typing mistake.
+  const lines = result.error.issues.map((issue) => `  ${issue.path.join(".")}: ${issue.message}`);
+  throw new WrongSettings(`The settings are not complete:\n${lines.join("\n")}`);
+}
+
+export const testDatabaseUrl = () =>
+  process.env.TEST_DATABASE_URL ?? "postgres://postgres:postgres@localhost:54329/postgres";
+/** What the command-line client reads. It has no server settings. */
+export const environment = () => process.env;

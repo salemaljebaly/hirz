@@ -1,0 +1,185 @@
+import { sql } from "drizzle-orm";
+import {
+  bigint, check, foreignKey, index, integer, jsonb, pgTable, primaryKey, text, unique, uuid,
+} from "drizzle-orm/pg-core";
+import { bytes, createdAt, id, time } from "./columns";
+import { type Attributes, organizations, type Rule } from "./organizations";
+
+const org = () => uuid().notNull().references(() => organizations.id, { onDelete: "cascade" });
+
+export const machines = pgTable(
+  "machines",
+  {
+    id: id(),
+    orgId: org(),
+    name: text().notNull(),
+    role: text().notNull(),
+    attributes: jsonb().$type<Attributes>().notNull().default({}),
+    disabledAt: time(),
+    createdAt: createdAt(),
+  },
+  (t) => [unique().on(t.orgId, t.name), unique().on(t.orgId, t.id)],
+);
+
+export type MachineMethod =
+  | "universal" | "token" | "aws" | "gcp" | "azure" | "kubernetes" | "oidc" | "jwt"
+  | "ldap" | "tls" | "spiffe" | "alicloud" | "oci";
+
+export const machineTemplates = pgTable(
+  "machine_templates",
+  {
+    id: id(),
+    orgId: org(),
+    name: text().notNull(),
+    kind: text().$type<MachineMethod>().notNull(),
+    settings: jsonb().$type<Record<string, unknown>>().notNull(),
+    sealed: bytes(),
+    createdAt: createdAt(),
+  },
+  (t) => [unique().on(t.orgId, t.name)],
+);
+
+/** One way for a machine to prove who it is. */
+export const machineMethods = pgTable(
+  "machine_methods",
+  {
+    id: id(),
+    orgId: uuid().notNull(),
+    machineId: uuid().notNull(),
+    kind: text().$type<MachineMethod>().notNull(),
+    templateId: uuid().references(() => machineTemplates.id, { onDelete: "restrict" }),
+    settings: jsonb().$type<Record<string, unknown>>().notNull().default({}),
+    sealed: bytes(),
+    networks: text().array().notNull().default(sql`'{}'::text[]`),
+    tokenSeconds: integer().notNull().default(3600),
+    tokenMaxUses: integer(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique().on(t.machineId, t.kind),
+    foreignKey({ columns: [t.orgId, t.machineId], foreignColumns: [machines.orgId, machines.id] }).onDelete("cascade"),
+    check("machine_methods_seconds", sql`${t.tokenSeconds} between 60 and 31536000`),
+  ],
+);
+
+export const clientSecrets = pgTable(
+  "client_secrets",
+  {
+    id: id(),
+    orgId: org(),
+    methodId: uuid().notNull().references(() => machineMethods.id, { onDelete: "cascade" }),
+    label: text().notNull().default(""),
+    hash: text().notNull().unique(),
+    hint: text().notNull(),
+    maxUses: integer(),
+    uses: integer().notNull().default(0),
+    expiresAt: time(),
+    revokedAt: time(),
+    createdAt: createdAt(),
+  },
+  (t) => [check("client_secrets_uses", sql`${t.maxUses} is null or ${t.uses} <= ${t.maxUses}`)],
+);
+
+/** Proofs that may be used once, kept until they expire on their own. */
+export const usedProofs = pgTable(
+  "used_proofs",
+  { orgId: org(), hash: text().notNull(), expiresAt: time().notNull() },
+  (t) => [primaryKey({ columns: [t.orgId, t.hash] }), index().on(t.expiresAt)],
+);
+
+export type TokenKind = "personal" | "machine" | "agent" | "oauth";
+
+/** Every bearer token of the product. Only its hash is stored. */
+export const tokens = pgTable(
+  "tokens",
+  {
+    id: id(),
+    orgId: org(),
+    kind: text().$type<TokenKind>().notNull(),
+    principalKind: text().$type<"user" | "machine">().notNull(),
+    principalId: text().notNull(),
+    parentId: uuid(),
+    name: text().notNull(),
+    hash: text().notNull().unique(),
+    hint: text().notNull(),
+    /** Narrows what the principal may do. It never adds anything. */
+    limits: jsonb().$type<Rule[]>(),
+    networks: text().array().notNull().default(sql`'{}'::text[]`),
+    maxUses: integer(),
+    uses: integer().notNull().default(0),
+    expiresAt: time(),
+    revokedAt: time(),
+    lastUsedAt: time(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index().on(t.orgId, t.principalId),
+    index().on(t.parentId),
+    check("tokens_uses", sql`${t.maxUses} is null or ${t.uses} <= ${t.maxUses}`),
+    check("tokens_kind", sql`${t.kind} in ('personal','machine','agent','oauth')`),
+  ],
+);
+
+export const auditEvents = pgTable(
+  "audit_events",
+  {
+    id: id(),
+    orgId: org(),
+    projectId: uuid(),
+    at: createdAt(),
+    actorKind: text().notNull(),
+    actorId: text().notNull(),
+    actorName: text().notNull(),
+    /** The real person while somebody looks at the product as another member. */
+    onBehalfOf: text(),
+    action: text().notNull(),
+    outcome: text().$type<"allowed" | "refused" | "failed" | "unknown">().notNull(),
+    target: text(),
+    ip: text(),
+    client: text(),
+    requestId: text().notNull(),
+    details: jsonb().$type<Record<string, unknown>>().notNull().default({}),
+  },
+  (t) => [
+    index().on(t.orgId, t.id),
+    index().on(t.orgId, t.projectId, t.id),
+    index().on(t.orgId, t.actorId, t.id),
+    index().on(t.orgId, t.action, t.id),
+    check("audit_events_outcome", sql`${t.outcome} in ('allowed','refused','failed','unknown')`),
+  ],
+);
+
+export const auditStreams = pgTable("audit_streams", {
+  id: id(),
+  orgId: org(),
+  name: text().notNull(),
+  kind: text().notNull(),
+  sealed: bytes().notNull(),
+  /** The last event the target confirmed. Delivery goes on from here. */
+  cursor: uuid(),
+  failingSince: time(),
+  lastError: text(),
+  pausedAt: time(),
+  createdAt: createdAt(),
+});
+
+export const idempotencyKeys = pgTable(
+  "idempotency_keys",
+  {
+    orgId: org(),
+    actorId: text().notNull(),
+    key: text().notNull(),
+    requestHash: text().notNull(),
+    status: integer(),
+    response: bytes(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.orgId, t.actorId, t.key] }), index().on(t.createdAt)],
+);
+
+/** Counters for limits. Rows are short-lived and hold no personal data. */
+export const rateLimits = pgTable(
+  "rate_limits",
+  { key: text().primaryKey(), count: bigint({ mode: "number" }).notNull(), resetsAt: time().notNull() },
+  (t) => [index().on(t.resetsAt)],
+);

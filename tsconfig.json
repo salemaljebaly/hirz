@@ -5,9 +5,20 @@
     "exactOptionalPropertyTypes": true,
     "module": "preserve",
     "moduleResolution": "bundler",
-    "target": "es2026",
-    "types": ["bun"],
-    "noEmit": true
+    "target": "esnext",
+    "types": [
+      "bun"
+    ],
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "skipLibCheck": true
   },
-  "include": ["tools", "tests"]
+  "include": [
+    "tools",
+    "tests",
+    "packages",
+    "apps/api",
+    "apps/worker",
+    "apps/cli"
+  ]
 }

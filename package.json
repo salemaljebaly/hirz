@@ -19,6 +19,14 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
-    "@types/bun": "1.5.0"
+    "@hirz/config": "workspace:*",
+    "@hirz/crypto": "workspace:*",
+    "@hirz/db": "workspace:*",
+    "@hirz/permissions": "workspace:*",
+    "@types/bun": "1.5.0",
+    "@types/pg": "8.23.1",
+    "drizzle-orm": "0.45.4",
+    "fast-check": "5.0.1",
+    "pg": "8.23.1"
   }
 }
