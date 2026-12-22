@@ -24,6 +24,7 @@ import { mayGive } from "../core/give";
 import type { JobData } from "../core/jobs";
 import type { Api } from "../core/server";
 import { askOutside } from "./auto-approval";
+import { adminsOf, inform, peopleIn } from "./notices";
 import type { StoredChange } from "./secrets/change";
 import { environmentOf, folderAt } from "./secrets/places";
 import { applyWishes, openContent, type Wish } from "./secrets/store";
@@ -116,39 +117,39 @@ async function requestOf(ctx: Context, id: string, lock = false) {
 const contentOf = async <T>(ctx: Context, row: Row): Promise<T> =>
   JSON.parse((await ctx.project.keys()).open(row.content, { request: row.id }).toString("utf8"));
 
-/** Everybody who can decide on this step, for a mail. */
+/** Everybody who can decide on this step. */
 async function approversOf(ctx: Context, row: Row, step: number): Promise<string[]> {
   const wanted = row.steps[step]?.approvers ?? [];
-  const inGroups = wanted.filter((a) => a.kind === "group").map((a) => a.id);
+  const idsOf = (kind: string) => wanted.filter((a) => a.kind === kind).map((a) => a.id);
   const people = wanted.length
-    ? [
-        ...wanted.filter((a) => a.kind === "user").map((a) => a.id),
-        ...(inGroups.length
-          ? (
-              await ctx.tx
-                .select({ id: groupMembers.principalId })
-                .from(groupMembers)
-                .where(and(inArray(groupMembers.groupId, inGroups), eq(groupMembers.principalKind, "user")))
-            ).map((m) => m.id)
-          : []),
-      ]
-    : (
-        await ctx.tx
-          .select({ id: grants.principalId })
-          .from(grants)
-          .where(and(eq(grants.projectId, row.projectId), eq(grants.principalKind, "user"), eq(grants.role, "admin")))
-      ).map((g) => g.id);
-  return [...new Set(people)].filter((id) => id !== row.requesterId);
+    ? [...idsOf("user"), ...(await peopleIn(ctx.tx, idsOf("group")))]
+    : await adminsOf(ctx.tx, row.projectId);
+  return people.filter((id) => id !== row.requesterId);
 }
-export const tell = async (
-  ctx: Context,
-  kind: "request-open" | "request-closed" | "request-glass",
-  row: Row,
-  people: string[],
-) => {
-  for (const to of people)
-    await ctx.services.jobs.send(ctx.tx, "mail.send", { orgId: ctx.org.id, kind, id: row.id, to });
+type Told = "request-open" | "request-closed" | "request-glass";
+const tell = async (ctx: Context, kind: Told, row: Row, people: string[]) => {
+  const { environment, path } = row.summary as { environment: string; path?: string };
+  const { name, slug } = ctx.project.row;
+  await inform({ tx: ctx.tx, jobs: ctx.services.jobs }, { orgId: ctx.org.id, projectId: row.projectId }, people, {
+    kind,
+    about: row.id,
+    data: {
+      who: row.requesterName,
+      project: name,
+      place: `${name}, ${environment}${path && path !== "/" ? path : ""}`,
+      reason: row.reason,
+      status: row.status,
+      access: row.kind === "access" ? "yes" : "",
+    },
+    page: `/requests/${slug}/${row.id}`,
+  });
 };
+const reported = (row: Row) => ({
+  id: row.id,
+  kind: row.kind,
+  environment: (row.summary as Summary).environment,
+  requester: row.requesterName,
+});
 
 /** Called for every new request, whatever made it: tells the approvers, and asks the outside system if there is one. */
 export async function opened(ctx: Context, id: string) {
@@ -159,6 +160,7 @@ export async function opened(ctx: Context, id: string) {
     await ctx.services.jobs.send(ctx.tx, "requests.ask-outside", { orgId: ctx.org.id, id, projectId: row!.projectId });
   }
   await tell(ctx, "request-open", row!, await approversOf(ctx, row!, 0));
+  ctx.emit("request.opened", reported(row!));
 }
 
 const close = async (ctx: Context, row: Row, status: Row["status"], more: Partial<Row> = {}) => {
@@ -168,6 +170,7 @@ const close = async (ctx: Context, row: Row, status: Row["status"], more: Partia
     .where(eq(requests.id, row.id))
     .returning();
   ctx.note({ request: row.id, status });
+  ctx.emit("request.closed", { ...reported(next!), status, emergency: next!.brokeGlass });
   if (row.requesterKind === "user") await tell(ctx, "request-closed", next!, [row.requesterId]);
   return next!;
 };

@@ -19,6 +19,10 @@ const steps: Record<string, ReturnType<typeof sql>> = {
     and (o.settings->>'auditRetentionDays') is not null and e.at < now() - make_interval(days => (o.settings->>'auditRetentionDays')::int)
     and not exists (select from audit_waiting w join audit_streams s on s.id = w.stream_id where w.event_id = e.id and s.paused_at is null)`,
   "events that waited for nothing": sql`delete from audit_waiting w where not exists (select from audit_events e where e.id = w.event_id)`,
+  "events of the last weeks": sql`delete from project_events where at < now() - interval '14 days'`,
+  "old tries of webhooks": sql`delete from webhook_tries t where t.id <=
+    (select id from webhook_tries o where o.webhook_id = t.webhook_id order by id desc offset 100 limit 1)`,
+  "old notices": sql`delete from notices where created_at < now() - interval '90 days'`,
   "old versions": sql`delete from secret_versions v using secrets s, projects p where s.id = v.secret_id and p.id = s.project_id and p.keep_versions > 0
     and v.version <= s.version - p.keep_versions and v.created_at < now() - interval '1 day'`,
 };

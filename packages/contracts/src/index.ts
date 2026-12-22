@@ -1,6 +1,7 @@
 import { policies, requests } from "./approvals";
 import { audit } from "./audit";
 import { connections } from "./connections";
+import { events, notices, webhooks } from "./events";
 import { insights } from "./insights";
 import { machines, machineTemplates } from "./machines";
 import { agents, devices, jobs, organizations, tokens } from "./organizations";
@@ -13,6 +14,7 @@ export * from "./approvals";
 export * from "./audit";
 export * from "./connections";
 export * from "./errors";
+export * from "./events";
 export * from "./insights";
 export * from "./machines";
 export * from "./openapi";
@@ -48,6 +50,9 @@ export const contract = {
   insights,
   connections,
   syncs,
+  webhooks,
+  events,
+  notices,
 };
 export type Contract = typeof contract;
 export * from "./client";

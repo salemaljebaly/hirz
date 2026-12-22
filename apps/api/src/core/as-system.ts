@@ -3,6 +3,7 @@ import type { Rule } from "@hirz/permissions";
 import { eq } from "drizzle-orm";
 import { record } from "./audit";
 import type { Actor, Context, Services } from "./context";
+import { byActor, type Pending, storeEvents } from "./events";
 
 const everything: Rule[] = [{ effect: "allow", actions: ["*"] }];
 
@@ -34,6 +35,7 @@ export async function asSystem<T>(
       system: true,
     };
     const notes: { target?: string; details: Record<string, unknown> } = { details: {} };
+    const pending: Pending[] = [];
     const request = { id: crypto.randomUUID(), ip: "0.0.0.0", client: "worker", headers: new Headers() };
     const ctx: Context = {
       services,
@@ -57,6 +59,7 @@ export async function asSystem<T>(
         if (target !== undefined) notes.target = target;
         Object.assign(notes.details, details);
       },
+      emit: (kind, data) => void pending.push({ kind, data } as Pending),
       after: (step) => void after.push(step),
     };
     const result = await work(ctx);
@@ -73,6 +76,7 @@ export async function asSystem<T>(
         requestId: request.id,
         details: notes.details,
       });
+    await storeEvents({ tx, jobs: services.jobs }, { orgId: org.id, projectId: row.id }, byActor(actor), pending);
     return result;
   });
   for (const step of after) await step();

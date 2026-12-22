@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { contract } from "@hirz/contracts";
 import { sql } from "drizzle-orm";
 import { work } from "../../apps/api/src/jobs";
+import { checkConnections } from "../../apps/api/src/modules/connections";
 import { dueSyncs, runSync } from "../../apps/api/src/modules/syncs/engine";
 import { join, refused } from "../support/server";
 import { standIns } from "../support/services";
@@ -232,4 +233,84 @@ test("what a protected folder gets from another service waits for approval", asy
   const { id } = await bench.prepare("github", github, vault);
   // GitHub never shows values, so there is nothing to copy.
   expect((await refused(boss.call(syncs.bring, { project, sync: id, body: {} }))).code).toBe("invalid_request");
+});
+
+test("copying secrets in from the other side also waits for an approval", async () => {
+  await fresh();
+  const { boss, project, road, server } = bench;
+  const render = await standIns.render!();
+  road.use(render);
+  const kim = await join(server, boss, "Approver");
+  const approver = { kind: "user" as const, id: kim.person.id };
+  await boss.call(contract.projects.grant, { project, body: { principal: approver, role: "admin" } });
+  const path = await bench.folder({ HAVE: "ours" });
+  const { id } = await bench.prepare("render", render, path);
+  render.there.set("FROM_THERE", "theirs");
+  const { id: policy } = await boss.call(contract.policies.create, {
+    project,
+    body: {
+      kind: "change",
+      name: "Guard",
+      environments: ["dev"],
+      path: `${path}/**`,
+      steps: [{ approvers: [approver], needed: 1 }],
+    },
+  });
+  const brought = await boss.call(syncs.bring, { project, sync: id, body: {} });
+  const names = async () =>
+    (await boss.call(secrets.list, { project, query: { environment: "dev", path } })).items.map((s) => s.name);
+  expect(brought.written).toContain("FROM_THERE");
+  expect(await names()).toEqual(["HAVE"]);
+  await kim.call(contract.requests.review, {
+    project,
+    request: brought.requestId!,
+    body: { decision: "approve", comment: "" },
+  });
+  expect(await names()).toContain("FROM_THERE");
+  await boss.call(contract.policies.delete, { project, policy });
+});
+
+test("people hear once that a sync stopped and that its connection is broken, and events say both ends", async () => {
+  await fresh();
+  const { boss, project, road, server } = bench;
+  const [admin, visitor] = [await join(server, boss, "Admin"), await join(server, boss, "Visitor")];
+  const grant = (id: string, role: string) =>
+    boss.call(contract.projects.grant, { project, body: { principal: { kind: "user", id }, role } });
+  await grant(admin.person.id, "admin");
+  await grant(visitor.person.id, "viewer");
+  const heard = async (client: { call: typeof boss.call }) =>
+    (await client.call(contract.notices.list, {})).items.map((notice) => notice.kind);
+  const newest = await boss.call(contract.events.list, { project, query: { last: "true", limit: 1 } });
+  const after = newest.items[0]!.id;
+  const told = async () =>
+    (
+      await boss.call(contract.events.list, { project, query: { after, kinds: "sync.failed,sync.recovered" } })
+    ).items.map(({ kind, data }) => `${kind} ${data.state ?? ""}`.trim());
+  const { id } = await bench.prepare("github", github, await bench.folder({ KEY: "one" }));
+  await bench.start(id);
+  // A service that is away for a moment is no news, and one that stays away is.
+  road.trouble = "down";
+  for (let i = 0; i < 3; i++) await bench.run(id);
+  expect(await told()).toEqual([]);
+  for (let i = 0; i < 3; i++) await bench.run(id);
+  expect(await told()).toEqual(["sync.failed down"]);
+  road.trouble = "none";
+  await bench.run(id);
+  expect(await told()).toEqual(["sync.failed down", "sync.recovered"]);
+
+  road.trouble = "denied";
+  for (let i = 0; i < 3; i++) await bench.run(id);
+  expect((await told()).slice(2)).toEqual(["sync.failed refused"]);
+  const { connection } = await bench.get(id);
+  await checkConnections(server.services, { id: connection.id });
+  await checkConnections(server.services, { id: connection.id });
+  expect(await heard(admin)).toEqual(["sync-failed", "sync-failed"]);
+  expect(await heard(boss)).toContain("connection-failing");
+  expect((await heard(boss)).filter((kind) => kind === "connection-failing")).toHaveLength(1);
+  expect(await heard(visitor)).toEqual([]);
+  // Once the credential works again, what waited for it goes on by itself.
+  road.trouble = "none";
+  await checkConnections(server.services, { id: connection.id });
+  const { rows } = await bench.execute(sql`select next_try_at <= now() as due from syncs where id = ${id}`);
+  expect(rows[0]!.due).toBe(true);
 });

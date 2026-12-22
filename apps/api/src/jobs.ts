@@ -3,8 +3,10 @@ import { type JobData, type JobName, queues } from "./core/jobs";
 import { askOutsideFor } from "./modules/approvals";
 import { deliverAudit } from "./modules/audit/streams";
 import { cleanUp } from "./modules/cleanup";
+import { checkConnections } from "./modules/connections";
 import { syncDirectories } from "./modules/directories/github";
-import { sendMail } from "./modules/mails";
+import { deliverWebhooks } from "./modules/events/deliver";
+import { sendMail } from "./modules/notices";
 import { remind } from "./modules/reminders";
 import { dueSyncs, runSync } from "./modules/syncs/engine";
 
@@ -18,6 +20,8 @@ const handlers: { [N in JobName]?: Handler<N> } = {
   "audit.deliver": deliverAudit,
   "syncs.run": runSync,
   "syncs.due": dueSyncs,
+  "connections.check": checkConnections,
+  "webhooks.deliver": deliverWebhooks,
 };
 
 /** Starts taking jobs. A handler that throws is tried again, later and later, then lands in the dead letters. */

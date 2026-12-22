@@ -3,6 +3,7 @@ import type { Database, organizations, projects, Transaction } from "@hirz/db";
 import type { Action, Place, Rule } from "@hirz/permissions";
 import type { Fetch } from "@hirz/providers";
 import type { Auth } from "./auth";
+import type { Emit } from "./events";
 import type { Jobs } from "./jobs";
 import type { Keys, ProjectKeys } from "./keys";
 import type { Log } from "./log";
@@ -22,6 +23,8 @@ export type Services = {
   telemetry: Telemetry;
   /** Every request to somebody else goes through here, so none reaches a private network by accident. */
   send: Fetch;
+  /** What has to be let go of when the process ends. */
+  closing: (() => Promise<void>)[];
 };
 
 export type Actor = {
@@ -69,6 +72,8 @@ export type Context = {
   request: { id: string; ip: string; client: string | null; headers: Headers };
   /** Adds to the audit event of this request. Never pass a value here. */
   note(details: { target?: string; projectId?: string } & Record<string, unknown>): void;
+  /** Reports to webhooks, channels and live streams of the project. It is stored with everything else, at the very end. */
+  emit: Emit;
   /** Runs after the transaction is committed. */
   after(work: () => Promise<void> | void): void;
 };

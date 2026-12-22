@@ -6,8 +6,8 @@ import type { Log } from "./log";
 
 /** Every background job. A payload holds ids and never a value. */
 export type JobData = {
-  /** `id` is what the mail is about, and `to` the person who gets it. */
-  "mail.send": { orgId: string; kind: string; id: string; to?: string };
+  /** The id of a notice. */
+  "mail.send": { id: string };
   "requests.ask-outside": { orgId: string; projectId: string; id: string };
   /** One directory, or all of them when none is named. */
   "directories.sync": { id?: string };
@@ -17,6 +17,10 @@ export type JobData = {
   /** With `check` the other side is looked at even when nothing changed here. */
   "syncs.run": { id: string; check?: boolean };
   "syncs.due": Record<string, never>;
+  /** One connection, or without a name all that were not looked at for a day. */
+  "connections.check": { id?: string };
+  /** One project, or all where something waits. */
+  "webhooks.deliver": { projectId?: string };
 };
 export type JobName = keyof JobData;
 
@@ -30,6 +34,8 @@ export const queues: Record<JobName, { schedule?: string; retries?: number; seco
   // The sync itself remembers when to try again.
   "syncs.run": { retries: 0, seconds: 660, atOnce: 8 },
   "syncs.due": { schedule: "* * * * *", retries: 0 },
+  "connections.check": { schedule: "41 * * * *", retries: 0, seconds: 900 },
+  "webhooks.deliver": { schedule: "* * * * *", retries: 0, seconds: 600, atOnce: 4 },
 };
 export const deadLetter = "dead-letters";
 export const jobsSchema = "jobs";

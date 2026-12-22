@@ -72,6 +72,7 @@ export async function start(
   const auth = makeAuth(settings, system, mail, log);
   const jobs = new Jobs(settings.DATABASE_URL, log, { worker: !!options.worker });
   await jobs.start();
+  const closing: Services["closing"] = [];
   return {
     settings,
     app,
@@ -83,7 +84,9 @@ export async function start(
     mail,
     telemetry,
     send: options.send ?? outside(settings),
+    closing,
     async stop() {
+      await Promise.all(closing.map((close) => close()));
       await jobs.stop();
       await Promise.all([auth.close(), app.$client.end(), system.$client.end()]);
       await telemetry.stop();

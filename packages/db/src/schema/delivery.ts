@@ -91,6 +91,8 @@ export const syncs = pgTable(
     everything: boolean().notNull().default(false),
     busyUntil: time(),
     failures: integer().notNull().default(0),
+    /** Since when people know that it fails. They hear about it once, and once more when it is over. */
+    reportedAt: time(),
     nextTryAt: time(),
     checkedAt: time(),
     syncedAt: time(),

@@ -1,5 +1,6 @@
 import { passkey } from "@better-auth/passkey";
 import type { Settings } from "@hirz/config";
+import { languages } from "@hirz/contracts";
 import { sha256 } from "@hirz/crypto";
 import { type Database, domains } from "@hirz/db";
 import { type BetterAuthOptions, type BetterAuthPlugin, betterAuth } from "better-auth";
@@ -14,6 +15,7 @@ import { Refusal } from "./errors";
 import { clearLimit, limit } from "./limits";
 import type { Log } from "./log";
 import type { SendMail } from "./mail";
+import { wordsFor } from "./words";
 
 /** The caller's address, worked out by us. The browser cannot set it: it is overwritten on every request. */
 export const addressHeader = "x-hirz-address";
@@ -91,6 +93,12 @@ function options(settings: Settings, pool: Pool, system: Database, send: SendMai
     secret: settings.HIRZ_SESSION_SECRET,
     database: pool,
     socialProviders,
+    // Mails are written in it. The dashboard keeps it the same as the language that is chosen there.
+    user: {
+      additionalFields: {
+        language: { type: "string", required: false, validator: { input: z.enum(languages).nullable() } },
+      },
+    },
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 10,
@@ -98,11 +106,8 @@ function options(settings: Settings, pool: Pool, system: Database, send: SendMai
       revokeSessionsOnPasswordReset: true,
       resetPasswordTokenExpiresIn: 30 * 60,
       sendResetPassword: async ({ user, url }: { user: { email: string }; url: string }) => {
-        await send({
-          to: user.email,
-          subject: "Choose a new password",
-          text: `Open this link within 30 minutes to choose a new password:\n\n${url}\n\nIf you did not ask for this, do nothing.`,
-        });
+        const { password } = wordsFor((user as { language?: string }).language);
+        await send({ to: user.email, subject: password.subject, text: password.text.replace("{url}", url) });
       },
     },
     account: {
@@ -141,11 +146,8 @@ function options(settings: Settings, pool: Pool, system: Database, send: SendMai
         issuer: "Hirz",
         otpOptions: {
           sendOTP: async ({ user, otp }) => {
-            await send({
-              to: user.email,
-              subject: "Your sign-in code",
-              text: `Your code is ${otp}. It works for three minutes.`,
-            });
+            const { code } = wordsFor((user as { language?: string }).language);
+            await send({ to: user.email, subject: code.subject, text: code.text.replace("{code}", otp) });
           },
         },
       }),

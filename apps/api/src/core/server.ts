@@ -32,6 +32,7 @@ import { record } from "./audit";
 import { addressHeader } from "./auth";
 import type { Actor, Context, Services } from "./context";
 import { Refusal } from "./errors";
+import { byActor, type Pending, storeEvents } from "./events";
 import { callerAddress, inNetworks } from "./network";
 
 type Input<R extends Route> = { params: Params<R>; query: Query<R>; body: Body<R> };
@@ -39,7 +40,7 @@ export type Handler<R extends Route> = (ctx: Context, input: Input<R>) => Promis
 /** A route that works before an organisation is chosen. It gets no tenant transaction. */
 export type OpenContext = Omit<
   Context,
-  "tx" | "org" | "project" | "openProject" | "rulesIn" | "rules" | "can" | "need" | "actor"
+  "tx" | "org" | "emit" | "project" | "openProject" | "rulesIn" | "rules" | "can" | "need" | "actor"
 > & {
   actor: Actor | null;
   orgId: string | null;
@@ -264,8 +265,10 @@ export class Api {
             choose: "organization",
           });
         this.#door(own, actor, info.ip, entry);
+        const pending: Pending[] = [];
         const ctx: Context = {
           ...base,
+          emit: (kind, data) => void pending.push({ kind, data } as Pending),
           tx,
           actor,
           org: own.org,
@@ -291,6 +294,10 @@ export class Api {
           const result = await entry.handler(ctx, input);
           if (!route.quiet || (route.quiet === "names-only" && (input.query as { reveal?: boolean }).reveal))
             await record(tx, event("allowed", notes.details));
+          if (pending.length) {
+            const place = { orgId, projectId: ctx.project.row.id };
+            await storeEvents({ tx, jobs: services.jobs }, place, byActor(actor), pending);
+          }
           return route.response.parse(result);
         };
         const key = route.method === "GET" ? null : headers.get("idempotency-key");

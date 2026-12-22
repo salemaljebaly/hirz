@@ -187,6 +187,152 @@ CREATE TABLE "used_proofs" (
 	CONSTRAINT "used_proofs_org_id_hash_pk" PRIMARY KEY("org_id","hash")
 );
 --> statement-breakpoint
+CREATE TABLE "connections" (
+	"id" uuid PRIMARY KEY DEFAULT uuidv7() NOT NULL,
+	"org_id" uuid NOT NULL,
+	"kind" text NOT NULL,
+	"name" text NOT NULL,
+	"settings" jsonb NOT NULL,
+	"sealed" "bytea",
+	"projects" uuid[],
+	"account" text,
+	"checked_at" timestamp with time zone,
+	"failing_since" timestamp with time zone,
+	"last_error" text,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "connections_orgId_id_unique" UNIQUE("org_id","id"),
+	CONSTRAINT "connections_orgId_name_unique" UNIQUE("org_id","name")
+);
+--> statement-breakpoint
+CREATE TABLE "sync_items" (
+	"org_id" uuid NOT NULL,
+	"sync_id" uuid NOT NULL,
+	"key" text NOT NULL,
+	"print" "bytea" NOT NULL,
+	"mark" text,
+	"written_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "sync_items_sync_id_key_pk" PRIMARY KEY("sync_id","key")
+);
+--> statement-breakpoint
+CREATE TABLE "sync_runs" (
+	"id" uuid PRIMARY KEY DEFAULT uuidv7() NOT NULL,
+	"org_id" uuid NOT NULL,
+	"sync_id" uuid NOT NULL,
+	"at" timestamp with time zone DEFAULT now() NOT NULL,
+	"seconds" integer NOT NULL,
+	"state" text NOT NULL,
+	"problem" text,
+	"created" text[] NOT NULL,
+	"updated" text[] NOT NULL,
+	"deleted" text[] NOT NULL,
+	"repaired" text[] NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "syncs" (
+	"id" uuid PRIMARY KEY DEFAULT uuidv7() NOT NULL,
+	"org_id" uuid NOT NULL,
+	"project_id" uuid NOT NULL,
+	"environment_id" uuid NOT NULL,
+	"path" text NOT NULL,
+	"connection_id" uuid NOT NULL,
+	"kind" text NOT NULL,
+	"name" text NOT NULL,
+	"target" jsonb NOT NULL,
+	"place" text NOT NULL,
+	"options" jsonb NOT NULL,
+	"state" text DEFAULT 'new' NOT NULL,
+	"problem" text,
+	"keys" text[] DEFAULT '{}'::text[] NOT NULL,
+	"plan" text,
+	"reads" text[] DEFAULT '{}'::text[] NOT NULL,
+	"removing" boolean DEFAULT false NOT NULL,
+	"paused_at" timestamp with time zone,
+	"dirty_at" timestamp with time zone,
+	"everything" boolean DEFAULT false NOT NULL,
+	"busy_until" timestamp with time zone,
+	"failures" integer DEFAULT 0 NOT NULL,
+	"reported_at" timestamp with time zone,
+	"next_try_at" timestamp with time zone,
+	"checked_at" timestamp with time zone,
+	"synced_at" timestamp with time zone,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "syncs_projectId_name_unique" UNIQUE("project_id","name")
+);
+--> statement-breakpoint
+CREATE TABLE "event_counters" (
+	"org_id" uuid NOT NULL,
+	"project_id" uuid NOT NULL,
+	"last" bigint NOT NULL,
+	CONSTRAINT "event_counters_project_id_pk" PRIMARY KEY("project_id")
+);
+--> statement-breakpoint
+CREATE TABLE "notice_settings" (
+	"org_id" uuid NOT NULL,
+	"user_id" text NOT NULL,
+	"without_mail" text[] NOT NULL,
+	CONSTRAINT "notice_settings_org_id_user_id_pk" PRIMARY KEY("org_id","user_id")
+);
+--> statement-breakpoint
+CREATE TABLE "notices" (
+	"id" uuid PRIMARY KEY DEFAULT uuidv7() NOT NULL,
+	"org_id" uuid NOT NULL,
+	"project_id" uuid,
+	"user_id" text NOT NULL,
+	"kind" text NOT NULL,
+	"about" text NOT NULL,
+	"data" jsonb NOT NULL,
+	"page" text NOT NULL,
+	"read_at" timestamp with time zone,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "notices_orgId_userId_kind_about_unique" UNIQUE("org_id","user_id","kind","about")
+);
+--> statement-breakpoint
+CREATE TABLE "project_events" (
+	"org_id" uuid NOT NULL,
+	"project_id" uuid NOT NULL,
+	"number" bigint NOT NULL,
+	"at" timestamp with time zone DEFAULT now() NOT NULL,
+	"kind" text NOT NULL,
+	"by" jsonb NOT NULL,
+	"data" jsonb NOT NULL,
+	CONSTRAINT "project_events_project_id_number_pk" PRIMARY KEY("project_id","number")
+);
+--> statement-breakpoint
+CREATE TABLE "webhook_tries" (
+	"id" uuid PRIMARY KEY DEFAULT uuidv7() NOT NULL,
+	"org_id" uuid NOT NULL,
+	"webhook_id" uuid NOT NULL,
+	"event" bigint NOT NULL,
+	"kind" text NOT NULL,
+	"at" timestamp with time zone DEFAULT now() NOT NULL,
+	"milliseconds" integer NOT NULL,
+	"error" text
+);
+--> statement-breakpoint
+CREATE TABLE "webhooks" (
+	"id" uuid PRIMARY KEY DEFAULT uuidv7() NOT NULL,
+	"org_id" uuid NOT NULL,
+	"project_id" uuid NOT NULL,
+	"name" text NOT NULL,
+	"kind" text NOT NULL,
+	"language" text DEFAULT 'en' NOT NULL,
+	"settings" jsonb NOT NULL,
+	"sealed" "bytea",
+	"events" text[] NOT NULL,
+	"environments" text[] NOT NULL,
+	"path" text NOT NULL,
+	"position" bigint NOT NULL,
+	"paused_at" timestamp with time zone,
+	"sent_at" timestamp with time zone,
+	"failing_since" timestamp with time zone,
+	"failures" integer DEFAULT 0 NOT NULL,
+	"next_try_at" timestamp with time zone,
+	"busy_until" timestamp with time zone,
+	"last_error" text,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "webhooks_projectId_name_unique" UNIQUE("project_id","name")
+);
+--> statement-breakpoint
 CREATE TABLE "directories" (
 	"id" uuid PRIMARY KEY DEFAULT uuidv7() NOT NULL,
 	"org_id" uuid NOT NULL,
@@ -583,77 +729,6 @@ CREATE TABLE "validation_rules" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "connections" (
-	"id" uuid PRIMARY KEY DEFAULT uuidv7() NOT NULL,
-	"org_id" uuid NOT NULL,
-	"kind" text NOT NULL,
-	"name" text NOT NULL,
-	"settings" jsonb NOT NULL,
-	"sealed" "bytea",
-	"projects" uuid[],
-	"account" text,
-	"checked_at" timestamp with time zone,
-	"failing_since" timestamp with time zone,
-	"last_error" text,
-	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "connections_orgId_id_unique" UNIQUE("org_id","id"),
-	CONSTRAINT "connections_orgId_name_unique" UNIQUE("org_id","name")
-);
---> statement-breakpoint
-CREATE TABLE "sync_items" (
-	"org_id" uuid NOT NULL,
-	"sync_id" uuid NOT NULL,
-	"key" text NOT NULL,
-	"print" "bytea" NOT NULL,
-	"mark" text,
-	"written_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "sync_items_sync_id_key_pk" PRIMARY KEY("sync_id","key")
-);
---> statement-breakpoint
-CREATE TABLE "sync_runs" (
-	"id" uuid PRIMARY KEY DEFAULT uuidv7() NOT NULL,
-	"org_id" uuid NOT NULL,
-	"sync_id" uuid NOT NULL,
-	"at" timestamp with time zone DEFAULT now() NOT NULL,
-	"seconds" integer NOT NULL,
-	"state" text NOT NULL,
-	"problem" text,
-	"created" text[] NOT NULL,
-	"updated" text[] NOT NULL,
-	"deleted" text[] NOT NULL,
-	"repaired" text[] NOT NULL
-);
---> statement-breakpoint
-CREATE TABLE "syncs" (
-	"id" uuid PRIMARY KEY DEFAULT uuidv7() NOT NULL,
-	"org_id" uuid NOT NULL,
-	"project_id" uuid NOT NULL,
-	"environment_id" uuid NOT NULL,
-	"path" text NOT NULL,
-	"connection_id" uuid NOT NULL,
-	"kind" text NOT NULL,
-	"name" text NOT NULL,
-	"target" jsonb NOT NULL,
-	"place" text NOT NULL,
-	"options" jsonb NOT NULL,
-	"state" text DEFAULT 'new' NOT NULL,
-	"problem" text,
-	"keys" text[] DEFAULT '{}'::text[] NOT NULL,
-	"plan" text,
-	"reads" text[] DEFAULT '{}'::text[] NOT NULL,
-	"removing" boolean DEFAULT false NOT NULL,
-	"paused_at" timestamp with time zone,
-	"dirty_at" timestamp with time zone,
-	"everything" boolean DEFAULT false NOT NULL,
-	"busy_until" timestamp with time zone,
-	"failures" integer DEFAULT 0 NOT NULL,
-	"next_try_at" timestamp with time zone,
-	"checked_at" timestamp with time zone,
-	"synced_at" timestamp with time zone,
-	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "syncs_projectId_name_unique" UNIQUE("project_id","name")
-);
---> statement-breakpoint
 ALTER TABLE "agent_codes" ADD CONSTRAINT "agent_codes_organization_id_organizations_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "audit_events" ADD CONSTRAINT "audit_events_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "audit_streams" ADD CONSTRAINT "audit_streams_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -672,6 +747,22 @@ ALTER TABLE "tokens" ADD CONSTRAINT "tokens_org_id_organizations_id_fk" FOREIGN 
 ALTER TABLE "tokens" ADD CONSTRAINT "tokens_method_id_machine_methods_id_fk" FOREIGN KEY ("method_id") REFERENCES "public"."machine_methods"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "tokens" ADD CONSTRAINT "tokens_app_id_oauth_apps_id_fk" FOREIGN KEY ("app_id") REFERENCES "public"."oauth_apps"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "used_proofs" ADD CONSTRAINT "used_proofs_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "connections" ADD CONSTRAINT "connections_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "sync_items" ADD CONSTRAINT "sync_items_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "sync_items" ADD CONSTRAINT "sync_items_sync_id_syncs_id_fk" FOREIGN KEY ("sync_id") REFERENCES "public"."syncs"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "sync_runs" ADD CONSTRAINT "sync_runs_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "sync_runs" ADD CONSTRAINT "sync_runs_sync_id_syncs_id_fk" FOREIGN KEY ("sync_id") REFERENCES "public"."syncs"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "syncs" ADD CONSTRAINT "syncs_org_id_project_id_projects_org_id_id_fk" FOREIGN KEY ("org_id","project_id") REFERENCES "public"."projects"("org_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "syncs" ADD CONSTRAINT "syncs_org_id_project_id_environment_id_environments_org_id_project_id_id_fk" FOREIGN KEY ("org_id","project_id","environment_id") REFERENCES "public"."environments"("org_id","project_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "syncs" ADD CONSTRAINT "syncs_org_id_connection_id_connections_org_id_id_fk" FOREIGN KEY ("org_id","connection_id") REFERENCES "public"."connections"("org_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "event_counters" ADD CONSTRAINT "event_counters_org_id_project_id_projects_org_id_id_fk" FOREIGN KEY ("org_id","project_id") REFERENCES "public"."projects"("org_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "notice_settings" ADD CONSTRAINT "notice_settings_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "notices" ADD CONSTRAINT "notices_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "notices" ADD CONSTRAINT "notices_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "project_events" ADD CONSTRAINT "project_events_org_id_project_id_projects_org_id_id_fk" FOREIGN KEY ("org_id","project_id") REFERENCES "public"."projects"("org_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "webhook_tries" ADD CONSTRAINT "webhook_tries_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "webhook_tries" ADD CONSTRAINT "webhook_tries_webhook_id_webhooks_id_fk" FOREIGN KEY ("webhook_id") REFERENCES "public"."webhooks"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "webhooks" ADD CONSTRAINT "webhooks_org_id_project_id_projects_org_id_id_fk" FOREIGN KEY ("org_id","project_id") REFERENCES "public"."projects"("org_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "directories" ADD CONSTRAINT "directories_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "directory_people" ADD CONSTRAINT "directory_people_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "directory_people" ADD CONSTRAINT "directory_people_directory_id_directories_id_fk" FOREIGN KEY ("directory_id") REFERENCES "public"."directories"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -710,14 +801,6 @@ ALTER TABLE "secrets" ADD CONSTRAINT "secrets_org_id_project_id_environment_id_e
 ALTER TABLE "shares" ADD CONSTRAINT "shares_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "tags" ADD CONSTRAINT "tags_org_id_project_id_projects_org_id_id_fk" FOREIGN KEY ("org_id","project_id") REFERENCES "public"."projects"("org_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "validation_rules" ADD CONSTRAINT "validation_rules_org_id_project_id_projects_org_id_id_fk" FOREIGN KEY ("org_id","project_id") REFERENCES "public"."projects"("org_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "connections" ADD CONSTRAINT "connections_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "sync_items" ADD CONSTRAINT "sync_items_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "sync_items" ADD CONSTRAINT "sync_items_sync_id_syncs_id_fk" FOREIGN KEY ("sync_id") REFERENCES "public"."syncs"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "sync_runs" ADD CONSTRAINT "sync_runs_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "sync_runs" ADD CONSTRAINT "sync_runs_sync_id_syncs_id_fk" FOREIGN KEY ("sync_id") REFERENCES "public"."syncs"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "syncs" ADD CONSTRAINT "syncs_org_id_project_id_projects_org_id_id_fk" FOREIGN KEY ("org_id","project_id") REFERENCES "public"."projects"("org_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "syncs" ADD CONSTRAINT "syncs_org_id_project_id_environment_id_environments_org_id_project_id_id_fk" FOREIGN KEY ("org_id","project_id","environment_id") REFERENCES "public"."environments"("org_id","project_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "syncs" ADD CONSTRAINT "syncs_org_id_connection_id_connections_org_id_id_fk" FOREIGN KEY ("org_id","connection_id") REFERENCES "public"."connections"("org_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "audit_events_org_id_id_index" ON "audit_events" USING btree ("org_id","id");--> statement-breakpoint
 CREATE INDEX "audit_events_org_id_project_id_id_index" ON "audit_events" USING btree ("org_id","project_id","id");--> statement-breakpoint
 CREATE INDEX "audit_events_org_id_actor_id_id_index" ON "audit_events" USING btree ("org_id","actor_id","id");--> statement-breakpoint
@@ -730,6 +813,13 @@ CREATE INDEX "rate_limits_resets_at_index" ON "rate_limits" USING btree ("resets
 CREATE INDEX "tokens_org_id_principal_id_index" ON "tokens" USING btree ("org_id","principal_id");--> statement-breakpoint
 CREATE INDEX "tokens_parent_id_index" ON "tokens" USING btree ("parent_id");--> statement-breakpoint
 CREATE INDEX "used_proofs_expires_at_index" ON "used_proofs" USING btree ("expires_at");--> statement-breakpoint
+CREATE INDEX "sync_runs_sync_id_id_index" ON "sync_runs" USING btree ("sync_id","id");--> statement-breakpoint
+CREATE INDEX "syncs_org_id_place_index" ON "syncs" USING btree ("org_id","place");--> statement-breakpoint
+CREATE INDEX "syncs_connection_id_index" ON "syncs" USING btree ("connection_id");--> statement-breakpoint
+CREATE INDEX "notices_org_id_user_id_id_index" ON "notices" USING btree ("org_id","user_id","id");--> statement-breakpoint
+CREATE INDEX "notices_created_at_index" ON "notices" USING btree ("created_at");--> statement-breakpoint
+CREATE INDEX "project_events_at_index" ON "project_events" USING btree ("at");--> statement-breakpoint
+CREATE INDEX "webhook_tries_webhook_id_id_index" ON "webhook_tries" USING btree ("webhook_id","id");--> statement-breakpoint
 CREATE UNIQUE INDEX "domains_verified_once" ON "domains" USING btree ("domain") WHERE verified_at is not null;--> statement-breakpoint
 CREATE INDEX "group_members_principal_id_index" ON "group_members" USING btree ("principal_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "invitations_open_email" ON "invitations" USING btree ("org_id","email") WHERE accepted_at is null;--> statement-breakpoint
@@ -746,7 +836,4 @@ CREATE UNIQUE INDEX "secrets_shared_name" ON "secrets" USING btree ("folder_id",
 CREATE UNIQUE INDEX "secrets_personal_name" ON "secrets" USING btree ("folder_id","name","owner_id") WHERE owner_id is not null and deleted_at is null;--> statement-breakpoint
 CREATE INDEX "secrets_environment_id_name_index" ON "secrets" USING btree ("environment_id","name");--> statement-breakpoint
 CREATE INDEX "secrets_reminders" ON "secrets" USING btree ("remind_on") WHERE remind_on is not null and deleted_at is null;--> statement-breakpoint
-CREATE INDEX "shares_expires_at_index" ON "shares" USING btree ("expires_at");--> statement-breakpoint
-CREATE INDEX "sync_runs_sync_id_id_index" ON "sync_runs" USING btree ("sync_id","id");--> statement-breakpoint
-CREATE INDEX "syncs_org_id_place_index" ON "syncs" USING btree ("org_id","place");--> statement-breakpoint
-CREATE INDEX "syncs_connection_id_index" ON "syncs" USING btree ("connection_id");
+CREATE INDEX "shares_expires_at_index" ON "shares" USING btree ("expires_at");

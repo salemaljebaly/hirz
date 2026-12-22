@@ -1,11 +1,12 @@
 import { type AnswerInput, type ConnectionKind, connectionSettings, contract } from "@hirz/contracts";
-import { connections, isDuplicate, projects, syncs, type Transaction } from "@hirz/db";
+import { connections, inOrganization, isDuplicate, projects, syncs, type Transaction } from "@hirz/db";
 import { ProviderError, type Service, service } from "@hirz/providers";
-import { asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { Context, Services } from "../core/context";
 import { done, notFound, Refusal } from "../core/errors";
 import { keepHidden, openHidden, readSettingsOf, sealHidden, split } from "../core/hidden";
 import type { Api } from "../core/server";
+import { connectionKeepers, inform } from "./notices";
 
 export type ConnectionRow = typeof connections.$inferSelect;
 
@@ -31,6 +32,57 @@ export async function connectionFor(ctx: Context, id: string): Promise<Connectio
   const [row] = await ctx.tx.select().from(connections).where(sql`${connections.id}::text = ${id}`);
   if (!row || (row.projects && !row.projects.includes(ctx.project.row.id))) throw notFound("The connection");
   return row;
+}
+
+/** How it went, in the fields of its row. */
+const outcomeOf = (services: Services, tx: Transaction, row: ConnectionRow) =>
+  serviceOf(services, tx, row)
+    .then((client) => client.check())
+    .then(
+      (account) => ({ account, checkedAt: new Date(), failingSince: null, lastError: null }),
+      (error) => ({
+        checkedAt: new Date(),
+        // That the service is down for a moment says nothing about the credential.
+        failingSince: row.failingSince ?? (error instanceof ProviderError && error.mayPass ? null : new Date()),
+        lastError: reasonOf(error).slice(0, 300),
+      }),
+    );
+
+/**
+ * Looks whether stored credentials still work, before somebody needs them.
+ * When one does not, those who manage connections hear about it once. When it
+ * works again, the syncs that waited for it go on.
+ */
+export async function checkConnections(services: Services, { id }: { id?: string }) {
+  const { system, jobs } = services;
+  const rows = await system
+    .select()
+    .from(connections)
+    .where(
+      id ? eq(connections.id, id) : sql`coalesce(${connections.checkedAt}, '-infinity') < now() - interval '1 day'`,
+    )
+    .limit(200);
+  for (const row of rows)
+    await inOrganization(services.app, row.orgId, async (tx) => {
+      await patient(tx);
+      const next = await outcomeOf(services, tx, row);
+      const [now] = await tx
+        .update(connections)
+        .set(next)
+        // Somebody may have typed a new password meanwhile. Then this answer is about the old one.
+        .where(and(eq(connections.id, row.id), row.sealed ? eq(connections.sealed, row.sealed) : undefined))
+        .returning();
+      if (!now) return;
+      if (row.failingSince && !now.failingSince)
+        await tx.update(syncs).set({ nextTryAt: new Date() }).where(eq(syncs.connectionId, row.id));
+      if (now.failingSince && !row.failingSince)
+        await inform({ tx, jobs }, { orgId: row.orgId, projectId: null }, await connectionKeepers(tx, row.orgId), {
+          kind: "connection-failing",
+          about: `${row.id}/${now.failingSince.toISOString()}`,
+          data: { name: row.name, place: row.name, reason: now.lastError ?? "" },
+          page: "/settings/connections",
+        });
+    }).catch((error) => services.log.error("A connection could not be checked", { connection: row.id, error }));
 }
 
 export function connectionsModule(api: Api) {
@@ -144,16 +196,7 @@ export function connectionsModule(api: Api) {
       const old = await rowOf(ctx, params.connection);
       ctx.note({ target: old.name });
       await patient(ctx.tx);
-      const result = await serviceOf(services, ctx.tx, old)
-        .then((client) => client.check())
-        .then(
-          (account) => ({ account, ...worked, checkedAt: new Date() }),
-          (error) => ({
-            checkedAt: new Date(),
-            failingSince: old.failingSince ?? new Date(),
-            lastError: reasonOf(error).slice(0, 300),
-          }),
-        );
+      const result = await outcomeOf(services, ctx.tx, old);
       const [row] = await ctx.tx.update(connections).set(result).where(eq(connections.id, old.id)).returning();
       return show(ctx, row!);
     },

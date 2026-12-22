@@ -16,6 +16,7 @@ import { asSystem } from "../../core/as-system";
 import type { Context, Services } from "../../core/context";
 import { notFound, Refusal } from "../../core/errors";
 import { connectionFor, reasonOf, serviceOf } from "../connections";
+import { adminsOf, inform } from "../notices";
 import type { Environment } from "../secrets/places";
 import { Reader } from "../secrets/read";
 import { comparePlaces, type Known, type Planned, type Wanted } from "./plan";
@@ -402,6 +403,7 @@ export async function runSync(services: Services, { id, check = false }: { id: s
     const failures = good ? 0 : row.failures + 1;
     const wait = outcome.wait === 0 ? Math.min(3600, 30 * 2 ** Math.min(failures, 7)) : outcome.wait;
     await finished(services, row, outcome, started);
+    await report(services, row, outcome, failures);
     // Released only when nothing changed since the start. Otherwise the same worker goes on, if that can help.
     const again = good || outcome.state === "blocked" || outcome.state === "asks";
     const [released] = await system
@@ -420,6 +422,41 @@ export async function runSync(services: Services, { id, check = false }: { id: s
       .returning({ id: syncs.id });
     if (released) return;
   }
+}
+
+const needsPerson: SyncState[] = ["refused", "blocked", "asks"];
+const patience = 4;
+/**
+ * People hear about a sync that stopped once, and once more when it goes on.
+ * A service that is down for some minutes is no news: that passes by itself.
+ */
+async function report(services: Services, row: SyncRow, { state, problem }: Outcome, failures: number) {
+  const good = state === "in-step" || state === "changed-there";
+  if (good ? !row.reportedAt : row.reportedAt || !(needsPerson.includes(state) || failures >= patience)) return;
+  const where = { orgId: row.orgId, projectId: row.projectId };
+  await asSystem(services, where, { id: row.id, name: `Sync: ${row.name}` }, async (ctx) => {
+    const [now] = await ctx.tx
+      .update(syncs)
+      .set({ reportedAt: good ? null : new Date() })
+      .where(eq(syncs.id, row.id))
+      .returning();
+    if (!now) return;
+    const { slug } = await environmentFor(ctx.tx, row);
+    const about = { id: row.id, name: row.name, kind: row.kind, environment: slug, path: row.path };
+    if (good) return ctx.emit("sync.recovered", about);
+    const reason = problem ?? "";
+    ctx.emit("sync.failed", { ...about, state, problem: reason });
+    const { name: project, slug: at } = ctx.project.row;
+    const to = { tx: ctx.tx, jobs: services.jobs };
+    await inform(to, where, await adminsOf(ctx.tx, row.projectId), {
+      kind: "sync-failed",
+      about: `${row.id}/${now.reportedAt!.toISOString()}`,
+      data: { name: row.name, project, place: `${project}, ${slug}${row.path === "/" ? "" : row.path}`, reason },
+      page: `/projects/${at}/syncs`,
+    });
+  });
+  // The credential may be the reason, and then other syncs are next. It is looked at on its own.
+  if (state === "refused") await services.jobs.send(services.system, "connections.check", { id: row.connectionId });
 }
 
 /** Kept when something was changed, or when the state is another one than before. */

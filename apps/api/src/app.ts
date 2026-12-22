@@ -11,9 +11,11 @@ import { auditModule } from "./modules/audit";
 import { connectionsModule } from "./modules/connections";
 import { devicesModule } from "./modules/devices";
 import { directoriesModule } from "./modules/directories";
+import { eventsModule } from "./modules/events";
 import { groupsModule } from "./modules/groups";
 import { insightsModule } from "./modules/insights";
 import { machinesModule } from "./modules/machines";
+import { noticesModule } from "./modules/notices";
 import { oauthAppsModule } from "./modules/oauth-apps";
 import { organizationsModule } from "./modules/organizations";
 import { projectsModule } from "./modules/projects";
@@ -74,5 +76,7 @@ export function createApi(services: Services): Api {
   insightsModule(api);
   connectionsModule(api);
   syncsModule(api);
+  eventsModule(api);
+  noticesModule(api);
   return api;
 }

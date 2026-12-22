@@ -401,7 +401,32 @@ export async function writeCommit(
     actorId: ctx.actor.id,
     actorName: ctx.actor.name,
   });
+  ctx.emit("secrets.changed", () => changesIn(ctx, environment, id));
   await wakeSyncs(ctx, environment);
+}
+
+const listed = 200;
+/** What a commit did to the shared secrets. Personal values of somebody are nobody's business. */
+async function changesIn(ctx: Context, environment: Pick<Environment, "slug">, commitId: string) {
+  const [commit] = await ctx.tx.select().from(commits).where(eq(commits.id, commitId));
+  const rows = await ctx.tx
+    .select({ before: commitChanges.before, after: commitChanges.after })
+    .from(commitChanges)
+    .where(and(eq(commitChanges.commitId, commitId), isNull(commitChanges.ownerId)));
+  if (!commit || !rows.length) return;
+  const changes = rows.map(({ before, after }) => {
+    const { name, path } = (after ?? before)!;
+    const moved = !!before && !!after && (before.name !== name || before.path !== path);
+    const change = !before ? "created" : !after ? "deleted" : moved ? "moved" : "updated";
+    return { name, path, change, ...(moved && { from: { name: before.name, path: before.path } }) } as const;
+  });
+  changes.sort((a, b) => (`${a.path}/${a.name}` < `${b.path}/${b.name}` ? -1 : 1));
+  return {
+    environment: environment.slug,
+    commit: { id: commit.id, number: commit.number, message: commit.message },
+    changes: changes.slice(0, listed),
+    more: Math.max(0, changes.length - listed),
+  };
 }
 
 function notManaged(ctx: Context, row: SecretRow) {

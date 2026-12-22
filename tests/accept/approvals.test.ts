@@ -197,6 +197,9 @@ test("no route, import, CLI command or agent writes to a protected path without 
     "rules.delete",
     ...["policies.create", "policies.update", "policies.delete"],
     ...["requests.ask", "requests.review", "requests.breakGlass", "requests.cancel"],
+    // They send secrets away and change none here. The one that brings some in has its own test in sync-core.
+    ...["create", "update", "plan", "start", "run", "delete", "choices", "bring"].map((name) => `syncs.${name}`),
+    ...["create", "update", "test", "renewKey", "replay", "delete"].map((name) => `webhooks.${name}`),
   ];
   const unknown = [...server.api.entries.values()]
     .filter(
@@ -309,7 +312,7 @@ test("in an emergency the requester goes on alone, only where the policy allows 
   expect(await code(smash(first!))).toBe("not_allowed");
   expect(await smash(dev!)).toMatchObject({ status: "approved", brokeGlass: true });
   const { rows } = await server.database.system.execute<{ to: string }>(
-    sql`select data->>'to' as "to" from jobs.job where name = 'mail.send' and data->>'kind' = 'request-glass' and data->>'id' = ${id}`,
+    sql`select user_id as "to" from notices where kind = 'request-glass' and about = ${id}`,
   );
   expect(rows.map((r) => r.to).sort()).toEqual([first!.person.id, second!.person.id].sort());
   const { items } = await boss.call(contract.audit.list, { query: { action: "requests.breakGlass" } });
