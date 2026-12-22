@@ -2,7 +2,7 @@ import { passkey } from "@better-auth/passkey";
 import type { Settings } from "@hirz/config";
 import { sha256 } from "@hirz/crypto";
 import type { Database } from "@hirz/db";
-import { betterAuth } from "better-auth";
+import { type BetterAuthOptions, betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { getMigrations } from "better-auth/db/migration";
 import { twoFactor } from "better-auth/plugins";
@@ -10,6 +10,7 @@ import { sql } from "drizzle-orm";
 import { type Client, Pool } from "pg";
 import { Refusal } from "./errors";
 import { clearLimit, limit } from "./limits";
+import type { Log } from "./log";
 import type { SendMail } from "./mail";
 
 /** The caller's address, worked out by us. The browser cannot set it: it is overwritten on every request. */
@@ -164,14 +165,23 @@ function asApiError(error: unknown): never {
   throw error;
 }
 
-export function makeAuth(settings: Settings, system: Database, send: SendMail) {
+export function makeAuth(settings: Settings, system: Database, send: SendMail, log: Log) {
   const pool = new Pool({
     connectionString: settings.DATABASE_URL,
     max: settings.DATABASE_POOL,
     options: "-c role=hirz_system -c search_path=auth -c statement_timeout=30000",
   });
   pool.on("error", () => {});
-  return Object.assign(betterAuth(options(settings, pool, system, send)), {
+  // Its lines go through our log, which knows what must not be written.
+  const logger: BetterAuthOptions["logger"] = {
+    level: "warn",
+    log: (level, message, ...details) => log[level](`Sign-in: ${message}`, details.length ? { details } : {}),
+  };
+  const onError = (error: unknown) => {
+    // A refusal is an answer, not a fault.
+    if (!(error instanceof APIError)) log.error("Sign-in failed", { error });
+  };
+  return Object.assign(betterAuth({ ...options(settings, pool, system, send), logger, onAPIError: { onError } }), {
     close: () => pool.end(),
   });
 }

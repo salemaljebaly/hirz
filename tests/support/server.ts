@@ -5,6 +5,7 @@ import { testDatabase } from "@hirz/db/testing";
 import { createApi } from "../../apps/api/src/app";
 import type { Mail } from "../../apps/api/src/core/mail";
 import { migrate, start } from "../../apps/api/src/services";
+import { collector, keep, plant, spill } from "./canaries";
 
 const origin_ = "http://localhost:3000";
 type Input<R extends Route> = Partial<Params<R>> & {
@@ -77,18 +78,21 @@ export class Client {
     );
     const response = await this.fetch(path + (search.size ? `?${search}` : ""), {
       method: route.method,
-      body: route.body ? (body ?? {}) : undefined,
+      body: route.body ? keep(route.body, body ?? {}) : undefined,
       headers,
     });
     const answer = await response.json();
-    if (!response.ok) throw new Failed(response.status, answer.error.code, answer.error.message, answer.error.details);
-    return answer;
+    if (!response.ok) {
+      spill([JSON.stringify(answer)]);
+      throw new Failed(response.status, answer.error.code, answer.error.message, answer.error.details);
+    }
+    return keep(route.response, answer);
   }
 
   async signUp(
     name: string,
     email = `${name.toLowerCase().replace(/[^a-z0-9]/g, "") || "someone"}-${crypto.randomUUID().slice(0, 8)}@example.com`,
-    password = "a long enough password",
+    password = plant("a long enough password"),
   ) {
     const response = await this.fetch("/api/auth/sign-up/email", {
       method: "POST",
@@ -114,8 +118,10 @@ export async function testServer(settings: Record<string, string> = {}) {
     LOG_LEVEL: "debug",
     HIRZ_URL: origin_,
     HIRZ_TRUSTED_PROXIES: "1",
+    OTEL_EXPORTER_OTLP_ENDPOINT: collector().url,
     ...settings,
   });
+  for (const value of [rootKey, config.HIRZ_SESSION_SECRET]) plant(value);
   await migrate(config);
   const mails: Mail[] = [];
   const logs: string[] = [];
@@ -145,8 +151,10 @@ export async function testServer(settings: Record<string, string> = {}) {
     client: () => new Client(url, config.HIRZ_URL),
     async stop() {
       await server.stop(true);
+      const metrics = services.telemetry.metrics();
       await services.stop();
       await database.drop();
+      spill([...logs, metrics, ...collector().bodies]);
     },
   };
 }

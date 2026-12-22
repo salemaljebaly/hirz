@@ -1,0 +1,14 @@
+{
+  "name": "@hirz/providers",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@hirz/crypto": "workspace:*",
+    "aws4fetch": "1.0.20"
+  }
+}

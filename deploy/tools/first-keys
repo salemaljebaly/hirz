@@ -1,0 +1,17 @@
+#!/bin/sh
+# Makes the keys of a new installation, once. What exists is never touched.
+set -eu
+umask 077
+random() { head -c 32 /dev/urandom | od -An -v -tx1 | tr -d ' \n'; }
+keep() { # file, owner, value
+  [ -s "$1" ] && return
+  printf %s "$3" >"$1.new"
+  chown "$2" "$1.new"
+  mv "$1.new" "$1"
+}
+# 1000 is the user of the server, 70 the user of PostgreSQL.
+keep /keys/server/root-key 1000:1000 "${HIRZ_ROOT_KEY:-$(random)}"
+keep /keys/server/session-secret 1000:1000 "$(random)"
+keep /keys/database/password 70:70 "$(random)"
+keep /keys/database/url 1000:1000 "postgres://hirz:$(cat /keys/database/password)@database:5432/hirz"
+chmod 755 /keys/server /keys/database

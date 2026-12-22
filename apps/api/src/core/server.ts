@@ -70,7 +70,21 @@ export class Api {
       c.header("x-content-type-options", "nosniff");
       c.header("referrer-policy", "no-referrer");
       const started = performance.now();
-      await next();
+      const { method } = c.req;
+      await services.telemetry.span(
+        "request",
+        async (add) => {
+          await next();
+          add({ route: routePath(c, -1), status: c.res.status });
+        },
+        {
+          metric: "hirz_request_seconds",
+          labels: { method },
+          attributes: { "request.id": id },
+          parent: c.req.header("traceparent") ?? null,
+          server: true,
+        },
+      );
       services.log.debug("Answered", {
         method: c.req.method,
         path: routePath(c),

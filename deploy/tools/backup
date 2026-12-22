@@ -1,0 +1,15 @@
+#!/bin/sh
+# Writes the whole database to one file in /backups and proves that it can be read.
+# Secrets in it are sealed: without the root key nobody can open them, you included.
+set -eu
+umask 077
+name=${1:-hirz-$(date -u +%Y%m%d-%H%M%S).dump}
+url=$(cat /keys/database/url)
+trap 'rm -f "/backups/$name.part"' EXIT
+pg_dump --format=custom --no-owner --file="/backups/$name.part" "$url"
+pg_restore --list "/backups/$name.part" | grep -q 'TABLE DATA public organization_keys' || { echo "The backup is not complete." >&2; exit 1; }
+mv "/backups/$name.part" "/backups/$name"
+if [ "${HIRZ_KEEP_BACKUPS:-0}" -gt 0 ]; then
+  ls -1t /backups/hirz-*.dump | tail -n +"$((HIRZ_KEEP_BACKUPS + 1))" | while read -r old; do rm -f "$old"; done
+fi
+echo "Saved $name ($(du -h "/backups/$name" | cut -f1)). Keep the root key in another place: 'root-key' shows it."

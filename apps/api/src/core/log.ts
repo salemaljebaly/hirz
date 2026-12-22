@@ -1,4 +1,5 @@
 import type { Settings } from "@hirz/config";
+import type { Telemetry } from "./telemetry";
 
 const levels = { debug: 0, info: 1, warn: 2, error: 3 };
 /** Names that never belong in a log line, wherever they appear. */
@@ -36,19 +37,37 @@ const withoutTokens = (text: string) =>
   text.replace(/\bhz[a-z]?_[\w-]{10,}/g, "[token]").replace(/\bparams:[\s\S]*?(?=\n\s+at |$)/g, "params: [hidden]");
 
 export type Log = ReturnType<typeof makeLog>;
-export function makeLog(level: Settings["LOG_LEVEL"], write: (line: string) => void = (line) => console.log(line)) {
+export function makeLog(
+  level: Settings["LOG_LEVEL"],
+  write: (line: string) => void = (line) => console.log(line),
+  telemetry?: Telemetry,
+) {
   const at =
     (name: keyof typeof levels) =>
     (message: string, fields: Record<string, unknown> = {}) => {
       if (levels[name] < levels[level]) return;
+      const [text, clean] = [withoutTokens(message), redact(fields) as object];
+      const trace = telemetry?.current()?.trace;
       write(
         JSON.stringify({
           time: new Date().toISOString(),
           level: name,
-          message: withoutTokens(message),
-          ...(redact(fields) as object),
+          message: text,
+          ...clean,
+          ...(trace && { trace }),
         }),
       );
+      if (levels[name] >= levels.warn)
+        telemetry?.line(
+          name,
+          text,
+          Object.fromEntries(
+            Object.entries(clean).map(([key, value]) => [
+              key,
+              typeof value === "object" ? JSON.stringify(value) : value,
+            ]),
+          ),
+        );
     };
   return { debug: at("debug"), info: at("info"), warn: at("warn"), error: at("error") };
 }

@@ -1,12 +1,13 @@
 import type { Services } from "./core/context";
 import type { JobData, JobName } from "./core/jobs";
 import { cleanUp } from "./modules/cleanup";
-import { remind } from "./modules/reminders";
+import { remind, sendMail } from "./modules/reminders";
 
 type Handler<N extends JobName> = (services: Services, data: JobData[N]) => Promise<void>;
 const handlers: { [N in JobName]?: Handler<N> } = {
   "secrets.remind": remind,
   "cleanup.run": cleanUp,
+  "mail.send": sendMail,
 };
 
 /** Starts taking jobs. A handler that throws is tried again, later and later, then lands in the dead letters. */
@@ -18,7 +19,10 @@ export async function work(services: Services) {
       async (jobs: { id: string; data: unknown }[]) => {
         for (const job of jobs) {
           try {
-            await handler(services, job.data as never);
+            await services.telemetry.span(name, () => handler(services, job.data as never), {
+              metric: "hirz_job_seconds",
+              labels: { job: name },
+            });
           } catch (error) {
             services.log.error("A job failed", { job: name, id: job.id, error });
             throw new Error(error instanceof Error ? error.name : "failed");

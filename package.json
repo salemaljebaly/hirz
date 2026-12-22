@@ -27,6 +27,7 @@
     "@hirz/crypto": "workspace:*",
     "@hirz/db": "workspace:*",
     "@hirz/permissions": "workspace:*",
+    "@hirz/providers": "workspace:*",
     "@hirz/sdk": "workspace:*",
     "@modelcontextprotocol/client": "2.6.0",
     "@types/bun": "1.5.0",

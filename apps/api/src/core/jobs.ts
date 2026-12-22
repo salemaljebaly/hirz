@@ -6,7 +6,8 @@ import type { Log } from "./log";
 
 /** Every background job. A payload holds ids and never a value. */
 export type JobData = {
-  "mail.send": { orgId: string; kind: string; id: string };
+  /** `id` is what the mail is about, and `to` the person who gets it. */
+  "mail.send": { orgId: string; kind: string; id: string; to?: string };
   "secrets.remind": Record<string, never>;
   "cleanup.run": Record<string, never>;
   "audit.deliver": { orgId: string; streamId: string };

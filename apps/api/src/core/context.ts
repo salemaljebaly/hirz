@@ -6,6 +6,7 @@ import type { Jobs } from "./jobs";
 import type { Keys, ProjectKeys } from "./keys";
 import type { Log } from "./log";
 import type { SendMail } from "./mail";
+import type { Telemetry } from "./telemetry";
 
 /** What the process has: made once at start. */
 export type Services = {
@@ -17,6 +18,7 @@ export type Services = {
   jobs: Jobs;
   log: Log;
   mail: SendMail;
+  telemetry: Telemetry;
 };
 
 export type Actor = {

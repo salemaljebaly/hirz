@@ -1,0 +1,15 @@
+#!/bin/sh
+# Shows the root key, so that it can be kept in a safe place. `root-key set` reads one from standard input.
+set -eu
+file=/keys/server/root-key
+if [ "${1:-}" = set ]; then
+  umask 077
+  read -r key
+  printf %s "$key" >"$file.new"
+  chown 1000:1000 "$file.new"
+  mv "$file.new" "$file"
+  echo "Saved. Start Hirz again to use it."
+else
+  cat "$file"
+  echo
+fi

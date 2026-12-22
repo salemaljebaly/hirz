@@ -1,5 +1,8 @@
+import { sha256 } from "@hirz/crypto";
 import { sql } from "drizzle-orm";
 import type { Services } from "./core/context";
+import { Refusal } from "./core/errors";
+import { jobsSchema } from "./core/jobs";
 import { mcp } from "./core/mcp";
 import { Api } from "./core/server";
 import { agentsModule } from "./modules/agents";
@@ -10,12 +13,35 @@ import { secretsModule } from "./modules/secrets";
 import { sharesModule } from "./modules/shares";
 import { tokensModule } from "./modules/tokens";
 
+/** What waits, what is late, and what gave up. */
+async function gauges({ system, app }: Services) {
+  const { rows } = await system.execute<{ name: string; state: string; count: number }>(
+    sql`select name, state::text, count(*)::int from ${sql.identifier(jobsSchema)}.job
+        where state in ('created', 'retry', 'active', 'failed') group by 1, 2 order by 1, 2`,
+  );
+  return [
+    ...rows.map(({ name, state, count }) => ({
+      name: "hirz_jobs",
+      labels: `job="${name}",state="${state}"`,
+      value: count,
+    })),
+    { name: "hirz_database_waiting", labels: "", value: app.$client.waitingCount + system.$client.waitingCount },
+  ];
+}
+
 export function createApi(services: Services): Api {
   const api = new Api(services);
   api.http.get("/health", (c) => c.json({ ok: true }));
   api.http.get("/ready", async (c) => {
     await services.system.execute(sql`select 1`);
     return c.json({ ok: true });
+  });
+  api.http.get("/metrics", async (c) => {
+    const token = services.settings.HIRZ_METRICS_TOKEN;
+    if (!token) return c.notFound();
+    if (sha256(c.req.header("authorization") ?? "") !== sha256(`Bearer ${token}`))
+      throw new Refusal("not_signed_in", "Send the token of HIRZ_METRICS_TOKEN.");
+    return c.text(services.telemetry.metrics(await gauges(services)));
   });
   api.http.get("/openapi.json", (c) => c.json(api.openApi()));
   organizationsModule(api);

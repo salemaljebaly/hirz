@@ -1,0 +1,155 @@
+# Hirz on one machine:
+#
+#   docker compose up -d --wait
+#
+# Then open http://localhost:3000. The first start makes its own keys. Save
+# the root key somewhere else, without it a backup cannot be read:
+#
+#   docker compose run --rm tools root-key
+#
+# On a server with a domain, put these two lines in `.env` and add `--profile https`:
+#
+#   HIRZ_DOMAIN=secrets.example.com
+#   HIRZ_URL=https://secrets.example.com
+
+name: hirz
+
+x-server: &server
+  image: hirz/server
+  build: { context: ., target: server, secrets: &ca [ca] }
+  restart: unless-stopped
+  user: "1000:1000"
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  env_file: [{ path: .env, required: false }]
+  environment:
+    HIRZ_URL: ${HIRZ_URL:-http://localhost:${HIRZ_WEB_PORT:-3000}}
+    HIRZ_TRUSTED_PROXIES: ${HIRZ_TRUSTED_PROXIES:-1}
+    HIRZ_ROOT_KEY: ""
+    HIRZ_ROOT_KEY_FILE: /keys/server/root-key
+    HIRZ_SESSION_SECRET_FILE: /keys/server/session-secret
+    DATABASE_URL_FILE: /keys/database/url
+  volumes:
+    - server-keys:/keys/server:ro
+    - database-keys:/keys/database:ro
+  depends_on:
+    database: { condition: service_healthy }
+    first-keys: { condition: service_completed_successfully }
+
+services:
+  first-keys:
+    image: hirz/tools
+    build: &tools { context: ., target: tools }
+    command: first-keys
+    network_mode: none
+    environment:
+      HIRZ_ROOT_KEY: ${HIRZ_ROOT_KEY:-}
+    volumes:
+      - server-keys:/keys/server
+      - database-keys:/keys/database
+
+  database:
+    image: postgres:19-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: hirz
+      POSTGRES_DB: hirz
+      POSTGRES_PASSWORD_FILE: /keys/database/password
+    volumes:
+      - database:/var/lib/postgresql
+      - database-keys:/keys/database:ro
+    healthcheck:
+      # Over TCP, because the server that prepares a new database listens on its socket only.
+      test: pg_isready -h 127.0.0.1 -U hirz
+      interval: 10s
+      start_period: 60s
+      start_interval: 1s
+    depends_on:
+      first-keys: { condition: service_completed_successfully }
+
+  api:
+    <<: *server
+
+  worker:
+    <<: *server
+    command: [bun, server/worker.js]
+    healthcheck: { disable: true }
+
+  web:
+    image: hirz/web
+    build: { context: ., target: web, secrets: *ca }
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp, /app/apps/web/.next/cache]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      HIRZ_API_URL: http://api:4000
+    depends_on:
+      api: { condition: service_healthy }
+
+  # The only door. It writes the caller's real address into X-Forwarded-For and
+  # throws away what the caller claims, so limits by network can be trusted.
+  door: &door
+    image: caddy:2-alpine
+    restart: unless-stopped
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    environment:
+      SITE: ":3000"
+    configs: [{ source: door, target: /etc/caddy/Caddyfile }]
+    volumes: [certificates:/data]
+    ports:
+      - "${HIRZ_WEB_ADDRESS:-127.0.0.1}:${HIRZ_WEB_PORT:-3000}:3000"
+    depends_on:
+      web: { condition: service_healthy }
+    healthcheck:
+      test: wget -q -O /dev/null http://127.0.0.1:2019/config/
+      interval: 10s
+      start_period: 30s
+      start_interval: 1s
+
+  # The same for a domain, with a certificate that is made and renewed by itself.
+  https:
+    <<: *door
+    profiles: [https]
+    environment:
+      SITE: ${HIRZ_DOMAIN:-localhost}
+    ports: ["80:80", "443:443", "443:443/udp"]
+
+  # docker compose run --rm tools backup
+  # docker compose stop api worker && docker compose run --rm tools restore <file>
+  tools:
+    image: hirz/tools
+    build: *tools
+    command: backup
+    profiles: [tools]
+    volumes:
+      - server-keys:/keys/server
+      - database-keys:/keys/database
+      - ${HIRZ_BACKUPS:-./backups}:/backups
+    environment:
+      HIRZ_KEEP_BACKUPS: ${HIRZ_KEEP_BACKUPS:-0}
+    depends_on:
+      database: { condition: service_healthy }
+
+configs:
+  door:
+    content: |
+      {$$SITE} {
+        reverse_proxy web:3000
+        @secure protocol https
+        header @secure Strict-Transport-Security max-age=31536000
+      }
+
+secrets:
+  ca:
+    file: ${HIRZ_BUILD_CA:-/dev/null}
+
+volumes:
+  database:
+  server-keys:
+  database-keys:
+  certificates:

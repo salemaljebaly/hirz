@@ -20,7 +20,9 @@ const Settings = z.object({
   HIRZ_ROOT_KEY: z.string().optional(),
   HIRZ_ROOT_KEY_FILE: z.string().optional(),
   HIRZ_ROOT_KEY_SERVICE: z.string().optional(),
-  /** The root key that was used before, while the stored keys move to the new one. */
+  /** Another address for the key service, such as a private one. */
+  HIRZ_ROOT_KEY_SERVICE_URL: z.url().optional(),
+  /** The root key that was used before, while the stored keys move to the new one. A key, or the name of a service. */
   HIRZ_PREVIOUS_ROOT_KEY: z.string().optional(),
   HIRZ_SESSION_SECRET: z.string().min(32, "has to be 32 characters or more"),
   /** How many proxies of yours stand in front. Forwarding headers beyond them are ignored. */
@@ -35,7 +37,12 @@ const Settings = z.object({
   GITHUB_CLIENT_SECRET: z.string().optional(),
   GITLAB_CLIENT_ID: z.string().optional(),
   GITLAB_CLIENT_SECRET: z.string().optional(),
+  /** An OpenTelemetry collector that takes traces and error lines as JSON over HTTP. */
   OTEL_EXPORTER_OTLP_ENDPOINT: z.url().optional(),
+  /** `name=value` pairs, separated with commas. */
+  OTEL_EXPORTER_OTLP_HEADERS: z.string().default(""),
+  /** Opens /metrics to whoever sends this as a bearer token. */
+  HIRZ_METRICS_TOKEN: z.string().min(16, "has to be 16 characters or more").optional(),
   LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
 });
 
