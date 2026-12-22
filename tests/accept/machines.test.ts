@@ -483,6 +483,27 @@ test("changing a template changes every identity that uses it", async () => {
   ).toBe("invalid_request");
 });
 
+test("the lists tell how a machine signs in, when it last did, and who uses shared settings", async () => {
+  const shared = await boss.call(machineTemplates.create, {
+    body: {
+      kind: "oidc",
+      name: "Pipelines",
+      settings: { issuer: "https://ci.example", audiences: ["a"], subjects: ["b"] },
+    },
+  });
+  const made = await machine("universal");
+  await boss.call(machines.setMethod, { machine: made.id, kind: "oidc", body: { template: shared.id } });
+  const { clientId, clientSecret } = await boss.call(machines.createClientSecret, { machine: made.id, body: {} });
+  const find = async () =>
+    (await boss.call(machines.list, { query: { limit: 200 } })).items.find((m) => m.id === made.id)!;
+  expect(await find()).toMatchObject({ methods: ["oidc", "universal"], lastUsedAt: null });
+  const { token } = await signIn({ method: "universal", clientId, clientSecret });
+  await Object.assign(server.client(), { token }).call(projects.list);
+  expect((await find()).lastUsedAt).not.toBeNull();
+  const { items } = await boss.call(machineTemplates.list);
+  expect(items.find((t) => t.id === shared.id)!.machines).toBe(1);
+});
+
 test("nobody becomes more through a machine", async () => {
   const lead = await join(server, boss, "Lead", "admin");
   const { id } = await boss.call(machines.create, { body: { name: "Powerful", role: "owner" } });

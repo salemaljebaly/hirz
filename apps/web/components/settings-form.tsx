@@ -1,0 +1,105 @@
+"use client";
+import { ApiError } from "@hirz/contracts";
+import { useTranslations } from "next-intl";
+import { useMemo, useState } from "react";
+import type { z } from "zod";
+import { useAdvanced } from "@/lib/advanced";
+import { type Draft, fieldsOf, type SettingsField, toDraft, toSettings } from "@/lib/settings-fields";
+import { Field, Input, Textarea, Toggle } from "./ui/field";
+import { Select } from "./ui/select";
+
+type Problem = { field: string; problem: string };
+const problemsOf = (error: unknown) =>
+  error instanceof ApiError ? ((error.details.problems as Problem[] | undefined) ?? []) : [];
+
+/** The state of a form that is made from a schema. */
+export function useSettingsForm(type: z.ZodType, settings?: Record<string, unknown>) {
+  const fields = useMemo(() => fieldsOf(type), [type]);
+  const [draft, setDraft] = useState<Draft>(() => toDraft(fields, settings));
+  return { fields, draft, setDraft, read: () => toSettings(fields, draft) };
+}
+
+export function SettingsFields({
+  form: { fields, draft, setDraft },
+  of,
+  kept = false,
+  error,
+}: {
+  form: ReturnType<typeof useSettingsForm>;
+  /** What the settings are for. A word that means something else there has its own label. */
+  of: string;
+  /** Secrets are stored already, so they may stay empty. */
+  kept?: boolean;
+  error?: unknown;
+}) {
+  const t = useTranslations("fields");
+  const common = useTranslations("common");
+  const [advanced] = useAdvanced();
+  const problems = problemsOf(error);
+  const words = (field: SettingsField, area: "labels" | "hints") => {
+    const own = `${area}.${of}_${field.name}` as "labels.url";
+    const shared = `${area}.${field.name}` as "labels.url";
+    return t.has(own) ? t(own) : t.has(shared) ? t(shared) : undefined;
+  };
+  const inUse = (field: SettingsField) => {
+    const usual = toDraft([field])[field.name];
+    return draft[field.name] !== usual;
+  };
+  return fields
+    .filter((field) => field.main || advanced || inUse(field))
+    .map((field) => {
+      const { name, kind, secret, needed } = field;
+      const label = words(field, "labels") ?? name;
+      const hint = secret && kept ? t("kept") : words(field, "hints");
+      const value = draft[name] ?? "";
+      const set = (next: string | boolean) => setDraft((now) => ({ ...now, [name]: next }));
+      if (kind === "toggle")
+        return <Toggle key={name} label={label} hint={hint} checked={value === true} onCheckedChange={set} />;
+      const text = String(value);
+      const required = needed && !(secret && kept);
+      const many = kind !== "text" && kind !== "number";
+      return (
+        <Field
+          key={name}
+          label={label}
+          hint={hint}
+          error={problems.find((p) => p.field.split(".")[1] === name)?.problem}
+          {...(!required && { optional: common("optional") })}
+        >
+          {kind === "choice" ? (
+            <Select
+              label={label}
+              value={text}
+              onChange={set}
+              options={field.choices.map((choice) => ({
+                value: choice,
+                label: t.has(`choices.${choice}` as "choices.never")
+                  ? t(`choices.${choice}` as "choices.never")
+                  : choice,
+              }))}
+            />
+          ) : many ? (
+            <Textarea
+              value={text}
+              onChange={(event) => set(event.target.value)}
+              required={required}
+              dir="ltr"
+              spellCheck={false}
+              rows={kind === "lines" || kind === "certificates" ? 5 : 3}
+              className="font-mono text-[13px]"
+            />
+          ) : (
+            <Input
+              value={text}
+              onValueChange={(next) => set(String(next))}
+              required={required}
+              type={secret ? "password" : kind === "number" ? "number" : "text"}
+              autoComplete={secret ? "new-password" : "off"}
+              spellCheck={false}
+              dir="ltr"
+            />
+          )}
+        </Field>
+      );
+    });
+}

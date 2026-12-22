@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { mkdirSync } from "node:fs";
 import { contract } from "@hirz/contracts";
+import { sql } from "drizzle-orm";
 import { accessibilityProblems, sidewaysScroll, type TestBrowser, testBrowser } from "../support/browser";
 import { join, owner } from "../support/server";
 
@@ -84,6 +85,7 @@ beforeAll(async () => {
   await me.call(contract.shares.create, {
     body: { kind: "request", title: "The key of the bank" },
   });
+  await teams(omar, project);
   await omar
     .call(contract.organizations.createRole, {
       body: { scope: "project", slug: "x", name: "x", rules: [] },
@@ -92,18 +94,117 @@ beforeAll(async () => {
 }, 240_000);
 afterAll(() => hirz.stop());
 
+/** Groups, machines, approvals, sign-in and what somebody read over a month. */
+async function teams(omar: Awaited<ReturnType<typeof join>>, project: string) {
+  const group = await me.call(contract.groups.create, { body: { name: "Checkout team", role: "member" } });
+  await me.call(contract.groups.add, { group: group.id, body: { kind: "user", id: omar.person.id } });
+  const machine = await me.call(contract.machines.create, { body: { name: "Deploy pipeline" } });
+  await me.call(contract.machines.create, { body: { name: "Shop API" } });
+  pages.machine = `/machines/${machine.id}`;
+  const set = (kind: string, settings: object) =>
+    me.call(contract.machines.setMethod, { machine: machine.id, kind, body: { settings } as never });
+  await set("universal", {});
+  await set("oidc", {
+    issuer: "https://token.actions.githubusercontent.com",
+    audiences: ["https://hirz.example.com"],
+    subjects: ["repo:acme/shop:ref:refs/heads/main"],
+  });
+  await me.call(contract.machines.createClientSecret, { machine: machine.id, body: { name: "Runner 1" } } as never);
+  await me.call(contract.projects.grant, {
+    project,
+    body: { principal: { kind: "machine", id: machine.id }, role: "viewer" },
+  });
+  await me.call(contract.machineTemplates.create, {
+    body: {
+      kind: "kubernetes",
+      name: "Production cluster",
+      settings: { host: "https://cluster.example.com:6443", namespaces: ["shop"], names: ["api"] },
+    },
+  });
+  for (const kind of ["change", "access"] as const)
+    await me.call(contract.policies.create, {
+      project,
+      body: {
+        kind,
+        name: kind === "change" ? "Two pairs of eyes" : "On call",
+        environments: ["prod"],
+        steps: [{ approvers: [{ kind: "group", id: group.id }], needed: 1 }],
+        breakGlass: true,
+      } as never,
+    });
+  await me.call(contract.secrets.write, {
+    project,
+    body: {
+      environment: "prod",
+      message: "Turn on the new checkout",
+      secrets: [
+        { name: "CHECKOUT_V2", value: "on" },
+        { name: "STRIPE_KEY", value: "sk_live_3" },
+      ],
+    },
+  });
+  await me.call(contract.requests.ask, {
+    project,
+    body: { environment: "prod", actions: ["secrets.read"], hours: 8, reason: "The shop is slow since noon" } as never,
+  });
+  const { items } = await me.call(contract.requests.list, {});
+  pages.change = `/requests/${project}/${items.find((r) => r.kind === "change")!.id}`;
+  pages["access-request"] = `/requests/${project}/${items.find((r) => r.kind === "access")!.id}`;
+  await me.call(contract.signIn.create, {
+    body: {
+      kind: "oidc",
+      name: "Company account",
+      settings: { issuer: "https://login.example.com", clientId: "hirz", clientSecret: "s3cret" },
+      groups: [{ from: "checkout", group: group.id }],
+    },
+  });
+  await me.call(contract.signIn.addDomain, { body: { domain: "shop.example" } });
+  await me.call(contract.directories.create, { body: { kind: "scim", name: "People directory" } });
+  await me.call(contract.audit.createStream, {
+    body: { kind: "splunk", name: "Security team", settings: { url: "https://splunk.example.com:8088", token: "t" } },
+  });
+  await me.call(contract.templates.create, { body: { name: "Web service", project } });
+  const program = await me.call(contract.oauthApps.create, {
+    body: {
+      name: "Release board",
+      redirectUris: ["https://board.example.com/back"],
+      scopes: ["secrets.list", "secrets.read"],
+    },
+  });
+  pages["connect-program"] =
+    `/connect?${new URLSearchParams({ client_id: program.id, redirect_uri: "https://board.example.com/back", response_type: "code", code_challenge: "a".repeat(43), code_challenge_method: "S256" })}`;
+  const { id } = await me.call(contract.projects.get, { project });
+  await hirz.database.system.execute(sql`
+    insert into audit_events (id, org_id, at, project_id, actor_kind, actor_id, actor_name, action, outcome, target, request_id)
+    select uuidv7(-(d * interval '1 day')), ${me.organization.id}, now() - d * interval '1 day', ${id}, 'machine', ${machine.id}, 'Deploy pipeline', 'secrets.list', 'allowed', 'prod:/', 'r'
+    from generate_series(1, 29) d, generate_series(1, 4 + (d * 7) % 23)`);
+  await hirz.database.system.execute(
+    sql`update secrets set updated_at = now() - interval '200 days' where project_id = ${id} and name = 'SESSION_SECRET'`,
+  );
+}
+
 const pages: Record<string, string> = {
   projects: "/",
   matrix: "/projects/web-shop",
   environment: "/projects/web-shop?environment=prod",
   history: "/projects/web-shop/history",
   access: "/projects/web-shop/access",
+  policies: "/projects/web-shop/access?view=policies",
+  insights: "/projects/web-shop/insights",
   "project-settings": "/projects/web-shop/settings",
+  requests: "/requests",
   people: "/people",
+  groups: "/people?view=groups",
+  machines: "/machines",
+  "shared-settings": "/machines?view=shared",
   shares: "/shares",
   agents: "/agents",
   audit: "/audit",
+  streams: "/audit?view=streams",
   settings: "/settings",
+  "settings-sign-in": "/settings?view=signIn",
+  "settings-templates": "/settings?view=templates",
+  "settings-programs": "/settings?view=programs",
   account: "/account",
   device: "/device",
   connect: "/connect?",
@@ -111,6 +212,7 @@ const pages: Record<string, string> = {
 const outside: Record<string, string> = {
   "sign-in": "/sign-in",
   "sign-up": "/sign-up",
+  directory: "/sign-in/directory?connection=x",
   forgot: "/forgot-password",
   shared: "/s/00000000-0000-4000-8000-000000000000#x",
 };
@@ -156,5 +258,5 @@ for (const look of looks) {
     await guest.context().close();
     expect(found).toEqual({});
     expect(hirz.problems.splice(0)).toEqual([]);
-  }, 180_000);
+  }, 400_000);
 }

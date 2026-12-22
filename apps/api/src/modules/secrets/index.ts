@@ -6,6 +6,7 @@ import {
   environments,
   folders,
   imports,
+  outer,
   type Place,
   secrets,
   secretVersions,
@@ -385,12 +386,12 @@ export function secretsModule(api: Api) {
       const environment = await environmentOf(ctx, query.environment);
       const touching =
         query.path && query.path !== "/"
-          ? sql`exists (select from commit_changes c where c.commit_id = ${commits.id} and (${inJson("before", query.path)} or ${inJson("after", query.path)}))`
+          ? sql`exists (select from commit_changes c where c.commit_id = ${outer(commits.id)} and (${inJson("before", query.path)} or ${inJson("after", query.path)}))`
           : undefined;
       const rows = await ctx.tx
         .select({
           commit: commits,
-          changes: sql<number>`(select count(*)::int from commit_changes c where c.commit_id = ${commits.id} and ${ownChanges(ctx)})`,
+          changes: sql<number>`(select count(*)::int from commit_changes c where c.commit_id = ${outer(commits.id)} and ${ownChanges(ctx)})`,
         })
         .from(commits)
         .where(

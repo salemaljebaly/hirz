@@ -14,7 +14,9 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useDeferredValue, useState } from "react";
+import { Groups } from "@/components/people/groups";
 import { Roles } from "@/components/people/roles";
+import { AttributesField, readAttributes } from "@/components/ui/attributes";
 import { Button, IconButton } from "@/components/ui/button";
 import { CopyBlock } from "@/components/ui/copy";
 import { Confirm, Dialog, DialogActions } from "@/components/ui/dialog";
@@ -25,23 +27,26 @@ import { Select } from "@/components/ui/select";
 import { SearchBox, Table } from "@/components/ui/table";
 import { Tabs } from "@/components/ui/tabs";
 import { say } from "@/components/ui/toast";
-import { MoreOptions, useAdvanced } from "@/lib/advanced";
+import { Advanced, MoreOptions, useAdvanced } from "@/lib/advanced";
 import { startAt } from "@/lib/after-sign-in";
 import { useApi, useChange, useErrorText, usePages } from "@/lib/api";
 import { useDates } from "@/lib/format";
 import { useSession } from "@/lib/session";
+import { useView } from "@/lib/use-view";
 import { useRoleName } from "@/lib/words";
 
 type Member = Answer<typeof contract.organizations.members>["items"][number];
-const views = ["members", "invitations", "roles"] as const;
+const views = ["members", "groups", "invitations", "roles"] as const;
 
 export default function PeoplePage() {
   const t = useTranslations("people");
   const { can } = useSession();
-  const [view, setView] = useState<(typeof views)[number]>("members");
+  const [view, setView] = useView<(typeof views)[number]>("members");
   const [inviting, setInviting] = useState(false);
   const [advanced] = useAdvanced();
   const { data: roles } = useApi(contract.organizations.roles, {}, { enabled: can("roles.read") });
+  const { data: groups } = useApi(contract.groups.list, {}, { enabled: can("groups.read") });
+  const withGroups = can("groups.read") && (advanced || !!groups?.items.length);
   const withRoles = can("roles.read") && (advanced || roles?.items.some((role) => !role.builtIn));
   return (
     <Page
@@ -58,9 +63,19 @@ export default function PeoplePage() {
         label={t("title")}
         value={view}
         onChange={setView}
-        tabs={views.filter((v) => v !== "roles" || withRoles).map((value) => ({ value, title: t(value) }))}
+        tabs={views
+          .filter((v) => (v !== "roles" || withRoles) && (v !== "groups" || withGroups))
+          .map((value) => ({ value, title: t(value) }))}
       />
-      {view === "members" ? <Members /> : view === "invitations" ? <Invitations /> : <Roles />}
+      {view === "members" ? (
+        <Members />
+      ) : view === "groups" ? (
+        <Groups />
+      ) : view === "invitations" ? (
+        <Invitations />
+      ) : (
+        <Roles />
+      )}
       <MoreOptions what={t("moreWhat")} />
       {inviting && <Invite onClose={() => setInviting(false)} />}
     </Page>
@@ -182,7 +197,7 @@ function Members() {
           member={dialog.member}
           busy={update.isPending}
           onClose={close}
-          onSave={(role) => update.mutate({ member: dialog.member.id, body: { role } })}
+          onSave={(body) => update.mutate({ member: dialog.member.id, body })}
         />
       )}
       {dialog?.kind === "remove" && (
@@ -237,7 +252,7 @@ function ChangeRole({
   member: Member;
   busy: boolean;
   onClose: () => void;
-  onSave: (role: string) => void;
+  onSave: (body: { role: string; attributes: Record<string, string> }) => void;
 }) {
   const t = useTranslations("people");
   const common = useTranslations("common");
@@ -245,14 +260,26 @@ function ChangeRole({
   const options = useOrganizationRoles();
   return (
     <Dialog open onClose={onClose} title={t("changeRole")} description={member.name}>
-      <Field label={t("role")}>
-        <Select label={t("role")} value={role} onChange={setRole} options={options} />
-      </Field>
-      <DialogActions onCancel={onClose}>
-        <Button look="primary" busy={busy} onClick={() => onSave(role)}>
-          {common("save")}
-        </Button>
-      </DialogActions>
+      <form
+        className="grid gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const given = new FormData(event.currentTarget).get("attributes");
+          onSave({ role, attributes: given === null ? member.attributes : readAttributes(String(given)) });
+        }}
+      >
+        <Field label={t("role")}>
+          <Select label={t("role")} value={role} onChange={setRole} options={options} />
+        </Field>
+        <Advanced used={Object.keys(member.attributes).length > 0}>
+          <AttributesField value={member.attributes} />
+        </Advanced>
+        <DialogActions onCancel={onClose}>
+          <Button type="submit" look="primary" busy={busy}>
+            {common("save")}
+          </Button>
+        </DialogActions>
+      </form>
     </Dialog>
   );
 }

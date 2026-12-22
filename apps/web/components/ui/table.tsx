@@ -15,6 +15,9 @@ export type Column<T> = {
   end?: boolean;
 };
 
+/** The column that takes the room that is left still needs some on a phone, where the table scrolls instead. */
+const wide = <T,>({ className }: Column<T>) => className?.includes("w-full") && "min-w-44";
+
 /**
  * Every list of records. It has the same waiting, empty and failed states
  * everywhere, and asks for the next page instead of holding thousands of rows.
@@ -103,7 +106,12 @@ export function Table<T>({
                     {columns.map((column) => (
                       <td
                         key={column.key}
-                        className={cn("px-4 py-2.5 align-middle", column.end && "text-end", column.className)}
+                        className={cn(
+                          "px-4 py-2.5 align-middle",
+                          column.end && "text-end",
+                          column.className,
+                          wide(column),
+                        )}
                       >
                         {column.cell(row)}
                       </td>

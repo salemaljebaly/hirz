@@ -1,5 +1,5 @@
 import { type AnswerInput, contract } from "@hirz/contracts";
-import { groupMembers, groups } from "@hirz/db";
+import { groupMembers, groups, outer } from "@hirz/db";
 import { and, eq, sql } from "drizzle-orm";
 import { isUuid } from "../core/access";
 import type { Context } from "../core/context";
@@ -20,7 +20,7 @@ const show = ({ externalId, createdAt, id, name, slug, role }: Row, members: num
   managedBy: externalId?.split(":")[0] ?? null,
   createdAt: createdAt.toISOString(),
 });
-const size = sql<number>`(select count(*)::int from group_members m where m.group_id = ${groups.id})`;
+const size = sql<number>`(select count(*)::int from group_members m where m.group_id = ${outer(groups.id)})`;
 
 export async function groupOf(ctx: Pick<Context, "tx">, idOrSlug: string) {
   const [found] = await ctx.tx

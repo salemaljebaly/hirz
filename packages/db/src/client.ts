@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { drizzle, type NodePgDatabase, type NodePgTransaction } from "drizzle-orm/node-postgres";
+import type { PgColumn } from "drizzle-orm/pg-core";
 import { Pool } from "pg";
 import * as schema from "./schema";
 
@@ -42,3 +43,11 @@ export function violated(error: unknown): { code: string; constraint: string } |
   }
 }
 export const isDuplicate = (error: unknown) => violated(error)?.code === "23505";
+
+/**
+ * A column of the outer query, for use inside a subquery that is written by
+ * hand. Drizzle leaves the table away in the list of fields, and then `id`
+ * silently means the id of the inner table.
+ */
+export const outer = (column: PgColumn) => sql`${column.table}.${sql.identifier(snake(column.name))}`;
+const snake = (name: string) => name.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);

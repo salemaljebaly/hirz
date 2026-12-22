@@ -15,6 +15,7 @@ import {
   machineMethods,
   machines,
   machineTemplates,
+  outer,
   projects,
   type Transaction,
   tokens,
@@ -44,8 +45,10 @@ const row = {
   machine: machines,
   methods: sql<
     MachineKind[]
-  >`array(select kind from machine_methods m where m.machine_id = ${machines.id} order by kind)`,
-  lastUsedAt: sql<string | null>`(select max(last_used_at) from tokens t where t.principal_id = ${machines.id}::text)`,
+  >`array(select kind from machine_methods m where m.machine_id = ${outer(machines.id)} order by kind)`,
+  lastUsedAt: sql<
+    string | null
+  >`(select max(last_used_at) from tokens t where t.principal_id = ${outer(machines.id)}::text)`,
 };
 type Row = { machine: Machine; methods: MachineKind[]; lastUsedAt: string | null };
 const show = ({ machine, methods, lastUsedAt }: Row): AnswerInput<typeof contract.machines.create> => ({
@@ -475,7 +478,7 @@ export function machinesModule(api: Api) {
   }
 }
 
-const used = sql<number>`(select count(*)::int from machine_methods m where m.template_id = ${machineTemplates.id})`;
+const used = sql<number>`(select count(*)::int from machine_methods m where m.template_id = ${outer(machineTemplates.id)})`;
 const showTemplate = (row: Template, count: number): Answer<typeof contract.machineTemplates.create> => ({
   id: row.id,
   name: row.name,

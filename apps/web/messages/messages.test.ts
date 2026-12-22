@@ -1,6 +1,14 @@
 import { expect, test } from "bun:test";
-import { type AnyContract, contract } from "@hirz/contracts";
+import {
+  type AnyContract,
+  contract,
+  directorySettings,
+  machineSettings,
+  signInSettings,
+  streamSettings,
+} from "@hirz/contracts";
 import { organizationActions, projectActions } from "@hirz/permissions";
+import { fieldsOf } from "../lib/settings-fields";
 import ar from "./ar.json";
 import en from "./en.json";
 
@@ -32,4 +40,23 @@ test("every right and every recorded event has words in both languages", () => {
       .map(([name]) => `${group}.${name}`),
   );
   expect(recorded.filter((name) => !english.has(`events.${key(name)}`))).toEqual([]);
+});
+
+test("every field of every form that is made from a schema has a label in both languages", () => {
+  const forms = {
+    "": machineSettings,
+    signIn_: signInSettings,
+    directory_: directorySettings,
+    stream_: streamSettings,
+  };
+  const missing = Object.entries(forms).flatMap(([before, kinds]) =>
+    Object.entries(kinds).flatMap(([kind, type]) =>
+      fieldsOf(type)
+        .filter(
+          ({ name }) => !english.has(`fields.labels.${before}${kind}_${name}`) && !english.has(`fields.labels.${name}`),
+        )
+        .map(({ name }) => `${before}${kind}: ${name}`),
+    ),
+  );
+  expect(missing).toEqual([]);
 });

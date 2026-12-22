@@ -1,7 +1,8 @@
 import type { AnswerInput, contract, Query } from "@hirz/contracts";
-import { auditEvents, auditWords, type Database } from "@hirz/db";
+import { auditEvents, auditWords, type Database, violated } from "@hirz/db";
 import { and, desc, eq, gte, inArray, like, lt, lte, type SQL, sql } from "drizzle-orm";
 import { isUuid } from "../../core/access";
+import { Refusal } from "../../core/errors";
 
 export type Event = AnswerInput<typeof contract.audit.list>["items"][number];
 type Row = typeof auditEvents.$inferSelect;
@@ -50,30 +51,50 @@ export async function findEvents(system: Database, orgId: string, query: Filter,
     (await system.select().from(auditEvents).where(where).orderBy(desc(auditEvents.id)).limit(limit)).map(showEvent);
   if (!search) return page(wanted());
 
-  // Words that are common are found among the newest events. Only rare ones need the word index.
+  // Common words are found among the newest events that fit the other filters. Only rare ones need the word index.
   const says = sql`${auditWords} ilike ${`%${plain(search)}%`}`;
-  const [edge] = await system
-    .select({ id: auditEvents.id })
-    .from(auditEvents)
-    .where(place)
-    .orderBy(desc(auditEvents.id))
-    .offset(20_000)
-    .limit(1);
-  const near = await page(wanted(and(says, edge && gte(auditEvents.id, edge.id))));
-  if (!edge || near.length >= limit) return near;
+  const newest = async (size: number) => {
+    const some = system.select().from(auditEvents).where(wanted()).orderBy(desc(auditEvents.id)).limit(size);
+    const rows = await system.select().from(some.as("audit_events")).where(says).orderBy(sql`id desc`).limit(limit);
+    return rows.map(showEvent);
+  };
+  const near = await newest(look);
+  if (near.length >= limit || !(await more(system, wanted(), look))) return near;
+  // It turns up now and then, so a longer walk finds a page of it sooner than the index, which knows only three letters at a time.
+  const enough = Math.ceil((1.5 * look * limit) / near.length);
+  if (enough <= 25 * look) {
+    const wider = await newest(enough);
+    if (wider.length >= limit) return wider;
+  }
   // Kept apart from the order and the limit, so the rarest filter leads and not the walk through all time.
-  const { rows } = await system.execute<{ id: string }>(sql`
-    with found as materialized (select id from audit_events where ${wanted(says)})
-    select id from found order by id desc limit ${limit}`);
-  return rows.length
-    ? page(
-        inArray(
-          auditEvents.id,
-          rows.map((r) => r.id),
-        ),
-      )
-    : [];
+  const ids = await system
+    .transaction(async (tx) => {
+      await tx.execute(sql`set local statement_timeout = '20s'`);
+      const { rows } = await tx.execute<{ id: string }>(sql`
+        with found as materialized (select id from audit_events where ${wanted(says)})
+        select id from found order by id desc limit ${limit}`);
+      return rows.map((row) => row.id);
+    })
+    .catch((error) => {
+      if (violated(error)?.code !== "57014") throw error;
+      throw new Refusal(
+        "invalid_request",
+        "This search has to look at too much. Type more letters or choose a period.",
+      );
+    });
+  return ids.length ? page(inArray(auditEvents.id, ids)) : [];
 }
+const look = 20_000;
+const more = async (system: Database, where: SQL | undefined, size: number) =>
+  (
+    await system
+      .select({ id: auditEvents.id })
+      .from(auditEvents)
+      .where(where)
+      .orderBy(desc(auditEvents.id))
+      .offset(size)
+      .limit(1)
+  ).length > 0;
 
 const columns = [
   "id",

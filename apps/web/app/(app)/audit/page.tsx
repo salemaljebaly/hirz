@@ -1,14 +1,21 @@
 "use client";
 import { type Answer, contract } from "@hirz/contracts";
-import { ScrollText } from "lucide-react";
+import { Download, ScrollText } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useDeferredValue, useState } from "react";
+import { Streams } from "@/components/audit/streams";
+import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { Menu, MenuLink } from "@/components/ui/menu";
 import { Badge, Code, Empty, Page, type Tone } from "@/components/ui/parts";
 import { Select } from "@/components/ui/select";
-import { Table } from "@/components/ui/table";
+import { SearchBox, Table } from "@/components/ui/table";
+import { Tabs } from "@/components/ui/tabs";
+import { MoreOptions, useAdvanced } from "@/lib/advanced";
 import { useApi, useErrorText, usePages } from "@/lib/api";
 import { useDates } from "@/lib/format";
+import { useSession } from "@/lib/session";
+import { useView } from "@/lib/use-view";
 import { useEventName } from "@/lib/words";
 
 type Event = Answer<typeof contract.audit.list>["items"][number];
@@ -23,6 +30,33 @@ const periods = { all: 0, hour: 1, day: 24, week: 168, month: 720 };
 
 export default function AuditPage() {
   const t = useTranslations("audit");
+  const { can } = useSession();
+  const [advanced] = useAdvanced();
+  const manage = can("audit.manage");
+  const { data: streams } = useApi(contract.audit.streams, {}, { enabled: manage });
+  const [view, setView] = useView<"events" | "streams">("events");
+  const withStreams = manage && (advanced || !!streams?.items.length);
+  return (
+    <Page title={t("title")} description={t("text")}>
+      {withStreams && (
+        <Tabs
+          label={t("title")}
+          value={view}
+          onChange={setView}
+          tabs={[
+            { value: "events", title: t("events") },
+            { value: "streams", title: t("streams.title") },
+          ]}
+        />
+      )}
+      {withStreams && view === "streams" ? <Streams /> : <Events />}
+      {manage && <MoreOptions what={t("moreWhat")} />}
+    </Page>
+  );
+}
+
+function Events() {
+  const t = useTranslations("audit");
   const text = useErrorText();
   const actionName = useEventName();
   const { ago, full } = useDates();
@@ -33,17 +67,21 @@ export default function AuditPage() {
     name: "all",
   });
   const [open, setOpen] = useState<Event>();
-  const { rows, error, retry, ...list } = usePages(contract.audit.list, {
-    query: {
-      ...(outcome !== "all" && { outcome }),
-      ...(project !== "all" && { project }),
-      ...(period.from && { from: period.from }),
-    },
-  });
+  const [search, setSearch] = useState("");
+  const wanted = useDeferredValue(search.trim());
+  const filter: Record<string, string> = {
+    ...(wanted.length >= 3 && { search: wanted }),
+    ...(outcome !== "all" && { outcome }),
+    ...(project !== "all" && { project }),
+    ...(period.from && { from: period.from }),
+  };
+  const { rows, error, retry, ...list } = usePages(contract.audit.list, { query: filter });
+  const file = (format: string) => `/v1/audit/export?${new URLSearchParams({ ...filter, format })}`;
   const projectName = (id: string | null) => projects?.items.find((p) => p.id === id)?.name;
   return (
-    <Page title={t("title")} description={t("text")}>
-      <div className="flex flex-wrap gap-2">
+    <>
+      <div className="flex flex-wrap items-center gap-2">
+        <SearchBox value={search} onChange={setSearch} label={t("search")} className="w-full sm:w-64" />
         <Select
           label={t("outcome")}
           className="w-44"
@@ -81,6 +119,19 @@ export default function AuditPage() {
             label: t(`periods.${p}`),
           }))}
         />
+        <Menu
+          trigger={
+            <Button className="ms-auto" icon={<Download className="size-4" />}>
+              {t("export")}
+            </Button>
+          }
+        >
+          {(["csv", "jsonl"] as const).map((format) => (
+            <MenuLink key={format} link={<a href={file(format)} download />}>
+              {t(`formats.${format}`)}
+            </MenuLink>
+          ))}
+        </Menu>
       </div>
       <Table<Event>
         label={t("title")}
@@ -178,6 +229,6 @@ export default function AuditPage() {
           )}
         </Dialog>
       )}
-    </Page>
+    </>
   );
 }

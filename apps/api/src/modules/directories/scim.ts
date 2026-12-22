@@ -6,6 +6,7 @@ import {
   groups,
   inOrganization,
   members,
+  outer,
   type Transaction,
 } from "@hirz/db";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
@@ -195,7 +196,7 @@ export function scim(api: Api) {
       username: sql`lower(${directoryPeople.userName})`,
       externalid: sql`lower(${directoryPeople.externalId})`,
       id: sql`${directoryPeople.id}::text`,
-      emails: sql`(select lower(email) from auth."user" where id::text = ${directoryPeople.userId})`,
+      emails: sql`(select lower(email) from auth."user" where id::text = ${outer(directoryPeople.userId)})`,
     };
     const column = filter && columns[filter.attribute.replace(/\.value$/, "")];
     if (filter && !column) throw new WrongMessage("invalidFilter", "People are not found by this attribute.");

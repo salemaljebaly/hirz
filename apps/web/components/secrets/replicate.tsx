@@ -14,6 +14,7 @@ import { usePlace } from "./place";
 
 export function Replicate({ onClose }: { onClose: () => void }) {
   const t = useTranslations("secrets.replicate");
+  const secrets = useTranslations("secrets");
   const project = useProject();
   const place = usePlace();
   const [from, setFrom] = useState(place.environment?.slug ?? project.environments[0]?.slug ?? "");
@@ -22,8 +23,8 @@ export function Replicate({ onClose }: { onClose: () => void }) {
   const [plan, setPlan] = useState<Answer<typeof contract.folders.replicate>>();
   const run = useChange(contract.folders.replicate, {
     onDone: (answer) => {
-      if (!answer.applied) return setPlan(answer);
-      say(t("done", { count: answer.changes.length }));
+      if (!answer.applied && !answer.requests.length) return setPlan(answer);
+      say(answer.requests.length ? secrets("sentForApproval") : t("done", { count: answer.changes.length }));
       onClose();
     },
   });

@@ -1,14 +1,30 @@
 "use client";
 import type { OrganizationAction, ProjectAction } from "@hirz/permissions";
-import { Bot, Boxes, Clock, FileLock2, KeyRound, Link2, ScrollText, Settings, Users, UsersRound } from "lucide-react";
+import {
+  Bot,
+  Boxes,
+  ChartNoAxesColumn,
+  Clock,
+  Cpu,
+  FileLock2,
+  Inbox,
+  KeyRound,
+  Link2,
+  ScrollText,
+  Settings,
+  Users,
+  UsersRound,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSession } from "@/lib/session";
 
 /** The pages, in one place. The sidebar, the palette and the page titles read it. */
 export const organizationPages = [
   { key: "projects", href: "/", icon: Boxes },
+  { key: "requests", href: "/requests", icon: Inbox },
   { key: "people", href: "/people", icon: UsersRound, needs: "members.read" },
   { key: "shares", href: "/shares", icon: Link2, needs: "shares.create" },
+  { key: "machines", href: "/machines", icon: Cpu, needs: "machines.read" },
   { key: "agents", href: "/agents", icon: Bot, needs: "agents.use" },
   { key: "audit", href: "/audit", icon: ScrollText, needs: "audit.read" },
   { key: "settings", href: "/settings", icon: Settings, needs: "organization.read" },
@@ -22,6 +38,7 @@ export const organizationPages = [
 export const projectPages = [
   { key: "secrets", href: "", icon: KeyRound, needs: "secrets.list" },
   { key: "history", href: "/history", icon: Clock, needs: "secrets.list" },
+  { key: "insights", href: "/insights", icon: ChartNoAxesColumn, needs: "project.read" },
   { key: "access", href: "/access", icon: Users, needs: "access.read" },
   { key: "projectSettings", href: "/settings", icon: FileLock2, needs: "project.read" },
 ] as const satisfies { key: string; href: string; icon: typeof Boxes; needs?: ProjectAction }[];

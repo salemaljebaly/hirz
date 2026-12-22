@@ -1,5 +1,5 @@
 import { type StreamKind, streamSettings } from "@hirz/contracts";
-import { auditEvents, auditStreams, auditWaiting, inOrganization } from "@hirz/db";
+import { auditEvents, auditStreams, auditWaiting, inOrganization, outer } from "@hirz/db";
 import { ProviderError } from "@hirz/providers";
 import { and, asc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import type { Services } from "../../core/context";
@@ -99,7 +99,7 @@ export async function deliverAudit(services: Services) {
       and(
         isNull(auditStreams.pausedAt),
         or(isNull(auditStreams.nextTryAt), lt(auditStreams.nextTryAt, sql`now()`)),
-        sql`exists (select from audit_waiting w where w.stream_id = ${auditStreams.id})`,
+        sql`exists (select from audit_waiting w where w.stream_id = ${outer(auditStreams.id)})`,
       ),
     );
   // One slow system does not hold the others up.

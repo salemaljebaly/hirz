@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { type AnswerInput, contract } from "@hirz/contracts";
 import { hashToken, newToken, sha256 } from "@hirz/crypto";
-import { agentCodes, inOrganization, oauthApps, type Rule, type Transaction, tokens } from "@hirz/db";
+import { agentCodes, inOrganization, oauthApps, outer, type Rule, type Transaction, tokens } from "@hirz/db";
 import { can, organizationActions, projectActions } from "@hirz/permissions";
 import { and, asc, eq, gt, isNull, or, sql } from "drizzle-orm";
 import type { Context as Http } from "hono";
@@ -50,7 +50,7 @@ export function oauthAppsModule(api: Api) {
     people,
     createdAt: row.createdAt.toISOString(),
   });
-  const count = sql<number>`(select count(distinct principal_id)::int from tokens t where t.app_id = ${oauthApps.id}
+  const count = sql<number>`(select count(distinct principal_id)::int from tokens t where t.app_id = ${outer(oauthApps.id)}
     and t.kind = 'refresh' and t.revoked_at is null and t.expires_at > now())`;
   const appOf = async (tx: Pick<Transaction, "select">, id: string) => {
     const [row] = isUuid(id) ? await tx.select().from(oauthApps).where(eq(oauthApps.id, id)) : [];

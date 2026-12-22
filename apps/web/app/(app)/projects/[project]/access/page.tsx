@@ -2,22 +2,58 @@
 import { type Answer, contract } from "@hirz/contracts";
 import { UserMinus, UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
+import { Policies } from "@/components/access/policies";
+import { type Principal, PrincipalSelect, usePrincipals } from "@/components/people/principals";
+import { type Rule, RulesEditor } from "@/components/people/rules";
 import { Button, IconButton } from "@/components/ui/button";
 import { Confirm, Dialog, DialogActions } from "@/components/ui/dialog";
-import { Field, Input } from "@/components/ui/field";
+import { Checkbox, Field, Input } from "@/components/ui/field";
 import { Badge, Empty, Page } from "@/components/ui/parts";
 import { Select } from "@/components/ui/select";
 import { Table } from "@/components/ui/table";
-import { Advanced, MoreOptions } from "@/lib/advanced";
+import { Tabs } from "@/components/ui/tabs";
+import { Advanced, MoreOptions, useAdvanced } from "@/lib/advanced";
 import { useApi, useChange, useErrorText } from "@/lib/api";
 import { useDates } from "@/lib/format";
 import { useProject } from "@/lib/project";
+import { useView } from "@/lib/use-view";
 import { useRoleName } from "@/lib/words";
 
 type Grant = Answer<typeof contract.projects.access>["items"][number];
 
 export default function AccessPage() {
+  const t = useTranslations("access");
+  const project = useProject();
+  const [view, setView] = useView<"access" | "policies">("access");
+  const { data: policies } = useApi(
+    contract.policies.list,
+    { project: project.slug },
+    { enabled: project.can("policies.read") },
+  );
+  const [advanced] = useAdvanced();
+  if (!project.can("policies.read") || !(advanced || policies?.items.length)) return <Access />;
+  const tabs = (
+    <Tabs
+      label={t("title")}
+      value={view}
+      onChange={setView}
+      tabs={[
+        { value: "access", title: t("title") },
+        { value: "policies", title: t("policies") },
+      ]}
+    />
+  );
+  if (view === "access") return <Access tabs={tabs} />;
+  return (
+    <Page title={t("title")} description={t("policiesText")}>
+      {tabs}
+      <Policies />
+    </Page>
+  );
+}
+
+function Access({ tabs }: { tabs?: ReactNode }) {
   const t = useTranslations("access");
   const common = useTranslations("common");
   const text = useErrorText();
@@ -43,6 +79,7 @@ export default function AccessPage() {
         )
       }
     >
+      {tabs}
       <Table<Grant>
         label={t("title")}
         rows={data?.items ?? []}
@@ -106,6 +143,7 @@ export default function AccessPage() {
             : []),
         ]}
       />
+      <MoreOptions what={t("morePage")} />
       {adding && <Give onClose={() => setAdding(false)} />}
       {removing && (
         <Confirm
@@ -129,9 +167,10 @@ function Give({ onClose }: { onClose: () => void }) {
   const common = useTranslations("common");
   const project = useProject();
   const roleName = useRoleName();
-  const { data: members } = useApi(contract.organizations.members, { query: { limit: 200 } });
+  const choices = usePrincipals(["user", "group", "machine"]);
   const { data: roles } = useApi(contract.organizations.roles, { query: { scope: "project" } });
-  const [person, setPerson] = useState<string | null>(null);
+  const [person, setPerson] = useState<Principal | null>(null);
+  const [rules, setRules] = useState<Rule[]>();
   const [role, setRole] = useState("developer");
   const [duration, setDuration] = useState<keyof typeof durations>("ever");
   const grant = useChange(contract.projects.grant, { onDone: onClose });
@@ -143,47 +182,48 @@ function Give({ onClose }: { onClose: () => void }) {
     grant.mutate({
       project: project.slug,
       body: {
-        principal: { kind: "user", id: person },
-        role,
+        principal: person,
+        ...(rules ? { rules: rules.filter((rule) => rule.actions.length) } : { role }),
         reason,
         ...(hours && { expiresAt: new Date(Date.now() + hours * 3_600_000).toISOString() }),
       },
     });
   };
   return (
-    <Dialog open onClose={onClose} title={t("give")}>
+    <Dialog open wide={!!rules} onClose={onClose} title={t("give")}>
       <form onSubmit={submit} className="grid gap-4">
         <Field label={t("who")}>
-          <Select
-            label={t("who")}
-            placeholder={t("choose")}
-            value={person}
-            onChange={setPerson}
-            options={(members?.items ?? []).map((m) => ({
-              value: m.userId,
-              label: m.name,
-              hint: m.email,
-            }))}
-          />
+          <PrincipalSelect label={t("who")} choices={choices} value={person} onChange={setPerson} />
         </Field>
-        <Field
-          label={t("role")}
-          hint={
-            roles?.items.find((r) => r.slug === role)?.builtIn
-              ? t(`roleHints.${role as "admin"}`)
-              : roles?.items.find((r) => r.slug === role)?.description
-          }
-        >
-          <Select
+        <Advanced>
+          <Checkbox
+            label={t("extraInstead")}
+            checked={!!rules}
+            onCheckedChange={(on) => setRules(on ? [{ effect: "allow", actions: [] }] : undefined)}
+          />
+        </Advanced>
+        {rules ? (
+          <RulesEditor scope="project" rules={rules} onChange={setRules} />
+        ) : (
+          <Field
             label={t("role")}
-            value={role}
-            onChange={setRole}
-            options={(roles?.items ?? []).map((r) => ({
-              value: r.slug,
-              label: roleName(r.slug, r.name),
-            }))}
-          />
-        </Field>
+            hint={
+              roles?.items.find((r) => r.slug === role)?.builtIn
+                ? t(`roleHints.${role as "admin"}`)
+                : roles?.items.find((r) => r.slug === role)?.description
+            }
+          >
+            <Select
+              label={t("role")}
+              value={role}
+              onChange={setRole}
+              options={(roles?.items ?? []).map((r) => ({
+                value: r.slug,
+                label: roleName(r.slug, r.name),
+              }))}
+            />
+          </Field>
+        )}
         <Advanced>
           <Field label={t("howLong")}>
             <Select
@@ -202,7 +242,12 @@ function Give({ onClose }: { onClose: () => void }) {
         </Advanced>
         <MoreOptions what={t("moreWhat")} />
         <DialogActions onCancel={onClose}>
-          <Button type="submit" look="primary" disabled={!person} busy={grant.isPending}>
+          <Button
+            type="submit"
+            look="primary"
+            disabled={!person || rules?.every((rule) => !rule.actions.length)}
+            busy={grant.isPending}
+          >
             {t("give")}
           </Button>
         </DialogActions>

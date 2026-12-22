@@ -48,7 +48,7 @@ export function Roles() {
               <div className="grid justify-items-start">
                 <button
                   type="button"
-                  className="font-medium underline-offset-4 hover:underline"
+                  className="text-start font-medium underline-offset-4 hover:underline"
                   onClick={() => setOpen(row)}
                 >
                   {row.builtIn ? roleName(row.slug, row.name) : row.name}

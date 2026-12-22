@@ -5,6 +5,7 @@ import {
   grants,
   groups,
   machines,
+  outer,
   projects,
   projectTemplates,
   type Transaction,
@@ -272,9 +273,9 @@ async function listGrants(ctx: Context, id?: string) {
     .select({
       grant: grants,
       name: sql<string | null>`case ${grants.principalKind}
-      when 'user' then (select name from auth."user" where id::text = ${grants.principalId})
-      when 'group' then (select name from groups where id::text = ${grants.principalId})
-      else (select name from machines where id::text = ${grants.principalId}) end`,
+      when 'user' then (select name from auth."user" where id::text = ${outer(grants.principalId)})
+      when 'group' then (select name from groups where id::text = ${outer(grants.principalId)})
+      else (select name from machines where id::text = ${outer(grants.principalId)}) end`,
     })
     .from(grants)
     .where(

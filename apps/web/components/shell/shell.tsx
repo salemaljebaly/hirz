@@ -96,8 +96,10 @@ function PersonMenu() {
 function Navigation({ onGo }: { onGo?: () => void }) {
   const t = useTranslations("shell");
   const nav = useTranslations("nav");
-  const { project: slug } = useParams<{ project?: string }>();
+  const params = useParams<{ project?: string }>();
   const pathname = usePathname();
+  // A request belongs to a project, but its page is one of the organisation.
+  const slug = pathname.startsWith("/projects/") ? params.project : undefined;
   const { data: project } = useApi(contract.projects.get, { project: slug ?? "" }, { enabled: !!slug });
   const pages = usePagesOf(slug ? (project ?? { slug, actions: [] }) : undefined);
   const root = slug ? `/projects/${slug}` : "/";

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
 import { Badge, Card, Empty, Page, Skeleton } from "@/components/ui/parts";
+import { Select } from "@/components/ui/select";
 import { SearchBox } from "@/components/ui/table";
 import { fieldProblem, useApi, useChange, useErrorText } from "@/lib/api";
 import { useDates } from "@/lib/format";
@@ -118,8 +119,13 @@ function Projects() {
   );
 }
 
+const blank = "-";
+
 function NewProject({ onClose }: { onClose: () => void }) {
   const t = useTranslations("projects");
+  const { can } = useSession();
+  const { data: templates } = useApi(contract.templates.list, {}, { enabled: can("templates.read") });
+  const [template, setTemplate] = useState(blank);
   const common = useTranslations("common");
   const router = useRouter();
   const create = useChange(contract.projects.create, {
@@ -128,7 +134,7 @@ function NewProject({ onClose }: { onClose: () => void }) {
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const { name, description } = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
-    create.mutate({ body: { name: name!, description } });
+    create.mutate({ body: { name: name!, description, ...(template !== blank && { template }) } });
   };
   return (
     <Dialog open onClose={onClose} title={t("new")} description={t("newText")}>
@@ -139,6 +145,19 @@ function NewProject({ onClose }: { onClose: () => void }) {
         <Field label={t("description")} optional={common("optional")}>
           <Input name="description" maxLength={500} />
         </Field>
+        {!!templates?.items.length && (
+          <Field label={t("template")} hint={templates.items.find((item) => item.id === template)?.description}>
+            <Select
+              label={t("template")}
+              value={template}
+              onChange={setTemplate}
+              options={[
+                { value: blank, label: t("blank") },
+                ...templates.items.map((item) => ({ value: item.id, label: item.name })),
+              ]}
+            />
+          </Field>
+        )}
         <DialogActions onCancel={onClose}>
           <Button type="submit" look="primary" busy={create.isPending}>
             {common("create")}

@@ -4,6 +4,7 @@ import { Bot } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Suspense, useState } from "react";
+import { AllowProgram, refusal } from "@/components/agents/allow-program";
 import { RightsFields, usualRights } from "@/components/agents/rights";
 import { Button } from "@/components/ui/button";
 import { Card, Notice, Skeleton } from "@/components/ui/parts";
@@ -25,10 +26,7 @@ function Connect() {
   });
   const refuse = () => {
     setRefused(true);
-    const back = new URL(request.redirect_uri);
-    back.searchParams.set("error", "access_denied");
-    if (request.state) back.searchParams.set("state", request.state);
-    location.assign(back);
+    location.assign(refusal(request));
   };
   if (error) return <Notice tone="bad">{t("wrong")}</Notice>;
   if (!data) return <Skeleton className="h-80" />;
@@ -61,11 +59,16 @@ function Connect() {
     </Card>
   );
 }
+/** Programs of the organisation have an id of ours; agents register themselves and have another. */
+const ours = /^[\da-f]{8}-[\da-f]{4}-7/;
+function Consent() {
+  return ours.test(useSearchParams().get("client_id") ?? "") ? <AllowProgram /> : <Connect />;
+}
 export default function ConnectPage() {
   return (
     <div className="mx-auto w-full max-w-lg py-6">
       <Suspense>
-        <Connect />
+        <Consent />
       </Suspense>
     </div>
   );

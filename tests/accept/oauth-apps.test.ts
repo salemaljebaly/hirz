@@ -69,6 +69,7 @@ test("a program acts for a person, never with more than the person or the scopes
   const { status, body } = await ask(app, await allow(kim, app));
   expect(status).toBe(200);
   expect(body.token_type).toBe("Bearer");
+  expect((await boss.call(oauthApps.list)).items.find((one) => one.id === app.id)!.people).toBe(1);
   expect(body.expires_in).toBeWithin(3590, 3601);
   const mine = as(body.access_token!);
   expect((await mine.call(projects.list)).items.map((p) => p.slug)).toEqual(["shop"]);

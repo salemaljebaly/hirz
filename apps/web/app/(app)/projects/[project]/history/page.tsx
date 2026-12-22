@@ -94,6 +94,7 @@ export default function HistoryPage() {
 
 function CommitDialog({ commit, onClose }: { commit: Commit; onClose: () => void }) {
   const t = useTranslations("history");
+  const secrets = useTranslations("secrets");
   const project = useProject();
   const { full } = useDates();
   const [reveal, setReveal] = useState(false);
@@ -105,8 +106,8 @@ function CommitDialog({ commit, onClose }: { commit: Commit; onClose: () => void
   );
   const rollback = useChange(contract.secrets.rollback, {
     onDone: (answer) => {
-      if (!answer.applied) return setPlan(answer);
-      say(t("rolledBack"));
+      if (!answer.applied && !answer.request) return setPlan(answer);
+      say(answer.request ? secrets("sentForApproval") : t("rolledBack"));
       onClose();
     },
   });
