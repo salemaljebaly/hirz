@@ -122,6 +122,16 @@
         "typescript": "7.1.2",
       },
     },
+    "ci/github": {
+      "name": "@hirz/github-action",
+      "version": "0.0.0",
+      "dependencies": {
+        "@hirz/config": "workspace:*",
+        "@hirz/contracts": "workspace:*",
+        "@hirz/formats": "workspace:*",
+        "@hirz/machine": "workspace:*",
+      },
+    },
     "packages/config": {
       "name": "@hirz/config",
       "version": "0.0.0",
@@ -355,6 +365,8 @@
     "@hirz/db": ["@hirz/db@workspace:packages/db"],
 
     "@hirz/formats": ["@hirz/formats@workspace:packages/formats"],
+
+    "@hirz/github-action": ["@hirz/github-action@workspace:ci/github"],
 
     "@hirz/machine": ["@hirz/machine@workspace:packages/machine"],
 

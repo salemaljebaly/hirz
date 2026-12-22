@@ -14,6 +14,10 @@ const programs = {
     url: "https://github.com/opentofu/opentofu/releases/download/v1.13.13/tofu_1.13.13_linux_amd64.zip",
     hash: "fd5382d25a14f19fd03c6190407bd1e940492b81cbf72c00a6d0743a0eba7068",
   },
+  act: {
+    url: "https://github.com/nektos/act/releases/download/v0.2.99/act_Linux_x86_64.tar.gz",
+    hash: "244abf6b011257ae959be907d618a8243863991020190c9107e151b545e32cdd",
+  },
   pulumi: {
     url: "https://github.com/pulumi/pulumi/releases/download/v3.282.0/pulumi-v3.282.0-linux-x64.tar.gz",
     hash: "6168fab330f12ffc33db930d171a83f85059d959ad20c9931a4d14755c4f3f3b",

@@ -4,8 +4,19 @@ import { stringify } from "yaml";
 import { definitions } from "../apps/operator/src/schema";
 
 const root = `${import.meta.dir}/..`;
+/** GitHub runs the file that lies in the repository, so it is built here and committed. */
+async function action() {
+  const { outputs } = await Bun.build({
+    entrypoints: [`${root}/ci/github/src/index.ts`],
+    target: "node",
+    format: "esm",
+    minify: { syntax: true, whitespace: true },
+  });
+  return outputs[0]!.text();
+}
 const files: Record<string, string> = {
   "packages/contracts/openapi.json": `${JSON.stringify(toOpenApi(contract, "0.0.0"), null, 2)}\n`,
+  "ci/github/dist/index.js": await action(),
   ...Object.fromEntries(
     definitions().map((one) => [
       `deploy/kubernetes/operator/crds/${one.spec.names.plural}.yaml`,

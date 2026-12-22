@@ -1,0 +1,34 @@
+# Gives the secrets of a project to a job, without a stored token. Include it and extend `.hirz`:
+#
+#   include:
+#     - component: $CI_SERVER_FQDN/<where you put this>/hirz@1
+#       inputs: { url: "https://hirz.example.com", machine: "<id>", project: shop, environment: prod }
+#   deploy:
+#     extends: .hirz
+#     script:
+#       - hirz run --need DB_URL,API_KEY -- ./deploy.sh
+#
+# What the program prints is searched for the values, and they are shown as ***.
+spec:
+  inputs:
+    url: { description: The address of your Hirz server }
+    machine: { description: The id of a machine identity that this project may sign in as }
+    project: { description: The project }
+    environment: { description: The environment }
+    path: { description: The folder, default: / }
+    install: { description: Where the installer comes from, default: "$[[ inputs.url ]]/install.sh" }
+---
+.hirz:
+  id_tokens:
+    HIRZ_ID_TOKEN: { aud: "$[[ inputs.url ]]" }
+  variables:
+    HIRZ_URL: "$[[ inputs.url ]]"
+    HIRZ_SIGN_IN: oidc
+    HIRZ_MACHINE: "$[[ inputs.machine ]]"
+    HIRZ_PROJECT: "$[[ inputs.project ]]"
+    HIRZ_ENVIRONMENT: "$[[ inputs.environment ]]"
+    HIRZ_PATH: "$[[ inputs.path ]]"
+  before_script:
+    - (curl -fsSL "$[[ inputs.install ]]" || wget -qO- "$[[ inputs.install ]]") > /tmp/hirz-install.sh
+    - sh /tmp/hirz-install.sh
+    - export PATH="$HOME/.hirz/bin:$PATH"

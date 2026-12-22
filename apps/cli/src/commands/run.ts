@@ -1,14 +1,9 @@
 import { constants } from "node:os";
+import { copyHidden, hidden, isLoader, missing } from "@hirz/machine";
 import { command } from "../command";
 import { defaultHours, load } from "../load";
-import { Stop, usage } from "../output";
+import { exits, Stop, usage } from "../output";
 
-/**
- * Names that change how a program is loaded. Whoever may write secrets could
- * run code on this computer with them, so they are left out unless asked for.
- */
-const loaders =
-  /^(LD_(PRELOAD|LIBRARY_PATH|AUDIT)|DYLD_.*|NODE_OPTIONS|BUN_OPTIONS|BASH_ENV|ENV|PATH|IFS|SHELLOPTS|PYTHON(STARTUP|PATH|HOME)|PERL5(OPT|LIB)|RUBY(OPT|LIB)|(JAVA|JDK_JAVA)_(TOOL_)?OPTIONS|GIT_SSH(_COMMAND)?|GIT_EXTERNAL_DIFF|HIRZ_.*)$/;
 const passed = ["SIGTERM", "SIGHUP", "SIGQUIT", "SIGUSR1", "SIGUSR2", "SIGINT"] as const;
 
 export const run = command({
@@ -22,10 +17,17 @@ export const run = command({
       type: "string",
       about: `When the server is down, use the last values for this long (${defaultHours}). 0 keeps nothing`,
     },
+    need: { type: "string", multiple: true, about: "End with an error when one of these is missing or empty: A,B" },
+    mask: { type: "boolean", about: "Hide the values in what the program prints. In a CI job this is always so" },
+    "no-mask": { type: "boolean", about: "Do not hide them, also not in a CI job" },
     "keep-own": { type: "boolean", about: "Variables that are set already win over the secrets" },
     "allow-loader-names": { type: "boolean", about: "Also pass names like PATH and NODE_OPTIONS" },
   },
-  examples: ["hirz run -- npm start", "hirz run --watch -e staging -- bun dev"],
+  examples: [
+    "hirz run -- npm start",
+    "hirz run --watch -e staging -- bun dev",
+    "hirz run --need DB_URL,API_KEY -- ./deploy.sh",
+  ],
   async run(context, args, options) {
     const { out, env } = context;
     if (!args.length) throw usage("Name a program after `--`, like `hirz run -- npm start`.");
@@ -42,11 +44,17 @@ export const run = command({
     let loaded = await load(place, hours, secret);
     if (loaded.from === "cache") out.note("The server cannot be reached. Using the last values this computer has.");
 
+    const gone = missing([options.need ?? [], env.HIRZ_NEED ?? ""].flat().join(","), loaded.values);
+    if (gone.length)
+      throw new Stop(`Missing or empty in ${place.project}: ${gone.join(", ")}.`, "secret_missing", exits.notFound);
+    const mask = !options["no-mask"] && (options.mask || !!env.CI);
+    let told = false;
+
     const start = () => {
       const left: string[] = [];
       const values = Object.fromEntries(
         Object.entries(loaded.values).filter(([name]) => {
-          const fine = options["allow-loader-names"] || !loaders.test(name);
+          const fine = options["allow-loader-names"] || !isLoader(name);
           if (!fine) left.push(name);
           return fine;
         }),
@@ -55,12 +63,22 @@ export const run = command({
         out.note(
           `Left out ${left.join(", ")}: these change how programs are loaded. --allow-loader-names passes them.`,
         );
-      const { HIRZ_TOKEN: _, ...own } = env;
+      const { HIRZ_TOKEN: _, HIRZ_ID_TOKEN: __, HIRZ_CLIENT_SECRET: ___, ...own } = env;
+      const all = options["keep-own"] ? { ...values, ...own } : { ...own, ...values };
       try {
-        return Bun.spawn(args, {
-          stdio: ["inherit", "inherit", "inherit"],
-          env: options["keep-own"] ? { ...values, ...own } : { ...own, ...values },
-        });
+        if (!mask)
+          return Object.assign(Bun.spawn(args, { stdio: ["inherit", "inherit", "inherit"], env: all }), {
+            copied: undefined,
+          });
+        const { texts, shown } = hidden(values);
+        if (shown.length && !told) out.note(`Too short or too common to hide in the output: ${shown.join(", ")}.`);
+        told = true;
+        const child = Bun.spawn(args, { stdio: ["inherit", "pipe", "pipe"], env: all });
+        const copied = Promise.all([
+          copyHidden(child.stdout, texts, (part) => Bun.write(Bun.stdout, part)),
+          copyHidden(child.stderr, texts, (part) => Bun.write(Bun.stderr, part)),
+        ]);
+        return Object.assign(child, { copied });
       } catch {
         throw new Stop(`${args[0]} could not be started.`, "no_program", 127);
       }
@@ -97,6 +115,7 @@ export const run = command({
     if (options.watch) void watch();
     for (;;) {
       const code = await child.exited;
+      await child.copied;
       if (again) {
         again = false;
         child = start();

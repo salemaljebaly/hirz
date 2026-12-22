@@ -12,7 +12,8 @@
       "!packages/contracts/openapi.json",
       "!**/next-env.d.ts",
       "!.agents",
-      "!deploy/kubernetes"
+      "!deploy/kubernetes",
+      "!ci/github/dist"
     ]
   },
   "formatter": {

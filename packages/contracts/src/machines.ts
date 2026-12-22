@@ -56,7 +56,8 @@ export const machineSettings = {
     subjects: some,
     claims,
     ca: pem.optional(),
-    reuse: reuse.default("never"),
+    // Most platforms make one token for a whole job, and a job calls more than once.
+    reuse: reuse.default("same-address"),
   }),
   jwt: z
     .object({

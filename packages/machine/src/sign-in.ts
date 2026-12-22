@@ -40,7 +40,8 @@ async function platformToken(options: SignIn, server: string, env: Environment, 
   const { tokenFile, audience } = options;
   const file = tokenFile ?? env.HIRZ_TOKEN_FILE;
   if (file) return readFileSync(file, "utf8").trim();
-  if (env.HIRZ_ID_TOKEN) return env.HIRZ_ID_TOKEN;
+  const here = env.HIRZ_ID_TOKEN ?? env.BITBUCKET_STEP_OIDC_TOKEN;
+  if (here) return here;
   const { ACTIONS_ID_TOKEN_REQUEST_URL: url, ACTIONS_ID_TOKEN_REQUEST_TOKEN: bearer } = env;
   if (url && bearer) {
     const at = new URL(url);

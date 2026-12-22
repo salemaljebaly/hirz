@@ -1,0 +1,13 @@
+{
+  "name": "@hirz/github-action",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@hirz/config": "workspace:*",
+    "@hirz/contracts": "workspace:*",
+    "@hirz/formats": "workspace:*",
+    "@hirz/machine": "workspace:*"
+  }
+}

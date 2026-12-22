@@ -1,0 +1,37 @@
+name: Hirz secrets
+description: Gives the secrets of a project to the next steps of a job, without a stored token
+branding: { icon: lock, color: gray-dark }
+inputs:
+  url:
+    description: The address of your Hirz server
+    required: true
+  machine:
+    description: The id of a machine identity that this repository may sign in as
+    required: true
+  project:
+    description: The project
+    required: true
+  environment:
+    description: The environment
+    required: true
+  path:
+    description: The folder
+    default: /
+  need:
+    description: "Names that have to be there and not empty, such as DB_URL,API_KEY. The step fails when one is not"
+    default: ""
+  only:
+    description: Take only these names. Every secret of the folder when empty
+    default: ""
+  as:
+    description: "env: variables of the next steps. outputs: outputs of this step. file: a file"
+    default: env
+  file:
+    description: "Where the file goes, for as: file. Its name says the format: .env, .json or .yaml"
+    default: ""
+  audience:
+    description: Whom the token of the job is made for. The address of the server when empty
+    default: ""
+runs:
+  using: node24
+  main: dist/index.js

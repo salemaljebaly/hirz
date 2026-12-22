@@ -7,3 +7,4 @@ dist/
 coverage/
 *.tsbuildinfo
 backups/
+!ci/github/dist

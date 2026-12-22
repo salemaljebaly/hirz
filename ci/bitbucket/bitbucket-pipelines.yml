@@ -1,0 +1,18 @@
+# A step that gets the secrets of a project without a stored token. Put your
+# own values into it. Bitbucket hands the token over because of `oidc: true`.
+definitions:
+  steps:
+    - step: &deploy
+        name: Deploy
+        oidc: true
+        script:
+          - export HIRZ_URL=https://hirz.example.com HIRZ_SIGN_IN=oidc HIRZ_MACHINE=<id>
+          - export HIRZ_PROJECT=shop HIRZ_ENVIRONMENT=prod
+          - curl -fsSL "$HIRZ_URL/install.sh" | sh
+          - export PATH="$HOME/.hirz/bin:$PATH"
+          # What the program prints is searched for the values, and they are shown as ***.
+          - hirz run --need DB_URL,API_KEY -- ./deploy.sh
+pipelines:
+  branches:
+    main:
+      - step: *deploy
