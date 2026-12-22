@@ -1,7 +1,9 @@
 import type { Services } from "./core/context";
 import type { JobData, JobName } from "./core/jobs";
 import { askOutsideFor } from "./modules/approvals";
+import { deliverAudit } from "./modules/audit/streams";
 import { cleanUp } from "./modules/cleanup";
+import { syncDirectories } from "./modules/directories/github";
 import { sendMail } from "./modules/mails";
 import { remind } from "./modules/reminders";
 
@@ -11,6 +13,8 @@ const handlers: { [N in JobName]?: Handler<N> } = {
   "cleanup.run": cleanUp,
   "mail.send": sendMail,
   "requests.ask-outside": askOutsideFor,
+  "directories.sync": syncDirectories,
+  "audit.deliver": deliverAudit,
 };
 
 /** Starts taking jobs. A handler that throws is tried again, later and later, then lands in the dead letters. */

@@ -49,7 +49,7 @@ const inBrowser = (ctx: { actor: Actor | null }) => {
 const orgActions = Object.keys(organizationActions);
 const allActions = [...orgActions, ...Object.keys(projectActions)];
 /** Holds the organisation still while owners are counted, so two owners cannot remove each other. */
-async function keepAnOwner(tx: Transaction, exceptMember: string) {
+export async function keepAnOwner(tx: Transaction, exceptMember: string) {
   await tx.select({ id: organizations.id }).from(organizations).for("update");
   const [left] = await tx
     .select({ n: sql<number>`count(*)::int` })

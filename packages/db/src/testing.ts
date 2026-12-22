@@ -20,6 +20,8 @@ export async function testDatabase(after: Parameters<typeof migrateDatabase>[1] 
     url: url.href,
     app: as("app"),
     system: as("system"),
+    /** As the owner of the tables, for what no role of the product may do. */
+    admin: (statement: string) => admin(statement, url.href),
     async drop() {
       await Promise.all(open.map((db) => db.$client.end()));
       await admin(`drop database if exists ${name} with (force)`);
@@ -27,8 +29,8 @@ export async function testDatabase(after: Parameters<typeof migrateDatabase>[1] 
   };
 }
 
-async function admin(statement: string) {
-  const client = new Client({ connectionString: testDatabaseUrl() });
+async function admin(statement: string, connectionString = testDatabaseUrl()) {
+  const client = new Client({ connectionString });
   await client.connect();
   try {
     // Two files that start together both copy the template database.

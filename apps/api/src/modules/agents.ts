@@ -3,7 +3,7 @@ import { contract } from "@hirz/contracts";
 import { hashToken, newToken } from "@hirz/crypto";
 import { agentCodes, inOrganization, tokens } from "@hirz/db";
 import { organizationActions, projectActions, type Rule } from "@hirz/permissions";
-import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import type { Context as Http } from "hono";
 import { z } from "zod";
 import { personById, standing } from "../core/access";
@@ -12,6 +12,7 @@ import type { Actor, Context } from "../core/context";
 import { done, notFound, Refusal } from "../core/errors";
 import { limit } from "../core/limits";
 import type { Api, Vars } from "../core/server";
+import { appToken } from "./oauth-apps";
 import { hintOf } from "./tokens";
 
 const reading = [...Object.keys(organizationActions), ...Object.keys(projectActions)].filter((action) =>
@@ -197,8 +198,11 @@ export function agentsModule(api: Api) {
 
   api.http.post("/oauth/token", async (c) => {
     const { ip, id } = c.get("info");
-    await limit(services.system, `oauth-token/${ip}`, 60, 600);
     const form = (await c.req.parseBody()) as Record<string, string>;
+    // One server of the customer asks for all its people, so it has a limit of its own.
+    const forApp = await appToken(api, c, form);
+    if (forApp) return forApp;
+    await limit(services.system, `oauth-token/${ip}`, 60, 600);
     if (form.grant_type !== "authorization_code") return wrong(c, "unsupported_grant_type", "Only authorization_code.");
     const refused = () => wrong(c, "invalid_grant", "This code is not valid, or it was used.");
     // Taken away before it is checked, so a wrong guess also ends it.
@@ -257,7 +261,13 @@ export function agentsModule(api: Api) {
     await services.system
       .update(tokens)
       .set({ revokedAt: new Date() })
-      .where(and(eq(tokens.hash, hashToken(String(token))), eq(tokens.kind, "agent"), isNull(tokens.revokedAt)));
+      .where(
+        and(
+          eq(tokens.hash, hashToken(String(token))),
+          inArray(tokens.kind, ["agent", "oauth", "refresh"]),
+          isNull(tokens.revokedAt),
+        ),
+      );
     return c.json({});
   });
 }

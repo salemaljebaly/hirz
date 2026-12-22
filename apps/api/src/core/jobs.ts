@@ -9,18 +9,21 @@ export type JobData = {
   /** `id` is what the mail is about, and `to` the person who gets it. */
   "mail.send": { orgId: string; kind: string; id: string; to?: string };
   "requests.ask-outside": { orgId: string; projectId: string; id: string };
+  /** One directory, or all of them when none is named. */
+  "directories.sync": { id?: string };
   "secrets.remind": Record<string, never>;
   "cleanup.run": Record<string, never>;
-  "audit.deliver": { orgId: string; streamId: string };
+  "audit.deliver": Record<string, never>;
 };
 export type JobName = keyof JobData;
 
 export const queues: Record<JobName, { schedule?: string; retries?: number; seconds?: number }> = {
   "mail.send": { retries: 8 },
   "requests.ask-outside": { retries: 0, seconds: 60 },
+  "directories.sync": { schedule: "23 * * * *", retries: 1 },
   "secrets.remind": { schedule: "*/15 * * * *" },
   "cleanup.run": { schedule: "7 * * * *", seconds: 900 },
-  "audit.deliver": { retries: 0 },
+  "audit.deliver": { schedule: "* * * * *", retries: 0, seconds: 600 },
 };
 export const deadLetter = "dead-letters";
 export const jobsSchema = "jobs";

@@ -145,6 +145,8 @@ export class Api {
           headers: c.req.raw.headers,
           info: c.get("info"),
         });
+        if (result instanceof Response && result.body)
+          return c.body(result.body, 200, Object.fromEntries(result.headers));
         const headers = c.req.raw.headers;
         const etag = (result as { etag?: unknown } | null)?.etag;
         if (typeof etag === "string") {
@@ -176,7 +178,8 @@ export class Api {
       id: user.id,
       name: user.name,
       email: user.email,
-      secondFactor: !!user.twoFactorEnabled,
+      // Somebody who came through single sign-on gave a second factor there, or their organisation does not ask for one.
+      secondFactor: !!user.twoFactorEnabled || !!session.via,
       sessionId: session.id,
       limits: null,
     };

@@ -135,3 +135,78 @@ plugins {
     },
   };
 }
+
+/** A real Keycloak with one realm, two people and a group. */
+export async function keycloak() {
+  const [user, password] = ["admin", "keycloak-admin-password"];
+  const server = await container("keycloak/keycloak:latest", {
+    port: 8080,
+    env: { KC_BOOTSTRAP_ADMIN_USERNAME: user, KC_BOOTSTRAP_ADMIN_PASSWORD: password },
+    command: ["start-dev", "--http-enabled=true", "--hostname-strict=false"],
+    ready: async (at) => (await fetch(`http://${at}/realms/master`)).ok,
+  });
+  const realm = `${server.url}/realms/company`;
+  const admin = async (method: string, path: string, body?: unknown) => {
+    const form = { grant_type: "password", client_id: "admin-cli", username: user, password };
+    const signedIn = await fetch(`${server.url}/realms/master/protocol/openid-connect/token`, {
+      method: "POST",
+      body: new URLSearchParams(form),
+    });
+    const { access_token } = (await signedIn.json()) as { access_token: string };
+    const response = await fetch(`${server.url}/admin/realms${path}`, {
+      method,
+      headers: { authorization: `Bearer ${access_token}`, "content-type": "application/json" },
+      ...(body !== undefined && { body: JSON.stringify(body) }),
+    });
+    if (!response.ok) throw new Error(`Keycloak: ${method} ${path} ${response.status} ${await response.text()}`);
+    return response;
+  };
+  const person = (username: string, name: string, groups: string[]) => ({
+    username,
+    email: `${username}@corp.example`,
+    emailVerified: true,
+    firstName: name,
+    lastName: "Tester",
+    enabled: true,
+    groups,
+    credentials: [{ type: "password", value: `${username}-password-1`, temporary: false }],
+  });
+  await admin("POST", "", {
+    realm: "company",
+    enabled: true,
+    sslRequired: "none",
+    groups: [{ name: "platform" }],
+    users: [person("sami", "Sami", ["platform"]), person("lina", "Lina", [])],
+  });
+  /** Fills the sign-in page in, as a person would, and gives back what the page sends the browser on with. */
+  const signIn = async (url: string, name: string) => {
+    const jar = new Map<string, string>();
+    const go = async (to: string, init: RequestInit = {}) => {
+      const cookie = [...jar].map(([k, v]) => `${k}=${v}`).join("; ");
+      const response = await fetch(to, { redirect: "manual", ...init, headers: { ...init.headers, cookie } });
+      for (const line of response.headers.getSetCookie()) {
+        const [pair = ""] = line.split(";");
+        jar.set(pair.slice(0, pair.indexOf("=")), pair.slice(pair.indexOf("=") + 1));
+      }
+      return response;
+    };
+    const plain = (text = "") =>
+      text
+        .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n))
+        .replaceAll("&quot;", '"')
+        .replaceAll("&amp;", "&");
+    let page = await go(url);
+    while (page.status >= 300 && page.status < 400) page = await go(page.headers.get("location")!);
+    const action = plain(/<form[^>]*action="([^"]+)"/.exec(await page.text())?.[1]);
+    const form = new URLSearchParams({ username: name, password: `${name}-password-1` });
+    const answer = await go(action, { method: "POST", body: form });
+    if (answer.status >= 300 && answer.status < 400) return { location: answer.headers.get("location")!, form: {} };
+    const html = await answer.text();
+    const fields = [...html.matchAll(/<input[^>]*name="([^"]+)"[^>]*value="([^"]*)"/gi)].map(([, k, v]) => [
+      k,
+      plain(v),
+    ]);
+    return { location: plain(/action="([^"]+)"/i.exec(html)?.[1]), form: Object.fromEntries(fields) };
+  };
+  return { ...server, realm, admin, signIn };
+}

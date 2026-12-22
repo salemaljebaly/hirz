@@ -52,6 +52,8 @@ export const patch = make("PATCH");
 export const put = make("PUT");
 export const del = make("DELETE");
 
+/** An answer that is a file, sent as it is made and not kept in memory. */
+export const file = z.custom<Response>((value) => value instanceof Response);
 export const done = z.object({ done: z.literal(true) });
 export const page = <T extends z.ZodType>(item: T) =>
   z.object({
@@ -70,6 +72,20 @@ export const when = z.iso.datetime({ offset: true });
 
 /** Marks a field that holds a secret. Clients for agents and terminals cover it unless it is asked for. */
 export const secret = <T extends z.ZodType>(type: T): T => type.meta({ "x-secret": true });
+export const isSecret = (type: z.ZodType | undefined): boolean => {
+  if (!type) return false;
+  if (type.meta()?.["x-secret"]) return true;
+  return isSecret((type.def as { innerType?: z.ZodType }).innerType);
+};
+/** A certificate or a key, as the text that every tool writes. */
+export const pem = z
+  .string()
+  .trim()
+  .max(100_000)
+  .startsWith("-----BEGIN ", "Paste a PEM block.")
+  .meta({ "x-lines": true });
+/** Marks a field that everybody has to think about, although it may be left empty. Forms show it in easy mode too. */
+export const main = <T extends z.ZodType>(type: T): T => type.meta({ ...type.meta(), "x-main": true });
 export const covered = "••••••••";
 type Inner = {
   type: string;

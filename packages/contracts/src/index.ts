@@ -1,16 +1,22 @@
 import { policies, requests } from "./approvals";
+import { audit } from "./audit";
+import { insights } from "./insights";
 import { machines, machineTemplates } from "./machines";
-import { agents, audit, devices, jobs, organizations, tokens } from "./organizations";
+import { agents, devices, jobs, organizations, tokens } from "./organizations";
 import { folders, projects, rules, secrets, shares } from "./projects";
+import { directories, oauthApps, signIn } from "./sign-in";
 import { groups, templates } from "./teams";
 
 export * from "./approvals";
+export * from "./audit";
 export * from "./errors";
+export * from "./insights";
 export * from "./machines";
 export * from "./openapi";
 export * from "./organizations";
 export * from "./projects";
 export * from "./route";
+export * from "./sign-in";
 export * from "./teams";
 
 /** The whole API. A route that is not here does not exist. */
@@ -20,6 +26,9 @@ export const contract = {
   templates,
   machines,
   machineTemplates,
+  signIn,
+  directories,
+  oauthApps,
   tokens,
   devices,
   agents,
@@ -32,6 +41,7 @@ export const contract = {
   policies,
   requests,
   shares,
+  insights,
 };
 export type Contract = typeof contract;
 export * from "./client";

@@ -25,7 +25,7 @@ import { record } from "../../core/audit";
 import type { Actor, Context, Services } from "../../core/context";
 import { done, notFound, Refusal } from "../../core/errors";
 import { mayGive, mayHandOver, organizationRole } from "../../core/give";
-import { readSettingsOf, secretFields, split } from "../../core/hidden";
+import { keepHidden, openHidden, readSettingsOf, sealHidden, split } from "../../core/hidden";
 import { limit } from "../../core/limits";
 import { inNetworks } from "../../core/network";
 import { WrongProof, wrong } from "../../core/proofs";
@@ -90,7 +90,6 @@ const showToken = (token: typeof tokens.$inferSelect) => ({
   lastUsedAt: iso(token.lastUsedAt),
 });
 
-const sealPlace = (id: string) => ({ use: "machine-settings", id });
 async function machineOf(ctx: Pick<Context, "tx">, id: string): Promise<Row> {
   const [found] = await ctx.tx.select(row).from(machines).where(sql`${machines.id}::text = ${id}`).for("update");
   if (!found) throw notFound("The machine identity");
@@ -106,33 +105,17 @@ const kindOf = (text: string): MachineKind => {
 const live = (table: typeof tokens | typeof clientSecrets) =>
   and(isNull(table.revokedAt), or(isNull(table.expiresAt), gt(table.expiresAt, sql`now()`)));
 
-type Sealed = { id: string; sealed: Buffer | null } | null | undefined;
-async function hiddenOf(services: Services, tx: Transaction, orgId: string, from: Sealed): Promise<Settings> {
-  if (!from?.sealed) return {};
-  return JSON.parse((await services.keys.openFor(tx, orgId, from.sealed, sealPlace(from.id))).toString("utf8"));
-}
 /** What counts: the shared settings, with the identity's own on top. */
 async function settingsOf(services: Services, tx: Transaction, method: Method, template: Template | null) {
   const { orgId, kind } = method;
   const all = {
     ...template?.settings,
-    ...(await hiddenOf(services, tx, orgId, template)),
+    ...(await openHidden(services, tx, orgId, template)),
     ...method.settings,
-    ...(await hiddenOf(services, tx, orgId, method)),
+    ...(await openHidden(services, tx, orgId, method)),
   };
   return machineSettings[kind].parse(all) as Settings;
 }
-const targets = ["url", "host", "issuer"];
-/** A stored password was typed for one address. It is asked for again when the address changes. */
-function keepHidden(kind: MachineKind, before: Settings, hidden: Settings, next: Settings): Settings {
-  if (!targets.some((name) => name in next && name in before && next[name] !== before[name]))
-    return { ...hidden, ...next };
-  const missing = secretFields(machineSettings[kind]).filter((name) => name in hidden && !(name in next));
-  if (missing.length)
-    throw new Refusal("invalid_request", "The address changed, so type the password again.", { fields: missing });
-  return next;
-}
-
 export function machinesModule(api: Api) {
   const { services } = api;
   const templateOf = async (tx: Transaction, id: string | null) => {
@@ -141,10 +124,7 @@ export function machinesModule(api: Api) {
     if (!found) throw notFound("The shared settings");
     return found;
   };
-  const seal = async (ctx: Context, id: string, hidden: Settings) =>
-    Object.keys(hidden).length
-      ? await services.keys.sealFor(ctx.tx, ctx.org.id, JSON.stringify(hidden), sealPlace(id))
-      : null;
+  const seal = (ctx: Context, id: string, hidden: Settings) => sealHidden(services, ctx.tx, ctx.org.id, id, hidden);
 
   api.group("machines", contract.machines, {
     list: async (ctx, { query }) => {
@@ -251,8 +231,13 @@ export function machinesModule(api: Api) {
       const template = await templateOf(ctx.tx, templateId);
       if (template && template.kind !== kind)
         throw new Refusal("invalid_request", "These settings are for another way.");
-      const shared = { ...template?.settings, ...(await hiddenOf(services, ctx.tx, ctx.org.id, template)) };
-      const own = keepHidden(kind, old?.settings ?? {}, await hiddenOf(services, ctx.tx, ctx.org.id, old), settings);
+      const shared = { ...template?.settings, ...(await openHidden(services, ctx.tx, ctx.org.id, template)) };
+      const own = keepHidden(
+        machineSettings[kind],
+        old?.settings ?? {},
+        await openHidden(services, ctx.tx, ctx.org.id, old),
+        settings,
+      );
       const { shown, hidden } = split(machineSettings[kind], own);
       readSettingsOf(machineSettings[kind], { ...shared, ...shown, ...hidden });
       const id = old?.id ?? Bun.randomUUIDv7();
@@ -390,9 +375,9 @@ export function machinesModule(api: Api) {
         // Whoever decides how these machines sign in could sign in as each of them.
         for (const { machine } of users) await handOver(ctx, machine);
         const next = keepHidden(
-          old.kind,
+          machineSettings[old.kind],
           old.settings,
-          await hiddenOf(services, ctx.tx, ctx.org.id, old),
+          await openHidden(services, ctx.tx, ctx.org.id, old),
           body.settings,
         );
         const parts = split(machineSettings[old.kind], next);
@@ -401,7 +386,7 @@ export function machinesModule(api: Api) {
           readSettingsOf(machineSettings[old.kind], {
             ...next,
             ...method.settings,
-            ...(await hiddenOf(services, ctx.tx, ctx.org.id, method)),
+            ...(await openHidden(services, ctx.tx, ctx.org.id, method)),
           });
         sealed = await seal(ctx, old.id, parts.hidden);
       }

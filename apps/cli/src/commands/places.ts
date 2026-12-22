@@ -97,7 +97,11 @@ export const rollback = command({
               (c) =>
                 `${{ create: "+", update: "~", delete: "-" }[c.kind]} ${c.path === "/" ? "" : `${c.path}/`}${c.name}`,
             ),
-            answer.applied ? "Done." : "Nothing changed yet. Add --yes to do it.",
+            answer.applied
+              ? "Done."
+              : answer.request
+                ? `Sent for approval: request ${answer.request}.`
+                : "Nothing changed yet. Add --yes to do it.",
           ].join("\n"),
         );
       }

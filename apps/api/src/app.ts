@@ -7,13 +7,18 @@ import { mcp } from "./core/mcp";
 import { Api } from "./core/server";
 import { agentsModule } from "./modules/agents";
 import { approvalsModule } from "./modules/approvals";
+import { auditModule } from "./modules/audit";
 import { devicesModule } from "./modules/devices";
+import { directoriesModule } from "./modules/directories";
 import { groupsModule } from "./modules/groups";
+import { insightsModule } from "./modules/insights";
 import { machinesModule } from "./modules/machines";
+import { oauthAppsModule } from "./modules/oauth-apps";
 import { organizationsModule } from "./modules/organizations";
 import { projectsModule } from "./modules/projects";
 import { secretsModule } from "./modules/secrets";
 import { sharesModule } from "./modules/shares";
+import { signInModule } from "./modules/sign-in";
 import { templatesModule } from "./modules/templates";
 import { tokensModule } from "./modules/tokens";
 
@@ -52,7 +57,11 @@ export function createApi(services: Services): Api {
   groupsModule(api);
   templatesModule(api);
   tokensModule(api);
+  auditModule(api);
   machinesModule(api);
+  signInModule(api);
+  directoriesModule(api);
+  oauthAppsModule(api);
   devicesModule(api);
   agentsModule(api);
   mcp(api);
@@ -60,5 +69,6 @@ export function createApi(services: Services): Api {
   secretsModule(api);
   approvalsModule(api);
   sharesModule(api);
+  insightsModule(api);
   return api;
 }

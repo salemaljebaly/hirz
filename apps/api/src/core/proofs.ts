@@ -61,20 +61,30 @@ export async function keysOfBundleAt(url: string, send: Fetch): Promise<JWTVerif
   return keysOfBundle(kept.text);
 }
 
-const documents = new Map<string, { until: number; keys: string }>();
-/** Where an issuer keeps its keys, from its discovery document. The document has to be its own. */
-export async function keysOfIssuer(issuer: string, send: Fetch, ca?: string): Promise<JWTVerifyGetKey> {
+export type Discovery = {
+  issuer: string;
+  jwks_uri: string;
+  authorization_endpoint: string;
+  token_endpoint: string;
+  userinfo_endpoint?: string;
+  token_endpoint_auth_methods_supported?: string[];
+};
+const documents = new Map<string, { until: number; found: Discovery }>();
+/** What an issuer says about itself. The document has to be its own. */
+export async function discover(issuer: string, send: Fetch, ca?: string): Promise<Discovery> {
   const kept = documents.get(issuer);
-  if (kept && kept.until > Date.now()) return keysAt(kept.keys, send, ca);
+  if (kept && kept.until > Date.now()) return kept.found;
   const url = `${issuer.replace(/\/$/, "")}/.well-known/openid-configuration`;
-  const found = await ask<{ issuer: string; jwks_uri: string }>("The issuer", () =>
+  const found = await ask<Discovery>("The issuer", () =>
     send(url, { signal: soon(5), ...(ca && { tls: { ca } }) } as RequestInit),
   );
   if (found.issuer !== issuer) wrong("The discovery document belongs to another issuer.");
   if (documents.size > 1000) documents.clear();
-  documents.set(issuer, { until: Date.now() + 600_000, keys: found.jwks_uri });
-  return keysAt(found.jwks_uri, send, ca);
+  documents.set(issuer, { until: Date.now() + 600_000, found });
+  return found;
 }
+export const keysOfIssuer = async (issuer: string, send: Fetch, ca?: string) =>
+  keysAt((await discover(issuer, send, ca)).jwks_uri, send, ca);
 
 export type Checked = { claims: JWTPayload; until: Date };
 /** Signature, issuer, audience and time, in one place for everything that signs in with a token. */

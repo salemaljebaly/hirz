@@ -265,39 +265,6 @@ export const organizations = {
   }),
 };
 
-export const AuditEvent = z.object({
-  id,
-  at: when,
-  projectId: id.nullable(),
-  actor: z.object({ kind: z.string(), id: z.string(), name: z.string() }),
-  onBehalfOf: z.string().nullable(),
-  action: z.string(),
-  outcome: z.enum(["allowed", "refused", "failed", "unknown"]),
-  target: z.string().nullable(),
-  ip: z.string().nullable(),
-  client: z.string().nullable(),
-  requestId: z.string(),
-  details: z.record(z.string(), z.unknown()),
-});
-export const audit = {
-  list: get("/v1/audit", {
-    quiet: true,
-    summary: "Audit log, newest first",
-    access: "audit.read",
-    agent: "read",
-    query: {
-      ...paging,
-      actor: z.string().max(100).optional(),
-      action: z.string().max(100).optional(),
-      project: id.optional(),
-      outcome: z.enum(["allowed", "refused", "failed", "unknown"]).optional(),
-      from: when.optional(),
-      to: when.optional(),
-    },
-    response: page(AuditEvent),
-  }),
-};
-
 export const jobs = {
   failed: get("/v1/jobs/failed", {
     quiet: true,

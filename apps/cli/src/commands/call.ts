@@ -75,6 +75,10 @@ export const call = command({
       }
     }
     const answer = await (send as (route: Route, input: unknown) => Promise<unknown>)(route, input);
+    if (answer instanceof Response) {
+      for await (const part of answer.body ?? []) process.stdout.write(part);
+      return;
+    }
     const shown = reveal ? answer : cover(route.response, answer);
     out.print(shown, JSON.stringify(shown, null, 2));
   },

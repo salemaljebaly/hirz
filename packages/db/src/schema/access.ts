@@ -1,6 +1,8 @@
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   bigint,
+  boolean,
   check,
   foreignKey,
   index,
@@ -116,7 +118,7 @@ export const usedProofs = pgTable(
   (t) => [primaryKey({ columns: [t.orgId, t.hash] }), index().on(t.expiresAt)],
 );
 
-export type TokenKind = "personal" | "machine" | "agent" | "oauth";
+export type TokenKind = "personal" | "machine" | "agent" | "oauth" | "refresh";
 
 /** Every bearer token of the product. Only its hash is stored. */
 export const tokens = pgTable(
@@ -130,6 +132,7 @@ export const tokens = pgTable(
     parentId: uuid(),
     /** The way a machine signed in to get it. Without that way the token is gone too. */
     methodId: uuid().references(() => machineMethods.id, { onDelete: "cascade" }),
+    appId: uuid().references((): AnyPgColumn => oauthApps.id, { onDelete: "cascade" }),
     name: text().notNull(),
     hash: text().notNull().unique(),
     hint: text().notNull(),
@@ -147,10 +150,14 @@ export const tokens = pgTable(
     index().on(t.orgId, t.principalId),
     index().on(t.parentId),
     check("tokens_uses", sql`${t.maxUses} is null or ${t.uses} <= ${t.maxUses}`),
-    check("tokens_kind", sql`${t.kind} in ('personal','machine','agent','oauth')`),
+    check("tokens_kind", sql`${t.kind} in ('personal','machine','agent','oauth','refresh')`),
   ],
 );
 
+/** What a search looks through. The index is on these exact words. */
+export const auditWords = sql.raw(
+  `(action || ' ' || actor_name || ' ' || coalesce(target, '') || ' ' || coalesce(ip, '') || ' ' || request_id)`,
+);
 export const auditEvents = pgTable(
   "audit_events",
   {
@@ -176,6 +183,9 @@ export const auditEvents = pgTable(
     index().on(t.orgId, t.projectId, t.id),
     index().on(t.orgId, t.actorId, t.id),
     index().on(t.orgId, t.action, t.id),
+    // Trouble is rare, so finding it must not mean walking over everything else.
+    index("audit_events_trouble").on(t.orgId, t.id).where(sql`outcome <> 'allowed'`),
+    index("audit_events_words").using("gin", t.orgId, sql`${auditWords} gin_trgm_ops`),
     check("audit_events_outcome", sql`${t.outcome} in ('allowed','refused','failed','unknown')`),
   ],
 );
@@ -185,14 +195,33 @@ export const auditStreams = pgTable("audit_streams", {
   orgId: org(),
   name: text().notNull(),
   kind: text().notNull(),
-  sealed: bytes().notNull(),
-  /** The last event the target confirmed. Delivery goes on from here. */
-  cursor: uuid(),
-  failingSince: time(),
-  lastError: text(),
+  settings: jsonb().$type<Record<string, unknown>>().notNull(),
+  sealed: bytes(),
   pausedAt: time(),
+  sentAt: time(),
+  failingSince: time(),
+  failures: integer().notNull().default(0),
+  nextTryAt: time(),
+  /** One sender at a time, so the order stays. */
+  busyUntil: time(),
+  lastError: text(),
   createdAt: createdAt(),
 });
+/**
+ * Events that a stream did not confirm yet. They are written together with the
+ * event, so an event that exists is either here or was delivered.
+ */
+export const auditWaiting = pgTable(
+  "audit_waiting",
+  {
+    orgId: org(),
+    streamId: uuid()
+      .notNull()
+      .references(() => auditStreams.id, { onDelete: "cascade" }),
+    eventId: uuid().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.streamId, t.eventId] }), index().on(t.eventId)],
+);
 
 export const idempotencyKeys = pgTable(
   "idempotency_keys",
@@ -248,3 +277,23 @@ export const agentCodes = pgTable("agent_codes", {
   days: integer().notNull(),
   expiresAt: time().notNull(),
 });
+
+/** A program of the customer that acts for people who allowed it. */
+export const oauthApps = pgTable(
+  "oauth_apps",
+  {
+    id: id(),
+    orgId: org(),
+    name: text().notNull(),
+    hash: text().notNull(),
+    hint: text().notNull(),
+    redirectUris: text().array().notNull(),
+    /** The most it may ask for: names of actions. */
+    scopes: text().array().notNull(),
+    /** It may trade a token of a person for a narrower one, to pass it on to another service. */
+    mayExchange: boolean().notNull().default(false),
+    tokenSeconds: integer().notNull().default(3600),
+    createdAt: createdAt(),
+  },
+  (t) => [unique().on(t.orgId, t.name)],
+);

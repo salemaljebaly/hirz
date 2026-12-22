@@ -25,7 +25,7 @@ import {
   type Rule,
   withAttributes,
 } from "@hirz/permissions";
-import { and, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
 import type { Actor, Context, ProjectContext } from "./context";
 import { notFound, Refusal } from "./errors";
 import { inNetworks } from "./network";
@@ -34,6 +34,16 @@ const isUuid = (text: string) => /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/
 
 export type Caller = { actor: Actor; orgId: string };
 
+/** Every token above this one still counts, however long the chain is. */
+export const parentsLive = or(
+  isNull(tokens.parentId),
+  sql`not exists (
+    with recursive above as (
+      select id, parent_id, revoked_at, expires_at from tokens t where t.id = ${tokens.parentId}
+      union all
+      select t.id, t.parent_id, t.revoked_at, t.expires_at from tokens t join above on t.id = above.parent_id
+    ) select from above where revoked_at is not null or expires_at <= now())`,
+);
 /** A bearer token: personal, machine or agent. */
 export async function byToken(system: Database, token: string, ip: string): Promise<Caller> {
   const refused = () => new Refusal("not_signed_in", "This token is not valid, or it has ended.");
@@ -42,6 +52,10 @@ export async function byToken(system: Database, token: string, ip: string): Prom
     isNull(tokens.revokedAt),
     or(isNull(tokens.expiresAt), gt(tokens.expiresAt, sql`now()`)),
     or(isNull(tokens.maxUses), sql`${tokens.uses} < ${tokens.maxUses}`),
+    // It fetches new tokens, and opens nothing itself.
+    ne(tokens.kind, "refresh"),
+    // What was made from another token ends with it.
+    parentsLive,
   );
   const [found] = await system
     .select({ row: tokens, networks: machineMethods.networks })
@@ -81,7 +95,7 @@ export async function byToken(system: Database, token: string, ip: string): Prom
     Object.assign(actor, {
       email: person.email,
       secondFactor: person.secondFactor,
-      name: row.kind === "agent" ? `${row.name} (${person.name})` : person.name,
+      name: row.kind === "agent" || row.kind === "oauth" ? `${row.name} (${person.name})` : person.name,
     });
   }
   return { actor, orgId: row.orgId };

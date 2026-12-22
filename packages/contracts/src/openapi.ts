@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ErrorBody } from "./errors";
-import type { Route } from "./route";
+import { file, type Route } from "./route";
 
 export type AnyContract = Record<string, Record<string, Route>>;
 
@@ -43,7 +43,10 @@ export function toOpenApi(contract: AnyContract, version: string) {
         responses: {
           [route.status ?? 200]: {
             description: "Done",
-            content: { "application/json": { schema: schema(route.response, "output") } },
+            content:
+              route.response === file
+                ? { "application/octet-stream": { schema: { type: "string", format: "binary" } } }
+                : { "application/json": { schema: schema(route.response, "output") } },
           },
           default: {
             description: "It was not done",

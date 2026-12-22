@@ -18,6 +18,8 @@ export async function migrateDatabase(
     await client.query("select pg_advisory_lock($1)", [LOCK]);
     const version = await client.query("show server_version_num");
     if (Number(version.rows[0].server_version_num) < 180_000) throw new Error("Hirz needs PostgreSQL 18 or newer.");
+    // Both come with PostgreSQL, and any owner of a database may turn them on.
+    await client.query("create extension if not exists pg_trgm; create extension if not exists btree_gin");
     await migrate(drizzle({ client }), { migrationsFolder });
     await client.query(securitySql);
     for (const step of after) await step(client);

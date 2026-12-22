@@ -1,7 +1,7 @@
 import { contract } from "@hirz/contracts";
 import { hashToken, newToken } from "@hirz/crypto";
-import { auditEvents, tokens } from "@hirz/db";
-import { and, desc, eq, gte, isNull, lt, lte, sql } from "drizzle-orm";
+import { tokens } from "@hirz/db";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { done, notFound, Refusal } from "../core/errors";
 import { deadLetter, type JobName } from "../core/jobs";
 import type { Api } from "../core/server";
@@ -98,32 +98,6 @@ export function tokensModule(api: Api) {
       if (!gone[0]) throw notFound("The token");
       ctx.note({ target: gone[0].name });
       return done;
-    },
-  });
-  api.group("audit", contract.audit, {
-    list: async (ctx, { query }) => {
-      const rows = await ctx.tx
-        .select()
-        .from(auditEvents)
-        .where(
-          and(
-            query.after ? lt(auditEvents.id, query.after) : undefined,
-            query.actor ? eq(auditEvents.actorId, query.actor) : undefined,
-            query.action ? eq(auditEvents.action, query.action) : undefined,
-            query.project ? eq(auditEvents.projectId, query.project) : undefined,
-            query.outcome ? eq(auditEvents.outcome, query.outcome) : undefined,
-            query.from ? gte(auditEvents.at, new Date(query.from)) : undefined,
-            query.to ? lte(auditEvents.at, new Date(query.to)) : undefined,
-          ),
-        )
-        .orderBy(desc(auditEvents.id))
-        .limit(query.limit + 1);
-      const items = rows.slice(0, query.limit).map(({ actorKind, actorId, actorName, orgId: _, at, ...row }) => ({
-        ...row,
-        at: at.toISOString(),
-        actor: { kind: actorKind, id: actorId, name: actorName },
-      }));
-      return { items, next: rows.length > query.limit ? items.at(-1)!.id : null };
     },
   });
 }

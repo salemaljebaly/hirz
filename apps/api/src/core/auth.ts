@@ -1,13 +1,15 @@
 import { passkey } from "@better-auth/passkey";
 import type { Settings } from "@hirz/config";
 import { sha256 } from "@hirz/crypto";
-import type { Database } from "@hirz/db";
-import { type BetterAuthOptions, betterAuth } from "better-auth";
-import { APIError, createAuthMiddleware } from "better-auth/api";
+import { type Database, domains } from "@hirz/db";
+import { type BetterAuthOptions, type BetterAuthPlugin, betterAuth } from "better-auth";
+import { APIError, createAuthEndpoint, createAuthMiddleware } from "better-auth/api";
+import { setSessionCookie } from "better-auth/cookies";
 import { getMigrations } from "better-auth/db/migration";
 import { twoFactor } from "better-auth/plugins";
-import { sql } from "drizzle-orm";
+import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { type Client, Pool } from "pg";
+import { z } from "zod";
 import { Refusal } from "./errors";
 import { clearLimit, limit } from "./limits";
 import type { Log } from "./log";
@@ -16,6 +18,61 @@ import type { SendMail } from "./mail";
 /** The caller's address, worked out by us. The browser cannot set it: it is overwritten on every request. */
 export const addressHeader = "x-hirz-address";
 const accountKey = (email: unknown) => `sign-in/${String(email).toLowerCase()}`;
+
+/** The rule of the domain of an address, when it lets people in through single sign-on only. */
+export async function ssoDomain(system: Database, email: string) {
+  const [row] = await system
+    .select({ id: domains.id, orgId: domains.orgId })
+    .from(domains)
+    .where(
+      and(
+        eq(domains.domain, email.toLowerCase().split("@").at(-1) ?? ""),
+        eq(domains.enforceSso, "on"),
+        isNotNull(domains.verifiedAt),
+      ),
+    );
+  return row;
+}
+const passKey = (email: string) => `sso-recovery/${sha256(email.toLowerCase())}`;
+/** An owner used a recovery code: for a quarter of an hour the password works again. */
+export const allowPassword = (system: Database, email: string) =>
+  system.execute(sql`insert into rate_limits (key, count, resets_at) values (${passKey(email)}, 1, now() + interval '15 minutes')
+    on conflict (key) do update set resets_at = excluded.resets_at`);
+async function needSso(system: Database, email: string) {
+  if (!(await ssoDomain(system, email))) return;
+  const { rows } = await system.execute(
+    sql`select 1 from rate_limits where key = ${passKey(email)} and resets_at > now()`,
+  );
+  if (!rows.length)
+    throw new APIError("FORBIDDEN", {
+      message: "Your organisation asks you to use single sign-on.",
+      code: "SSO_NEEDED",
+    });
+}
+
+/** Starts a session for somebody whom an outside system vouched for. The server calls it itself; it has no address. */
+const enter = {
+  id: "hirz-enter",
+  endpoints: {
+    enter: createAuthEndpoint(
+      {
+        method: "POST",
+        body: z.object({ userId: z.string(), organizationId: z.string(), via: z.string() }),
+      },
+      async (context) => {
+        const { userId, ...more } = context.body;
+        const { internalAdapter } = context.context;
+        const [session, user] = [
+          await internalAdapter.createSession(userId, false, more),
+          await internalAdapter.findUserById(userId),
+        ];
+        if (!session || !user) throw new APIError("INTERNAL_SERVER_ERROR");
+        await setSessionCookie(context, { session, user });
+        return context.json({ done: true });
+      },
+    ),
+  },
+} satisfies BetterAuthPlugin;
 
 function options(settings: Settings, pool: Pool, system: Database, send: SendMail) {
   const provider = (id: string | undefined, secret: string | undefined) =>
@@ -58,6 +115,8 @@ function options(settings: Settings, pool: Pool, system: Database, send: SendMai
       additionalFields: {
         organizationId: { type: "string", required: false, input: false },
         assuming: { type: "string", required: false, input: false },
+        /** The connection somebody came in through, when it was not a password. */
+        via: { type: "string", required: false, input: false },
       },
     },
     rateLimit: {
@@ -77,6 +136,7 @@ function options(settings: Settings, pool: Pool, system: Database, send: SendMai
       database: { generateId: "uuid" },
     },
     plugins: [
+      enter,
       twoFactor({
         issuer: "Hirz",
         otpOptions: {
@@ -99,6 +159,14 @@ function options(settings: Settings, pool: Pool, system: Database, send: SendMai
       session: {
         create: {
           before: async (session) => {
+            // Whatever way was taken, password, passkey or another service, it ends here.
+            if (!session.via) {
+              const person = await system.execute<{ email: string }>(
+                sql`select email from auth."user" where id::text = ${session.userId}`,
+              );
+              await needSso(system, person.rows[0]?.email ?? "");
+            }
+            if (session.organizationId) return { data: session };
             // Straight to work: the organisation used last, or else the first one joined.
             const { rows } = await system.execute<{ id: string }>(sql`
               select m.org_id as id from members m
@@ -129,6 +197,8 @@ function options(settings: Settings, pool: Pool, system: Database, send: SendMai
     hooks: {
       before: createAuthMiddleware(async (context) => {
         // One account under attack from many addresses is slowed down as a whole.
+        if (context.path === "/sign-in/email" || context.path === "/sign-up/email")
+          await needSso(system, String(context.body?.email));
         if (context.path === "/sign-in/email") {
           await limit(system, accountKey(context.body?.email), 10, 15 * 60).catch(asApiError);
         }

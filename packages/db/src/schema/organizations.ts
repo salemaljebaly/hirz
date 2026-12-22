@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
+  boolean,
   check,
   foreignKey,
   index,
@@ -153,6 +154,8 @@ export const domains = pgTable(
     challenge: text().notNull(),
     verifiedAt: time(),
     enforceSso: text().$type<"off" | "on">().notNull().default("off"),
+    /** Hashes of codes that let an owner in when the outside system does not work. Each is used once. */
+    recovery: text().array().notNull().default(sql`'{}'::text[]`),
     createdAt: createdAt(),
   },
   (t) => [
@@ -160,4 +163,94 @@ export const domains = pgTable(
     uniqueIndex("domains_verified_once").on(t.domain).where(sql`verified_at is not null`),
     check("domains_lower", sql`${t.domain} = lower(${t.domain})`),
   ],
+);
+
+export type SignInKind = "oidc" | "saml" | "ldap";
+export type GroupMap = { from: string; group: string }[];
+/** An outside system that says who somebody is. */
+export const signInConnections = pgTable(
+  "sign_in_connections",
+  {
+    id: id(),
+    orgId: org(),
+    kind: text().$type<SignInKind>().notNull(),
+    name: text().notNull(),
+    settings: jsonb().$type<Record<string, unknown>>().notNull(),
+    sealed: bytes(),
+    /** The role of somebody who comes in this way for the first time. */
+    role: text().notNull(),
+    groups: jsonb().$type<GroupMap>().notNull().default([]),
+    disabledAt: time(),
+    createdAt: createdAt(),
+  },
+  (t) => [unique().on(t.orgId, t.name), check("sign_in_connections_kind", sql`${t.kind} in ('oidc','saml','ldap')`)],
+);
+
+/** Who somebody at the outside system is here. Their name there never changes; their email may. */
+export const signInIdentities = pgTable(
+  "sign_in_identities",
+  {
+    orgId: org(),
+    connectionId: uuid()
+      .notNull()
+      .references(() => signInConnections.id, { onDelete: "cascade" }),
+    subject: text().notNull(),
+    userId: text().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.connectionId, t.subject] }), index().on(t.userId)],
+);
+
+/** A browser on its way to an outside system and back. Only the system role sees it, and it is used once. */
+export const signInRequests = pgTable("sign_in_requests", {
+  state: text().primaryKey(),
+  connectionId: uuid()
+    .notNull()
+    .references(() => signInConnections.id, { onDelete: "cascade" }),
+  /** Ties the answer to the browser that asked. */
+  browser: text().notNull(),
+  details: jsonb().$type<Record<string, string>>().notNull(),
+  returnTo: text().notNull(),
+  expiresAt: time().notNull(),
+});
+
+/** A system that tells us who works here, before they sign in: SCIM, or the teams of GitHub. */
+export const directories = pgTable(
+  "directories",
+  {
+    id: id(),
+    orgId: org(),
+    kind: text().$type<"scim" | "github">().notNull(),
+    name: text().notNull(),
+    /** For SCIM: the hash of the token its messages carry. */
+    tokenHash: text().unique(),
+    hint: text(),
+    settings: jsonb().$type<Record<string, unknown>>().notNull().default({}),
+    sealed: bytes(),
+    role: text().notNull(),
+    lastSeenAt: time(),
+    lastError: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [unique().on(t.orgId, t.name)],
+);
+
+export const directoryPeople = pgTable(
+  "directory_people",
+  {
+    id: id(),
+    orgId: org(),
+    directoryId: uuid()
+      .notNull()
+      .references(() => directories.id, { onDelete: "cascade" }),
+    userId: text().notNull(),
+    userName: text().notNull(),
+    externalId: text(),
+    active: boolean().notNull().default(true),
+    /** What the other system sent, so it reads back what it wrote. */
+    resource: jsonb().$type<Record<string, unknown>>().notNull(),
+    createdAt: createdAt(),
+    updatedAt: time().notNull().defaultNow(),
+  },
+  (t) => [unique().on(t.directoryId, t.userName), unique().on(t.directoryId, t.userId)],
 );

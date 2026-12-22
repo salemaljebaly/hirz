@@ -1,4 +1,5 @@
 import { auditEvents, type Queries } from "@hirz/db";
+import { sql } from "drizzle-orm";
 import type { Actor } from "./context";
 
 export type AuditEntry = {
@@ -16,7 +17,9 @@ export type AuditEntry = {
 
 export async function record(db: Queries, entry: AuditEntry) {
   const { actor } = entry;
+  const eventId = Bun.randomUUIDv7();
   await db.insert(auditEvents).values({
+    id: eventId,
     orgId: entry.orgId,
     projectId: entry.projectId ?? null,
     actorKind: actor.kind,
@@ -31,4 +34,6 @@ export async function record(db: Queries, entry: AuditEntry) {
     requestId: entry.requestId,
     details: entry.details ?? {},
   });
+  await db.execute(sql`insert into audit_waiting (org_id, stream_id, event_id)
+    select org_id, id, ${eventId} from audit_streams where org_id = ${entry.orgId}`);
 }

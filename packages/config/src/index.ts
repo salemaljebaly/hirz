@@ -7,6 +7,16 @@ import { z } from "zod";
  */
 const yes = z.enum(["true", "false"]).transform((v) => v === "true");
 
+const list = z
+  .string()
+  .default("")
+  .transform((text) =>
+    text
+      .toLowerCase()
+      .split(/[\s,]+/)
+      .filter(Boolean),
+  );
+
 const Settings = z.object({
   /** The address people open. Links, cookies and redirects are built from it. */
   HIRZ_URL: z
@@ -29,6 +39,10 @@ const Settings = z.object({
   HIRZ_TRUSTED_PROXIES: z.coerce.number().int().min(0).max(5).default(0),
   HIRZ_SIGN_UP: z.enum(["open", "invited"]).default("open"),
   HIRZ_ALLOW_PRIVATE_TARGETS: yes.default(false),
+  /** Domains that need no DNS record to be verified, for names that only exist in your own network. */
+  HIRZ_OWN_DOMAINS: list,
+  /** Name servers to ask for the records that prove a domain. Empty means those of the system. */
+  HIRZ_NAME_SERVERS: list,
   SMTP_URL: z.string().optional(),
   MAIL_FROM: z.string().default("Hirz <no-reply@localhost>"),
   GOOGLE_CLIENT_ID: z.string().optional(),

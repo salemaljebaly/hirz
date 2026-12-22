@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { attributes, network, Token } from "./organizations";
-import { del, done, get, id, name, page, paging, patch, post, put, secret, slug, when } from "./route";
+import { del, done, get, id, main, name, page, paging, patch, pem, post, put, secret, slug, when } from "./route";
 
 const text = z.string().trim().min(1).max(500);
 const patterns = z.array(text).max(100);
@@ -8,7 +8,6 @@ const some = patterns.min(1);
 /** `any-address` proofs work once. `same-address` lets a machine that gets the same proof again use it again from where it is. */
 const reuse = z.enum(["never", "same-address"]);
 const claims = z.record(z.string().max(100), some).default({});
-const pem = z.string().trim().max(100_000).startsWith("-----BEGIN ", "Paste a PEM block.");
 
 /**
  * What each way of signing in has to know. `*` in a pattern stands for any
@@ -20,15 +19,15 @@ export const machineSettings = {
   token: z.object({}),
   aws: z
     .object({
-      accounts: patterns.default([]),
-      principals: patterns.default([]).describe("ARNs of roles or users."),
+      accounts: main(patterns.default([])),
+      principals: main(patterns.default([]).describe("ARNs of roles or users.")),
       reuse: reuse.default("never"),
     })
     .refine((v) => v.accounts.length + v.principals.length > 0, "Name an account or a principal."),
   gcp: z
     .object({
-      serviceAccounts: patterns.default([]),
-      projects: patterns.default([]),
+      serviceAccounts: main(patterns.default([])),
+      projects: main(patterns.default([])),
       zones: patterns.default([]),
       audiences: patterns.default([]).describe("Empty means the address of this server."),
       reuse: reuse.default("same-address"),
@@ -42,7 +41,7 @@ export const machineSettings = {
   }),
   kubernetes: z.object({
     host: z.url(),
-    ca: pem.optional(),
+    ca: main(pem.optional()),
     namespaces: some,
     names: some.describe("Names of service accounts."),
     audiences: patterns.default([]).describe("Empty means the audience of the cluster itself."),
@@ -61,8 +60,8 @@ export const machineSettings = {
   }),
   jwt: z
     .object({
-      keys: z.array(pem).max(20).default([]).describe("Public keys."),
-      jwks: z.url().optional().describe("Or the address of a JWKS file."),
+      keys: main(z.array(pem).max(20).default([]).describe("Public keys.")),
+      jwks: main(z.url().optional().describe("Or the address of a JWKS file.")),
       issuer: text.optional(),
       audiences: some,
       subjects: some,
@@ -89,8 +88,10 @@ export const machineSettings = {
       trustDomain: text,
       ids: some.describe("Such as spiffe://example.org/ns/*/sa/api"),
       audiences: some,
-      bundle: z.string().max(100_000).optional().describe("The trust bundle as JWKS."),
-      bundleUrl: z.url().optional().describe("Or the address of the bundle."),
+      bundle: main(
+        z.string().max(100_000).optional().meta({ "x-lines": true, description: "The trust bundle as JWKS." }),
+      ),
+      bundleUrl: main(z.url().optional().describe("Or the address of the bundle.")),
       reuse: reuse.default("never"),
     })
     .refine((v) => !!v.bundle !== !!v.bundleUrl, "Give either the bundle or its address."),

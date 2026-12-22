@@ -7,14 +7,18 @@ const steps: Record<string, ReturnType<typeof sql>> = {
   "limit counters": sql`delete from rate_limits where resets_at < now()`,
   "used proofs": sql`delete from used_proofs where expires_at < now()`,
   "agent codes": sql`delete from agent_codes where expires_at < now()`,
+  "sign-ins nobody finished": sql`delete from sign_in_requests where expires_at < now()`,
   "sign-in codes": sql`delete from device_logins where expires_at < now()`,
   "ended links": sql`delete from shares where expires_at < now() - interval '7 days'`,
   "old invitations": sql`delete from invitations where accepted_at is null and expires_at < now() - interval '30 days'`,
   "requests nobody answered": sql`update requests set status = 'expired', closed_at = now() where status = 'open' and expires_at < now()`,
   "projects deleted 30 days ago": sql`delete from projects where deleted_at < now() - interval '30 days'`,
   "ended tokens": sql`delete from tokens where coalesce(revoked_at, expires_at) < now() - interval '90 days'`,
+  // Something that another system still has to get stays until it was sent.
   "audit events past their time": sql`delete from audit_events e using organizations o where o.id = e.org_id
-    and (o.settings->>'auditRetentionDays') is not null and e.at < now() - make_interval(days => (o.settings->>'auditRetentionDays')::int)`,
+    and (o.settings->>'auditRetentionDays') is not null and e.at < now() - make_interval(days => (o.settings->>'auditRetentionDays')::int)
+    and not exists (select from audit_waiting w join audit_streams s on s.id = w.stream_id where w.event_id = e.id and s.paused_at is null)`,
+  "events that waited for nothing": sql`delete from audit_waiting w where not exists (select from audit_events e where e.id = w.event_id)`,
   "old versions": sql`delete from secret_versions v using secrets s, projects p where s.id = v.secret_id and p.id = s.project_id and p.keep_versions > 0
     and v.version <= s.version - p.keep_versions and v.created_at < now() - interval '1 day'`,
 };

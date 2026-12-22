@@ -14,8 +14,6 @@
   },
   "dependencies": {
     "@better-auth/passkey": "1.7.31",
-    "@better-auth/scim": "1.7.31",
-    "@better-auth/sso": "1.7.31",
     "@hirz/config": "workspace:*",
     "@hirz/contracts": "workspace:*",
     "@hirz/crypto": "workspace:*",
@@ -23,6 +21,7 @@
     "@hirz/permissions": "workspace:*",
     "@hirz/providers": "workspace:*",
     "@modelcontextprotocol/server": "2.6.0",
+    "@node-saml/node-saml": "5.2.0",
     "better-auth": "1.7.31",
     "drizzle-orm": "0.45.4",
     "hono": "5.0.3",

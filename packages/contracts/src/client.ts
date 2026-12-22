@@ -1,5 +1,5 @@
 import { ErrorBody, type ErrorCode } from "./errors";
-import type { Answer, BodyInput, Params, QueryInput, Route } from "./route";
+import { type Answer, type BodyInput, file, type Params, type QueryInput, type Route } from "./route";
 
 type Optional<T> = T extends undefined ? { body?: undefined } : {} extends T ? { body?: T } : { body: T };
 type Needs<T> = {} extends T ? { query?: T } : { query: T };
@@ -67,6 +67,7 @@ export function client(options: {
       if (call?.signal?.aborted) throw error;
       throw new ApiError(0, "unreachable", "The server cannot be reached.");
     }
+    if (response.ok && route.response === file) return response as Answer<typeof route>;
     const answer = await response.json().catch(() => null);
     if (response.ok && answer) return answer;
     const failure = ErrorBody.safeParse(answer);

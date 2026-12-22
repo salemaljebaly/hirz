@@ -18,7 +18,11 @@ export type Directory = {
 export const escapeFilter = (text: string) =>
   text.replace(/[\\*()\0/]/g, (c) => `\\${c.charCodeAt(0).toString(16).padStart(2, "0")}`);
 export const listed = (value: Entry[string] | undefined): string[] =>
-  (Array.isArray(value) ? value : value === undefined ? [] : [value]).map(String);
+  (Array.isArray(value) ? value : value === undefined ? [] : [value]).map((one) =>
+    Buffer.isBuffer(one) ? one.toString("hex") : String(one),
+  );
+/** Active Directory's lasting name of an entry is bytes, not text. */
+const binary = ["objectGUID"];
 
 /**
  * Asks a directory who somebody is, and lets it check the password. Nothing
@@ -33,6 +37,8 @@ export async function askDirectory(
 ): Promise<{ dn: string; entry: Entry; groups: { dn: string; name: string }[] } | undefined> {
   // A directory says yes to an empty password: it takes it for a guest.
   if (!password || !user.trim()) return;
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: these are what is looked for
+  if (/[\0-\x1f\x7f]/.test(user)) return;
   const url = new URL(directory.url);
   const secure = url.protocol === "ldaps:" || directory.startTls;
   if (!secure && !settings.HIRZ_ALLOW_PRIVATE_TARGETS)
@@ -66,6 +72,8 @@ export async function askDirectory(
       scope: "sub",
       filter: fill(directory.filter, { user }),
       sizeLimit: 2,
+      attributes: ["*", "+"],
+      explicitBufferAttributes: binary,
     });
     const [entry] = searchEntries;
     if (!entry || searchEntries.length !== 1) return;

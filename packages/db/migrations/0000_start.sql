@@ -35,12 +35,23 @@ CREATE TABLE "audit_streams" (
 	"org_id" uuid NOT NULL,
 	"name" text NOT NULL,
 	"kind" text NOT NULL,
-	"sealed" "bytea" NOT NULL,
-	"cursor" uuid,
-	"failing_since" timestamp with time zone,
-	"last_error" text,
+	"settings" jsonb NOT NULL,
+	"sealed" "bytea",
 	"paused_at" timestamp with time zone,
+	"sent_at" timestamp with time zone,
+	"failing_since" timestamp with time zone,
+	"failures" integer DEFAULT 0 NOT NULL,
+	"next_try_at" timestamp with time zone,
+	"busy_until" timestamp with time zone,
+	"last_error" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "audit_waiting" (
+	"org_id" uuid NOT NULL,
+	"stream_id" uuid NOT NULL,
+	"event_id" uuid NOT NULL,
+	CONSTRAINT "audit_waiting_stream_id_event_id_pk" PRIMARY KEY("stream_id","event_id")
 );
 --> statement-breakpoint
 CREATE TABLE "client_secrets" (
@@ -123,6 +134,20 @@ CREATE TABLE "machines" (
 	CONSTRAINT "machines_orgId_id_unique" UNIQUE("org_id","id")
 );
 --> statement-breakpoint
+CREATE TABLE "oauth_apps" (
+	"id" uuid PRIMARY KEY DEFAULT uuidv7() NOT NULL,
+	"org_id" uuid NOT NULL,
+	"name" text NOT NULL,
+	"hash" text NOT NULL,
+	"hint" text NOT NULL,
+	"redirect_uris" text[] NOT NULL,
+	"scopes" text[] NOT NULL,
+	"may_exchange" boolean DEFAULT false NOT NULL,
+	"token_seconds" integer DEFAULT 3600 NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "oauth_apps_orgId_name_unique" UNIQUE("org_id","name")
+);
+--> statement-breakpoint
 CREATE TABLE "rate_limits" (
 	"key" text PRIMARY KEY NOT NULL,
 	"count" bigint NOT NULL,
@@ -137,6 +162,7 @@ CREATE TABLE "tokens" (
 	"principal_id" text NOT NULL,
 	"parent_id" uuid,
 	"method_id" uuid,
+	"app_id" uuid,
 	"name" text NOT NULL,
 	"hash" text NOT NULL,
 	"hint" text NOT NULL,
@@ -150,7 +176,7 @@ CREATE TABLE "tokens" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "tokens_hash_unique" UNIQUE("hash"),
 	CONSTRAINT "tokens_uses" CHECK ("tokens"."max_uses" is null or "tokens"."uses" <= "tokens"."max_uses"),
-	CONSTRAINT "tokens_kind" CHECK ("tokens"."kind" in ('personal','machine','agent','oauth'))
+	CONSTRAINT "tokens_kind" CHECK ("tokens"."kind" in ('personal','machine','agent','oauth','refresh'))
 );
 --> statement-breakpoint
 CREATE TABLE "used_proofs" (
@@ -161,6 +187,38 @@ CREATE TABLE "used_proofs" (
 	CONSTRAINT "used_proofs_org_id_hash_pk" PRIMARY KEY("org_id","hash")
 );
 --> statement-breakpoint
+CREATE TABLE "directories" (
+	"id" uuid PRIMARY KEY DEFAULT uuidv7() NOT NULL,
+	"org_id" uuid NOT NULL,
+	"kind" text NOT NULL,
+	"name" text NOT NULL,
+	"token_hash" text,
+	"hint" text,
+	"settings" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	"sealed" "bytea",
+	"role" text NOT NULL,
+	"last_seen_at" timestamp with time zone,
+	"last_error" text,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "directories_tokenHash_unique" UNIQUE("token_hash"),
+	CONSTRAINT "directories_orgId_name_unique" UNIQUE("org_id","name")
+);
+--> statement-breakpoint
+CREATE TABLE "directory_people" (
+	"id" uuid PRIMARY KEY DEFAULT uuidv7() NOT NULL,
+	"org_id" uuid NOT NULL,
+	"directory_id" uuid NOT NULL,
+	"user_id" text NOT NULL,
+	"user_name" text NOT NULL,
+	"external_id" text,
+	"active" boolean DEFAULT true NOT NULL,
+	"resource" jsonb NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "directory_people_directoryId_userName_unique" UNIQUE("directory_id","user_name"),
+	CONSTRAINT "directory_people_directoryId_userId_unique" UNIQUE("directory_id","user_id")
+);
+--> statement-breakpoint
 CREATE TABLE "domains" (
 	"id" uuid PRIMARY KEY DEFAULT uuidv7() NOT NULL,
 	"org_id" uuid NOT NULL,
@@ -168,6 +226,7 @@ CREATE TABLE "domains" (
 	"challenge" text NOT NULL,
 	"verified_at" timestamp with time zone,
 	"enforce_sso" text DEFAULT 'off' NOT NULL,
+	"recovery" text[] DEFAULT '{}'::text[] NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "domains_orgId_domain_unique" UNIQUE("org_id","domain"),
 	CONSTRAINT "domains_lower" CHECK ("domains"."domain" = lower("domains"."domain"))
@@ -251,6 +310,39 @@ CREATE TABLE "roles" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "roles_orgId_scope_slug_unique" UNIQUE("org_id","scope","slug"),
 	CONSTRAINT "roles_scope" CHECK ("roles"."scope" in ('organization','project'))
+);
+--> statement-breakpoint
+CREATE TABLE "sign_in_connections" (
+	"id" uuid PRIMARY KEY DEFAULT uuidv7() NOT NULL,
+	"org_id" uuid NOT NULL,
+	"kind" text NOT NULL,
+	"name" text NOT NULL,
+	"settings" jsonb NOT NULL,
+	"sealed" "bytea",
+	"role" text NOT NULL,
+	"groups" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"disabled_at" timestamp with time zone,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "sign_in_connections_orgId_name_unique" UNIQUE("org_id","name"),
+	CONSTRAINT "sign_in_connections_kind" CHECK ("sign_in_connections"."kind" in ('oidc','saml','ldap'))
+);
+--> statement-breakpoint
+CREATE TABLE "sign_in_identities" (
+	"org_id" uuid NOT NULL,
+	"connection_id" uuid NOT NULL,
+	"subject" text NOT NULL,
+	"user_id" text NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "sign_in_identities_connection_id_subject_pk" PRIMARY KEY("connection_id","subject")
+);
+--> statement-breakpoint
+CREATE TABLE "sign_in_requests" (
+	"state" text PRIMARY KEY NOT NULL,
+	"connection_id" uuid NOT NULL,
+	"browser" text NOT NULL,
+	"details" jsonb NOT NULL,
+	"return_to" text NOT NULL,
+	"expires_at" timestamp with time zone NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "commit_changes" (
@@ -494,6 +586,8 @@ CREATE TABLE "validation_rules" (
 ALTER TABLE "agent_codes" ADD CONSTRAINT "agent_codes_organization_id_organizations_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "audit_events" ADD CONSTRAINT "audit_events_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "audit_streams" ADD CONSTRAINT "audit_streams_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "audit_waiting" ADD CONSTRAINT "audit_waiting_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "audit_waiting" ADD CONSTRAINT "audit_waiting_stream_id_audit_streams_id_fk" FOREIGN KEY ("stream_id") REFERENCES "public"."audit_streams"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "client_secrets" ADD CONSTRAINT "client_secrets_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "client_secrets" ADD CONSTRAINT "client_secrets_method_id_machine_methods_id_fk" FOREIGN KEY ("method_id") REFERENCES "public"."machine_methods"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "device_logins" ADD CONSTRAINT "device_logins_organization_id_organizations_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -502,9 +596,14 @@ ALTER TABLE "machine_methods" ADD CONSTRAINT "machine_methods_template_id_machin
 ALTER TABLE "machine_methods" ADD CONSTRAINT "machine_methods_org_id_machine_id_machines_org_id_id_fk" FOREIGN KEY ("org_id","machine_id") REFERENCES "public"."machines"("org_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "machine_templates" ADD CONSTRAINT "machine_templates_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "machines" ADD CONSTRAINT "machines_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "oauth_apps" ADD CONSTRAINT "oauth_apps_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "tokens" ADD CONSTRAINT "tokens_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "tokens" ADD CONSTRAINT "tokens_method_id_machine_methods_id_fk" FOREIGN KEY ("method_id") REFERENCES "public"."machine_methods"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "tokens" ADD CONSTRAINT "tokens_app_id_oauth_apps_id_fk" FOREIGN KEY ("app_id") REFERENCES "public"."oauth_apps"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "used_proofs" ADD CONSTRAINT "used_proofs_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "directories" ADD CONSTRAINT "directories_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "directory_people" ADD CONSTRAINT "directory_people_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "directory_people" ADD CONSTRAINT "directory_people_directory_id_directories_id_fk" FOREIGN KEY ("directory_id") REFERENCES "public"."directories"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "domains" ADD CONSTRAINT "domains_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "group_members" ADD CONSTRAINT "group_members_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "group_members" ADD CONSTRAINT "group_members_org_id_group_id_groups_org_id_id_fk" FOREIGN KEY ("org_id","group_id") REFERENCES "public"."groups"("org_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -514,6 +613,10 @@ ALTER TABLE "members" ADD CONSTRAINT "members_org_id_organizations_id_fk" FOREIG
 ALTER TABLE "organization_keys" ADD CONSTRAINT "organization_keys_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "organizations" ADD CONSTRAINT "organizations_parent_id_organizations_id_fk" FOREIGN KEY ("parent_id") REFERENCES "public"."organizations"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "roles" ADD CONSTRAINT "roles_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "sign_in_connections" ADD CONSTRAINT "sign_in_connections_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "sign_in_identities" ADD CONSTRAINT "sign_in_identities_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "sign_in_identities" ADD CONSTRAINT "sign_in_identities_connection_id_sign_in_connections_id_fk" FOREIGN KEY ("connection_id") REFERENCES "public"."sign_in_connections"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "sign_in_requests" ADD CONSTRAINT "sign_in_requests_connection_id_sign_in_connections_id_fk" FOREIGN KEY ("connection_id") REFERENCES "public"."sign_in_connections"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "commit_changes" ADD CONSTRAINT "commit_changes_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "commit_changes" ADD CONSTRAINT "commit_changes_commit_id_commits_id_fk" FOREIGN KEY ("commit_id") REFERENCES "public"."commits"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "commits" ADD CONSTRAINT "commits_org_id_project_id_environment_id_environments_org_id_project_id_id_fk" FOREIGN KEY ("org_id","project_id","environment_id") REFERENCES "public"."environments"("org_id","project_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -540,6 +643,9 @@ CREATE INDEX "audit_events_org_id_id_index" ON "audit_events" USING btree ("org_
 CREATE INDEX "audit_events_org_id_project_id_id_index" ON "audit_events" USING btree ("org_id","project_id","id");--> statement-breakpoint
 CREATE INDEX "audit_events_org_id_actor_id_id_index" ON "audit_events" USING btree ("org_id","actor_id","id");--> statement-breakpoint
 CREATE INDEX "audit_events_org_id_action_id_index" ON "audit_events" USING btree ("org_id","action","id");--> statement-breakpoint
+CREATE INDEX "audit_events_trouble" ON "audit_events" USING btree ("org_id","id") WHERE outcome <> 'allowed';--> statement-breakpoint
+CREATE INDEX "audit_events_words" ON "audit_events" USING gin ("org_id",(action || ' ' || actor_name || ' ' || coalesce(target, '') || ' ' || coalesce(ip, '') || ' ' || request_id) gin_trgm_ops);--> statement-breakpoint
+CREATE INDEX "audit_waiting_event_id_index" ON "audit_waiting" USING btree ("event_id");--> statement-breakpoint
 CREATE INDEX "idempotency_keys_created_at_index" ON "idempotency_keys" USING btree ("created_at");--> statement-breakpoint
 CREATE INDEX "rate_limits_resets_at_index" ON "rate_limits" USING btree ("resets_at");--> statement-breakpoint
 CREATE INDEX "tokens_org_id_principal_id_index" ON "tokens" USING btree ("org_id","principal_id");--> statement-breakpoint
@@ -549,6 +655,7 @@ CREATE UNIQUE INDEX "domains_verified_once" ON "domains" USING btree ("domain") 
 CREATE INDEX "group_members_principal_id_index" ON "group_members" USING btree ("principal_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "invitations_open_email" ON "invitations" USING btree ("org_id","email") WHERE accepted_at is null;--> statement-breakpoint
 CREATE INDEX "members_user_id_index" ON "members" USING btree ("user_id");--> statement-breakpoint
+CREATE INDEX "sign_in_identities_user_id_index" ON "sign_in_identities" USING btree ("user_id");--> statement-breakpoint
 CREATE INDEX "commit_changes_secret_id_index" ON "commit_changes" USING btree ("secret_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "folders_live_path" ON "folders" USING btree ("environment_id","path") WHERE deleted_at is null;--> statement-breakpoint
 CREATE INDEX "grants_principal_id_index" ON "grants" USING btree ("principal_id");--> statement-breakpoint
