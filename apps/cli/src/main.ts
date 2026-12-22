@@ -4,6 +4,7 @@ import { type Command, Context, everywhere, type Options, parse } from "./comman
 import { login, logout, whoami } from "./commands/account";
 import { agent } from "./commands/agent";
 import { call } from "./commands/call";
+import { migrate } from "./commands/migrate";
 import { history, link, projects, rollback } from "./commands/places";
 import { run } from "./commands/run";
 import { exported, get, imported, list, remove, set, types } from "./commands/secrets";
@@ -23,6 +24,7 @@ export const commands: Command[] = [
   run,
   agent,
   imported,
+  migrate,
   exported,
   history,
   rollback,

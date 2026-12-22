@@ -22,7 +22,7 @@ export function googleConnection({ key }: ConnectionSettings<"google-cloud">, se
     },
   };
 }
-type Google = ReturnType<typeof googleConnection>;
+export type Google = ReturnType<typeof googleConnection>;
 
 export const googleSecretManager = syncing<Google, "gcp-secret-manager">("gcp-secret-manager", {
   place({ service }, { project, location }) {

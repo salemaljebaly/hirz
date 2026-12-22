@@ -22,6 +22,8 @@ export type RouteOptions<Q extends Shape, B extends z.ZodType, R extends z.ZodTy
   status?: 200 | 201;
   /** Harmless and too frequent for the audit log. `names-only` is written down once values are asked for. */
   quiet?: boolean | "names-only";
+  /** May take minutes before the first byte of the answer. */
+  slow?: boolean;
 };
 export type Route<
   P extends string = string,

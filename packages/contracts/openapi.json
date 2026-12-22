@@ -20627,7 +20627,8 @@
                               "convex",
                               "camunda",
                               "keeper-password-manager",
-                              "zabbix"
+                              "zabbix",
+                              "doppler"
                             ]
                           },
                           "name": {
@@ -20815,7 +20816,8 @@
                       "convex",
                       "camunda",
                       "keeper-password-manager",
-                      "zabbix"
+                      "zabbix",
+                      "doppler"
                     ]
                   },
                   "name": {
@@ -20927,7 +20929,8 @@
                         "convex",
                         "camunda",
                         "keeper-password-manager",
-                        "zabbix"
+                        "zabbix",
+                        "doppler"
                       ]
                     },
                     "name": {
@@ -21169,7 +21172,8 @@
                         "convex",
                         "camunda",
                         "keeper-password-manager",
-                        "zabbix"
+                        "zabbix",
+                        "doppler"
                       ]
                     },
                     "name": {
@@ -21419,7 +21423,8 @@
                         "convex",
                         "camunda",
                         "keeper-password-manager",
-                        "zabbix"
+                        "zabbix",
+                        "doppler"
                       ]
                     },
                     "name": {
@@ -21623,7 +21628,8 @@
                               "convex",
                               "camunda",
                               "keeper-password-manager",
-                              "zabbix"
+                              "zabbix",
+                              "doppler"
                             ]
                           },
                           "name": {
@@ -24372,6 +24378,932 @@
                   },
                   "required": [
                     "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/migrations/choices": {
+      "post": {
+        "operationId": "migrations.choices",
+        "tags": [
+          "migrations"
+        ],
+        "summary": "What the other tool has to choose from, for one field of a source",
+        "x-permission": "connections.manage",
+        "x-agent": "read",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "infisical",
+                      "hashicorp-vault",
+                      "doppler",
+                      "aws-secrets-manager",
+                      "aws-parameter-store",
+                      "gcp-secret-manager",
+                      "azure-key-vault",
+                      "files"
+                    ]
+                  },
+                  "connection": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "field": {
+                    "type": "string",
+                    "maxLength": 60
+                  }
+                },
+                "required": [
+                  "kind",
+                  "connection",
+                  "field"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "label"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/migrations/compare": {
+      "post": {
+        "operationId": "migrations.compare",
+        "tags": [
+          "migrations"
+        ],
+        "summary": "Read another tool and say what moving from it would do. Nothing is written",
+        "x-permission": "signed-in",
+        "x-agent": "read",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "infisical",
+                      "hashicorp-vault",
+                      "doppler",
+                      "aws-secrets-manager",
+                      "aws-parameter-store",
+                      "gcp-secret-manager",
+                      "azure-key-vault",
+                      "files"
+                    ]
+                  },
+                  "connection": {
+                    "description": "The connection to read with. Files need none.",
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "source": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "maxLength": 60
+                    },
+                    "additionalProperties": {},
+                    "description": "What to read. Each kind has its own fields."
+                  },
+                  "to": {
+                    "default": {},
+                    "description": "An existing project, or the name of a new one. Empty means a new one that is called as it is there.",
+                    "type": "object",
+                    "properties": {
+                      "project": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "slug": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                      }
+                    }
+                  },
+                  "environments": {
+                    "description": "Only these, and what each is called here: {production: prod}. Everything when it is missing.",
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                    }
+                  },
+                  "replace": {
+                    "default": false,
+                    "description": "Also change secrets that are here already with another value.",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "source"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "Send it back to write: exactly this is carried out, or nothing."
+                    },
+                    "project": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "slug": {
+                          "type": "string"
+                        },
+                        "isNew": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "slug",
+                        "isNew"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "environments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "slug": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "isNew": {
+                            "type": "boolean"
+                          },
+                          "there": {
+                            "type": "number"
+                          },
+                          "create": {
+                            "type": "number"
+                          },
+                          "update": {
+                            "type": "number"
+                          },
+                          "keep": {
+                            "type": "number",
+                            "description": "Different here, and left as they are."
+                          },
+                          "same": {
+                            "type": "number"
+                          },
+                          "needsApproval": {
+                            "type": "boolean"
+                          },
+                          "check": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "there": {
+                                    "type": "object",
+                                    "properties": {
+                                      "count": {
+                                        "type": "number"
+                                      },
+                                      "checksum": {
+                                        "type": "string",
+                                        "description": "Over every folder, name and value. It gives nothing away about them."
+                                      }
+                                    },
+                                    "required": [
+                                      "count",
+                                      "checksum"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "here": {
+                                    "type": "object",
+                                    "properties": {
+                                      "count": {
+                                        "type": "number"
+                                      },
+                                      "checksum": {
+                                        "type": "string",
+                                        "description": "Over every folder, name and value. It gives nothing away about them."
+                                      }
+                                    },
+                                    "required": [
+                                      "count",
+                                      "checksum"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "matches": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "there",
+                                  "here",
+                                  "matches"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Read back after writing. Null before that, and where the change waits for an approval."
+                          }
+                        },
+                        "required": [
+                          "slug",
+                          "name",
+                          "isNew",
+                          "there",
+                          "create",
+                          "update",
+                          "keep",
+                          "same",
+                          "needsApproval",
+                          "check"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "changes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "environment": {
+                            "type": "string"
+                          },
+                          "path": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "create",
+                              "update",
+                              "keep"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "environment",
+                          "path",
+                          "name",
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "folders": {
+                      "type": "number",
+                      "description": "Folders that are made."
+                    },
+                    "imports": {
+                      "type": "number",
+                      "description": "Folders whose imports are set."
+                    },
+                    "tags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Tags that are made."
+                    },
+                    "references": {
+                      "type": "number",
+                      "description": "Secrets that refer to others, written in our way."
+                    },
+                    "renamed": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "environment",
+                              "folder",
+                              "secret"
+                            ]
+                          },
+                          "from": {
+                            "type": "string"
+                          },
+                          "to": {
+                            "type": "string"
+                          },
+                          "where": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "from",
+                          "to",
+                          "where"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "leftovers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "member",
+                              "group",
+                              "machine",
+                              "policy",
+                              "sync",
+                              "webhook",
+                              "rotation",
+                              "rotated-secret",
+                              "dynamic-secret",
+                              "replication",
+                              "import",
+                              "reference",
+                              "hidden-value",
+                              "managed-secret",
+                              "disabled-secret",
+                              "deleted-secret",
+                              "certificate",
+                              "binary",
+                              "value-type",
+                              "long-text",
+                              "too-large",
+                              "version-history",
+                              "skipped-file",
+                              "unreadable-file",
+                              "overridden",
+                              "protected",
+                              "unread"
+                            ]
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "What it is called over there."
+                          },
+                          "where": {
+                            "type": "string"
+                          },
+                          "count": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "What has no equal here, or was not taken along."
+                    },
+                    "written": {
+                      "type": "boolean"
+                    },
+                    "requests": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "description": "Changes that wait for an approval."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "project",
+                    "environments",
+                    "changes",
+                    "folders",
+                    "imports",
+                    "tags",
+                    "references",
+                    "renamed",
+                    "leftovers",
+                    "written",
+                    "requests"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/migrations/write": {
+      "post": {
+        "operationId": "migrations.write",
+        "tags": [
+          "migrations"
+        ],
+        "summary": "Move everything over, then read it back and compare. All of it happens, or nothing",
+        "x-permission": "signed-in",
+        "x-agent": "confirm",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "infisical",
+                      "hashicorp-vault",
+                      "doppler",
+                      "aws-secrets-manager",
+                      "aws-parameter-store",
+                      "gcp-secret-manager",
+                      "azure-key-vault",
+                      "files"
+                    ]
+                  },
+                  "connection": {
+                    "description": "The connection to read with. Files need none.",
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "source": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "maxLength": 60
+                    },
+                    "additionalProperties": {},
+                    "description": "What to read. Each kind has its own fields."
+                  },
+                  "to": {
+                    "default": {},
+                    "description": "An existing project, or the name of a new one. Empty means a new one that is called as it is there.",
+                    "type": "object",
+                    "properties": {
+                      "project": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "slug": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                      }
+                    }
+                  },
+                  "environments": {
+                    "description": "Only these, and what each is called here: {production: prod}. Everything when it is missing.",
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                    }
+                  },
+                  "replace": {
+                    "default": false,
+                    "description": "Also change secrets that are here already with another value.",
+                    "type": "boolean"
+                  },
+                  "id": {
+                    "description": "The id of the report that you saw.",
+                    "type": "string",
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "kind",
+                  "source"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "Send it back to write: exactly this is carried out, or nothing."
+                    },
+                    "project": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "slug": {
+                          "type": "string"
+                        },
+                        "isNew": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "slug",
+                        "isNew"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "environments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "slug": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "isNew": {
+                            "type": "boolean"
+                          },
+                          "there": {
+                            "type": "number"
+                          },
+                          "create": {
+                            "type": "number"
+                          },
+                          "update": {
+                            "type": "number"
+                          },
+                          "keep": {
+                            "type": "number",
+                            "description": "Different here, and left as they are."
+                          },
+                          "same": {
+                            "type": "number"
+                          },
+                          "needsApproval": {
+                            "type": "boolean"
+                          },
+                          "check": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "there": {
+                                    "type": "object",
+                                    "properties": {
+                                      "count": {
+                                        "type": "number"
+                                      },
+                                      "checksum": {
+                                        "type": "string",
+                                        "description": "Over every folder, name and value. It gives nothing away about them."
+                                      }
+                                    },
+                                    "required": [
+                                      "count",
+                                      "checksum"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "here": {
+                                    "type": "object",
+                                    "properties": {
+                                      "count": {
+                                        "type": "number"
+                                      },
+                                      "checksum": {
+                                        "type": "string",
+                                        "description": "Over every folder, name and value. It gives nothing away about them."
+                                      }
+                                    },
+                                    "required": [
+                                      "count",
+                                      "checksum"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "matches": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "there",
+                                  "here",
+                                  "matches"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Read back after writing. Null before that, and where the change waits for an approval."
+                          }
+                        },
+                        "required": [
+                          "slug",
+                          "name",
+                          "isNew",
+                          "there",
+                          "create",
+                          "update",
+                          "keep",
+                          "same",
+                          "needsApproval",
+                          "check"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "changes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "environment": {
+                            "type": "string"
+                          },
+                          "path": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "create",
+                              "update",
+                              "keep"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "environment",
+                          "path",
+                          "name",
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "folders": {
+                      "type": "number",
+                      "description": "Folders that are made."
+                    },
+                    "imports": {
+                      "type": "number",
+                      "description": "Folders whose imports are set."
+                    },
+                    "tags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Tags that are made."
+                    },
+                    "references": {
+                      "type": "number",
+                      "description": "Secrets that refer to others, written in our way."
+                    },
+                    "renamed": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "environment",
+                              "folder",
+                              "secret"
+                            ]
+                          },
+                          "from": {
+                            "type": "string"
+                          },
+                          "to": {
+                            "type": "string"
+                          },
+                          "where": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "from",
+                          "to",
+                          "where"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "leftovers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "member",
+                              "group",
+                              "machine",
+                              "policy",
+                              "sync",
+                              "webhook",
+                              "rotation",
+                              "rotated-secret",
+                              "dynamic-secret",
+                              "replication",
+                              "import",
+                              "reference",
+                              "hidden-value",
+                              "managed-secret",
+                              "disabled-secret",
+                              "deleted-secret",
+                              "certificate",
+                              "binary",
+                              "value-type",
+                              "long-text",
+                              "too-large",
+                              "version-history",
+                              "skipped-file",
+                              "unreadable-file",
+                              "overridden",
+                              "protected",
+                              "unread"
+                            ]
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "What it is called over there."
+                          },
+                          "where": {
+                            "type": "string"
+                          },
+                          "count": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "What has no equal here, or was not taken along."
+                    },
+                    "written": {
+                      "type": "boolean"
+                    },
+                    "requests": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "description": "Changes that wait for an approval."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "project",
+                    "environments",
+                    "changes",
+                    "folders",
+                    "imports",
+                    "tags",
+                    "references",
+                    "renamed",
+                    "leftovers",
+                    "written",
+                    "requests"
                   ],
                   "additionalProperties": false
                 }

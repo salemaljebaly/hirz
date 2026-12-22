@@ -4,6 +4,7 @@ import { connections } from "./connections";
 import { events, notices, webhooks } from "./events";
 import { insights } from "./insights";
 import { machines, machineTemplates } from "./machines";
+import { migrations } from "./migrations";
 import { agents, devices, jobs, organizations, tokens } from "./organizations";
 import { folders, projects, rules, secrets, shares } from "./projects";
 import { directories, oauthApps, signIn } from "./sign-in";
@@ -17,6 +18,7 @@ export * from "./errors";
 export * from "./events";
 export * from "./insights";
 export * from "./machines";
+export * from "./migrations";
 export * from "./openapi";
 export * from "./organizations";
 export * from "./projects";
@@ -50,6 +52,7 @@ export const contract = {
   insights,
   connections,
   syncs,
+  migrations,
   webhooks,
   events,
   notices,

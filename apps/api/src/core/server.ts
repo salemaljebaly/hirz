@@ -131,6 +131,8 @@ export class Api {
       const entry: Entry = { id: `${name}.${key}`, route, handler, open: !!handler[isOpen] };
       this.entries.set(entry.id, entry);
       this.http.on(route.method, route.path.replace(/\{(\w+)\}/g, ":$1"), async (c) => {
+        // Reading a whole other tool takes longer than the server lets a silent connection live.
+        if (route.slow) (c.env as Partial<Bun.Server<undefined>>).timeout?.(c.req.raw, 255);
         const caller = await this.caller(c.req.raw, c.get("info"));
         const text = route.body ? await c.req.text() : "";
         let body: unknown;

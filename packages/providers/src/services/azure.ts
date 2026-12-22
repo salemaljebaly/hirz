@@ -18,15 +18,20 @@ export function azureConnection(app: ConnectionSettings<"azure">, send: Fetch) {
     },
   };
 }
-type Azure = ReturnType<typeof azureConnection>;
+export type Azure = ReturnType<typeof azureConnection>;
 const has = (error: unknown, status: number) => error instanceof ProviderError && error.status === status;
 
+export function vaultOf({ service }: Azure, vault: string) {
+  const base = vault.startsWith("https://") ? vault.replace(/\/$/, "") : `https://${vault}.vault.azure.net`;
+  // The part after the name of the vault is also the name of the service that the token is for.
+  return {
+    api: service(base, `https://${new URL(base).host.split(".").slice(1).join(".")}`),
+    version: "api-version=7.6",
+  };
+}
 export const azureKeyVault = syncing<Azure, "azure-key-vault">("azure-key-vault", {
-  place({ service }, { vault }) {
-    const base = vault.startsWith("https://") ? vault.replace(/\/$/, "") : `https://${vault}.vault.azure.net`;
-    // The part after the name of the vault is also the name of the service that the token is for.
-    const api = service(base, `https://${new URL(base).host.split(".").slice(1).join(".")}`);
-    const version = "api-version=7.6";
+  place(azure, { vault }) {
+    const { api, version } = vaultOf(azure, vault);
     type Entry = { id: string; managed?: boolean };
     const put = (key: string, value: string) => api("PUT", `/secrets/${key}?${version}`, { value });
     return {

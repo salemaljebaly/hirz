@@ -145,6 +145,7 @@ export const connectionSettings = {
     apiKey: token,
   }),
   zabbix: z.object({ url: z.url(), token }),
+  doppler: z.object({ token: token.describe("A service account or personal token that may read the project.") }),
 } satisfies Record<string, z.ZodType>;
 
 export type ConnectionKind = keyof typeof connectionSettings;

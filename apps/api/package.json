@@ -16,6 +16,7 @@
     "@better-auth/passkey": "1.7.31",
     "@hirz/config": "workspace:*",
     "@hirz/contracts": "workspace:*",
+    "@hirz/migrate": "workspace:*",
     "@hirz/crypto": "workspace:*",
     "@hirz/db": "workspace:*",
     "@hirz/permissions": "workspace:*",

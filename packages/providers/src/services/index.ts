@@ -19,6 +19,7 @@ import { databricksConnection, databricksSync } from "./databricks";
 import { daytonaConnection, daytonaSync } from "./daytona";
 import { devinConnection, devinSync } from "./devin";
 import { digitalOceanConnection, digitalOceanSync } from "./digital-ocean";
+import { dopplerConnection } from "./doppler";
 import { flyConnection, flySync } from "./flyio";
 import { githubApp, githubSync, githubToken } from "./github";
 import { gitlabConnection, gitlabSync } from "./gitlab";
@@ -103,6 +104,7 @@ const connect: { [K in ConnectionKind]: Connect<K> } = {
   camunda: camundaConnection,
   "keeper-password-manager": keeperConnection,
   zabbix: zabbixConnection,
+  doppler: dopplerConnection,
   azure: azureConnection,
   "google-cloud": googleConnection,
   oci: ociConnection,

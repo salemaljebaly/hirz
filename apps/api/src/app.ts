@@ -15,6 +15,7 @@ import { eventsModule } from "./modules/events";
 import { groupsModule } from "./modules/groups";
 import { insightsModule } from "./modules/insights";
 import { machinesModule } from "./modules/machines";
+import { migrationsModule } from "./modules/migrations";
 import { noticesModule } from "./modules/notices";
 import { oauthAppsModule } from "./modules/oauth-apps";
 import { organizationsModule } from "./modules/organizations";
@@ -76,6 +77,7 @@ export function createApi(services: Services): Api {
   insightsModule(api);
   connectionsModule(api);
   syncsModule(api);
+  migrationsModule(api);
   eventsModule(api);
   noticesModule(api);
   return api;

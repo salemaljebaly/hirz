@@ -36,6 +36,7 @@
         "@hirz/contracts": "workspace:*",
         "@hirz/crypto": "workspace:*",
         "@hirz/db": "workspace:*",
+        "@hirz/migrate": "workspace:*",
         "@hirz/permissions": "workspace:*",
         "@hirz/providers": "workspace:*",
         "@modelcontextprotocol/server": "2.6.0",
@@ -180,6 +181,16 @@
       "version": "0.0.0",
       "dependencies": {
         "@hirz/contracts": "workspace:*",
+        "@hirz/providers": "workspace:*",
+      },
+    },
+    "packages/migrate": {
+      "name": "@hirz/migrate",
+      "version": "0.0.0",
+      "dependencies": {
+        "@hirz/contracts": "workspace:*",
+        "@hirz/crypto": "workspace:*",
+        "@hirz/formats": "workspace:*",
         "@hirz/providers": "workspace:*",
       },
     },
@@ -369,6 +380,8 @@
     "@hirz/github-action": ["@hirz/github-action@workspace:ci/github"],
 
     "@hirz/machine": ["@hirz/machine@workspace:packages/machine"],
+
+    "@hirz/migrate": ["@hirz/migrate@workspace:packages/migrate"],
 
     "@hirz/operator": ["@hirz/operator@workspace:apps/operator"],
 

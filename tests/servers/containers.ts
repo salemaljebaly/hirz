@@ -59,7 +59,8 @@ const caller =
 const passing = (port: number): Stage["routes"] => ({ [`127.0.0.1:${port}`]: (request) => fetch(request) });
 const password = "correct-horse-battery-1";
 
-async function vault(): Promise<Stage> {
+/** A server for tests with everything allowed to this token. */
+export async function vaultServer() {
   const [port, token] = [18_200, "root"];
   const api = caller(`http://127.0.0.1:${port}/v1`, { "x-vault-token": token });
   await container(
@@ -69,12 +70,20 @@ async function vault(): Promise<Stage> {
     ["server", "-dev", `-dev-root-token-id=${token}`, "-dev-listen-address=0.0.0.0:8200"],
     () => api("GET", "/sys/health"),
   );
+  return {
+    api,
+    port,
+    connection: ["hashicorp-vault", { url: `http://127.0.0.1:${port}`, token }] as Stage["connection"],
+  };
+}
+async function vault(): Promise<Stage> {
+  const { api, port, connection } = await vaultServer();
   const path = `/secret/data/shop/${crypto.randomUUID()}`;
   const read = async (): Promise<Record<string, string>> => (await api("GET", path)).data.data;
   const write = (data: object) => api("POST", path, { data });
   await write({ SOMEBODY_ELSES: "theirs" });
   return {
-    connection: ["hashicorp-vault", { url: `http://127.0.0.1:${port}`, token }],
+    connection,
     target: { path: path.replace("/secret/data/", "") },
     routes: passing(port),
     there: {
@@ -88,7 +97,7 @@ async function vault(): Promise<Stage> {
 }
 
 /** A stand-in for AWS that others wrote and that many tests rely on. */
-async function moto(kind: "secretsmanager" | "ssm"): Promise<Stage> {
+export async function motoServer(kind: "secretsmanager" | "ssm") {
   const port = 15_000;
   const base = `http://127.0.0.1:${port}`;
   await container("moto", ["-p", `127.0.0.1:${port}:5000`], "motoserver/moto:latest", [], () => fetch(base));
@@ -99,6 +108,14 @@ async function moto(kind: "secretsmanager" | "ssm"): Promise<Stage> {
       "x-amz-target": `${kind === "ssm" ? "AmazonSSM" : "secretsmanager"}.${action}`,
       authorization: `AWS4-HMAC-SHA256 Credential=test/20260101/${region}/${kind}/aws4_request, SignedHeaders=host, Signature=x`,
     })("POST", "/", body);
+  const connection: Stage["connection"] = [
+    "aws",
+    { accessKeyId: "test", secretAccessKey: "test", region, endpoint: base },
+  ];
+  return { call, port, connection };
+}
+async function moto(kind: "secretsmanager" | "ssm"): Promise<Stage> {
+  const { call, port, connection } = await motoServer(kind);
   const root = `/shop-${crypto.randomUUID().slice(0, 8)}`;
   const parameters: There = {
     get values() {
@@ -125,7 +142,7 @@ async function moto(kind: "secretsmanager" | "ssm"): Promise<Stage> {
   if (kind === "ssm") await parameters.set("SOMEBODY_ELSES", "theirs");
   else await call("CreateSecret", { Name: one, SecretString: JSON.stringify({ SOMEBODY_ELSES: "theirs" }) });
   return {
-    connection: ["aws", { accessKeyId: "test", secretAccessKey: "test", region, endpoint: base }],
+    connection,
     target: kind === "ssm" ? { path: root } : { secret: one },
     routes: passing(port),
     isWrite: ({ headers }) => /\.(Put|Create|Delete|Restore)/.test(headers.get("x-amz-target") ?? ""),
@@ -133,7 +150,8 @@ async function moto(kind: "secretsmanager" | "ssm"): Promise<Stage> {
   };
 }
 
-async function infisical(): Promise<Stage> {
+/** A project of its own on a real server, and an identity that may do everything in it. */
+export async function infisicalServer() {
   const port = 18_080;
   const base = `http://127.0.0.1:${port}`;
   await container("redis", ["-p", "16379:6379"], "redis:8-alpine", [], async () => undefined);
@@ -171,6 +189,16 @@ async function infisical(): Promise<Stage> {
   const { identityUniversalAuth } = await api("POST", auth, {});
   const { clientSecret } = await api("POST", `${auth}/client-secrets`, {});
   await api("POST", `/v2/workspace/${project.id}/identity-memberships/${identity.id}`, { role: "admin" });
+  return {
+    ...{ api, port, project, org },
+    connection: [
+      "infisical",
+      { url: base, clientId: identityUniversalAuth.clientId, clientSecret },
+    ] as Stage["connection"],
+  };
+}
+async function infisical(): Promise<Stage> {
+  const { api, port, project, connection } = await infisicalServer();
   const where = { workspaceId: project.id, environment: "prod", secretPath: "/" };
   const there: There = {
     get values() {
@@ -189,7 +217,7 @@ async function infisical(): Promise<Stage> {
   };
   await there.set("SOMEBODY_ELSES", "theirs");
   return {
-    connection: ["infisical", { url: base, clientId: identityUniversalAuth.clientId, clientSecret }],
+    connection,
     target: { project: project.id },
     routes: passing(port),
     isWrite: ({ method, url }) => method !== "GET" && !url.includes("login"),

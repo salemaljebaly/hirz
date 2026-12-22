@@ -33,6 +33,7 @@ const uses: Record<string, string[]> = {
   set: ["set", "OTHER=1"],
   delete: ["delete", "OTHER"],
   import: ["import", ".env"],
+  migrate: ["migrate", ".env", "--name", "Moved"],
   history: ["history"],
   rollback: ["rollback", "1"],
   types: ["types"],

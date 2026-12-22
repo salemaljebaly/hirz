@@ -74,7 +74,7 @@ function quote(value: string) {
 }
 
 /** Where an entry stands in the text, without its comments. */
-type Entry = Item & { from: number; to: number };
+type Entry = Item & { from: number; to: number; literal: boolean };
 function envEntries(text: string): Entry[] {
   const items: Entry[] = [];
   let comments: string[] = [];
@@ -124,6 +124,7 @@ function envEntries(text: string): Entry[] {
       name: start[1]!,
       value,
       ...(comments.length && { comment: comments.join("\n") }),
+      literal: mark === "'",
       from,
       to: at,
     });
@@ -131,7 +132,10 @@ function envEntries(text: string): Entry[] {
   }
   return items;
 }
-const parseEnv = (text: string): Item[] => envEntries(text).map(({ from: _, to: __, ...item }) => item);
+const parseEnv = (text: string): Item[] => envEntries(text).map(({ from: _, to: __, literal: ___, ...item }) => item);
+/** The names whose value stands in single quotes, where a `$` means nothing special to any tool. */
+export const literalNames = (text: string) =>
+  new Set(envEntries(text).flatMap(({ name, literal }) => (literal ? [name] : [])));
 
 /** Changes some names of an .env file. Everything else stays as it is, comments and order too. */
 export function editEnv(text: string, changes: ReadonlyMap<string, string | undefined>): string {

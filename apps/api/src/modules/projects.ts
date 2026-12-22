@@ -46,7 +46,7 @@ const usual = [
   { name: "Production", slug: "prod" },
 ];
 
-async function addEnvironment(
+export async function addEnvironment(
   tx: Transaction,
   project: { orgId: string; id: string },
   name: string,
@@ -61,20 +61,8 @@ async function addEnvironment(
   return row!;
 }
 
-export async function createProject(
-  ctx: Context,
-  body: {
-    name: string;
-    slug?: string | undefined;
-    description: string;
-    template?: string | undefined;
-  },
-) {
-  const { tx, org, actor } = ctx;
-  const [template] = body.template
-    ? await tx.select().from(projectTemplates).where(eq(projectTemplates.id, body.template))
-    : [];
-  if (body.template && !template) throw notFound("The template");
+/** The address of a new project: the wanted one when it is free, or one made from its name. */
+export async function projectSlug(tx: Transaction, { name, slug }: { name: string; slug?: string | undefined }) {
   const taken = async (slug: string) =>
     !!(
       await tx
@@ -82,9 +70,28 @@ export async function createProject(
         .from(projects)
         .where(and(eq(projects.slug, slug), isNull(projects.deletedAt)))
     )[0];
-  const slug = body.slug ?? (await slugFor(body.name, taken));
-  if (body.slug && (await taken(body.slug)))
-    throw new Refusal("already_exists", "A project with this address already exists.");
+  if (!slug) return slugFor(name, taken);
+  if (await taken(slug)) throw new Refusal("already_exists", "A project with this address already exists.", { slug });
+  return slug;
+}
+
+export async function createProject(
+  ctx: Context,
+  body: {
+    name: string;
+    slug?: string | undefined;
+    description: string;
+    template?: string | undefined;
+    /** Instead of the usual three. */
+    environments?: { name: string; slug: string }[] | undefined;
+  },
+) {
+  const { tx, org, actor } = ctx;
+  const [template] = body.template
+    ? await tx.select().from(projectTemplates).where(eq(projectTemplates.id, body.template))
+    : [];
+  if (body.template && !template) throw notFound("The template");
+  const slug = await projectSlug(tx, body);
   const [row] = await tx
     .insert(projects)
     .values({
@@ -97,7 +104,7 @@ export async function createProject(
     .returning();
   await ctx.services.keys.addProjectKey(tx, org.id, row!.id);
   const list: Environment[] = [];
-  for (const [i, e] of (template?.content.environments ?? usual).entries())
+  for (const [i, e] of (template?.content.environments ?? body.environments ?? usual).entries())
     list.push(await addEnvironment(tx, row!, e.name, e.slug, i));
   await tx.insert(grants).values({
     orgId: org.id,

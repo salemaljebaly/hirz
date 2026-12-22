@@ -73,6 +73,18 @@ export function allAtOnce(
     },
   };
 }
+/** Does the work for each one, some at the same time. The first failure ends it. */
+export async function manyAtOnce<T>(list: readonly T[], atOnce: number, work: (one: T) => Promise<unknown>) {
+  const waiting = [...list];
+  const run = async () => {
+    while (waiting.length) await work(waiting.shift()!);
+  };
+  try {
+    await Promise.all(Array.from({ length: Math.min(atOnce, list.length) }, run));
+  } finally {
+    waiting.length = 0;
+  }
+}
 /** Adds the values of the names that count here, for services that show one value at a time. */
 export async function valuesOf(
   there: There[],
@@ -80,16 +92,13 @@ export async function valuesOf(
   get: (one: There) => Promise<string | undefined>,
   atOnce = 8,
 ): Promise<There[]> {
-  const waiting = there.filter(({ key }) => wanted.has(key));
   const gone = new Set<string>();
-  const run = async () => {
-    for (let one = waiting.shift(); one; one = waiting.shift()) {
-      const value = await get(one);
-      if (value === undefined) gone.add(one.key);
-      else one.value = value;
-    }
-  };
-  await Promise.all(Array.from({ length: atOnce }, run));
+  const ours = there.filter(({ key }) => wanted.has(key));
+  await manyAtOnce(ours, atOnce, async (one) => {
+    const value = await get(one);
+    if (value === undefined) gone.add(one.key);
+    else one.value = value;
+  });
   return there.filter(({ key }) => !gone.has(key));
 }
 /** Asks for page after page until there is no next one. */
