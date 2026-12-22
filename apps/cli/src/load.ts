@@ -15,22 +15,22 @@ export const defaultHours = 24;
  * the token: without the token the file opens nothing.
  */
 export async function load(
-  { call, token, server, project, place }: Context & { token: () => Promise<string> },
+  { call, server, project, place }: Pick<Context, "call" | "server" | "project" | "place">,
   hours: number,
-  secret: string,
+  secret: string | undefined,
 ): Promise<Loaded> {
-  void token;
-  const file = join(cacheFolder(), `${sha256(JSON.stringify([server, project, place, sha256(secret)]))}.sealed`);
+  const file = join(cacheFolder(), `${sha256(JSON.stringify([server, project, place, sha256(secret ?? "")]))}.sealed`);
   const key = Buffer.from(sha256(`hirz/offline/v1/${secret}`), "hex");
   const about = { use: "offline", server, project, environment: place.environment, path: place.path };
   try {
-    const { items, etag } = await call(contract.secrets.list, {
-      project,
-      query: { ...place, reveal: true, resolve: true, personal: true },
-    });
+    const { items, etag } = await call(
+      contract.secrets.list,
+      { project, query: { ...place, reveal: true, resolve: true, personal: true } },
+      { signal: AbortSignal.timeout(20_000) },
+    );
     const values: Record<string, string> = {};
     for (const item of items) if (item.value !== null) values[item.name] = item.value;
-    if (hours > 0) writePrivate(file, seal(key, 1, JSON.stringify({ at: Date.now(), etag, values }), about));
+    if (hours > 0 && secret) writePrivate(file, seal(key, 1, JSON.stringify({ at: Date.now(), etag, values }), about));
     return { values, etag, from: "server" };
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
@@ -40,7 +40,7 @@ export async function load(
       if (error.status === 401 || error.status === 403 || error.status === 404) forget(file);
       throw error;
     }
-    if (hours <= 0 || !existsSync(file)) throw error;
+    if (hours <= 0 || !secret || !existsSync(file)) throw error;
     const kept = JSON.parse(open(key, readFileSync(file), about).toString()) as {
       at: number;
       etag: string;

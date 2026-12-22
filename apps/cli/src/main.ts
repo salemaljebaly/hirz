@@ -2,6 +2,7 @@
 import { environment } from "@hirz/config";
 import { type Command, Context, everywhere, type Options, parse } from "./command";
 import { login, logout, whoami } from "./commands/account";
+import { agent } from "./commands/agent";
 import { call } from "./commands/call";
 import { history, link, projects, rollback } from "./commands/places";
 import { run } from "./commands/run";
@@ -20,6 +21,7 @@ export const commands: Command[] = [
   set,
   remove,
   run,
+  agent,
   imported,
   exported,
   history,

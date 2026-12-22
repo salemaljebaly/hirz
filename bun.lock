@@ -66,6 +66,8 @@
         "@hirz/contracts": "workspace:*",
         "@hirz/crypto": "workspace:*",
         "@hirz/formats": "workspace:*",
+        "@hirz/machine": "workspace:*",
+        "yaml": "2.9.1",
         "zod": "4.6.7",
       },
     },
@@ -144,6 +146,14 @@
       "version": "0.0.0",
       "dependencies": {
         "yaml": "2.9.1",
+      },
+    },
+    "packages/machine": {
+      "name": "@hirz/machine",
+      "version": "0.0.0",
+      "dependencies": {
+        "@hirz/contracts": "workspace:*",
+        "@hirz/providers": "workspace:*",
       },
     },
     "packages/permissions": {
@@ -328,6 +338,8 @@
     "@hirz/db": ["@hirz/db@workspace:packages/db"],
 
     "@hirz/formats": ["@hirz/formats@workspace:packages/formats"],
+
+    "@hirz/machine": ["@hirz/machine@workspace:packages/machine"],
 
     "@hirz/permissions": ["@hirz/permissions@workspace:packages/permissions"],
 

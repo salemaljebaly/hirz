@@ -1,5 +1,6 @@
 import { parse as parseYaml, stringify as printYaml } from "yaml";
 
+export * from "./template";
 /** Files that hold secrets, read and written the same way in the dashboard, the command line and the SDK. */
 export type Item = { name: string; value: string; comment?: string };
 export const formats = ["env", "json", "yaml", "csv"] as const;

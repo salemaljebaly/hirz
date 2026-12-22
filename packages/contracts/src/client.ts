@@ -64,7 +64,9 @@ export function client(options: {
         ...(call?.signal && { signal: call.signal }),
       });
     } catch (error) {
-      if (call?.signal?.aborted) throw error;
+      const { signal } = call ?? {};
+      // Giving up after a while is the same as not reaching it. Being told to stop is not.
+      if (signal?.aborted && signal.reason?.name !== "TimeoutError") throw error;
       throw new ApiError(0, "unreachable", "The server cannot be reached.");
     }
     if (response.ok && route.response === file) return response as Answer<typeof route>;

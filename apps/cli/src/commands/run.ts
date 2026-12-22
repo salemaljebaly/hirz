@@ -32,13 +32,13 @@ export const run = command({
     const hours = Number(options["offline-hours"] ?? env.HIRZ_OFFLINE_HOURS ?? defaultHours);
     const every = Number(options.every ?? 10);
     if (!(hours >= 0) || !(every >= 1)) throw usage("Hours and seconds are numbers.");
-    const secret = await context.token();
+    const secret = await context.lasting();
     const place = {
       call: context.call,
       server: context.server,
       project: context.project,
       place: context.place,
-    } as never;
+    };
     let loaded = await load(place, hours, secret);
     if (loaded.from === "cache") out.note("The server cannot be reached. Using the last values this computer has.");
 

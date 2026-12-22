@@ -14,6 +14,10 @@ beforeAll(async () => {
   cli = await signedIn(server, await owner(server));
   await cli.json(["set", `API_KEY=${canary}`, `URL=https://\${API_KEY}@example.com`]);
   await cli.json(["set", `API_KEY=${canary}-2`]);
+  writeFileSync(
+    join(cli.folder, "agent.yaml"),
+    "files: [{ to: made.env, project: shop, environment: dev, run: 'true' }]",
+  );
   writeFileSync(join(cli.folder, ".env"), `API_KEY=${canary}-3\nNEW=${canary}-4\n`);
 });
 afterAll(() => server.stop());
@@ -33,6 +37,7 @@ const uses: Record<string, string[]> = {
   rollback: ["rollback", "1"],
   types: ["types"],
   call: ["call", "secrets.commits", "environment=dev"],
+  agent: ["agent", "agent.yaml", "--once"],
   run: ["run", "--", process.execPath, "-e", "console.log('{}')"],
   export: ["export", "--reveal"],
   logout: ["logout"],

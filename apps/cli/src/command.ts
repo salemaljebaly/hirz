@@ -1,6 +1,7 @@
 import { parseArgs } from "node:util";
 import { environment } from "@hirz/config";
 import { type Caller, client } from "@hirz/contracts";
+import { machineToken, signInFrom } from "@hirz/machine";
 import { exits, type Output, Stop, usage } from "./output";
 import { findLink, readConfig, savedToken } from "./store";
 
@@ -65,16 +66,30 @@ export class Context {
     }
     return origin;
   }
+  #machine: (() => Promise<string>) | undefined;
   async token(): Promise<string> {
+    if (!this.env.HIRZ_TOKEN && !this.#machine) {
+      const signIn = signInFrom(this.env);
+      if (signIn) this.#machine = machineToken(signIn, this.server, this.env);
+    }
+    if (this.#machine) return this.#machine();
     const token = this.env.HIRZ_TOKEN ?? (await savedToken(this.server));
     if (!token)
       throw new Stop(
         "You are not signed in.",
         "not_signed_in",
         exits.notSignedIn,
-        "Run `hirz login`, or set HIRZ_TOKEN.",
+        "Run `hirz login`, or set HIRZ_TOKEN or HIRZ_SIGN_IN.",
       );
     return token;
+  }
+  /**
+   * What the last values are kept under. A machine that proves itself anew
+   * each time has nothing that lasts, so nothing is kept for it.
+   */
+  async lasting(): Promise<string | undefined> {
+    if (this.env.HIRZ_TOKEN || !signInFrom(this.env)) return this.token();
+    return signInFrom(this.env)?.secret;
   }
   /** Calls without a token, for signing in. */
   get open(): Caller {
