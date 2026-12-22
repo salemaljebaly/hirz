@@ -352,7 +352,7 @@ export function organizationsModule(api: Api) {
           set: fresh,
         })
         .returning();
-      const link = `${ctx.services.settings.HIRZ_URL}/join#${token}`;
+      const link = `${ctx.services.settings.HIRZ_URL}/invitation#${token}`;
       ctx.note({ target: body.email, role: body.role });
       ctx.after(() =>
         ctx.services

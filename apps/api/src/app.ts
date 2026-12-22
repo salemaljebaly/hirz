@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { Services } from "./core/context";
 import { Api } from "./core/server";
+import { devicesModule } from "./modules/devices";
 import { organizationsModule } from "./modules/organizations";
 import { projectsModule } from "./modules/projects";
 import { secretsModule } from "./modules/secrets";
@@ -17,6 +18,7 @@ export function createApi(services: Services): Api {
   api.http.get("/openapi.json", (c) => c.json(api.openApi()));
   organizationsModule(api);
   tokensModule(api);
+  devicesModule(api);
   projectsModule(api);
   secretsModule(api);
   sharesModule(api);

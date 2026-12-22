@@ -216,3 +216,17 @@ export const rateLimits = pgTable(
   },
   (t) => [index().on(t.resetsAt)],
 );
+
+/** A command line that waits for a person to say yes. It belongs to nobody until then, so only the system role sees it. */
+export const deviceLogins = pgTable("device_logins", {
+  id: id(),
+  code: text().notNull().unique(),
+  name: text().notNull(),
+  address: text().notNull(),
+  proof: text().notNull(),
+  userId: text(),
+  organizationId: uuid().references(() => organizations.id, { onDelete: "cascade" }),
+  tokenDays: integer(),
+  expiresAt: time().notNull(),
+  createdAt: createdAt(),
+});

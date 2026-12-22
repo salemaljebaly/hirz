@@ -10,7 +10,7 @@ test("only one conventional line passes", () => {
     `feat: ${"x".repeat(130)}`,
     "feat: x\n\nbody",
     "feat: x\n\nCo-Authored-By: A <a@b.c>",
-    `feat: like ${"Info"}${"sical"}`,
+    `feat: like ${"Infis"}${"ical"}`,
   ]) {
     expect({ bad, refused: problemsOf(bad).length > 0 }).toEqual({ bad, refused: true });
   }

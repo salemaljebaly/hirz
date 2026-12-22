@@ -833,6 +833,19 @@
     "shares_answer": "Answer read",
     "shares_open": "Link opened",
     "shares_fill": "Request answered",
-    "organizations_enter": "Organisation entered"
+    "organizations_enter": "Organisation entered",
+    "devices_approve": "Command line signed in",
+    "tokens_revokeSelf": "Command line signed out"
+  },
+  "device": {
+    "title": "Sign in a command line",
+    "text": "Type the code your terminal shows.",
+    "code": "Code",
+    "find": "Next",
+    "found": "{name} asks to work as you, from {address}.",
+    "warn": "Go on only if you started this yourself a moment ago, and the terminal shows the same code.",
+    "approve": "Sign it in",
+    "done": "Done. Go back to your terminal.",
+    "missing": "This code is not known, or its ten minutes are over."
   }
 }

@@ -1,4 +1,4 @@
-import { audit, jobs, organizations, tokens } from "./organizations";
+import { audit, devices, jobs, organizations, tokens } from "./organizations";
 import { folders, projects, rules, secrets, shares } from "./projects";
 
 export * from "./errors";
@@ -11,6 +11,7 @@ export * from "./route";
 export const contract = {
   organizations,
   tokens,
+  devices,
   audit,
   jobs,
   projects,

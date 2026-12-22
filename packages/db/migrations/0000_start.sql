@@ -46,6 +46,20 @@ CREATE TABLE "client_secrets" (
 	CONSTRAINT "client_secrets_uses" CHECK ("client_secrets"."max_uses" is null or "client_secrets"."uses" <= "client_secrets"."max_uses")
 );
 --> statement-breakpoint
+CREATE TABLE "device_logins" (
+	"id" uuid PRIMARY KEY DEFAULT uuidv7() NOT NULL,
+	"code" text NOT NULL,
+	"name" text NOT NULL,
+	"address" text NOT NULL,
+	"proof" text NOT NULL,
+	"user_id" text,
+	"organization_id" uuid,
+	"token_days" integer,
+	"expires_at" timestamp with time zone NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "device_logins_code_unique" UNIQUE("code")
+);
+--> statement-breakpoint
 CREATE TABLE "idempotency_keys" (
 	"org_id" uuid NOT NULL,
 	"actor_id" text NOT NULL,
@@ -462,6 +476,7 @@ ALTER TABLE "audit_events" ADD CONSTRAINT "audit_events_org_id_organizations_id_
 ALTER TABLE "audit_streams" ADD CONSTRAINT "audit_streams_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "client_secrets" ADD CONSTRAINT "client_secrets_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "client_secrets" ADD CONSTRAINT "client_secrets_method_id_machine_methods_id_fk" FOREIGN KEY ("method_id") REFERENCES "public"."machine_methods"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "device_logins" ADD CONSTRAINT "device_logins_organization_id_organizations_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "idempotency_keys" ADD CONSTRAINT "idempotency_keys_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "machine_methods" ADD CONSTRAINT "machine_methods_template_id_machine_templates_id_fk" FOREIGN KEY ("template_id") REFERENCES "public"."machine_templates"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "machine_methods" ADD CONSTRAINT "machine_methods_org_id_machine_id_machines_org_id_id_fk" FOREIGN KEY ("org_id","machine_id") REFERENCES "public"."machines"("org_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint

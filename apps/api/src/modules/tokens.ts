@@ -82,6 +82,11 @@ export function tokensModule(api: Api) {
       ctx.note({ target: body.name, days: body.days });
       return { ...show(row!), token };
     },
+    revokeSelf: async (ctx) => {
+      if (!ctx.actor.tokenId) throw new Refusal("invalid_request", "This request was not made with a token.");
+      await ctx.tx.update(tokens).set({ revokedAt: new Date() }).where(eq(tokens.id, ctx.actor.tokenId));
+      return done;
+    },
     revoke: async (ctx, { params }) => {
       const gone = await ctx.tx
         .update(tokens)

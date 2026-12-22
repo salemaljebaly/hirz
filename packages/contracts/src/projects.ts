@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { RuleSchema } from "./organizations";
-import { del, done, flag, get, id, name, page, paging, patch, post, put, slug, when } from "./route";
+import { del, done, flag, get, id, name, page, paging, patch, post, put, secret, slug, when } from "./route";
 
 export const path = z
   .string()
@@ -271,7 +271,7 @@ export const Secret = z.object({
   version: z.number(),
   tags: z.array(z.string()),
   personal: z.boolean(),
-  value: z.string().nullable().describe("Null when it was not asked for, or may not be read."),
+  value: secret(z.string()).nullable().describe("Null when it was not asked for, or may not be read."),
   comment: z.string().nullable(),
   metadata: Metadata.nullable(),
   reminder: z.object({ everyDays: z.number(), note: z.string().optional() }).nullable(),
@@ -305,7 +305,7 @@ const Written = z.object({
 const VersionInfo = z.object({
   version: z.number(),
   current: z.boolean(),
-  value: z.string().nullable(),
+  value: secret(z.string()).nullable(),
   commit: id,
   actor: z.string(),
   createdAt: when,
@@ -447,8 +447,8 @@ export const secrets = {
       environment: z.string(),
       differences: z.array(
         Change.extend({
-          before: z.string().nullable(),
-          after: z.string().nullable(),
+          before: secret(z.string()).nullable(),
+          after: secret(z.string()).nullable(),
           renamedFrom: z.string().nullable(),
         }),
       ),

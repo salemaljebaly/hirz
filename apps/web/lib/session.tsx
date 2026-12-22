@@ -18,7 +18,7 @@ export function SessionGate({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const text = useErrorText();
   const signedOut = error instanceof ApiError && error.status === 401;
-  const next = encodeURIComponent(pathname);
+  const next = encodeURIComponent(pathname + (typeof location === "undefined" ? "" : location.search));
   const goTo = signedOut
     ? `/sign-in?next=${next}`
     : data && !data.organization

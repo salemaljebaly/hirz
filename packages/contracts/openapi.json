@@ -20,7 +20,9 @@
     "/v1/public/sign-in": {
       "get": {
         "operationId": "organizations.signIn",
-        "tags": ["organizations"],
+        "tags": [
+          "organizations"
+        ],
         "summary": "How one can sign in here",
         "x-permission": "public",
         "x-agent": "never",
@@ -40,11 +42,18 @@
                       "type": "array",
                       "items": {
                         "type": "string",
-                        "enum": ["google", "github", "gitlab"]
+                        "enum": [
+                          "google",
+                          "github",
+                          "gitlab"
+                        ]
                       }
                     }
                   },
-                  "required": ["signUp", "providers"],
+                  "required": [
+                    "signUp",
+                    "providers"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -66,7 +75,9 @@
     "/v1/session": {
       "get": {
         "operationId": "organizations.session",
-        "tags": ["organizations"],
+        "tags": [
+          "organizations"
+        ],
         "summary": "Who am I, where, and what may I do",
         "x-permission": "signed-in",
         "x-agent": "read",
@@ -83,7 +94,11 @@
                       "properties": {
                         "kind": {
                           "type": "string",
-                          "enum": ["user", "machine", "agent"]
+                          "enum": [
+                            "user",
+                            "machine",
+                            "agent"
+                          ]
                         },
                         "id": {
                           "type": "string"
@@ -92,10 +107,16 @@
                           "type": "string"
                         },
                         "email": {
-                          "type": ["string", "null"]
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "secondFactor": {
-                          "type": ["boolean", "null"]
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
                         },
                         "assumedBy": {
                           "anyOf": [
@@ -109,7 +130,10 @@
                                   "type": "string"
                                 }
                               },
-                              "required": ["id", "name"],
+                              "required": [
+                                "id",
+                                "name"
+                              ],
                               "additionalProperties": false
                             },
                             {
@@ -118,7 +142,14 @@
                           ]
                         }
                       },
-                      "required": ["kind", "id", "name", "email", "secondFactor", "assumedBy"],
+                      "required": [
+                        "kind",
+                        "id",
+                        "name",
+                        "email",
+                        "secondFactor",
+                        "assumedBy"
+                      ],
                       "additionalProperties": false
                     },
                     "organization": {
@@ -177,7 +208,10 @@
                                       "type": "boolean"
                                     }
                                   },
-                                  "required": ["maxDays", "external"],
+                                  "required": [
+                                    "maxDays",
+                                    "external"
+                                  ],
                                   "additionalProperties": false
                                 }
                               },
@@ -215,7 +249,12 @@
                       "type": "boolean"
                     }
                   },
-                  "required": ["actor", "organization", "actions", "needsSecondFactor"],
+                  "required": [
+                    "actor",
+                    "organization",
+                    "actions",
+                    "needsSecondFactor"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -237,7 +276,9 @@
     "/v1/organizations": {
       "get": {
         "operationId": "organizations.list",
-        "tags": ["organizations"],
+        "tags": [
+          "organizations"
+        ],
         "summary": "Organisations I belong to",
         "x-permission": "signed-in",
         "x-agent": "never",
@@ -281,12 +322,20 @@
                             ]
                           }
                         },
-                        "required": ["id", "name", "slug", "role", "parentId"],
+                        "required": [
+                          "id",
+                          "name",
+                          "slug",
+                          "role",
+                          "parentId"
+                        ],
                         "additionalProperties": false
                       }
                     }
                   },
-                  "required": ["items"],
+                  "required": [
+                    "items"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -306,7 +355,9 @@
       },
       "post": {
         "operationId": "organizations.create",
-        "tags": ["organizations"],
+        "tags": [
+          "organizations"
+        ],
         "summary": "Make an organisation and enter it",
         "x-permission": "signed-in",
         "x-agent": "never",
@@ -332,7 +383,9 @@
                     "type": "boolean"
                   }
                 },
-                "required": ["name"]
+                "required": [
+                  "name"
+                ]
               }
             }
           }
@@ -396,7 +449,10 @@
                               "type": "boolean"
                             }
                           },
-                          "required": ["maxDays", "external"],
+                          "required": [
+                            "maxDays",
+                            "external"
+                          ],
                           "additionalProperties": false
                         }
                       },
@@ -438,7 +494,9 @@
     "/v1/organizations/{organization}/enter": {
       "post": {
         "operationId": "organizations.enter",
-        "tags": ["organizations"],
+        "tags": [
+          "organizations"
+        ],
         "summary": "Work in another organisation",
         "x-permission": "signed-in",
         "x-agent": "never",
@@ -511,7 +569,10 @@
                               "type": "boolean"
                             }
                           },
-                          "required": ["maxDays", "external"],
+                          "required": [
+                            "maxDays",
+                            "external"
+                          ],
                           "additionalProperties": false
                         }
                       },
@@ -553,7 +614,9 @@
     "/v1/organization": {
       "patch": {
         "operationId": "organizations.update",
-        "tags": ["organizations"],
+        "tags": [
+          "organizations"
+        ],
         "summary": "Change the current organisation",
         "x-permission": "organization.update",
         "x-agent": "confirm",
@@ -623,7 +686,10 @@
                             "type": "boolean"
                           }
                         },
-                        "required": ["maxDays", "external"]
+                        "required": [
+                          "maxDays",
+                          "external"
+                        ]
                       }
                     }
                   }
@@ -691,7 +757,10 @@
                               "type": "boolean"
                             }
                           },
-                          "required": ["maxDays", "external"],
+                          "required": [
+                            "maxDays",
+                            "external"
+                          ],
                           "additionalProperties": false
                         }
                       },
@@ -733,7 +802,9 @@
     "/v1/members": {
       "get": {
         "operationId": "organizations.members",
-        "tags": ["organizations"],
+        "tags": [
+          "organizations"
+        ],
         "summary": "Members",
         "x-permission": "members.read",
         "x-agent": "read",
@@ -837,10 +908,16 @@
                     },
                     "next": {
                       "description": "Pass it as `after` to get the next page.",
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
-                  "required": ["items", "next"],
+                  "required": [
+                    "items",
+                    "next"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -862,7 +939,9 @@
     "/v1/members/{member}": {
       "patch": {
         "operationId": "organizations.updateMember",
-        "tags": ["organizations"],
+        "tags": [
+          "organizations"
+        ],
         "summary": "Change the role, attributes or state of a member",
         "x-permission": "members.manage",
         "x-agent": "confirm",
@@ -984,7 +1063,9 @@
       },
       "delete": {
         "operationId": "organizations.removeMember",
-        "tags": ["organizations"],
+        "tags": [
+          "organizations"
+        ],
         "summary": "Remove a member, or leave",
         "x-permission": "signed-in",
         "x-agent": "confirm",
@@ -1011,7 +1092,9 @@
                       "const": true
                     }
                   },
-                  "required": ["done"],
+                  "required": [
+                    "done"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1033,7 +1116,9 @@
     "/v1/members/{member}/assume": {
       "post": {
         "operationId": "organizations.assumeMember",
-        "tags": ["organizations"],
+        "tags": [
+          "organizations"
+        ],
         "summary": "See the product as this member",
         "x-permission": "members.assume",
         "x-agent": "never",
@@ -1060,7 +1145,9 @@
                     "maxLength": 300
                   }
                 },
-                "required": ["reason"]
+                "required": [
+                  "reason"
+                ]
               }
             }
           }
@@ -1078,7 +1165,9 @@
                       "const": true
                     }
                   },
-                  "required": ["done"],
+                  "required": [
+                    "done"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1100,7 +1189,9 @@
     "/v1/session/stop-assuming": {
       "post": {
         "operationId": "organizations.stopAssuming",
-        "tags": ["organizations"],
+        "tags": [
+          "organizations"
+        ],
         "summary": "Be yourself again",
         "x-permission": "signed-in",
         "x-agent": "never",
@@ -1117,7 +1208,9 @@
                       "const": true
                     }
                   },
-                  "required": ["done"],
+                  "required": [
+                    "done"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1139,7 +1232,9 @@
     "/v1/invitations": {
       "get": {
         "operationId": "organizations.invitations",
-        "tags": ["organizations"],
+        "tags": [
+          "organizations"
+        ],
         "summary": "Open invitations",
         "x-permission": "members.read",
         "x-agent": "never",
@@ -1178,12 +1273,20 @@
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
                           }
                         },
-                        "required": ["id", "email", "role", "expiresAt", "createdAt"],
+                        "required": [
+                          "id",
+                          "email",
+                          "role",
+                          "expiresAt",
+                          "createdAt"
+                        ],
                         "additionalProperties": false
                       }
                     }
                   },
-                  "required": ["items"],
+                  "required": [
+                    "items"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1203,7 +1306,9 @@
       },
       "post": {
         "operationId": "organizations.invite",
-        "tags": ["organizations"],
+        "tags": [
+          "organizations"
+        ],
         "summary": "Invite somebody by email",
         "x-permission": "members.manage",
         "x-agent": "confirm",
@@ -1225,7 +1330,9 @@
                     "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
                   }
                 },
-                "required": ["email"]
+                "required": [
+                  "email"
+                ]
               }
             }
           }
@@ -1261,10 +1368,18 @@
                     },
                     "link": {
                       "type": "string",
+                      "x-secret": true,
                       "description": "Shown once. Send it yourself when no mail server is set up."
                     }
                   },
-                  "required": ["id", "email", "role", "expiresAt", "createdAt", "link"],
+                  "required": [
+                    "id",
+                    "email",
+                    "role",
+                    "expiresAt",
+                    "createdAt",
+                    "link"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1286,7 +1401,9 @@
     "/v1/invitations/{invitation}": {
       "delete": {
         "operationId": "organizations.cancelInvitation",
-        "tags": ["organizations"],
+        "tags": [
+          "organizations"
+        ],
         "summary": "Cancel an invitation",
         "x-permission": "members.manage",
         "x-agent": "confirm",
@@ -1313,7 +1430,9 @@
                       "const": true
                     }
                   },
-                  "required": ["done"],
+                  "required": [
+                    "done"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1335,7 +1454,9 @@
     "/v1/invitations/accept": {
       "post": {
         "operationId": "organizations.acceptInvitation",
-        "tags": ["organizations"],
+        "tags": [
+          "organizations"
+        ],
         "summary": "Join with an invitation",
         "x-permission": "signed-in",
         "x-agent": "never",
@@ -1351,7 +1472,9 @@
                     "maxLength": 200
                   }
                 },
-                "required": ["token"]
+                "required": [
+                  "token"
+                ]
               }
             }
           }
@@ -1415,7 +1538,10 @@
                               "type": "boolean"
                             }
                           },
-                          "required": ["maxDays", "external"],
+                          "required": [
+                            "maxDays",
+                            "external"
+                          ],
                           "additionalProperties": false
                         }
                       },
@@ -1457,7 +1583,9 @@
     "/v1/roles": {
       "get": {
         "operationId": "organizations.roles",
-        "tags": ["organizations"],
+        "tags": [
+          "organizations"
+        ],
         "summary": "Built-in roles and your own",
         "x-permission": "roles.read",
         "x-agent": "read",
@@ -1468,7 +1596,10 @@
             "required": false,
             "schema": {
               "type": "string",
-              "enum": ["organization", "project"]
+              "enum": [
+                "organization",
+                "project"
+              ]
             }
           }
         ],
@@ -1499,7 +1630,10 @@
                           },
                           "scope": {
                             "type": "string",
-                            "enum": ["organization", "project"]
+                            "enum": [
+                              "organization",
+                              "project"
+                            ]
                           },
                           "slug": {
                             "type": "string"
@@ -1517,7 +1651,10 @@
                               "properties": {
                                 "effect": {
                                   "type": "string",
-                                  "enum": ["allow", "deny"]
+                                  "enum": [
+                                    "allow",
+                                    "deny"
+                                  ]
                                 },
                                 "actions": {
                                   "minItems": 1,
@@ -1561,7 +1698,10 @@
                                   }
                                 }
                               },
-                              "required": ["effect", "actions"],
+                              "required": [
+                                "effect",
+                                "actions"
+                              ],
                               "additionalProperties": false
                             }
                           },
@@ -1582,7 +1722,9 @@
                       }
                     }
                   },
-                  "required": ["items"],
+                  "required": [
+                    "items"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1602,7 +1744,9 @@
       },
       "post": {
         "operationId": "organizations.createRole",
-        "tags": ["organizations"],
+        "tags": [
+          "organizations"
+        ],
         "summary": "Make a role",
         "x-permission": "roles.manage",
         "x-agent": "confirm",
@@ -1615,7 +1759,10 @@
                 "properties": {
                   "scope": {
                     "type": "string",
-                    "enum": ["organization", "project"]
+                    "enum": [
+                      "organization",
+                      "project"
+                    ]
                   },
                   "slug": {
                     "type": "string",
@@ -1639,7 +1786,10 @@
                       "properties": {
                         "effect": {
                           "type": "string",
-                          "enum": ["allow", "deny"]
+                          "enum": [
+                            "allow",
+                            "deny"
+                          ]
                         },
                         "actions": {
                           "minItems": 1,
@@ -1683,11 +1833,19 @@
                           }
                         }
                       },
-                      "required": ["effect", "actions"]
+                      "required": [
+                        "effect",
+                        "actions"
+                      ]
                     }
                   }
                 },
-                "required": ["scope", "slug", "name", "rules"]
+                "required": [
+                  "scope",
+                  "slug",
+                  "name",
+                  "rules"
+                ]
               }
             }
           }
@@ -1714,7 +1872,10 @@
                     },
                     "scope": {
                       "type": "string",
-                      "enum": ["organization", "project"]
+                      "enum": [
+                        "organization",
+                        "project"
+                      ]
                     },
                     "slug": {
                       "type": "string"
@@ -1732,7 +1893,10 @@
                         "properties": {
                           "effect": {
                             "type": "string",
-                            "enum": ["allow", "deny"]
+                            "enum": [
+                              "allow",
+                              "deny"
+                            ]
                           },
                           "actions": {
                             "minItems": 1,
@@ -1776,7 +1940,10 @@
                             }
                           }
                         },
-                        "required": ["effect", "actions"],
+                        "required": [
+                          "effect",
+                          "actions"
+                        ],
                         "additionalProperties": false
                       }
                     },
@@ -1784,7 +1951,15 @@
                       "type": "boolean"
                     }
                   },
-                  "required": ["id", "scope", "slug", "name", "description", "rules", "builtIn"],
+                  "required": [
+                    "id",
+                    "scope",
+                    "slug",
+                    "name",
+                    "description",
+                    "rules",
+                    "builtIn"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1806,7 +1981,9 @@
     "/v1/roles/actions": {
       "get": {
         "operationId": "organizations.actions",
-        "tags": ["organizations"],
+        "tags": [
+          "organizations"
+        ],
         "summary": "Everything a role can allow",
         "x-permission": "roles.read",
         "x-agent": "read",
@@ -1843,7 +2020,11 @@
                       }
                     }
                   },
-                  "required": ["organization", "project", "placed"],
+                  "required": [
+                    "organization",
+                    "project",
+                    "placed"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1865,7 +2046,9 @@
     "/v1/roles/{role}": {
       "patch": {
         "operationId": "organizations.updateRole",
-        "tags": ["organizations"],
+        "tags": [
+          "organizations"
+        ],
         "summary": "Change a role",
         "x-permission": "roles.manage",
         "x-agent": "confirm",
@@ -1903,7 +2086,10 @@
                       "properties": {
                         "effect": {
                           "type": "string",
-                          "enum": ["allow", "deny"]
+                          "enum": [
+                            "allow",
+                            "deny"
+                          ]
                         },
                         "actions": {
                           "minItems": 1,
@@ -1947,7 +2133,10 @@
                           }
                         }
                       },
-                      "required": ["effect", "actions"]
+                      "required": [
+                        "effect",
+                        "actions"
+                      ]
                     }
                   }
                 }
@@ -1977,7 +2166,10 @@
                     },
                     "scope": {
                       "type": "string",
-                      "enum": ["organization", "project"]
+                      "enum": [
+                        "organization",
+                        "project"
+                      ]
                     },
                     "slug": {
                       "type": "string"
@@ -1995,7 +2187,10 @@
                         "properties": {
                           "effect": {
                             "type": "string",
-                            "enum": ["allow", "deny"]
+                            "enum": [
+                              "allow",
+                              "deny"
+                            ]
                           },
                           "actions": {
                             "minItems": 1,
@@ -2039,7 +2234,10 @@
                             }
                           }
                         },
-                        "required": ["effect", "actions"],
+                        "required": [
+                          "effect",
+                          "actions"
+                        ],
                         "additionalProperties": false
                       }
                     },
@@ -2047,7 +2245,15 @@
                       "type": "boolean"
                     }
                   },
-                  "required": ["id", "scope", "slug", "name", "description", "rules", "builtIn"],
+                  "required": [
+                    "id",
+                    "scope",
+                    "slug",
+                    "name",
+                    "description",
+                    "rules",
+                    "builtIn"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -2067,7 +2273,9 @@
       },
       "delete": {
         "operationId": "organizations.deleteRole",
-        "tags": ["organizations"],
+        "tags": [
+          "organizations"
+        ],
         "summary": "Delete a role nobody has",
         "x-permission": "roles.manage",
         "x-agent": "confirm",
@@ -2094,7 +2302,9 @@
                       "const": true
                     }
                   },
-                  "required": ["done"],
+                  "required": [
+                    "done"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -2116,7 +2326,9 @@
     "/v1/tokens": {
       "get": {
         "operationId": "tokens.list",
-        "tags": ["tokens"],
+        "tags": [
+          "tokens"
+        ],
         "summary": "My personal tokens",
         "x-permission": "signed-in",
         "x-agent": "never",
@@ -2185,7 +2397,10 @@
                                   "properties": {
                                     "effect": {
                                       "type": "string",
-                                      "enum": ["allow", "deny"]
+                                      "enum": [
+                                        "allow",
+                                        "deny"
+                                      ]
                                     },
                                     "actions": {
                                       "minItems": 1,
@@ -2229,7 +2444,10 @@
                                       }
                                     }
                                   },
-                                  "required": ["effect", "actions"],
+                                  "required": [
+                                    "effect",
+                                    "actions"
+                                  ],
                                   "additionalProperties": false
                                 }
                               },
@@ -2253,7 +2471,9 @@
                       }
                     }
                   },
-                  "required": ["items"],
+                  "required": [
+                    "items"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -2273,7 +2493,9 @@
       },
       "post": {
         "operationId": "tokens.create",
-        "tags": ["tokens"],
+        "tags": [
+          "tokens"
+        ],
         "summary": "Make a personal token for this organisation",
         "x-permission": "signed-in",
         "x-agent": "never",
@@ -2304,7 +2526,10 @@
                       "properties": {
                         "effect": {
                           "type": "string",
-                          "enum": ["allow", "deny"]
+                          "enum": [
+                            "allow",
+                            "deny"
+                          ]
                         },
                         "actions": {
                           "minItems": 1,
@@ -2348,11 +2573,16 @@
                           }
                         }
                       },
-                      "required": ["effect", "actions"]
+                      "required": [
+                        "effect",
+                        "actions"
+                      ]
                     }
                   }
                 },
-                "required": ["name"]
+                "required": [
+                  "name"
+                ]
               }
             }
           }
@@ -2417,7 +2647,10 @@
                             "properties": {
                               "effect": {
                                 "type": "string",
-                                "enum": ["allow", "deny"]
+                                "enum": [
+                                  "allow",
+                                  "deny"
+                                ]
                               },
                               "actions": {
                                 "minItems": 1,
@@ -2461,7 +2694,10 @@
                                 }
                               }
                             },
-                            "required": ["effect", "actions"],
+                            "required": [
+                              "effect",
+                              "actions"
+                            ],
                             "additionalProperties": false
                           }
                         },
@@ -2471,7 +2707,8 @@
                       ]
                     },
                     "token": {
-                      "type": "string"
+                      "type": "string",
+                      "x-secret": true
                     }
                   },
                   "required": [
@@ -2503,10 +2740,55 @@
         }
       }
     },
+    "/v1/tokens/current": {
+      "delete": {
+        "operationId": "tokens.revokeSelf",
+        "tags": [
+          "tokens"
+        ],
+        "summary": "End the token this request was made with",
+        "x-permission": "signed-in",
+        "x-agent": "never",
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "done": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "done"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/tokens/{token}": {
       "delete": {
         "operationId": "tokens.revoke",
-        "tags": ["tokens"],
+        "tags": [
+          "tokens"
+        ],
         "summary": "Revoke one of my tokens",
         "x-permission": "signed-in",
         "x-agent": "confirm",
@@ -2533,7 +2815,359 @@
                       "const": true
                     }
                   },
-                  "required": ["done"],
+                  "required": [
+                    "done"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/public/devices": {
+      "post": {
+        "operationId": "devices.start",
+        "tags": [
+          "devices"
+        ],
+        "summary": "Ask to sign in a command line",
+        "x-permission": "public",
+        "x-agent": "never",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "proof": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$",
+                    "description": "SHA-256 of a random text only the program knows."
+                  }
+                },
+                "required": [
+                  "name",
+                  "proof"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "page": {
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    "everySeconds": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "code",
+                    "page",
+                    "expiresAt",
+                    "everySeconds"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/public/devices/{device}/claim": {
+      "post": {
+        "operationId": "devices.claim",
+        "tags": [
+          "devices"
+        ],
+        "summary": "Collect the token, once, after a person said yes",
+        "x-permission": "public",
+        "x-agent": "never",
+        "x-sensitive": true,
+        "security": [],
+        "parameters": [
+          {
+            "name": "device",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "secret": {
+                    "type": "string",
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "secret"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "waiting",
+                        "ready"
+                      ]
+                    },
+                    "token": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "x-secret": true
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "person": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "organization": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "token",
+                    "person",
+                    "organization"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/devices/{code}": {
+      "get": {
+        "operationId": "devices.find",
+        "tags": [
+          "devices"
+        ],
+        "summary": "What asks to be signed in",
+        "x-permission": "signed-in",
+        "x-agent": "never",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "address": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "address",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/devices/{device}/approve": {
+      "post": {
+        "operationId": "devices.approve",
+        "tags": [
+          "devices"
+        ],
+        "summary": "Sign the command line in as me",
+        "x-permission": "signed-in",
+        "x-agent": "never",
+        "parameters": [
+          {
+            "name": "device",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "days": {
+                    "default": 90,
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 365
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "done": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "done"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -2555,7 +3189,9 @@
     "/v1/audit": {
       "get": {
         "operationId": "audit.list",
-        "tags": ["audit"],
+        "tags": [
+          "audit"
+        ],
         "summary": "Audit log, newest first",
         "x-permission": "audit.read",
         "x-agent": "read",
@@ -2614,7 +3250,12 @@
             "required": false,
             "schema": {
               "type": "string",
-              "enum": ["allowed", "refused", "failed", "unknown"]
+              "enum": [
+                "allowed",
+                "refused",
+                "failed",
+                "unknown"
+              ]
             }
           },
           {
@@ -2686,27 +3327,48 @@
                                 "type": "string"
                               }
                             },
-                            "required": ["kind", "id", "name"],
+                            "required": [
+                              "kind",
+                              "id",
+                              "name"
+                            ],
                             "additionalProperties": false
                           },
                           "onBehalfOf": {
-                            "type": ["string", "null"]
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "action": {
                             "type": "string"
                           },
                           "outcome": {
                             "type": "string",
-                            "enum": ["allowed", "refused", "failed", "unknown"]
+                            "enum": [
+                              "allowed",
+                              "refused",
+                              "failed",
+                              "unknown"
+                            ]
                           },
                           "target": {
-                            "type": ["string", "null"]
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "ip": {
-                            "type": ["string", "null"]
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "client": {
-                            "type": ["string", "null"]
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "requestId": {
                             "type": "string"
@@ -2738,10 +3400,16 @@
                     },
                     "next": {
                       "description": "Pass it as `after` to get the next page.",
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
-                  "required": ["items", "next"],
+                  "required": [
+                    "items",
+                    "next"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -2763,7 +3431,9 @@
     "/v1/jobs/failed": {
       "get": {
         "operationId": "jobs.failed",
-        "tags": ["jobs"],
+        "tags": [
+          "jobs"
+        ],
         "summary": "Background work that failed for good and waits for somebody",
         "x-permission": "audit.read",
         "x-agent": "read",
@@ -2801,12 +3471,19 @@
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
                           }
                         },
-                        "required": ["id", "job", "details", "failedAt"],
+                        "required": [
+                          "id",
+                          "job",
+                          "details",
+                          "failedAt"
+                        ],
                         "additionalProperties": false
                       }
                     }
                   },
-                  "required": ["items"],
+                  "required": [
+                    "items"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -2828,7 +3505,9 @@
     "/v1/jobs/failed/{job}/retry": {
       "post": {
         "operationId": "jobs.retry",
-        "tags": ["jobs"],
+        "tags": [
+          "jobs"
+        ],
         "summary": "Try it again",
         "x-permission": "audit.manage",
         "x-agent": "confirm",
@@ -2855,7 +3534,9 @@
                       "const": true
                     }
                   },
-                  "required": ["done"],
+                  "required": [
+                    "done"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -2877,7 +3558,9 @@
     "/v1/projects": {
       "get": {
         "operationId": "projects.list",
-        "tags": ["projects"],
+        "tags": [
+          "projects"
+        ],
         "summary": "Projects I can see",
         "x-permission": "signed-in",
         "x-agent": "read",
@@ -2887,7 +3570,10 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": ["boolean", "string"]
+              "type": [
+                "boolean",
+                "string"
+              ]
             }
           }
         ],
@@ -2944,7 +3630,12 @@
                                   "type": "number"
                                 }
                               },
-                              "required": ["id", "name", "slug", "position"],
+                              "required": [
+                                "id",
+                                "name",
+                                "slug",
+                                "position"
+                              ],
                               "additionalProperties": false
                             }
                           },
@@ -2981,7 +3672,9 @@
                       }
                     }
                   },
-                  "required": ["items"],
+                  "required": [
+                    "items"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -3001,7 +3694,9 @@
       },
       "post": {
         "operationId": "projects.create",
-        "tags": ["projects"],
+        "tags": [
+          "projects"
+        ],
         "summary": "Make a project with development, staging and production",
         "x-permission": "projects.create",
         "x-agent": "write",
@@ -3032,7 +3727,9 @@
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   }
                 },
-                "required": ["name"]
+                "required": [
+                  "name"
+                ]
               }
             }
           }
@@ -3085,7 +3782,12 @@
                             "type": "number"
                           }
                         },
-                        "required": ["id", "name", "slug", "position"],
+                        "required": [
+                          "id",
+                          "name",
+                          "slug",
+                          "position"
+                        ],
                         "additionalProperties": false
                       }
                     },
@@ -3139,7 +3841,9 @@
     "/v1/projects/{project}": {
       "get": {
         "operationId": "projects.get",
-        "tags": ["projects"],
+        "tags": [
+          "projects"
+        ],
         "summary": "One project and what I may do in it",
         "x-permission": "project.read",
         "x-agent": "read",
@@ -3201,7 +3905,12 @@
                             "type": "number"
                           }
                         },
-                        "required": ["id", "name", "slug", "position"],
+                        "required": [
+                          "id",
+                          "name",
+                          "slug",
+                          "position"
+                        ],
                         "additionalProperties": false
                       }
                     },
@@ -3260,7 +3969,9 @@
       },
       "patch": {
         "operationId": "projects.update",
-        "tags": ["projects"],
+        "tags": [
+          "projects"
+        ],
         "summary": "Change a project",
         "x-permission": "project.update",
         "x-agent": "confirm",
@@ -3355,7 +4066,12 @@
                             "type": "number"
                           }
                         },
-                        "required": ["id", "name", "slug", "position"],
+                        "required": [
+                          "id",
+                          "name",
+                          "slug",
+                          "position"
+                        ],
                         "additionalProperties": false
                       }
                     },
@@ -3407,7 +4123,9 @@
       },
       "delete": {
         "operationId": "projects.delete",
-        "tags": ["projects"],
+        "tags": [
+          "projects"
+        ],
         "summary": "Delete a project; it can be restored for 30 days",
         "x-permission": "project.delete",
         "x-agent": "never",
@@ -3434,7 +4152,9 @@
                       "const": true
                     }
                   },
-                  "required": ["done"],
+                  "required": [
+                    "done"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -3456,7 +4176,9 @@
     "/v1/projects/{project}/restore": {
       "post": {
         "operationId": "projects.restore",
-        "tags": ["projects"],
+        "tags": [
+          "projects"
+        ],
         "summary": "Bring a deleted project back",
         "x-permission": "project.delete",
         "x-agent": "never",
@@ -3518,7 +4240,12 @@
                             "type": "number"
                           }
                         },
-                        "required": ["id", "name", "slug", "position"],
+                        "required": [
+                          "id",
+                          "name",
+                          "slug",
+                          "position"
+                        ],
                         "additionalProperties": false
                       }
                     },
@@ -3572,7 +4299,9 @@
     "/v1/projects/{project}/rotate-key": {
       "post": {
         "operationId": "projects.rotateKey",
-        "tags": ["projects"],
+        "tags": [
+          "projects"
+        ],
         "summary": "Encrypt new values with a new project key",
         "x-permission": "project.update",
         "x-agent": "confirm",
@@ -3598,7 +4327,9 @@
                       "type": "number"
                     }
                   },
-                  "required": ["version"],
+                  "required": [
+                    "version"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -3620,7 +4351,9 @@
     "/v1/projects/{project}/environments": {
       "post": {
         "operationId": "projects.createEnvironment",
-        "tags": ["projects"],
+        "tags": [
+          "projects"
+        ],
         "summary": "Add an environment",
         "x-permission": "environments.manage",
         "x-agent": "write",
@@ -3651,7 +4384,9 @@
                     "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
                   }
                 },
-                "required": ["name"]
+                "required": [
+                  "name"
+                ]
               }
             }
           }
@@ -3679,7 +4414,12 @@
                       "type": "number"
                     }
                   },
-                  "required": ["id", "name", "slug", "position"],
+                  "required": [
+                    "id",
+                    "name",
+                    "slug",
+                    "position"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -3701,7 +4441,9 @@
     "/v1/projects/{project}/environments/{environment}": {
       "patch": {
         "operationId": "projects.updateEnvironment",
-        "tags": ["projects"],
+        "tags": [
+          "projects"
+        ],
         "summary": "Rename or move an environment",
         "x-permission": "environments.manage",
         "x-agent": "write",
@@ -3772,7 +4514,12 @@
                       "type": "number"
                     }
                   },
-                  "required": ["id", "name", "slug", "position"],
+                  "required": [
+                    "id",
+                    "name",
+                    "slug",
+                    "position"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -3792,7 +4539,9 @@
       },
       "delete": {
         "operationId": "projects.deleteEnvironment",
-        "tags": ["projects"],
+        "tags": [
+          "projects"
+        ],
         "summary": "Delete an environment and everything in it",
         "x-permission": "environments.manage",
         "x-agent": "never",
@@ -3827,7 +4576,9 @@
                       "const": true
                     }
                   },
-                  "required": ["done"],
+                  "required": [
+                    "done"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -3849,7 +4600,9 @@
     "/v1/projects/{project}/access": {
       "get": {
         "operationId": "projects.access",
-        "tags": ["projects"],
+        "tags": [
+          "projects"
+        ],
         "summary": "Who has access",
         "x-permission": "access.read",
         "x-agent": "read",
@@ -3886,7 +4639,11 @@
                             "properties": {
                               "kind": {
                                 "type": "string",
-                                "enum": ["user", "machine", "group"]
+                                "enum": [
+                                  "user",
+                                  "machine",
+                                  "group"
+                                ]
                               },
                               "id": {
                                 "type": "string"
@@ -3895,11 +4652,18 @@
                                 "type": "string"
                               }
                             },
-                            "required": ["kind", "id", "name"],
+                            "required": [
+                              "kind",
+                              "id",
+                              "name"
+                            ],
                             "additionalProperties": false
                           },
                           "role": {
-                            "type": ["string", "null"]
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "rules": {
                             "anyOf": [
@@ -3910,7 +4674,10 @@
                                   "properties": {
                                     "effect": {
                                       "type": "string",
-                                      "enum": ["allow", "deny"]
+                                      "enum": [
+                                        "allow",
+                                        "deny"
+                                      ]
                                     },
                                     "actions": {
                                       "minItems": 1,
@@ -3954,7 +4721,10 @@
                                       }
                                     }
                                   },
-                                  "required": ["effect", "actions"],
+                                  "required": [
+                                    "effect",
+                                    "actions"
+                                  ],
                                   "additionalProperties": false
                                 }
                               },
@@ -3997,7 +4767,9 @@
                       }
                     }
                   },
-                  "required": ["items"],
+                  "required": [
+                    "items"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -4017,7 +4789,9 @@
       },
       "post": {
         "operationId": "projects.grant",
-        "tags": ["projects"],
+        "tags": [
+          "projects"
+        ],
         "summary": "Give a role, or extra rights, for ever or until a time",
         "x-permission": "access.manage",
         "x-agent": "confirm",
@@ -4043,14 +4817,21 @@
                     "properties": {
                       "kind": {
                         "type": "string",
-                        "enum": ["user", "machine", "group"]
+                        "enum": [
+                          "user",
+                          "machine",
+                          "group"
+                        ]
                       },
                       "id": {
                         "type": "string",
                         "maxLength": 100
                       }
                     },
-                    "required": ["kind", "id"]
+                    "required": [
+                      "kind",
+                      "id"
+                    ]
                   },
                   "role": {
                     "type": "string",
@@ -4065,7 +4846,10 @@
                       "properties": {
                         "effect": {
                           "type": "string",
-                          "enum": ["allow", "deny"]
+                          "enum": [
+                            "allow",
+                            "deny"
+                          ]
                         },
                         "actions": {
                           "minItems": 1,
@@ -4109,7 +4893,10 @@
                           }
                         }
                       },
-                      "required": ["effect", "actions"]
+                      "required": [
+                        "effect",
+                        "actions"
+                      ]
                     }
                   },
                   "expiresAt": {
@@ -4123,7 +4910,9 @@
                     "maxLength": 300
                   }
                 },
-                "required": ["principal"]
+                "required": [
+                  "principal"
+                ]
               }
             }
           }
@@ -4146,7 +4935,11 @@
                       "properties": {
                         "kind": {
                           "type": "string",
-                          "enum": ["user", "machine", "group"]
+                          "enum": [
+                            "user",
+                            "machine",
+                            "group"
+                          ]
                         },
                         "id": {
                           "type": "string"
@@ -4155,11 +4948,18 @@
                           "type": "string"
                         }
                       },
-                      "required": ["kind", "id", "name"],
+                      "required": [
+                        "kind",
+                        "id",
+                        "name"
+                      ],
                       "additionalProperties": false
                     },
                     "role": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "rules": {
                       "anyOf": [
@@ -4170,7 +4970,10 @@
                             "properties": {
                               "effect": {
                                 "type": "string",
-                                "enum": ["allow", "deny"]
+                                "enum": [
+                                  "allow",
+                                  "deny"
+                                ]
                               },
                               "actions": {
                                 "minItems": 1,
@@ -4214,7 +5017,10 @@
                                 }
                               }
                             },
-                            "required": ["effect", "actions"],
+                            "required": [
+                              "effect",
+                              "actions"
+                            ],
                             "additionalProperties": false
                           }
                         },
@@ -4274,7 +5080,9 @@
     "/v1/projects/{project}/access/{grant}": {
       "delete": {
         "operationId": "projects.revoke",
-        "tags": ["projects"],
+        "tags": [
+          "projects"
+        ],
         "summary": "Take access away",
         "x-permission": "access.manage",
         "x-agent": "confirm",
@@ -4309,7 +5117,9 @@
                       "const": true
                     }
                   },
-                  "required": ["done"],
+                  "required": [
+                    "done"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -4331,7 +5141,9 @@
     "/v1/projects/{project}/folders": {
       "get": {
         "operationId": "folders.list",
-        "tags": ["folders"],
+        "tags": [
+          "folders"
+        ],
         "summary": "Folders of an environment",
         "x-permission": "secrets.list",
         "x-agent": "read",
@@ -4397,12 +5209,17 @@
                             "type": "string"
                           }
                         },
-                        "required": ["id", "path"],
+                        "required": [
+                          "id",
+                          "path"
+                        ],
                         "additionalProperties": false
                       }
                     }
                   },
-                  "required": ["items"],
+                  "required": [
+                    "items"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -4422,7 +5239,9 @@
       },
       "post": {
         "operationId": "folders.create",
-        "tags": ["folders"],
+        "tags": [
+          "folders"
+        ],
         "summary": "Make a folder",
         "x-permission": "folders.manage",
         "x-agent": "write",
@@ -4464,7 +5283,9 @@
                     "pattern": "^\\/$|^(\\/[A-Za-z0-9_-]+)+$"
                   }
                 },
-                "required": ["environment"]
+                "required": [
+                  "environment"
+                ]
               }
             }
           }
@@ -4486,7 +5307,10 @@
                       "type": "string"
                     }
                   },
-                  "required": ["id", "path"],
+                  "required": [
+                    "id",
+                    "path"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -4508,7 +5332,9 @@
     "/v1/projects/{project}/folders/move": {
       "post": {
         "operationId": "folders.move",
-        "tags": ["folders"],
+        "tags": [
+          "folders"
+        ],
         "summary": "Rename or move a folder with everything in it",
         "x-permission": "folders.manage",
         "x-agent": "write",
@@ -4556,7 +5382,9 @@
                     "pattern": "^\\/$|^(\\/[A-Za-z0-9_-]+)+$"
                   }
                 },
-                "required": ["environment"]
+                "required": [
+                  "environment"
+                ]
               }
             }
           }
@@ -4574,7 +5402,9 @@
                       "const": true
                     }
                   },
-                  "required": ["done"],
+                  "required": [
+                    "done"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -4596,7 +5426,9 @@
     "/v1/projects/{project}/folders/delete": {
       "post": {
         "operationId": "folders.delete",
-        "tags": ["folders"],
+        "tags": [
+          "folders"
+        ],
         "summary": "Delete a folder and what is in it",
         "x-permission": "folders.manage",
         "x-agent": "confirm",
@@ -4638,7 +5470,9 @@
                     "pattern": "^\\/$|^(\\/[A-Za-z0-9_-]+)+$"
                   }
                 },
-                "required": ["environment"]
+                "required": [
+                  "environment"
+                ]
               }
             }
           }
@@ -4656,7 +5490,9 @@
                       "const": true
                     }
                   },
-                  "required": ["done"],
+                  "required": [
+                    "done"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -4678,7 +5514,9 @@
     "/v1/projects/{project}/compare": {
       "get": {
         "operationId": "folders.compare",
-        "tags": ["folders"],
+        "tags": [
+          "folders"
+        ],
         "summary": "Compare folders across environments: what is missing and what differs",
         "x-permission": "secrets.list",
         "x-agent": "read",
@@ -4736,7 +5574,10 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": ["boolean", "string"]
+              "type": [
+                "boolean",
+                "string"
+              ]
             }
           }
         ],
@@ -4769,31 +5610,54 @@
                                 },
                                 "state": {
                                   "type": "string",
-                                  "enum": ["set", "empty", "missing", "imported"]
+                                  "enum": [
+                                    "set",
+                                    "empty",
+                                    "missing",
+                                    "imported"
+                                  ]
                                 },
                                 "group": {
                                   "description": "Equal numbers mean equal values.",
-                                  "type": ["number", "null"]
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
                                 }
                               },
-                              "required": ["environment", "state", "group"],
+                              "required": [
+                                "environment",
+                                "state",
+                                "group"
+                              ],
                               "additionalProperties": false
                             }
                           }
                         },
-                        "required": ["name", "different", "environments"],
+                        "required": [
+                          "name",
+                          "different",
+                          "environments"
+                        ],
                         "additionalProperties": false
                       }
                     },
                     "next": {
                       "description": "Pass it as `after` to get the next page.",
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "total": {
                       "type": "number"
                     }
                   },
-                  "required": ["items", "next", "total"],
+                  "required": [
+                    "items",
+                    "next",
+                    "total"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -4815,7 +5679,9 @@
     "/v1/projects/{project}/replicate": {
       "post": {
         "operationId": "folders.replicate",
-        "tags": ["folders"],
+        "tags": [
+          "folders"
+        ],
         "summary": "Copy a folder to other environments. Without `apply` it only shows the differences",
         "x-permission": "secrets.read",
         "x-agent": "confirm",
@@ -4864,7 +5730,10 @@
                     "type": "boolean"
                   }
                 },
-                "required": ["from", "to"]
+                "required": [
+                  "from",
+                  "to"
+                ]
               }
             }
           }
@@ -4893,18 +5762,30 @@
                           },
                           "kind": {
                             "type": "string",
-                            "enum": ["create", "update", "delete"]
+                            "enum": [
+                              "create",
+                              "update",
+                              "delete"
+                            ]
                           },
                           "environment": {
                             "type": "string"
                           }
                         },
-                        "required": ["name", "path", "kind", "environment"],
+                        "required": [
+                          "name",
+                          "path",
+                          "kind",
+                          "environment"
+                        ],
                         "additionalProperties": false
                       }
                     }
                   },
-                  "required": ["applied", "changes"],
+                  "required": [
+                    "applied",
+                    "changes"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -4926,7 +5807,9 @@
     "/v1/projects/{project}/imports": {
       "get": {
         "operationId": "folders.imports",
-        "tags": ["folders"],
+        "tags": [
+          "folders"
+        ],
         "summary": "Imports of a folder, in order",
         "x-permission": "secrets.list",
         "x-agent": "read",
@@ -4998,12 +5881,19 @@
                             "type": "number"
                           }
                         },
-                        "required": ["id", "environment", "path", "position"],
+                        "required": [
+                          "id",
+                          "environment",
+                          "path",
+                          "position"
+                        ],
                         "additionalProperties": false
                       }
                     }
                   },
-                  "required": ["items"],
+                  "required": [
+                    "items"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -5023,7 +5913,9 @@
       },
       "put": {
         "operationId": "folders.setImports",
-        "tags": ["folders"],
+        "tags": [
+          "folders"
+        ],
         "summary": "Set the imports of a folder. A later import wins over an earlier one, and the folder itself wins over all",
         "x-permission": "imports.manage",
         "x-agent": "confirm",
@@ -5081,11 +5973,16 @@
                           "pattern": "^\\/$|^(\\/[A-Za-z0-9_-]+)+$"
                         }
                       },
-                      "required": ["environment"]
+                      "required": [
+                        "environment"
+                      ]
                     }
                   }
                 },
-                "required": ["environment", "imports"]
+                "required": [
+                  "environment",
+                  "imports"
+                ]
               }
             }
           }
@@ -5103,7 +6000,9 @@
                       "const": true
                     }
                   },
-                  "required": ["done"],
+                  "required": [
+                    "done"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -5125,7 +6024,9 @@
     "/v1/projects/{project}/secrets": {
       "get": {
         "operationId": "secrets.list",
-        "tags": ["secrets"],
+        "tags": [
+          "secrets"
+        ],
         "summary": "Secrets of a folder, with imports and references resolved when asked",
         "x-permission": "secrets.list",
         "x-agent": "read",
@@ -5174,7 +6075,10 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": ["boolean", "string"]
+              "type": [
+                "boolean",
+                "string"
+              ]
             }
           },
           {
@@ -5183,7 +6087,10 @@
             "required": false,
             "schema": {
               "description": "Fill references in, and add imported secrets.",
-              "type": ["boolean", "string"]
+              "type": [
+                "boolean",
+                "string"
+              ]
             }
           },
           {
@@ -5191,7 +6098,10 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": ["boolean", "string"]
+              "type": [
+                "boolean",
+                "string"
+              ]
             }
           },
           {
@@ -5199,7 +6109,10 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": ["boolean", "string"]
+              "type": [
+                "boolean",
+                "string"
+              ]
             }
           },
           {
@@ -5252,11 +6165,22 @@
                             "type": "boolean"
                           },
                           "value": {
-                            "description": "Null when it was not asked for, or may not be read.",
-                            "type": ["string", "null"]
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "x-secret": true
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Null when it was not asked for, or may not be read."
                           },
                           "comment": {
-                            "type": ["string", "null"]
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "metadata": {
                             "anyOf": [
@@ -5288,7 +6212,9 @@
                                     "type": "string"
                                   }
                                 },
-                                "required": ["everyDays"],
+                                "required": [
+                                  "everyDays"
+                                ],
                                 "additionalProperties": false
                               },
                               {
@@ -5297,11 +6223,17 @@
                             ]
                           },
                           "managedBy": {
-                            "type": ["string", "null"]
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "from": {
                             "description": "The folder it is imported from.",
-                            "type": ["string", "null"]
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "updatedAt": {
                             "type": "string",
@@ -5332,7 +6264,10 @@
                       "type": "string"
                     }
                   },
-                  "required": ["items", "etag"],
+                  "required": [
+                    "items",
+                    "etag"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -5352,7 +6287,9 @@
       },
       "post": {
         "operationId": "secrets.write",
-        "tags": ["secrets"],
+        "tags": [
+          "secrets"
+        ],
         "summary": "Create and change secrets, all or nothing, as one commit",
         "x-permission": "secrets.write",
         "x-agent": "write",
@@ -5458,7 +6395,9 @@
                                   "maxLength": 300
                                 }
                               },
-                              "required": ["everyDays"]
+                              "required": [
+                                "everyDays"
+                              ]
                             },
                             {
                               "type": "null"
@@ -5478,11 +6417,16 @@
                           "maximum": 9007199254740991
                         }
                       },
-                      "required": ["name"]
+                      "required": [
+                        "name"
+                      ]
                     }
                   }
                 },
-                "required": ["environment", "secrets"]
+                "required": [
+                  "environment",
+                  "secrets"
+                ]
               }
             }
           }
@@ -5519,7 +6463,10 @@
                             "type": "number"
                           }
                         },
-                        "required": ["name", "version"],
+                        "required": [
+                          "name",
+                          "version"
+                        ],
                         "additionalProperties": false
                       }
                     },
@@ -5537,7 +6484,11 @@
                       "description": "Set when the change waits for approval."
                     }
                   },
-                  "required": ["commit", "secrets", "request"],
+                  "required": [
+                    "commit",
+                    "secrets",
+                    "request"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -5559,7 +6510,9 @@
     "/v1/projects/{project}/secrets/{name}": {
       "get": {
         "operationId": "secrets.get",
-        "tags": ["secrets"],
+        "tags": [
+          "secrets"
+        ],
         "summary": "One secret",
         "x-permission": "secrets.list",
         "x-agent": "read",
@@ -5616,7 +6569,10 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": ["boolean", "string"]
+              "type": [
+                "boolean",
+                "string"
+              ]
             }
           },
           {
@@ -5624,7 +6580,10 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": ["boolean", "string"]
+              "type": [
+                "boolean",
+                "string"
+              ]
             }
           },
           {
@@ -5632,7 +6591,10 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": ["boolean", "string"]
+              "type": [
+                "boolean",
+                "string"
+              ]
             }
           },
           {
@@ -5681,11 +6643,22 @@
                       "type": "boolean"
                     },
                     "value": {
-                      "description": "Null when it was not asked for, or may not be read.",
-                      "type": ["string", "null"]
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "x-secret": true
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Null when it was not asked for, or may not be read."
                     },
                     "comment": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "metadata": {
                       "anyOf": [
@@ -5717,7 +6690,9 @@
                               "type": "string"
                             }
                           },
-                          "required": ["everyDays"],
+                          "required": [
+                            "everyDays"
+                          ],
                           "additionalProperties": false
                         },
                         {
@@ -5726,11 +6701,17 @@
                       ]
                     },
                     "managedBy": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "from": {
                       "description": "The folder it is imported from.",
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "updatedAt": {
                       "type": "string",
@@ -5775,7 +6756,9 @@
     "/v1/projects/{project}/secrets/delete": {
       "post": {
         "operationId": "secrets.delete",
-        "tags": ["secrets"],
+        "tags": [
+          "secrets"
+        ],
         "summary": "Delete secrets as one commit",
         "x-permission": "secrets.delete",
         "x-agent": "confirm",
@@ -5837,7 +6820,10 @@
                     }
                   }
                 },
-                "required": ["environment", "names"]
+                "required": [
+                  "environment",
+                  "names"
+                ]
               }
             }
           }
@@ -5874,7 +6860,10 @@
                             "type": "number"
                           }
                         },
-                        "required": ["name", "version"],
+                        "required": [
+                          "name",
+                          "version"
+                        ],
                         "additionalProperties": false
                       }
                     },
@@ -5892,7 +6881,11 @@
                       "description": "Set when the change waits for approval."
                     }
                   },
-                  "required": ["commit", "secrets", "request"],
+                  "required": [
+                    "commit",
+                    "secrets",
+                    "request"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -5914,7 +6907,9 @@
     "/v1/projects/{project}/secrets/move": {
       "post": {
         "operationId": "secrets.move",
-        "tags": ["secrets"],
+        "tags": [
+          "secrets"
+        ],
         "summary": "Move secrets to another folder or environment",
         "x-permission": "secrets.write",
         "x-agent": "confirm",
@@ -5990,14 +6985,20 @@
                         "pattern": "^\\/$|^(\\/[A-Za-z0-9_-]+)+$"
                       }
                     },
-                    "required": ["environment"]
+                    "required": [
+                      "environment"
+                    ]
                   },
                   "overwrite": {
                     "default": false,
                     "type": "boolean"
                   }
                 },
-                "required": ["environment", "names", "to"]
+                "required": [
+                  "environment",
+                  "names",
+                  "to"
+                ]
               }
             }
           }
@@ -6034,7 +7035,10 @@
                             "type": "number"
                           }
                         },
-                        "required": ["name", "version"],
+                        "required": [
+                          "name",
+                          "version"
+                        ],
                         "additionalProperties": false
                       }
                     },
@@ -6052,7 +7056,11 @@
                       "description": "Set when the change waits for approval."
                     }
                   },
-                  "required": ["commit", "secrets", "request"],
+                  "required": [
+                    "commit",
+                    "secrets",
+                    "request"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -6074,7 +7082,9 @@
     "/v1/projects/{project}/secrets/{name}/versions": {
       "get": {
         "operationId": "secrets.versions",
-        "tags": ["secrets"],
+        "tags": [
+          "secrets"
+        ],
         "summary": "Every version of a secret",
         "x-permission": "secrets.list",
         "x-agent": "read",
@@ -6131,7 +7141,10 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": ["boolean", "string"]
+              "type": [
+                "boolean",
+                "string"
+              ]
             }
           },
           {
@@ -6139,7 +7152,10 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": ["boolean", "string"]
+              "type": [
+                "boolean",
+                "string"
+              ]
             }
           }
         ],
@@ -6163,7 +7179,15 @@
                             "type": "boolean"
                           },
                           "value": {
-                            "type": ["string", "null"]
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "x-secret": true
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "commit": {
                             "type": "string",
@@ -6179,12 +7203,21 @@
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
                           }
                         },
-                        "required": ["version", "current", "value", "commit", "actor", "createdAt"],
+                        "required": [
+                          "version",
+                          "current",
+                          "value",
+                          "commit",
+                          "actor",
+                          "createdAt"
+                        ],
                         "additionalProperties": false
                       }
                     }
                   },
-                  "required": ["items"],
+                  "required": [
+                    "items"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -6206,7 +7239,9 @@
     "/v1/projects/{project}/secrets/{name}/restore": {
       "post": {
         "operationId": "secrets.restore",
-        "tags": ["secrets"],
+        "tags": [
+          "secrets"
+        ],
         "summary": "Make an old version the newest one",
         "x-permission": "secrets.write",
         "x-agent": "confirm",
@@ -6261,7 +7296,10 @@
                     "maximum": 9007199254740991
                   }
                 },
-                "required": ["environment", "version"]
+                "required": [
+                  "environment",
+                  "version"
+                ]
               }
             }
           }
@@ -6298,7 +7336,10 @@
                             "type": "number"
                           }
                         },
-                        "required": ["name", "version"],
+                        "required": [
+                          "name",
+                          "version"
+                        ],
                         "additionalProperties": false
                       }
                     },
@@ -6316,7 +7357,11 @@
                       "description": "Set when the change waits for approval."
                     }
                   },
-                  "required": ["commit", "secrets", "request"],
+                  "required": [
+                    "commit",
+                    "secrets",
+                    "request"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -6338,7 +7383,9 @@
     "/v1/projects/{project}/search": {
       "post": {
         "operationId": "secrets.search",
-        "tags": ["secrets"],
+        "tags": [
+          "secrets"
+        ],
         "summary": "Find secrets in every environment by name, or by exact value",
         "x-permission": "secrets.list",
         "x-agent": "read",
@@ -6414,12 +7461,21 @@
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
                           }
                         },
-                        "required": ["id", "name", "path", "environment", "version", "updatedAt"],
+                        "required": [
+                          "id",
+                          "name",
+                          "path",
+                          "environment",
+                          "version",
+                          "updatedAt"
+                        ],
                         "additionalProperties": false
                       }
                     }
                   },
-                  "required": ["items"],
+                  "required": [
+                    "items"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -6441,7 +7497,9 @@
     "/v1/projects/{project}/commits": {
       "get": {
         "operationId": "secrets.commits",
-        "tags": ["secrets"],
+        "tags": [
+          "secrets"
+        ],
         "summary": "Commits of an environment, newest first",
         "x-permission": "secrets.list",
         "x-agent": "read",
@@ -6539,7 +7597,10 @@
                                 "type": "string"
                               }
                             },
-                            "required": ["kind", "name"],
+                            "required": [
+                              "kind",
+                              "name"
+                            ],
                             "additionalProperties": false
                           },
                           "createdAt": {
@@ -6551,16 +7612,29 @@
                             "type": "number"
                           }
                         },
-                        "required": ["id", "number", "message", "actor", "createdAt", "changes"],
+                        "required": [
+                          "id",
+                          "number",
+                          "message",
+                          "actor",
+                          "createdAt",
+                          "changes"
+                        ],
                         "additionalProperties": false
                       }
                     },
                     "next": {
                       "description": "Pass it as `after` to get the next page.",
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
-                  "required": ["items", "next"],
+                  "required": [
+                    "items",
+                    "next"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -6582,7 +7656,9 @@
     "/v1/projects/{project}/commits/{commit}": {
       "get": {
         "operationId": "secrets.commit",
-        "tags": ["secrets"],
+        "tags": [
+          "secrets"
+        ],
         "summary": "What a commit changed",
         "x-permission": "secrets.list",
         "x-agent": "read",
@@ -6609,7 +7685,10 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": ["boolean", "string"]
+              "type": [
+                "boolean",
+                "string"
+              ]
             }
           }
         ],
@@ -6642,7 +7721,10 @@
                           "type": "string"
                         }
                       },
-                      "required": ["kind", "name"],
+                      "required": [
+                        "kind",
+                        "name"
+                      ],
                       "additionalProperties": false
                     },
                     "createdAt": {
@@ -6669,19 +7751,49 @@
                           },
                           "kind": {
                             "type": "string",
-                            "enum": ["create", "update", "delete"]
+                            "enum": [
+                              "create",
+                              "update",
+                              "delete"
+                            ]
                           },
                           "before": {
-                            "type": ["string", "null"]
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "x-secret": true
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "after": {
-                            "type": ["string", "null"]
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "x-secret": true
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "renamedFrom": {
-                            "type": ["string", "null"]
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
-                        "required": ["name", "path", "kind", "before", "after", "renamedFrom"],
+                        "required": [
+                          "name",
+                          "path",
+                          "kind",
+                          "before",
+                          "after",
+                          "renamedFrom"
+                        ],
                         "additionalProperties": false
                       }
                     }
@@ -6717,7 +7829,9 @@
     "/v1/projects/{project}/commits/{commit}/rollback": {
       "post": {
         "operationId": "secrets.rollback",
-        "tags": ["secrets"],
+        "tags": [
+          "secrets"
+        ],
         "summary": "Bring an environment or a folder back to how it was after this commit. Without `apply` it only shows the differences",
         "x-permission": "secrets.rollback",
         "x-agent": "confirm",
@@ -6797,15 +7911,27 @@
                           },
                           "kind": {
                             "type": "string",
-                            "enum": ["create", "update", "delete"]
+                            "enum": [
+                              "create",
+                              "update",
+                              "delete"
+                            ]
                           }
                         },
-                        "required": ["name", "path", "kind"],
+                        "required": [
+                          "name",
+                          "path",
+                          "kind"
+                        ],
                         "additionalProperties": false
                       }
                     }
                   },
-                  "required": ["applied", "commit", "changes"],
+                  "required": [
+                    "applied",
+                    "commit",
+                    "changes"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -6827,7 +7953,9 @@
     "/v1/projects/{project}/tags": {
       "get": {
         "operationId": "secrets.tags",
-        "tags": ["secrets"],
+        "tags": [
+          "secrets"
+        ],
         "summary": "Tags",
         "x-permission": "secrets.list",
         "x-agent": "read",
@@ -6866,12 +7994,18 @@
                             "type": "string"
                           }
                         },
-                        "required": ["id", "name", "color"],
+                        "required": [
+                          "id",
+                          "name",
+                          "color"
+                        ],
                         "additionalProperties": false
                       }
                     }
                   },
-                  "required": ["items"],
+                  "required": [
+                    "items"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -6891,7 +8025,9 @@
       },
       "post": {
         "operationId": "secrets.createTag",
-        "tags": ["secrets"],
+        "tags": [
+          "secrets"
+        ],
         "summary": "Make a tag",
         "x-permission": "rules.manage",
         "x-agent": "write",
@@ -6920,10 +8056,19 @@
                   "color": {
                     "default": "gray",
                     "type": "string",
-                    "enum": ["gray", "red", "amber", "green", "blue", "violet"]
+                    "enum": [
+                      "gray",
+                      "red",
+                      "amber",
+                      "green",
+                      "blue",
+                      "violet"
+                    ]
                   }
                 },
-                "required": ["name"]
+                "required": [
+                  "name"
+                ]
               }
             }
           }
@@ -6948,7 +8093,11 @@
                       "type": "string"
                     }
                   },
-                  "required": ["id", "name", "color"],
+                  "required": [
+                    "id",
+                    "name",
+                    "color"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -6970,7 +8119,9 @@
     "/v1/projects/{project}/tags/{tag}": {
       "delete": {
         "operationId": "secrets.deleteTag",
-        "tags": ["secrets"],
+        "tags": [
+          "secrets"
+        ],
         "summary": "Delete a tag and take it off every secret",
         "x-permission": "rules.manage",
         "x-agent": "confirm",
@@ -7005,7 +8156,9 @@
                       "const": true
                     }
                   },
-                  "required": ["done"],
+                  "required": [
+                    "done"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -7027,7 +8180,9 @@
     "/v1/projects/{project}/rules": {
       "get": {
         "operationId": "rules.list",
-        "tags": ["rules"],
+        "tags": [
+          "rules"
+        ],
         "summary": "Rules for names and values",
         "x-permission": "secrets.list",
         "x-agent": "read",
@@ -7106,12 +8261,21 @@
                             "additionalProperties": false
                           }
                         },
-                        "required": ["id", "name", "environments", "path", "names", "rule"],
+                        "required": [
+                          "id",
+                          "name",
+                          "environments",
+                          "path",
+                          "names",
+                          "rule"
+                        ],
                         "additionalProperties": false
                       }
                     }
                   },
-                  "required": ["items"],
+                  "required": [
+                    "items"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -7131,7 +8295,9 @@
       },
       "post": {
         "operationId": "rules.create",
-        "tags": ["rules"],
+        "tags": [
+          "rules"
+        ],
         "summary": "Add a rule for names or values",
         "x-permission": "rules.manage",
         "x-agent": "confirm",
@@ -7158,7 +8324,9 @@
                     "maxLength": 100
                   },
                   "environments": {
-                    "default": ["*"],
+                    "default": [
+                      "*"
+                    ],
                     "minItems": 1,
                     "maxItems": 20,
                     "type": "array",
@@ -7208,7 +8376,10 @@
                     }
                   }
                 },
-                "required": ["name", "rule"]
+                "required": [
+                  "name",
+                  "rule"
+                ]
               }
             }
           }
@@ -7273,7 +8444,14 @@
                       "additionalProperties": false
                     }
                   },
-                  "required": ["id", "name", "environments", "path", "names", "rule"],
+                  "required": [
+                    "id",
+                    "name",
+                    "environments",
+                    "path",
+                    "names",
+                    "rule"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -7295,7 +8473,9 @@
     "/v1/projects/{project}/rules/{rule}": {
       "delete": {
         "operationId": "rules.delete",
-        "tags": ["rules"],
+        "tags": [
+          "rules"
+        ],
         "summary": "Delete a rule",
         "x-permission": "rules.manage",
         "x-agent": "confirm",
@@ -7330,7 +8510,9 @@
                       "const": true
                     }
                   },
-                  "required": ["done"],
+                  "required": [
+                    "done"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -7352,7 +8534,9 @@
     "/v1/shares": {
       "get": {
         "operationId": "shares.list",
-        "tags": ["shares"],
+        "tags": [
+          "shares"
+        ],
         "summary": "Links I made",
         "x-permission": "shares.create",
         "x-agent": "never",
@@ -7376,13 +8560,19 @@
                           },
                           "kind": {
                             "type": "string",
-                            "enum": ["send", "request"]
+                            "enum": [
+                              "send",
+                              "request"
+                            ]
                           },
                           "title": {
                             "type": "string"
                           },
                           "viewsLeft": {
-                            "type": ["number", "null"]
+                            "type": [
+                              "number",
+                              "null"
+                            ]
                           },
                           "answered": {
                             "type": "boolean"
@@ -7419,7 +8609,9 @@
                       }
                     }
                   },
-                  "required": ["items"],
+                  "required": [
+                    "items"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -7439,7 +8631,9 @@
       },
       "post": {
         "operationId": "shares.create",
-        "tags": ["shares"],
+        "tags": [
+          "shares"
+        ],
         "summary": "Share something by a link that expires, or ask somebody for it",
         "x-permission": "shares.create",
         "x-agent": "never",
@@ -7452,7 +8646,10 @@
                 "properties": {
                   "kind": {
                     "type": "string",
-                    "enum": ["send", "request"]
+                    "enum": [
+                      "send",
+                      "request"
+                    ]
                   },
                   "title": {
                     "default": "",
@@ -7496,7 +8693,9 @@
                     "type": "boolean"
                   }
                 },
-                "required": ["kind"]
+                "required": [
+                  "kind"
+                ]
               }
             }
           }
@@ -7516,13 +8715,19 @@
                     },
                     "kind": {
                       "type": "string",
-                      "enum": ["send", "request"]
+                      "enum": [
+                        "send",
+                        "request"
+                      ]
                     },
                     "title": {
                       "type": "string"
                     },
                     "viewsLeft": {
-                      "type": ["number", "null"]
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "answered": {
                       "type": "boolean"
@@ -7576,7 +8781,9 @@
     "/v1/shares/{share}": {
       "delete": {
         "operationId": "shares.delete",
-        "tags": ["shares"],
+        "tags": [
+          "shares"
+        ],
         "summary": "End a link now",
         "x-permission": "shares.create",
         "x-agent": "never",
@@ -7603,7 +8810,9 @@
                       "const": true
                     }
                   },
-                  "required": ["done"],
+                  "required": [
+                    "done"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -7625,7 +8834,9 @@
     "/v1/shares/{share}/answer": {
       "get": {
         "operationId": "shares.answer",
-        "tags": ["shares"],
+        "tags": [
+          "shares"
+        ],
         "summary": "Read what somebody sent to your request",
         "x-permission": "shares.create",
         "x-agent": "never",
@@ -7648,10 +8859,15 @@
                   "type": "object",
                   "properties": {
                     "content": {
-                      "type": ["string", "null"]
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
-                  "required": ["content"],
+                  "required": [
+                    "content"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -7673,7 +8889,9 @@
     "/v1/public/shares/{share}": {
       "get": {
         "operationId": "shares.peek",
-        "tags": ["shares"],
+        "tags": [
+          "shares"
+        ],
         "summary": "What a link is, before it is opened",
         "x-permission": "public",
         "x-agent": "never",
@@ -7698,7 +8916,10 @@
                   "properties": {
                     "kind": {
                       "type": "string",
-                      "enum": ["send", "request"]
+                      "enum": [
+                        "send",
+                        "request"
+                      ]
                     },
                     "title": {
                       "type": "string"
@@ -7715,7 +8936,13 @@
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
                     }
                   },
-                  "required": ["kind", "title", "membersOnly", "hasPassword", "expiresAt"],
+                  "required": [
+                    "kind",
+                    "title",
+                    "membersOnly",
+                    "hasPassword",
+                    "expiresAt"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -7737,7 +8964,9 @@
     "/v1/public/shares/{share}/open": {
       "post": {
         "operationId": "shares.open",
-        "tags": ["shares"],
+        "tags": [
+          "shares"
+        ],
         "summary": "Open a link. This uses up one view",
         "x-permission": "public",
         "x-agent": "never",
@@ -7780,7 +9009,9 @@
                       "type": "string"
                     }
                   },
-                  "required": ["content"],
+                  "required": [
+                    "content"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -7802,7 +9033,9 @@
     "/v1/public/shares/{share}/fill": {
       "post": {
         "operationId": "shares.fill",
-        "tags": ["shares"],
+        "tags": [
+          "shares"
+        ],
         "summary": "Answer a request for a secret, once",
         "x-permission": "public",
         "x-agent": "never",
@@ -7837,7 +9070,9 @@
                     "maxLength": 200
                   }
                 },
-                "required": ["content"]
+                "required": [
+                  "content"
+                ]
               }
             }
           }
@@ -7855,7 +9090,9 @@
                       "const": true
                     }
                   },
-                  "required": ["done"],
+                  "required": [
+                    "done"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -7922,11 +9159,17 @@
                 "type": "string"
               }
             },
-            "required": ["code", "message", "requestId"],
+            "required": [
+              "code",
+              "message",
+              "requestId"
+            ],
             "additionalProperties": false
           }
         },
-        "required": ["error"],
+        "required": [
+          "error"
+        ],
         "additionalProperties": false
       }
     },

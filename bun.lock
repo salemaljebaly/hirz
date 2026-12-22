@@ -47,6 +47,20 @@
         "@types/pg": "8.23.1",
       },
     },
+    "apps/cli": {
+      "name": "@hirz/cli",
+      "version": "0.0.0",
+      "bin": {
+        "hirz": "./src/main.ts",
+      },
+      "dependencies": {
+        "@hirz/config": "workspace:*",
+        "@hirz/contracts": "workspace:*",
+        "@hirz/crypto": "workspace:*",
+        "@hirz/formats": "workspace:*",
+        "zod": "4.6.7",
+      },
+    },
     "apps/web": {
       "name": "@hirz/web",
       "version": "0.0.0",
@@ -278,6 +292,8 @@
     "@hexagon/base64": ["@hexagon/base64@1.1.28", "", {}, "sha512-lhqDEAvWixy3bZ+UOYbPwUbBkwBq5C1LAJ/xPC8Oi+lL54oyakv/npbA0aU2hgCsx/1NUd4IBvV03+aUBWxerw=="],
 
     "@hirz/api": ["@hirz/api@workspace:apps/api"],
+
+    "@hirz/cli": ["@hirz/cli@workspace:apps/cli"],
 
     "@hirz/config": ["@hirz/config@workspace:packages/config"],
 

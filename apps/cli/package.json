@@ -1,0 +1,20 @@
+{
+  "name": "@hirz/cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "bin": {
+    "hirz": "./src/main.ts"
+  },
+  "scripts": {
+    "build": "bun build --compile --minify --outfile dist/hirz src/main.ts"
+  },
+  "dependencies": {
+    "@hirz/config": "workspace:*",
+    "@hirz/contracts": "workspace:*",
+    "@hirz/crypto": "workspace:*",
+    "@hirz/formats": "workspace:*",
+    "zod": "4.6.7"
+  }
+}

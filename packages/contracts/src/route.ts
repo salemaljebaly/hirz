@@ -67,3 +67,33 @@ export const id = z.uuid();
 export const slug = z.string().regex(/^[a-z0-9][a-z0-9-]{0,62}$/, "Use small letters, digits and dashes.");
 export const name = z.string().trim().min(1).max(100);
 export const when = z.iso.datetime({ offset: true });
+
+/** Marks a field that holds a secret. Clients for agents and terminals cover it unless it is asked for. */
+export const secret = <T extends z.ZodType>(type: T): T => type.meta({ "x-secret": true });
+export const covered = "••••••••";
+type Inner = {
+  type: string;
+  element?: z.ZodType;
+  innerType?: z.ZodType;
+  options?: z.ZodType[];
+  valueType?: z.ZodType;
+  shape?: Record<string, z.ZodType>;
+};
+
+/** The same answer with every secret field covered. An empty value and a missing one stay as they are. */
+export function cover(type: z.ZodType, value: unknown): unknown {
+  if (value === null || value === undefined) return value;
+  if (type.meta()?.["x-secret"]) return value === "" ? "" : covered;
+  const def = type.def as unknown as Inner;
+  if (def.innerType) return cover(def.innerType, value);
+  if (def.type === "array" && Array.isArray(value)) return value.map((item) => cover(def.element!, item));
+  if (def.type === "record")
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, cover(def.valueType!, v)]));
+  if (def.type === "object") {
+    const { shape = {} } = def;
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, shape[k] ? cover(shape[k], v) : v]));
+  }
+  if (def.type === "union")
+    return cover(def.options!.find((option) => option.safeParse(value).success) ?? def.options![0]!, value);
+  return value;
+}

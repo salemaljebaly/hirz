@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { del, done, get, id, name, page, paging, patch, post, slug, when } from "./route";
+import { del, done, get, id, name, page, paging, patch, post, secret, slug, when } from "./route";
 
 export const RuleSchema = z.object({
   effect: z.enum(["allow", "deny"]),
@@ -194,7 +194,7 @@ export const organizations = {
     status: 201,
     body: z.object({ email: z.email().toLowerCase(), role: slug.default("member") }),
     response: Invitation.extend({
-      link: z.string().describe("Shown once. Send it yourself when no mail server is set up."),
+      link: secret(z.string()).describe("Shown once. Send it yourself when no mail server is set up."),
     }),
   }),
   cancelInvitation: del("/v1/invitations/{invitation}", {
@@ -344,12 +344,65 @@ export const tokens = {
       days: z.number().int().min(1).max(365).default(90),
       limits: z.array(RuleSchema).max(50).optional(),
     }),
-    response: Token.extend({ token: z.string() }),
+    response: Token.extend({ token: secret(z.string()) }),
+  }),
+  revokeSelf: del("/v1/tokens/current", {
+    summary: "End the token this request was made with",
+    access: "signed-in",
+    agent: "never",
+    response: done,
   }),
   revoke: del("/v1/tokens/{token}", {
     summary: "Revoke one of my tokens",
     access: "signed-in",
     agent: "confirm",
+    response: done,
+  }),
+};
+
+/** Signing in a program without a browser: it shows a code, and a person approves it in the dashboard. */
+export const devices = {
+  start: post("/v1/public/devices", {
+    summary: "Ask to sign in a command line",
+    access: "public",
+    agent: "never",
+    quiet: true,
+    status: 201,
+    body: z.object({
+      name,
+      proof: z
+        .string()
+        .regex(/^[0-9a-f]{64}$/)
+        .describe("SHA-256 of a random text only the program knows."),
+    }),
+    response: z.object({ id, code: z.string(), page: z.string(), expiresAt: when, everySeconds: z.number() }),
+  }),
+  claim: post("/v1/public/devices/{device}/claim", {
+    summary: "Collect the token, once, after a person said yes",
+    access: "public",
+    agent: "never",
+    sensitive: true,
+    quiet: true,
+    body: z.object({ secret: z.string().max(200) }),
+    response: z.object({
+      state: z.enum(["waiting", "ready"]),
+      token: secret(z.string()).nullable(),
+      person: z.string().nullable(),
+      organization: z.object({ id, name: z.string() }).nullable(),
+    }),
+  }),
+  find: get("/v1/devices/{code}", {
+    summary: "What asks to be signed in",
+    access: "signed-in",
+    agent: "never",
+    quiet: true,
+    response: z.object({ id, name: z.string(), address: z.string(), createdAt: when }),
+  }),
+  approve: post("/v1/devices/{device}/approve", {
+    summary: "Sign the command line in as me",
+    access: "signed-in",
+    agent: "never",
+    body: z.object({ days: z.number().int().min(1).max(365).default(90) }),
     response: done,
   }),
 };

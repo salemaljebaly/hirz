@@ -1,0 +1,90 @@
+import { ApiError } from "@hirz/contracts";
+
+/** What a script can rely on: these numbers never change their meaning. */
+export const exits = {
+  ok: 0,
+  failed: 1,
+  usage: 2,
+  notSignedIn: 3,
+  notAllowed: 4,
+  notFound: 5,
+  conflict: 6,
+  unavailable: 7,
+} as const;
+
+export class Stop extends Error {
+  constructor(
+    message: string,
+    readonly code: string,
+    readonly exit: number,
+    readonly hint?: string,
+  ) {
+    super(message);
+  }
+}
+export const usage = (message: string) => new Stop(message, "usage", exits.usage);
+
+export function exitOf(error: unknown): number {
+  if (error instanceof Stop) return error.exit;
+  if (!(error instanceof ApiError)) return exits.failed;
+  if (error.status === 401) return exits.notSignedIn;
+  if (error.status === 403) return exits.notAllowed;
+  if (error.status === 404) return exits.notFound;
+  if (error.status === 409) return exits.conflict;
+  return error.status === 0 || error.status === 429 || error.status >= 500 ? exits.unavailable : exits.failed;
+}
+
+/** With `--json`, one JSON value goes to standard output and nothing else does. Problems go to standard error. */
+export class Output {
+  constructor(
+    readonly json: boolean,
+    readonly color: boolean,
+  ) {}
+  #paint = (code: number, text: string) => (this.color ? `\u001b[${code}m${text}\u001b[0m` : text);
+  bold = (text: string) => this.#paint(1, text);
+  dim = (text: string) => this.#paint(2, text);
+  /** `data` for programs, `text` for people. */
+  print(data: unknown, text: string | (() => string)) {
+    if (this.json) process.stdout.write(`${JSON.stringify(data, null, 2)}\n`);
+    else {
+      const lines = typeof text === "string" ? text : text();
+      if (lines) process.stdout.write(lines.endsWith("\n") ? lines : `${lines}\n`);
+    }
+  }
+  /** Something worth knowing that is not the answer. */
+  note(text: string) {
+    process.stderr.write(`${this.json ? JSON.stringify({ note: text }) : text}\n`);
+  }
+  problem(error: unknown) {
+    const known = error instanceof Stop || error instanceof ApiError;
+    const { code, message } = known
+      ? (error as Stop | ApiError)
+      : { code: "failed", message: error instanceof Error ? error.message : String(error) };
+    const details =
+      error instanceof ApiError ? { ...error.details, ...(error.requestId && { requestId: error.requestId }) } : {};
+    const hint =
+      error instanceof Stop
+        ? error.hint
+        : error instanceof ApiError && error.status === 401
+          ? "Run `hirz login`."
+          : undefined;
+    if (this.json)
+      return void process.stderr.write(
+        `${JSON.stringify({ error: { code, message, ...(hint && { hint }), details } })}\n`,
+      );
+    process.stderr.write(`${this.#paint(31, "error")} ${message}\n`);
+    for (const { field, problem } of (details as { problems?: { field: string; problem: string }[] }).problems ?? [])
+      process.stderr.write(`  ${field}: ${problem}\n`);
+    if (hint) process.stderr.write(`${hint}\n`);
+  }
+  table(rows: string[][], titles: string[]): string {
+    if (!rows.length) return this.dim("Nothing here.");
+    const widths = titles.map((title, i) => Math.max(title.length, ...rows.map((row) => (row[i] ?? "").length)));
+    const line = (cells: string[]) =>
+      cells
+        .map((cell, i) => (i === cells.length - 1 ? cell : cell.padEnd(widths[i]!)))
+        .join("  ")
+        .trimEnd();
+    return [this.dim(line(titles)), ...rows.map(line)].join("\n");
+  }
+}
