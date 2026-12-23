@@ -74,7 +74,6 @@ export async function restartUsers(
   const { name, namespace } = secret.metadata;
   const changes = parsed(secret.metadata.annotations?.[marks.changes]) as unknown as Record<string, number>;
   const changedAt = Date.parse(secret.metadata.annotations?.[marks.changedAt] ?? "") || 0;
-  const again = Object.values(changes).some((count) => count > 1);
   for (const kind of kinds)
     for (const workload of await cluster.list(paths.workloads(namespace!, kind))) {
       const { metadata, spec } = workload;
@@ -85,7 +84,8 @@ export async function restartUsers(
       const state = sha256(JSON.stringify(keys.map((key) => [key, changes[key] ?? 0]))).slice(0, 16);
       const seen = parsed(metadata.annotations?.[marks.seen]);
       if (seen[name] === state) continue;
-      // Nobody has looked at this workload yet. Its pods are old only when it was there before the last change.
+      // Nobody has looked at this workload yet. Its pods are old only when it was there before a change of what it takes.
+      const again = keys.some((key) => changes[key]! > 1);
       const late = !seen[name] && !(again && Date.parse(metadata.creationTimestamp!) < changedAt);
       const quiet = late || restart === "never" || own === "never";
       await cluster.patch(paths.workloads(namespace!, kind, metadata.name), {

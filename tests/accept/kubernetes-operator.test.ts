@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { contract } from "@hirz/contracts";
 import { until } from "../support/cli";
 import { ask, customer, fails } from "../support/customer";
+import { samples } from "../support/guide";
 import { operated } from "../support/kubernetes";
 
 let it: Awaited<ReturnType<typeof operated>>;
@@ -17,11 +18,15 @@ const own = (name: string, spec: object, kind = "HirzSecret") => {
   return it.cluster.apply({ apiVersion: "hirz.dev/v1", kind, metadata: { name }, spec: all });
 };
 const condition = async (kind: string, name: string) => (await it.json(kind, name)).status?.conditions?.[0];
-const settled = (kind: string, name: string, ready: "True" | "False") =>
-  until(async () => {
-    const found = await condition(kind, name);
+const settled = async (kind: string, name: string, ready: "True" | "False") => {
+  let found: Awaited<ReturnType<typeof condition>>;
+  return until(async () => {
+    found = await condition(kind, name);
     return found?.status === ready && found;
-  }, 30);
+  }, 30).catch(() => {
+    throw new Error(`${kind} ${name} is not ${ready}: ${JSON.stringify(found)}`);
+  });
+};
 const data = async (name: string) => {
   const { data = {} } = await it.json("secret", name);
   return Object.fromEntries(
@@ -215,13 +220,50 @@ test("a credential of its own is made longer, and a new one comes before the old
       const { DATABASE_URL: url } = await data("long");
       return url?.startsWith("postgres") && url !== urls.long ? url : undefined;
     }, 10);
+    // By now the short one may have had a third. What it holds when it goes is what ends at once.
+    const last = (await data("short")).url!;
     await it.cluster.kubectl("delete", "hirzlease", "long", "short");
     await until(async () => !(await it.cluster.kubectl("get", "secret", "long", "--ignore-not-found")), 10);
-    for (const url of [fresh, next]) await until(async () => await fails(ask(url, "select 1")), 10);
+    for (const url of [fresh, last]) await until(async () => await fails(ask(url, "select 1")), 10);
   } finally {
     await shop.drop();
   }
 }, 240_000);
+
+test("the objects in the guide, as they stand there", async () => {
+  const shop = await customer();
+  try {
+    const settings = { kind: "postgresql" as const, name: "Orders database", settings: shop.settings };
+    const connection = await it.boss.call(contract.connections.create, { body: settings });
+    const dynamic = { name: "orders", kind: "postgresql" as const, connection: connection.id, environment: "dev" };
+    const body = { ...dynamic, settings: {}, usual: 60, longest: 3600 };
+    await it.boss.call(contract.dynamic.create, { project: it.project.slug, body });
+    await it.cluster.kubectl("delete", "secret", "made-here", "-n", "shop", "--ignore-not-found");
+    await it.cluster.kubectl("create", "secret", "generic", "made-here", "-n", "shop", "--from-literal=MADE=here");
+    const kinds = ["HirzSecret", "HirzPush", "HirzLease"];
+    const texts = samples("docs/kubernetes.md", "yaml").filter((text) => kinds.some((kind) => text.includes(kind)));
+    expect(texts).toHaveLength(3);
+    for (const text of texts)
+      await it.cluster.apply(
+        text
+          .replace("0198c6a2-0000-7000-8000-000000000000", it.machine.id)
+          .replace("environment: prod", "environment: dev")
+          // Only this service account may sign in here.
+          .replace(/signIn: \{ (machine: \S+?),? .*\}/, "signIn: { $1, serviceAccount: app }"),
+      );
+    await settled("HirzSecret", "shop", "True");
+    await settled("HirzPush", "made-here", "True");
+    await settled("HirzLease", "orders", "True");
+    expect(await data("shop")).toMatchObject({ HOST: "db.example" });
+    expect(await ask((await data("orders")).DATABASE_URL!, "select * from orders")).toEqual([{ id: 1 }]);
+    const query = { environment: "dev", path: "/cluster", reveal: true };
+    const made = await it.boss.call(contract.secrets.get, { project: it.project.slug, name: "MADE", query });
+    expect(made.value).toBe("here");
+  } finally {
+    await it.cluster.kubectl("delete", "hirzlease", "orders").catch(() => {});
+    await shop.drop();
+  }
+}, 90_000);
 
 test("a Secret goes with its object only when that was asked for", async () => {
   await own("goes", { secret: { name: "goes" }, whenDeleted: "delete" });

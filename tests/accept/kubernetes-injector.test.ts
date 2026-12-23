@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { until } from "../support/cli";
+import { samples } from "../support/guide";
 import { operated } from "../support/kubernetes";
 import { storageDriver } from "../support/storage-driver";
 
@@ -137,3 +138,36 @@ test("the storage driver writes the same values into the memory of a pod", async
   await until(async () => (await it.cluster.kubectl("get", "events")).includes("There is no secret GONE"), 30);
   await nowhereInTheCluster();
 }, 120_000);
+
+test("the pod and the class in the guide, as they stand there", async () => {
+  const texts = samples("docs/kubernetes.md", "yaml")
+    .filter((text) => /kind: (Pod|SecretProviderClass)/.test(text))
+    .map((text) =>
+      text
+        .replace("0198c6a2-0000-7000-8000-000000000000", it.machine.id)
+        .replace("prod", "dev")
+        .replace(/name: shop\b/, "name: guide"),
+    );
+  expect(texts).toHaveLength(2);
+  const [wanted, stored] = texts.map((text) => Bun.YAML.parse(text) as any);
+  await pod("guide", {}, wanted.metadata);
+  await it.cluster.apply(stored);
+  await pod("guide-stored", {
+    volumes: [
+      {
+        name: "s",
+        csi: {
+          driver: "secrets-store.csi.k8s.io",
+          readOnly: true,
+          volumeAttributes: { secretProviderClass: stored.metadata.name },
+        },
+      },
+    ],
+    containers: [
+      { name: "main", image: it.image, command: ["sleep", "100000"], volumeMounts: [{ name: "s", mountPath: "/s" }] },
+    ],
+  });
+  await Promise.all([ready("guide"), ready("guide-stored")]);
+  expect(await inside("guide", "cat", "/hirz/secrets/database.conf")).toBe(`password = ${JSON.stringify(value)}`);
+  expect(await inside("guide-stored", "cat", "/s/password")).toBe(value);
+}, 90_000);

@@ -1,4 +1,4 @@
-import { contract } from "@hirz/contracts";
+import { ApiError, contract } from "@hirz/contracts";
 import { template } from "@hirz/formats";
 import { type Access, Mistake, readValues } from "./hirz";
 import type { Item, Kubernetes } from "./kubernetes";
@@ -126,6 +126,8 @@ export type Outcome = {
   version?: string | undefined;
   /** Look again after this many milliseconds, when that is sooner than usual. */
   again?: number;
+  /** The credentials that live because of this object. */
+  leases?: string[];
 };
 export async function push(cluster: Kubernetes, access: Access, object: Item, spec: PushSpec): Promise<Outcome> {
   const { name, namespace = "default" } = object.metadata;
@@ -141,7 +143,11 @@ export async function push(cluster: Kubernetes, access: Access, object: Item, sp
     }
   }
   const { project, environment, path } = spec;
-  const { values: there } = await readValues(access.call, spec, false);
+  // The first push makes the folder.
+  const { values: there } = await readValues(access.call, spec, false).catch((error) => {
+    if (error instanceof ApiError && error.code === "not_found") return { values: {} as Record<string, string> };
+    throw error;
+  });
   const status = (object.status ?? {}) as Pushed;
   const changed = Object.keys(values).filter((key) => there[key] !== values[key]);
   const gone = spec.deletes ? (status.pushed ?? []).filter((key) => !(key in values) && key in there) : [];

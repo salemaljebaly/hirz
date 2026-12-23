@@ -79,10 +79,21 @@ export function kubernetes(env: Environment) {
       failed: (error: unknown) => void,
     ) {
       const start = `${path}?${new URLSearchParams(only)}`;
+      const there = new Map<string, Item>();
+      const tell = (change: Change) => {
+        const { namespace, name } = change.object.metadata;
+        if (change.type === "DELETED") there.delete(`${namespace}/${name}`);
+        else there.set(`${namespace}/${name}`, change.object);
+        seen(change);
+      };
       while (!signal.aborted) {
         try {
           const found = await json<{ metadata: { resourceVersion: string }; items: Item[] }>("GET", start);
-          for (const object of found.items) seen({ type: "ADDED", object });
+          // What went while nobody watched is not in the list, and nothing else would ever say so.
+          const now = new Set(found.items.map(({ metadata }) => metadata.uid));
+          for (const object of [...there.values()])
+            if (!now.has(object.metadata.uid)) tell({ type: "DELETED", object });
+          for (const object of found.items) tell({ type: "ADDED", object });
           let version = found.metadata.resourceVersion;
           for (;;) {
             const search = `watch=1&allowWatchBookmarks=true&timeoutSeconds=300&resourceVersion=${version}`;
@@ -99,7 +110,7 @@ export function kubernetes(env: Environment) {
                 // The version is too old. Everything is read anew.
                 if (change.type === "ERROR") throw new KubernetesError(410, "The watch is too old.");
                 version = change.object.metadata.resourceVersion ?? version;
-                if (change.type !== "BOOKMARK") seen(change);
+                if (change.type !== "BOOKMARK") tell(change);
               }
             }
           }

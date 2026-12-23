@@ -12,7 +12,8 @@ type Known = {
   object: Item;
   due: number;
   failures: number;
-  running: boolean;
+  running?: Promise<void> | undefined;
+  leases?: string[];
   follows?: string;
   seen?: string;
 };
@@ -141,7 +142,8 @@ export async function controller(cluster: Kubernetes, options: ControllerOptions
         hirzpushes: () => push(cluster, access, object, spec as PushSpec),
         hirzleases: () => lease(cluster, access, object, spec as LeaseSpec, log),
       };
-      const { message, more, version, again } = await work[plural]();
+      const { message, more, version, again, leases } = await work[plural]();
+      if (leases) one.leases = leases;
       if (again !== undefined) one.due = Math.min(one.due, Date.now() + again);
       // Somebody else changed the Secret after this wrote it.
       if (one.seen && version && one.seen !== version && Number(one.seen) > Number(version)) one.due = 0;
@@ -175,11 +177,16 @@ export async function controller(cluster: Kubernetes, options: ControllerOptions
     if (change.type === "DELETED") {
       known.delete(key);
       tidy();
-      if (plural !== "hirzpushes") void removed(plural, change.object).catch(problem);
+      // What is being done for it now may still make something, so that comes first.
+      const over = (one?.running ?? Promise.resolve()).then(() =>
+        // One with the same name goes on with the Secret and the credential in it.
+        plural === "hirzpushes" || known.has(key) ? undefined : removed(plural, change.object, one?.leases),
+      );
+      void over.catch(problem);
       return;
     }
     if (!one) {
-      known.set(key, { plural, object: change.object, due: 0, failures: 0, running: false });
+      known.set(key, { plural, object: change.object, due: 0, failures: 0 });
       wake();
       return;
     }
@@ -192,7 +199,7 @@ export async function controller(cluster: Kubernetes, options: ControllerOptions
     }
   };
   /** The Secret goes with its object when that was asked for, but never when the whole operator is taken away. */
-  const removed = async (plural: "hirzsecrets" | "hirzleases", object: Item) => {
+  const removed = async (plural: "hirzsecrets" | "hirzleases", object: Item, leases?: string[]) => {
     const read = (plural === "hirzleases" ? LeaseSpec : PullSpec).safeParse(object.spec);
     if (!read.success || ("whenDeleted" in read.data && read.data.whenDeleted !== "delete")) return;
     const definition = await cluster.get(`/apis/apiextensions.k8s.io/v1/customresourcedefinitions/${plural}.hirz.dev`);
@@ -204,7 +211,8 @@ export async function controller(cluster: Kubernetes, options: ControllerOptions
       await cluster.delete(path);
       log(`Deleted the Secret ${namespace}/${read.data.secret.name} with its object.`);
     }
-    if (plural === "hirzleases") await endLeases(await accessFor(namespace, read.data), read.data, object, secret);
+    if (plural === "hirzleases")
+      await endLeases(await accessFor(namespace, read.data), read.data, object, secret, leases);
   };
 
   const watches: Promise<void>[] = [];
@@ -239,15 +247,15 @@ export async function controller(cluster: Kubernetes, options: ControllerOptions
         continue;
       }
       if (running.size >= 8) break;
-      one.running = true;
       one.due = now + options.every * 1000 * (0.9 + Math.random() * 0.2);
       const work = settle(key, one)
         .catch(problem)
         .finally(() => {
-          one.running = false;
+          one.running = undefined;
           running.delete(work);
           wake();
         });
+      one.running = work;
       running.add(work);
     }
     await new Promise<void>((done) => {

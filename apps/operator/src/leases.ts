@@ -1,7 +1,7 @@
 import { ApiError, contract } from "@hirz/contracts";
 import { sha256 } from "@hirz/crypto";
 import { type Access, Mistake } from "./hirz";
-import type { Item, Kubernetes } from "./kubernetes";
+import { type Item, type Kubernetes, paths } from "./kubernetes";
 import { current, dataOf, keep, type Outcome } from "./objects";
 import type { LeaseSpec } from "./schema";
 
@@ -64,6 +64,7 @@ export async function lease(
       held = { ...held, expiresAt: new Date(0).toISOString() };
     }
   let data = old?.data ?? {};
+  let fresh: string | undefined;
   if (!held || !fits || left() <= held.lasts / 3) {
     const made = await access.call(contract.dynamic.lease, { project, dynamic, body: { seconds } });
     const values = Object.fromEntries(Object.entries(made.fields).map(([name, { value }]) => [name, value]));
@@ -78,35 +79,52 @@ export async function lease(
     const before = held ? [...held.before, { id: held.id, expiresAt: held.expiresAt }] : [];
     const lasts = Date.parse(expiresAt) - Date.now();
     held = { id, expiresAt, renews, lasts, asked, before, data: digest(data) };
+    fresh = id;
     log(`A new credential of ${dynamic} for ${object.metadata.namespace}/${object.metadata.name}.`);
   }
   held.before = held.before.filter(({ expiresAt }) => Date.parse(expiresAt) > Date.now());
-  const made = await keep(cluster, kind, object, spec, old, data, { [mark]: JSON.stringify(held) }, log);
+  const made = await keep(cluster, kind, object, spec, old, data, { [mark]: JSON.stringify(held) }, log).catch(
+    async (error) => {
+      // Somebody else may have changed the Secret first. A credential that is in no Secret would live on unseen.
+      const path = paths.secret(object.metadata.namespace!, secret.name);
+      const there =
+        fresh &&
+        (await cluster.get(path).then(
+          (now) => heldIn(now)?.id ?? "",
+          () => fresh,
+        ));
+      if (fresh && there !== fresh)
+        await access.call(contract.dynamic.end, { project, lease: fresh, body: {} }).catch(() => undefined);
+      throw error;
+    },
+  );
   const next = left() > held.lasts / 2 ? left() - held.lasts / 2 : left() - held.lasts / 3;
   return {
     message: `Works until ${held.expiresAt}`,
     more: { lease: held.id, expiresAt: held.expiresAt },
     version: made.metadata.resourceVersion,
     again: Math.max(1000, next),
+    leases: [held.id, ...held.before.map(({ id }) => id)],
   };
 }
 
-/** The object is gone, so nobody here needs a credential any more. */
+/**
+ * The object is gone, so nobody here needs a credential any more. The Secret
+ * may be gone too by now, so `known` are those that were seen last.
+ */
 export async function endLeases(
   access: Access,
   { project }: { project: string },
   object: Item,
   secret: Item | undefined,
+  known: string[] = [],
 ) {
   const held = heldIn(secret);
-  const ids = new Set([
-    object.status?.lease as string | undefined,
-    held?.id,
-    ...(held?.before ?? []).map(({ id }) => id),
-  ]);
-  for (const id of ids)
-    if (id)
-      await access.call(contract.dynamic.end, { project, lease: id, body: {} }).catch((error) => {
-        if (!isNo(error)) throw new Mistake(`A credential ends by itself, because the server does not answer.`);
-      });
+  const before = (held?.before ?? []).map(({ id }) => id);
+  const ids = new Set([...known, object.status?.lease as string | undefined, held?.id, ...before]);
+  const ended = await Promise.allSettled(
+    [...ids].filter(Boolean).map((lease) => access.call(contract.dynamic.end, { project, lease: lease!, body: {} })),
+  );
+  if (ended.some((one) => one.status === "rejected" && !isNo(one.reason)))
+    throw new Mistake("A credential ends by itself, because the server does not answer.");
 }

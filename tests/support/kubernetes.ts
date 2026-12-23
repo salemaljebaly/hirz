@@ -1,5 +1,8 @@
 import { contract } from "@hirz/contracts";
-import { chart, clusterWithNode, ownImage } from "./emulators";
+import { files } from "../../tools/release";
+import { clusterWithNode, ownImage } from "./emulators";
+import { runGuide } from "./guide";
+import { scratch } from "./scratch";
 import { owner, type TestServer, testServer } from "./server";
 
 /** A cluster with our operator in it, and a server that its service account `shop/app` may sign in to. */
@@ -34,23 +37,30 @@ async function install(
     project: project.slug,
     body: { principal: { kind: "machine", id: machine.id }, role: "developer" },
   });
-  for (const name of ["hirz", "shop"]) await cluster.kubectl("create", "namespace", name);
+  await cluster.kubectl("create", "namespace", "shop");
   await cluster.kubectl("create", "serviceaccount", "app", "-n", "shop");
   // Lets a token be reviewed with nothing but itself.
   const delegator = ["--clusterrole=system:auth-delegator", "--serviceaccount=shop:app"];
   await cluster.kubectl("create", "clusterrolebinding", "app-reviews", ...delegator);
   const [image, tag] = operator.split(":");
   const settings = [
-    `url=${url}`,
     "allowHttp=true",
     `image.repository=${image}`,
     `image.tag=${tag}`,
     `injector.image.tag=${cli.split(":")[1]}`,
   ];
-  const manifest = await chart("hirz-operator", "hirz", [...settings, "every=8", ...values]);
-  await cluster.kubectl("config", "set-context", "--current", "--namespace=hirz");
-  await cluster.apply(manifest);
-  await cluster.kubectl("rollout", "status", "deployment/hirz-operator", "--timeout=90s");
+  // The command of the guide, with our images and the address of this server.
+  const more = [...settings, "every=8", ...values].map((one) => ` --set ${one}`).join("");
+  const release = scratch("hirz-release");
+  await files(release);
+  await runGuide("docs/kubernetes.md", {
+    replace: {
+      "https://github.com/salemaljebaly/hirz/releases/latest/download": release,
+      "url=https://hirz.example.com": `url=${url}${more}`,
+    },
+    programs: { helm: await cluster.helm() },
+  });
+  await cluster.kubectl("rollout", "status", "deployment/hirz-operator", "-n", "hirz", "--timeout=90s");
   await cluster.kubectl("config", "set-context", "--current", "--namespace=shop");
   const set = (secrets: Record<string, string>) =>
     boss.call(contract.secrets.write, {
@@ -63,7 +73,6 @@ async function install(
     cluster,
     project,
     machine,
-    manifest,
     image: cli,
     set,
     place: { project: project.slug, environment: "dev", signIn: { machine: machine.id, serviceAccount: "app" } },
