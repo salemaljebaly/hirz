@@ -217,7 +217,7 @@ configs:
           reverse_proxy web:3000
         }
         handle {
-          redir https://{host}{uri} permanent
+          redir https://{host}{uri} 308
         }
       }
       {$$SITE} {
