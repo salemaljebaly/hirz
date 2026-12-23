@@ -47,9 +47,9 @@ export function chefConnection(settings: ConnectionSettings<"chef">, send: Fetch
     },
   };
 }
-type Chef = ReturnType<typeof chefConnection>;
+export type Chef = ReturnType<typeof chefConnection>;
 type Box = { encrypted_data: string; iv: string; auth_tag: string; version: 3; cipher: "aes-256-gcm" };
-const isBox = (value: unknown): value is Box =>
+export const isBox = (value: unknown): value is Box =>
   !!value && typeof value === "object" && "encrypted_data" in value && "auth_tag" in value;
 
 /** The way `knife data bag --secret` writes a value, version 3. */

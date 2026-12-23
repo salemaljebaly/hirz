@@ -48,6 +48,7 @@ const readCode = (answer: any, status: number): string => {
     answer?.__type ??
     answer?.Code ??
     answer?.code ??
+    answer?.errorcode ??
     answer?.error?.status ??
     answer?.error?.code ??
     answer?.error ??

@@ -29,9 +29,9 @@ export function awsConnection(settings: ConnectionSettings<"aws">, send: Fetch) 
 }
 export type AwsService = ReturnType<typeof awsConnection>;
 
-const isGone = (error: unknown) => error instanceof ProviderError && error.code === "ResourceNotFoundException";
+export const isGone = (error: unknown) => error instanceof ProviderError && error.code === "ResourceNotFoundException";
 /** One secret with everything in it is an object whose values are text. */
-const readObject = (text: string): Record<string, string> => {
+export const readObject = (text: string): Record<string, string> => {
   let found: unknown;
   try {
     found = JSON.parse(text);

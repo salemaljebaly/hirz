@@ -12,6 +12,10 @@ const sync = { id, name: z.string(), kind: z.string(), environment: slug, path: 
 const environment = z.string().describe("Empty when it is about a certificate or about signing.");
 const askedKey = z.string().nullable().describe("Only for signing: the key that somebody asks to sign with.");
 const certificate = { id, name: z.string(), names: z.array(z.string()), version: z.number(), endsAt: when.nullable() };
+const delivery = {
+  ...{ id, name: z.string().describe("Of the certificate."), certificate: id, version: z.number() },
+  ...{ kind: z.string(), to: z.string().describe("The name of the connection.") },
+};
 /** Everything that is reported, with exactly what is said about it. What is not here is never sent, and no value is here. */
 export const eventData = {
   "secrets.changed": z.object({
@@ -55,6 +59,9 @@ export const eventData = {
   "certificate.renewed": z.object(certificate),
   "certificate.revoked": z.object({ ...certificate, reason: z.string() }),
   "certificate.failed": z.object({ ...certificate, problem: z.string() }),
+  "certificate.delivered": z.object(delivery),
+  "delivery.failed": z.object({ ...delivery, problem: z.string() }),
+  "delivery.recovered": z.object(delivery),
   "certificate.ending": z.object({
     ...certificate,
     days: z.number().describe("How many are left. 0 when it is over."),
@@ -257,6 +264,7 @@ export const noticeKinds = [
   "decoy-used",
   "agent-asks",
   "certificate-ending",
+  "delivery-failed",
   "payment-failed",
   "plan-ended",
   "requests-over",

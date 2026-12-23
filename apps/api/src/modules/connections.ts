@@ -1,6 +1,7 @@
 import { type AnswerInput, type ConnectionKind, connectionSettings, contract } from "@hirz/contracts";
 import {
   certificateAuthorities,
+  certificateDeliveries,
   certificateSearches,
   certificateVersions,
   connections,
@@ -86,6 +87,7 @@ async function goOn(tx: Transaction, id: string) {
       ),
     );
   const set = { nextTryAt: new Date() };
+  await tx.update(certificateDeliveries).set(set).where(eq(certificateDeliveries.connectionId, id));
   await tx.update(syncs).set(set).where(eq(syncs.connectionId, id));
   await tx
     .update(leases)
@@ -140,6 +142,7 @@ export function connectionsModule(api: Api) {
     const { rows } = await tx.execute<{ count: number }>(sql`select (
       (select count(*) from ${syncs} where connection_id = ${id}) + (select count(*) from ${rotations} where connection_id = ${id})
       + (select count(*) from ${certificateSearches} where connection_id = ${id})
+      + (select count(*) from ${certificateDeliveries} where connection_id = ${id})
       + (select count(*) from ${certificateAuthorities} where connection_id = ${id} or dns_connection_id = ${id})
       + (select count(*) from ${dynamicSecrets} where connection_id = ${id}) + (select count(*) from ${decoys} where connection_id = ${id})
       + (select count(*) from ${leases} where connection_id = ${id} and state in ('issuing', 'active', 'ending')))::int as count`);
@@ -252,9 +255,10 @@ export function connectionsModule(api: Api) {
         await goOn(ctx.tx, old.id);
       }
       if (projects) {
-        for (const table of [syncs, rotations, dynamicSecrets, decoys, certificateSearches, certificateAuthorities]) {
+        const used = [syncs, rotations, dynamicSecrets, decoys, certificateSearches, certificateAuthorities];
+        for (const table of [...used, certificateDeliveries]) {
           const rows = await ctx.tx
-            .select({ name: table.name, project: table.projectId })
+            .select({ name: "name" in table ? table.name : table.kind, project: table.projectId })
             .from(table)
             .where(table === certificateAuthorities ? asked(old.id) : eq(table.connectionId, old.id));
           const other = rows.find((row) => !projects.includes(row.project));

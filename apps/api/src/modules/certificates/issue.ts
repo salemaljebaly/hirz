@@ -45,6 +45,7 @@ import {
   wrong,
 } from "./authorities";
 import { gotten } from "./clients";
+import { wakeDeliveries } from "./deliveries/engine";
 import { cancel, type Elsewhere, elsewhere, hurry, isOpen, lastVersion, place, revokeThere } from "./orders";
 
 export type ProfileRow = typeof certificateProfiles.$inferSelect;
@@ -237,7 +238,7 @@ export async function addVersion(ctx: Context, row: CertificateRow, added: Added
 }
 /** The one that counts from now on. */
 export async function useCertificate(
-  ctx: Pick<Context, "tx">,
+  ctx: Pick<Context, "tx" | "services">,
   row: CertificateRow,
   seen: Seen,
   { version, hasKey, kms }: { version: number; hasKey: boolean; kms: string | null },
@@ -258,6 +259,7 @@ export async function useCertificate(
     })
     .where(eq(certificates.id, row.id))
     .returning();
+  await wakeDeliveries(ctx, row.id);
   return next!;
 }
 export const eventOf = (row: CertificateRow) => ({
@@ -437,6 +439,7 @@ export async function revoke(ctx: Context, row: CertificateRow, reason: Reason, 
         .where(eq(certificates.id, row.id))
         .returning()
     : [row];
+  if (current) await wakeDeliveries(ctx, row.id);
   ctx.note({ target: row.name, versions: [...rows, ...cancelled].map((one) => one.version), reason });
   ctx.emit("certificate.revoked", { ...eventOf(next!), reason });
   return next!;

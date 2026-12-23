@@ -68,6 +68,8 @@ export const words: Record<Language, Words> = {
       "decoy-used": ({ name, project }) => `Somebody used the decoy ${name} in ${project}`,
       "agent-asks": ({ agent, title }) => `The agent ${agent} needs your approval: ${title}`,
       "certificate-ending": (data) => ends.en(data),
+      "delivery-failed": ({ name, to, project }) =>
+        `The certificate for ${name} in ${project} does not arrive at ${to}`,
       "payment-failed": ({ place }) => `The payment for ${place} did not work. Look at the card, or enter another one`,
       "plan-ended": ({ place }) => `${place} is on the free plan now, because it was not paid. Nothing was deleted`,
       "requests-over": ({ place, max }) => `${place} used more than the ${max} requests of its plan this month`,
@@ -99,6 +101,11 @@ export const words: Record<Language, Words> = {
         `No new certificate came for ${name} in ${project}: ${problem}`,
       "certificates.found": ({ count: n, project }) =>
         n === "1" ? `A certificate was found for ${project}` : `${n} certificates were found for ${project}`,
+      "certificate.delivered": ({ name, to, project }) => `The certificate for ${name} in ${project} is now at ${to}`,
+      "delivery.failed": ({ name, to, project, problem }) =>
+        `The certificate for ${name} in ${project} does not arrive at ${to}: ${problem}`,
+      "delivery.recovered": ({ name, to, project }) =>
+        `The certificate for ${name} in ${project} arrives at ${to} again`,
       "certificate.ending": (data) => ends.en(data),
       "authority.ending": (data) => ends.en({ ...data, kind: "authority" }),
       "webhook.test": ({ project }) => `This is a test. Events of ${project} arrive here`,
@@ -138,6 +145,7 @@ export const words: Record<Language, Words> = {
       "decoy-used": ({ name, project }) => `أحدهم استعمل الفخ ${x(name)} في ${x(project)}`,
       "agent-asks": ({ agent, title }) => `الوكيل ${x(agent)} ينتظر موافقتك: ${x(title)}`,
       "certificate-ending": (data) => ends.ar(data),
+      "delivery-failed": ({ name, to, project }) => `شهادة ${x(name)} في ${x(project)} لا تصل إلى ${x(to)}`,
       "payment-failed": ({ place }) => `لم تنجح دفعة ${x(place)}. راجع البطاقة أو أدخل غيرها`,
       "plan-ended": ({ place }) => `${x(place)} الآن على الخطة المجانية لأنها لم تُدفع. لم يُحذف شيء`,
       "requests-over": ({ place, max }) => `استعملت ${x(place)} أكثر من ${x(max)} طلب في خطتها هذا الشهر`,
@@ -169,6 +177,10 @@ export const words: Record<Language, Words> = {
         `لم تصل شهادة جديدة لـ ${x(name)} في ${x(project)}: ${x(problem)}`,
       "certificates.found": ({ count: n, project }) =>
         `وجدنا ${count(n!, "شهادة واحدة", "شهادتين", "شهادات", "شهادة")} لمشروع ${x(project)}`,
+      "certificate.delivered": ({ name, to, project }) => `وصلت شهادة ${x(name)} في ${x(project)} إلى ${x(to)}`,
+      "delivery.failed": ({ name, to, project, problem }) =>
+        `شهادة ${x(name)} في ${x(project)} لا تصل إلى ${x(to)}: ${x(problem)}`,
+      "delivery.recovered": ({ name, to, project }) => `عادت شهادة ${x(name)} في ${x(project)} تصل إلى ${x(to)}`,
       "certificate.ending": (data) => ends.ar(data),
       "authority.ending": (data) => ends.ar({ ...data, kind: "authority" }),
       "webhook.test": ({ project }) => `هذه تجربة. أحداث ${x(project)} تصل إلى هنا`,

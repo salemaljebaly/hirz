@@ -23,7 +23,7 @@ const trusted = [
   "'*/site-packages'",
   "'*/dist-packages'",
 ];
-const quoted = (path: string) => `'${path.replaceAll("'", "'\\''")}'`;
+export const quoted = (path: string) => `'${path.replaceAll("'", "'\\''")}'`;
 const pemFrom = (base64: string) => `-----BEGIN CERTIFICATE-----\n${base64.trim()}\n-----END CERTIFICATE-----`;
 type Login = { username: string } & ({ password: string } | { privateKey: string });
 export function sshConnection(settings: ConnectionSettings<"ssh">, _send: Fetch, reach: Reach) {
@@ -53,6 +53,7 @@ export function sshConnection(settings: ConnectionSettings<"ssh">, _send: Fetch,
       });
       return await work(client);
     } catch (error) {
+      if (error instanceof ProviderError) throw error;
       if (/host.*(verif|denied)/i.test((error as Error).message))
         throw new ProviderError(title, 400, "host_key", "The server shows another host key than before.");
       const hide = "password" in login ? [login.password] : [];
@@ -73,7 +74,12 @@ export function sshConnection(settings: ConnectionSettings<"ssh">, _send: Fetch,
         channel.stderr.on("data", (chunk: Buffer) => {
           bad += chunk;
         });
-        channel.on("close", (code: number) => (code ? fail(new Error(bad.trim() || `code ${code}`)) : done(out)));
+        channel.on("close", (code: number) => {
+          if (!code) return done(out);
+          // What a command says is about the command, and never about the way to the server.
+          const said = bad.trim().split("\n")[0]!.slice(0, 300) || `code ${code}`;
+          fail(new ProviderError(title, 400, "refused", `${title} refused: ${said}`));
+        });
         channel.end(input);
       }),
     );
@@ -123,7 +129,7 @@ export function sshConnection(settings: ConnectionSettings<"ssh">, _send: Fetch,
     learned: () => ({ hostKey: shown }),
   };
 }
-type Server = ReturnType<typeof sshConnection>;
+export type Server = ReturnType<typeof sshConnection>;
 
 export const unixRotation = rotating<Server, "unix-linux-local-account">("unix-linux-local-account", {
   rotor: ({ as, signIn }, { sudo }) => ({

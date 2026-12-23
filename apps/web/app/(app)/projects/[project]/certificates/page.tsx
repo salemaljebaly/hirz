@@ -1,6 +1,7 @@
 "use client";
 import { contract } from "@hirz/contracts";
 import { BadgeCheck, Globe, Plus, Radar } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Suspense, useState } from "react";
 import { Authorities } from "@/components/certificates/authorities";
@@ -32,7 +33,14 @@ function Certificates() {
   const place = { project: project.slug };
   const [view, setView] = useView<"certificates" | "searches" | "programs" | "authorities">("certificates");
   const [open, setOpen] = useState<"start" | "service" | "new">();
-  const [shown, setShown] = useState<string>();
+  // A notice leads to one certificate.
+  const asked = useSearchParams().get("certificate") ?? undefined;
+  const [shown, setShown] = useState(asked);
+  const [last, setLast] = useState(asked);
+  if (asked !== last) {
+    setLast(asked);
+    if (asked) setShown(asked);
+  }
   const close = () => setOpen(undefined);
   const { data, error } = useApi(contract.authorities.list, place);
   const profiles = useApi(contract.certificateProfiles.list, place);

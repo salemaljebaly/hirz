@@ -5,6 +5,8 @@ import type {
   ConnectionSettings,
   DecoyKind,
   DecoySettings,
+  DeliveryKind,
+  DeliverySettings,
   DynamicKind,
   DynamicSettings,
   RotationKind,
@@ -47,6 +49,14 @@ import { aseConnection, aseDynamic } from "../databases/sap-ase";
 import { hanaConnection, hanaDynamic } from "../databases/sap-hana";
 import type { Reach } from "../databases/sql";
 import { verticaConnection, verticaDynamic } from "../databases/vertica";
+import { deliverings } from "../deliveries";
+import type { Destination, Own } from "../deliveries/delivery";
+import { f5Connection } from "../deliveries/f5";
+import { impervaConnection } from "../deliveries/imperva";
+import { kempConnection } from "../deliveries/kemp";
+import { netscalerConnection } from "../deliveries/netscaler";
+import { nutanixConnection } from "../deliveries/nutanix";
+import { paloAltoConnection } from "../deliveries/palo-alto";
 import type { Fetch } from "../http";
 import { auth0Connection, auth0Rotation } from "../identities/auth0";
 import { awsIamDynamic, awsKeyRotation, elasticacheDynamic, memorydbDynamic } from "../identities/aws";
@@ -235,6 +245,12 @@ const connect: { [K in ConnectionKind]: Connect<K> } = {
   digicert: digicertConnection,
   sectigo: sectigoConnection,
   venafi: venafiConnection,
+  f5: f5Connection,
+  netscaler: netscalerConnection,
+  kemp: kempConnection,
+  imperva: impervaConnection,
+  nutanix: nutanixConnection,
+  "palo-alto": paloAltoConnection,
 };
 const syncings: { [K in SyncKind]: Syncing<any, K> } = {
   github: githubSync,
@@ -425,6 +441,15 @@ export const certificateOrders = <K extends CertificateServiceKind>(
 ): Orders => orderings[kind].orders(from, settings);
 export const certificateChoices = (kind: CertificateServiceKind, from: Service, field: string, settings: object) =>
   choose(orderings[kind].choices, field, from, settings);
+/** A place that shows a certificate to others. */
+export const destination = <K extends DeliveryKind>(
+  kind: K,
+  to: Service,
+  settings: DeliverySettings<K>,
+  own: Own,
+): Destination => deliverings[kind].to(to, settings, own);
+export const deliveryChoices = (kind: DeliveryKind, from: Service, field: string, settings: object) =>
+  choose(deliverings[kind].choices, field, from, settings);
 /** A credential that opens nothing, and who tried it. */
 export const decoy = <K extends DecoyKind>(kind: K, from: Service, settings: DecoySettings<K>): Decoy =>
   plantings[kind](from, settings);

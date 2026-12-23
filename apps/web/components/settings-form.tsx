@@ -93,12 +93,12 @@ export function SettingsFields({
               label={label}
               value={text}
               onChange={set}
-              options={field.choices.map((choice) => ({
-                value: choice,
-                label: t.has(`choices.${choice}` as "choices.never")
-                  ? t(`choices.${choice}` as "choices.never")
-                  : choice,
-              }))}
+              options={field.choices.map((choice) => {
+                // A short word such as "one" means something else in each field.
+                const words = [`${name}_${choice}`, choice].map((key) => `choices.${key}` as "choices.never");
+                const known = words.find((key) => t.has(key));
+                return { value: choice, label: known ? t(known) : choice };
+              })}
             />
           ) : many ? (
             <Textarea

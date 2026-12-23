@@ -38,7 +38,7 @@ function amazon(service: string, actions: Record<string, (body: any) => object |
 }
 const aws = ["aws", { accessKeyId: "AKIDEXAMPLE", secretAccessKey: "secret" }] as const;
 /** Microsoft: one token for each service. */
-const microsoft = (resource: string) => ({
+export const microsoft = (resource: string) => ({
   "login.microsoftonline.com": answers({
     "POST /tenant/oauth2/v2.0/token": ({ text }) => {
       const form = new URLSearchParams(text);
@@ -48,7 +48,7 @@ const microsoft = (resource: string) => ({
     },
   }),
 });
-const azure = ["azure", { tenantId: "tenant", clientId: "app", clientSecret: token }] as const;
+export const azure = ["azure", { tenantId: "tenant", clientId: "app", clientSecret: token }] as const;
 /** Asking for a token changes nothing. */
 const exceptSignIn = ({ method, url }: Request) => method !== "GET" && !/token|login/.test(url);
 
@@ -524,7 +524,7 @@ export const clouds = {
               ...Object.fromEntries(
                 there.list.map(({ key: name, value }) => {
                   const box = written?.[name] as never;
-                  return [name, box && openBag(key, box) === value ? box : value];
+                  return [name, typeof box === "object" && openBag(key, box) === value ? box : value];
                 }),
               ),
             }),
@@ -534,7 +534,12 @@ export const clouds = {
               if (JSON.stringify(values).includes("postgres")) return 400;
               written = values;
               there.replace(
-                Object.fromEntries(Object.entries(values).map(([name, box]) => [name, openBag(key, box as never)])),
+                Object.fromEntries(
+                  Object.entries(values).map(([name, box]) => [
+                    name,
+                    typeof box === "string" ? box : openBag(key, box as never),
+                  ]),
+                ),
               );
               return {};
             },

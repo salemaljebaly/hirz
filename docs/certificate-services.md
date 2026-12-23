@@ -42,7 +42,7 @@ A public authority wants to see that a name is yours. It asks for a record in DN
 
 If the names are kept somewhere else, send only this one name on. With this record at your provider, Cloudflare can keep the proofs for a zone that you have there:
 
-```
+```text
 _acme-challenge.www.example.com.  CNAME  _acme-challenge.www.proofs.example.net.
 ```
 

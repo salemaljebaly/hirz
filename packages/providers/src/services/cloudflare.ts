@@ -25,7 +25,7 @@ export function cloudflareConnection({ token, account }: ConnectionSettings<"clo
     },
   };
 }
-type Cloudflare = ReturnType<typeof cloudflareConnection>;
+export type Cloudflare = ReturnType<typeof cloudflareConnection>;
 type Secret = { id: string; name: string; modified: string; status: string };
 
 export const cloudflareWorkers = syncing<Cloudflare, "cloudflare-workers">("cloudflare-workers", {

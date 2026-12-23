@@ -1,9 +1,9 @@
 import { createHash, createPrivateKey, generateKeyPairSync, type KeyObject } from "node:crypto";
 import { Authority, bytesOf, pemOf, readCertificate, readRequest, type Usage } from "@hirz/certificates";
 import type { CertificateServiceKind, ConnectionKind } from "@hirz/contracts";
-import { $ } from "bun";
 import type { Route } from "../clouds";
 import type { DnsServer } from "../dns";
+import { windows } from "../windows";
 import { googleAccount } from "./google-account";
 import { answers, withToken } from "./stand-in";
 
@@ -533,60 +533,15 @@ export const authorityStands = {
         return no(404);
       },
     });
-    const box = (
-      await $`docker run -d --rm --network host --entrypoint sleep mcr.microsoft.com/powershell:7.5-ubuntu-24.04 1200`
-        .quiet()
-        .text()
-    ).trim();
-    const shells = new Map<string, { script: string; input: string }>();
-    const run = async ({ script, input }: { script: string; input: string }) => {
-      if (script.includes("MachineName")) return ["CA\\Administrator\r\n", "", 0] as const;
-      const text = windowsObjects(objects.port!, config) + script;
-      const done =
-        await $`docker exec -i ${box} pwsh -NoProfile -NonInteractive -EncodedCommand ${Buffer.from(text, "utf16le").toString("base64")} < ${new Response(input)}`
-          .quiet()
-          .nothrow();
-      return [done.stdout.toString(), done.stderr.toString(), done.exitCode] as const;
-    };
-    const soap = (body: string) => new Response(`<s:Envelope><s:Body>${body}</s:Body></s:Envelope>`);
-    const route: Route = async (request) => {
-      if (request.headers.get("authorization") !== `Basic ${btoa("Administrator:boss-password")}`)
-        return new Response("", { status: 401 });
-      const xml = await request.text();
-      const action = /Action[^>]*>([^<]+)</.exec(xml)![1]!.split("/").at(-1);
-      const id = /Name="ShellId">([^<]+)</.exec(xml)?.[1] ?? "";
-      if (action === "Create") {
-        const made = crypto.randomUUID();
-        shells.set(made, { script: "", input: "" });
-        return soap(`<w:Selector Name="ShellId">${made}</w:Selector>`);
-      }
-      const shell = shells.get(id)!;
-      if (action === "Command") {
-        shell.script = Buffer.from(/-EncodedCommand (\S+?)</.exec(xml)![1]!, "base64").toString("utf16le");
-        return soap("<rsp:CommandId>one</rsp:CommandId>");
-      }
-      if (action === "Send") shell.input = Buffer.from(/<r:Stream[^>]*>([^<]*)</.exec(xml)![1]!, "base64").toString();
-      if (action === "Receive") {
-        const [out, bad, code] = await run(shell);
-        const stream = (name: string, text: string) =>
-          `<rsp:Stream Name="${name}" CommandId="one">${Buffer.from(text).toString("base64")}</rsp:Stream>`;
-        return soap(
-          `${stream("stdout", out)}${stream("stderr", bad)}<rsp:CommandState State="x/CommandState/Done"><rsp:ExitCode>${code}</rsp:ExitCode></rsp:CommandState>`,
-        );
-      }
-      return soap("");
-    };
+    const box = await windows("ca", windowsObjects(objects.port!, config));
     return {
       ...ca,
       ...{ service: "adcs", settings: { authority: config, template: "WebServer" } },
-      connection: ["winrm", { url: "https://ca.example.com:5986", user: "Administrator", password: "boss-password" }],
+      ...box,
       choices: { authority: config, template: "WebServer" },
-      routes: { "ca.example.com:5986": route },
-      // The answer that says how it went is the one that gets lost.
-      isWrite: (_, body) => /Receive</.test(body) || /shell\/Receive/.test(body),
       stop: async () => {
         objects.stop(true);
-        await $`docker rm -f ${box}`.quiet().nothrow();
+        await box.stop();
       },
     };
   },

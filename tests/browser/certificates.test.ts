@@ -7,16 +7,18 @@ import { contract } from "@hirz/contracts";
 import { $ } from "bun";
 import { sql } from "drizzle-orm";
 import type { Page } from "playwright-core";
+import { runDelivery } from "../../apps/api/src/modules/certificates/deliveries/engine";
 import { runOrder } from "../../apps/api/src/modules/certificates/orders";
 import { runSearch } from "../../apps/api/src/modules/certificates/search/run";
 import { accessibilityProblems, sidewaysScroll, type TestBrowser, testBrowser } from "../support/browser";
 import { dnsServer } from "../support/dns";
 import { pebble } from "../support/pebble";
 import { join as invite, owner } from "../support/server";
+import { placeStands } from "../support/services/places";
 
 let hirz: TestBrowser;
 let me: Awaited<ReturnType<typeof owner>>;
-const { certificates, certificateProfiles } = contract;
+const { certificateDeliveries, certificates, certificateProfiles } = contract;
 const at = { project: "shop" };
 const pictures = process.env.PICTURES;
 const sharp = pictures ? { deviceScaleFactor: 2 } : {};
@@ -341,6 +343,76 @@ test("an authority of others: connected once, a record written by hand, and the 
     names.stop();
     hirz.config.HIRZ_NAME_SERVERS = [];
   }
+}, 90_000);
+
+test("a certificate goes to a load balancer: what is there is shown first, and it is replaced only after a yes", async () => {
+  Object.assign(hirz.config, { HIRZ_ALLOW_PRIVATE_TARGETS: true });
+  const stand = await placeStands["f5-big-ip"]();
+  hirz.road.use(stand);
+  // Alone, this test begins with an empty project.
+  if (!(await me.call(certificateProfiles.list, at)).items.length)
+    await me.call(contract.authorities.start, { ...at, body: { name: "Shop", permitted: [] } });
+  const [rule] = (await me.call(certificateProfiles.list, at)).items;
+  const make = async (name: string, days: number) => {
+    const body = { names: [name], days, profile: rule!.name };
+    const { certificate } = await me.call(certificates.create, { ...at, body });
+    const files = await me.call(certificates.files, { ...at, certificate: certificate!.id, body: {} });
+    return { id: certificate!.id, certificate: files.certificate!, chain: files.chain, key: files.key! };
+  };
+  const mine = await make("pay.shop.internal", 90);
+  stand.intrude(await make("old.shop.internal", 20));
+
+  const page = await hirz.open({ as: me, ...sharp });
+  await page.goto(`/projects/shop/certificates?certificate=${mine.id}`);
+  await page.getByText("Where it goes").waitFor();
+  await page.getByRole("button", { name: "Send it somewhere" }).click();
+  await page.getByRole("button", { name: "NetScaler" }).waitFor();
+  await fine(page, "places-gallery");
+  await page.getByRole("button", { name: "F5 BIG-IP" }).click();
+  await page.getByRole("button", { name: "Connect F5 BIG-IP" }).click();
+  const connect = page.getByRole("dialog").last();
+  await connect.getByLabel("Address", { exact: true }).fill("https://bigip.example.com");
+  await connect.getByLabel("User", { exact: true }).fill("admin");
+  await connect.getByLabel("Password", { exact: true }).fill("f5-password");
+  await fine(page, "places-connect");
+  await connect.getByRole("button", { name: "Try and connect" }).click();
+  await page.getByText(/^It works/).waitFor();
+  await page.getByRole("combobox", { name: "SSL profile" }).click();
+  await page.getByRole("option", { name: "/Common/shop" }).click();
+  await page.getByRole("button", { name: "Send it", exact: true }).click();
+  await page.getByText("Another certificate is there already").waitFor();
+  await fine(page, "places-conflict");
+  await page.getByRole("button", { name: "Put this one in its place" }).click();
+  await page.getByText("On its way", { exact: true }).waitFor();
+  const [one] = (await me.call(certificateDeliveries.list, { ...at, query: {} })).items;
+  await runDelivery(hirz.services, one!);
+  await page.getByText(/version 1 arrived/).waitFor();
+  await fine(page, "places-there");
+  expect(new X509Certificate(stand.served() as string).subjectAltName).toBe("DNS:pay.shop.internal");
+
+  // Somebody else changes it. The telephone shows what is wrong and puts it right.
+  stand.intrude(await make("other.shop.internal", 20));
+  await runDelivery(hirz.services, one!);
+  const arabic = await hirz.open({
+    ...{ as: me, language: "ar", theme: "dark", viewport: { width: 390, height: 844 } },
+    ...sharp,
+  });
+  await arabic.goto(`/projects/shop/certificates?certificate=${mine.id}`);
+  await arabic.getByText("تحتاجك").waitFor();
+  await fine(arabic, "places-stuck-ar");
+  await arabic.getByRole("button", { name: /تعديل .*F5/ }).click();
+  await arabic.getByText("أين يراها الزوار").waitFor();
+  await fine(arabic, "places-edit-ar");
+  await arabic.getByRole("button", { name: "إلغاء" }).click();
+  await arabic.getByRole("button", { name: /إعادة الإرسال إلى .*F5/ }).click();
+  await arabic.getByText("في الطريق", { exact: true }).first().waitFor();
+  await runDelivery(hirz.services, one!);
+  await arabic.getByText("وصلت", { exact: true }).waitFor();
+  await arabic.getByRole("button", { name: /إيقاف الإرسال إلى .*F5/ }).click();
+  await arabic.getByRole("button", { name: "إيقاف", exact: true }).click();
+  await arabic.getByText("أرسلها إلى حيث تُستعمل").waitFor();
+  expect((await me.call(certificateDeliveries.list, { ...at, query: {} })).items).toHaveLength(0);
+  expect(new X509Certificate(stand.served() as string).subjectAltName).toBe("DNS:pay.shop.internal");
 }, 90_000);
 
 test("renew and revoke, on a telephone, in the dark and in Arabic", async () => {

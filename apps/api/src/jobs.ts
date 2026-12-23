@@ -3,6 +3,7 @@ import { type JobData, type JobName, queues } from "./core/jobs";
 import { askOutsideFor } from "./modules/approvals";
 import { deliverAudit } from "./modules/audit/streams";
 import { billingDue, collect } from "./modules/billing/engine";
+import { dueDeliveries, runDelivery } from "./modules/certificates/deliveries/engine";
 import { dueCertificates } from "./modules/certificates/due";
 import { runOrder } from "./modules/certificates/orders";
 import { dueSearches, runSearch } from "./modules/certificates/search/run";
@@ -40,6 +41,8 @@ const handlers: { [N in JobName]?: Handler<N> } = {
   "certificates.order": runOrder,
   "certificates.search": runSearch,
   "certificates.searches": dueSearches,
+  "certificates.deliver": runDelivery,
+  "certificates.deliveries": dueDeliveries,
   "gateways.watch": watchGateways,
   "webhooks.deliver": deliverWebhooks,
   "billing.due": billingDue,

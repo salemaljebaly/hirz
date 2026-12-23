@@ -15,6 +15,7 @@ export {
   type Turns,
 } from "./credentials";
 export type { Reach } from "./databases/sql";
+export type { Bundle, Destination, Reference as DeliveryReference, Shown } from "./deliveries/delivery";
 export { type DnsEntry, type DnsZones, dnsZones } from "./dns";
 export * from "./gcp";
 export * from "./http";

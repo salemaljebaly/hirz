@@ -16,12 +16,13 @@ import { useDates } from "@/lib/format";
 import { useProject } from "@/lib/project";
 import { saveBytes, saveFile } from "@/lib/save-file";
 import { apart } from "@/lib/text";
+import { Deliveries, type Delivery, SendCertificate, StopDelivery } from "./deliveries";
 import { fileOf, StateBadge } from "./parts";
 
 type Details = Answer<typeof contract.certificates.get>;
 /** These came through a program, which asks for the next one by itself. */
 const enrolled = new Set<string>(clientKinds);
-type Ask = "files" | "renew" | "revoke" | "cancel" | "remove";
+type Ask = "files" | "renew" | "revoke" | "cancel" | "remove" | "send" | { edit: Delivery } | { stop: Delivery };
 const currentOf = (one: Details) => one.versions.find(({ version }) => version === one.version);
 /** The newest one, while it is not here yet or never came. */
 const orderOf = ({ versions: [last] }: Details) =>
@@ -42,6 +43,13 @@ export function CertificateDetails({ id, onClose }: { id: string; onClose: () =>
   if (data && ask === "revoke") return <Revoke of={data} onClose={back} />;
   if (data && ask === "cancel") return <Cancel of={data} onClose={back} onDone={onClose} />;
   if (data && ask === "remove") return <Remove of={data} onClose={back} onDone={onClose} />;
+  if (data && ask === "send") return <SendCertificate of={data} onClose={back} />;
+  if (data && typeof ask === "object")
+    return "edit" in ask ? (
+      <SendCertificate of={data} current={ask.edit} onClose={back} />
+    ) : (
+      <StopDelivery of={ask.stop} onClose={back} />
+    );
   return (
     <Dialog open wide onClose={onClose} title={<bdi className="break-all">{data?.name ?? "…"}</bdi>}>
       {error && !data ? (
@@ -175,6 +183,12 @@ function View({ of: one, onAsk }: { of: Details; onAsk: (ask: Ask) => void }) {
           </Button>
         )}
       </div>
+      <Deliveries
+        of={one}
+        onSend={() => onAsk("send")}
+        onEdit={(edit) => onAsk({ edit })}
+        onStop={(stop) => onAsk({ stop })}
+      />
       {one.places.length > 0 && <Places of={one} />}
       {one.versions.length > 1 && (
         <section className="grid gap-2">

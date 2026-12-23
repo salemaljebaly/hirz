@@ -27557,7 +27557,13 @@
                               "godaddy",
                               "digicert",
                               "sectigo",
-                              "venafi"
+                              "venafi",
+                              "f5",
+                              "netscaler",
+                              "kemp",
+                              "imperva",
+                              "nutanix",
+                              "palo-alto"
                             ]
                           },
                           "name": {
@@ -27818,7 +27824,13 @@
                       "godaddy",
                       "digicert",
                       "sectigo",
-                      "venafi"
+                      "venafi",
+                      "f5",
+                      "netscaler",
+                      "kemp",
+                      "imperva",
+                      "nutanix",
+                      "palo-alto"
                     ]
                   },
                   "name": {
@@ -27990,7 +28002,13 @@
                         "godaddy",
                         "digicert",
                         "sectigo",
-                        "venafi"
+                        "venafi",
+                        "f5",
+                        "netscaler",
+                        "kemp",
+                        "imperva",
+                        "nutanix",
+                        "palo-alto"
                       ]
                     },
                     "name": {
@@ -28318,7 +28336,13 @@
                         "godaddy",
                         "digicert",
                         "sectigo",
-                        "venafi"
+                        "venafi",
+                        "f5",
+                        "netscaler",
+                        "kemp",
+                        "imperva",
+                        "nutanix",
+                        "palo-alto"
                       ]
                     },
                     "name": {
@@ -28641,7 +28665,13 @@
                         "godaddy",
                         "digicert",
                         "sectigo",
-                        "venafi"
+                        "venafi",
+                        "f5",
+                        "netscaler",
+                        "kemp",
+                        "imperva",
+                        "nutanix",
+                        "palo-alto"
                       ]
                     },
                     "name": {
@@ -28918,7 +28948,13 @@
                               "godaddy",
                               "digicert",
                               "sectigo",
-                              "venafi"
+                              "venafi",
+                              "f5",
+                              "netscaler",
+                              "kemp",
+                              "imperva",
+                              "nutanix",
+                              "palo-alto"
                             ]
                           },
                           "name": {
@@ -49463,6 +49499,1391 @@
         }
       }
     },
+    "/v1/projects/{project}/certificate-deliveries": {
+      "get": {
+        "operationId": "certificateDeliveries.list",
+        "tags": [
+          "certificateDeliveries"
+        ],
+        "summary": "Where the certificates of a project are sent",
+        "x-permission": "certificates.read",
+        "x-agent": "read",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "certificate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "certificate": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "aws-certificate-manager",
+                              "aws-elastic-load-balancer",
+                              "aws-secrets-manager",
+                              "azure-key-vault",
+                              "chef",
+                              "cloudflare-custom-certificate",
+                              "f5-big-ip",
+                              "gcp-certificate-manager",
+                              "imperva",
+                              "kemp-loadmaster",
+                              "linux-server",
+                              "netscaler",
+                              "nutanix-prism-central",
+                              "palo-alto-networks",
+                              "palo-alto-networks-ssl-tls-profile",
+                              "windows-certificate-store",
+                              "windows-server"
+                            ]
+                          },
+                          "connection": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "settings": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string",
+                              "maxLength": 60
+                            },
+                            "additionalProperties": {}
+                          },
+                          "hasSecret": {
+                            "type": "boolean"
+                          },
+                          "address": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 300,
+                                "pattern": "^(\\[[0-9a-f:]+\\]|[^\\s/:@]+):\\d{1,5}$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Where to look whether it is really served. The old one goes only after it was seen there."
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "waiting",
+                              "running",
+                              "there",
+                              "trying",
+                              "stuck"
+                            ],
+                            "description": "`trying` goes on by itself. `stuck` needs somebody, and is tried again once an hour."
+                          },
+                          "problem": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "version": {
+                            "description": "Which version of the certificate is there.",
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "leftovers": {
+                            "type": "number",
+                            "description": "How many old ones could not be taken away yet."
+                          },
+                          "deliveredAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "checkedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "nextTryAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "certificate",
+                          "kind",
+                          "connection",
+                          "settings",
+                          "hasSecret",
+                          "address",
+                          "state",
+                          "problem",
+                          "version",
+                          "leftovers",
+                          "deliveredAt",
+                          "checkedAt",
+                          "nextTryAt",
+                          "createdAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/certificates/{certificate}/deliveries/look": {
+      "post": {
+        "operationId": "certificateDeliveries.look",
+        "tags": [
+          "certificateDeliveries"
+        ],
+        "summary": "See which certificate a place has now, before another one is sent there",
+        "x-permission": "certificates.keys",
+        "x-agent": "read",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "certificate",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "aws-certificate-manager",
+                      "aws-elastic-load-balancer",
+                      "aws-secrets-manager",
+                      "azure-key-vault",
+                      "chef",
+                      "cloudflare-custom-certificate",
+                      "f5-big-ip",
+                      "gcp-certificate-manager",
+                      "imperva",
+                      "kemp-loadmaster",
+                      "linux-server",
+                      "netscaler",
+                      "nutanix-prism-central",
+                      "palo-alto-networks",
+                      "palo-alto-networks-ssl-tls-profile",
+                      "windows-certificate-store",
+                      "windows-server"
+                    ],
+                    "x-main": true
+                  },
+                  "connection": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "x-main": true
+                  },
+                  "settings": {
+                    "default": {},
+                    "x-main": true,
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "maxLength": 60
+                    },
+                    "additionalProperties": {},
+                    "x-secret": true
+                  }
+                },
+                "required": [
+                  "kind",
+                  "connection"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "now": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "endsAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "serial": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "same": {
+                              "type": "boolean",
+                              "description": "Whether it is this certificate already."
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "endsAt",
+                            "serial",
+                            "same"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "now"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/certificates/{certificate}/deliveries": {
+      "post": {
+        "operationId": "certificateDeliveries.create",
+        "tags": [
+          "certificateDeliveries"
+        ],
+        "summary": "Send a certificate to a place, and every renewal of it",
+        "x-permission": "certificates.keys",
+        "x-agent": "confirm",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "certificate",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "aws-certificate-manager",
+                      "aws-elastic-load-balancer",
+                      "aws-secrets-manager",
+                      "azure-key-vault",
+                      "chef",
+                      "cloudflare-custom-certificate",
+                      "f5-big-ip",
+                      "gcp-certificate-manager",
+                      "imperva",
+                      "kemp-loadmaster",
+                      "linux-server",
+                      "netscaler",
+                      "nutanix-prism-central",
+                      "palo-alto-networks",
+                      "palo-alto-networks-ssl-tls-profile",
+                      "windows-certificate-store",
+                      "windows-server"
+                    ],
+                    "x-main": true
+                  },
+                  "connection": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "x-main": true
+                  },
+                  "settings": {
+                    "default": {},
+                    "x-main": true,
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "maxLength": 60
+                    },
+                    "additionalProperties": {},
+                    "x-secret": true
+                  },
+                  "address": {
+                    "default": null,
+                    "x-main": true,
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 300,
+                        "pattern": "^(\\[[0-9a-f:]+\\]|[^\\s/:@]+):\\d{1,5}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Where to look whether it is really served. The old one goes only after it was seen there."
+                  },
+                  "replace": {
+                    "default": false,
+                    "description": "Whether this one may take the place of another certificate that is there now.",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "connection"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "certificate": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "aws-certificate-manager",
+                        "aws-elastic-load-balancer",
+                        "aws-secrets-manager",
+                        "azure-key-vault",
+                        "chef",
+                        "cloudflare-custom-certificate",
+                        "f5-big-ip",
+                        "gcp-certificate-manager",
+                        "imperva",
+                        "kemp-loadmaster",
+                        "linux-server",
+                        "netscaler",
+                        "nutanix-prism-central",
+                        "palo-alto-networks",
+                        "palo-alto-networks-ssl-tls-profile",
+                        "windows-certificate-store",
+                        "windows-server"
+                      ]
+                    },
+                    "connection": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "settings": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "maxLength": 60
+                      },
+                      "additionalProperties": {}
+                    },
+                    "hasSecret": {
+                      "type": "boolean"
+                    },
+                    "address": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 300,
+                          "pattern": "^(\\[[0-9a-f:]+\\]|[^\\s/:@]+):\\d{1,5}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Where to look whether it is really served. The old one goes only after it was seen there."
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "waiting",
+                        "running",
+                        "there",
+                        "trying",
+                        "stuck"
+                      ],
+                      "description": "`trying` goes on by itself. `stuck` needs somebody, and is tried again once an hour."
+                    },
+                    "problem": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "version": {
+                      "description": "Which version of the certificate is there.",
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "leftovers": {
+                      "type": "number",
+                      "description": "How many old ones could not be taken away yet."
+                    },
+                    "deliveredAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "checkedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "nextTryAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "certificate",
+                    "kind",
+                    "connection",
+                    "settings",
+                    "hasSecret",
+                    "address",
+                    "state",
+                    "problem",
+                    "version",
+                    "leftovers",
+                    "deliveredAt",
+                    "checkedAt",
+                    "nextTryAt",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/certificate-deliveries/{delivery}": {
+      "patch": {
+        "operationId": "certificateDeliveries.update",
+        "tags": [
+          "certificateDeliveries"
+        ],
+        "summary": "Change where a certificate is sent",
+        "x-permission": "certificates.keys",
+        "x-agent": "confirm",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "delivery",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "connection": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "settings": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "maxLength": 60
+                    },
+                    "additionalProperties": {},
+                    "x-secret": true
+                  },
+                  "address": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 300,
+                        "pattern": "^(\\[[0-9a-f:]+\\]|[^\\s/:@]+):\\d{1,5}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Where to look whether it is really served. The old one goes only after it was seen there."
+                  },
+                  "replace": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "certificate": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "aws-certificate-manager",
+                        "aws-elastic-load-balancer",
+                        "aws-secrets-manager",
+                        "azure-key-vault",
+                        "chef",
+                        "cloudflare-custom-certificate",
+                        "f5-big-ip",
+                        "gcp-certificate-manager",
+                        "imperva",
+                        "kemp-loadmaster",
+                        "linux-server",
+                        "netscaler",
+                        "nutanix-prism-central",
+                        "palo-alto-networks",
+                        "palo-alto-networks-ssl-tls-profile",
+                        "windows-certificate-store",
+                        "windows-server"
+                      ]
+                    },
+                    "connection": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "settings": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "maxLength": 60
+                      },
+                      "additionalProperties": {}
+                    },
+                    "hasSecret": {
+                      "type": "boolean"
+                    },
+                    "address": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 300,
+                          "pattern": "^(\\[[0-9a-f:]+\\]|[^\\s/:@]+):\\d{1,5}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Where to look whether it is really served. The old one goes only after it was seen there."
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "waiting",
+                        "running",
+                        "there",
+                        "trying",
+                        "stuck"
+                      ],
+                      "description": "`trying` goes on by itself. `stuck` needs somebody, and is tried again once an hour."
+                    },
+                    "problem": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "version": {
+                      "description": "Which version of the certificate is there.",
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "leftovers": {
+                      "type": "number",
+                      "description": "How many old ones could not be taken away yet."
+                    },
+                    "deliveredAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "checkedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "nextTryAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "certificate",
+                    "kind",
+                    "connection",
+                    "settings",
+                    "hasSecret",
+                    "address",
+                    "state",
+                    "problem",
+                    "version",
+                    "leftovers",
+                    "deliveredAt",
+                    "checkedAt",
+                    "nextTryAt",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "certificateDeliveries.delete",
+        "tags": [
+          "certificateDeliveries"
+        ],
+        "summary": "Send no more. What is there stays there",
+        "x-permission": "certificates.issue",
+        "x-agent": "confirm",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "delivery",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "done": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "done"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/certificate-deliveries/{delivery}/run": {
+      "post": {
+        "operationId": "certificateDeliveries.run",
+        "tags": [
+          "certificateDeliveries"
+        ],
+        "summary": "Send it again now, also when somebody has put another one there",
+        "x-permission": "certificates.issue",
+        "x-agent": "write",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "delivery",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "certificate": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "aws-certificate-manager",
+                        "aws-elastic-load-balancer",
+                        "aws-secrets-manager",
+                        "azure-key-vault",
+                        "chef",
+                        "cloudflare-custom-certificate",
+                        "f5-big-ip",
+                        "gcp-certificate-manager",
+                        "imperva",
+                        "kemp-loadmaster",
+                        "linux-server",
+                        "netscaler",
+                        "nutanix-prism-central",
+                        "palo-alto-networks",
+                        "palo-alto-networks-ssl-tls-profile",
+                        "windows-certificate-store",
+                        "windows-server"
+                      ]
+                    },
+                    "connection": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "settings": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "maxLength": 60
+                      },
+                      "additionalProperties": {}
+                    },
+                    "hasSecret": {
+                      "type": "boolean"
+                    },
+                    "address": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 300,
+                          "pattern": "^(\\[[0-9a-f:]+\\]|[^\\s/:@]+):\\d{1,5}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Where to look whether it is really served. The old one goes only after it was seen there."
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "waiting",
+                        "running",
+                        "there",
+                        "trying",
+                        "stuck"
+                      ],
+                      "description": "`trying` goes on by itself. `stuck` needs somebody, and is tried again once an hour."
+                    },
+                    "problem": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "version": {
+                      "description": "Which version of the certificate is there.",
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "leftovers": {
+                      "type": "number",
+                      "description": "How many old ones could not be taken away yet."
+                    },
+                    "deliveredAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "checkedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "nextTryAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "certificate",
+                    "kind",
+                    "connection",
+                    "settings",
+                    "hasSecret",
+                    "address",
+                    "state",
+                    "problem",
+                    "version",
+                    "leftovers",
+                    "deliveredAt",
+                    "checkedAt",
+                    "nextTryAt",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/connections/{connection}/delivery-choices": {
+      "post": {
+        "operationId": "certificateDeliveries.choices",
+        "tags": [
+          "certificateDeliveries"
+        ],
+        "summary": "What a service has to choose from, for one field of where a certificate goes",
+        "x-permission": "certificates.keys",
+        "x-agent": "read",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "connection",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "aws-certificate-manager",
+                      "aws-elastic-load-balancer",
+                      "aws-secrets-manager",
+                      "azure-key-vault",
+                      "chef",
+                      "cloudflare-custom-certificate",
+                      "f5-big-ip",
+                      "gcp-certificate-manager",
+                      "imperva",
+                      "kemp-loadmaster",
+                      "linux-server",
+                      "netscaler",
+                      "nutanix-prism-central",
+                      "palo-alto-networks",
+                      "palo-alto-networks-ssl-tls-profile",
+                      "windows-certificate-store",
+                      "windows-server"
+                    ]
+                  },
+                  "field": {
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "settings": {
+                    "default": {},
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "maxLength": 60
+                    },
+                    "additionalProperties": {}
+                  }
+                },
+                "required": [
+                  "kind",
+                  "field"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "label"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/projects/{project}/certificates": {
       "get": {
         "operationId": "certificates.list",
@@ -54534,6 +55955,9 @@
                         "certificate.renewed",
                         "certificate.revoked",
                         "certificate.failed",
+                        "certificate.delivered",
+                        "delivery.failed",
+                        "delivery.recovered",
                         "certificate.ending",
                         "authority.ending",
                         "certificates.found"
@@ -54809,6 +56233,9 @@
                         "certificate.renewed",
                         "certificate.revoked",
                         "certificate.failed",
+                        "certificate.delivered",
+                        "delivery.failed",
+                        "delivery.recovered",
                         "certificate.ending",
                         "authority.ending",
                         "certificates.found"
@@ -55569,6 +56996,9 @@
                               "certificate.renewed",
                               "certificate.revoked",
                               "certificate.failed",
+                              "certificate.delivered",
+                              "delivery.failed",
+                              "delivery.recovered",
                               "certificate.ending",
                               "authority.ending",
                               "certificates.found",
@@ -55818,6 +57248,7 @@
                               "decoy-used",
                               "agent-asks",
                               "certificate-ending",
+                              "delivery-failed",
                               "payment-failed",
                               "plan-ended",
                               "requests-over"
@@ -55990,6 +57421,7 @@
                           "decoy-used",
                           "agent-asks",
                           "certificate-ending",
+                          "delivery-failed",
                           "payment-failed",
                           "plan-ended",
                           "requests-over"
@@ -56051,6 +57483,7 @@
                         "decoy-used",
                         "agent-asks",
                         "certificate-ending",
+                        "delivery-failed",
                         "payment-failed",
                         "plan-ended",
                         "requests-over"
@@ -56092,6 +57525,7 @@
                           "decoy-used",
                           "agent-asks",
                           "certificate-ending",
+                          "delivery-failed",
                           "payment-failed",
                           "plan-ended",
                           "requests-over"

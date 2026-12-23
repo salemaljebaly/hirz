@@ -422,3 +422,60 @@ export const certificateOrders = pgTable(
     index().on(t.expiresAt),
   ],
 );
+
+/** What we have put somewhere, and how to know it again there. */
+export type PlacedCertificate = {
+  version: number;
+  /** What the other side calls it. */
+  ref: Record<string, unknown>;
+  print: string;
+  sha1: string;
+  serial: string;
+  endsAt: string;
+  /** Since then it is the one that is shown there. */
+  usedAt?: string | undefined;
+};
+/** A place that gets a certificate, and every renewal of it. */
+export const certificateDeliveries = pgTable(
+  "certificate_deliveries",
+  {
+    id: id(),
+    orgId: uuid().notNull(),
+    projectId: uuid().notNull(),
+    certificateId: uuid().notNull(),
+    connectionId: uuid().notNull(),
+    kind: text().notNull(),
+    settings: jsonb().$type<Record<string, unknown>>().notNull(),
+    sealed: bytes(),
+    /** The same text for two that would push each other out. */
+    place: text().notNull(),
+    /** Where to look whether it is served. */
+    address: text(),
+    state: text().$type<"waiting" | "running" | "there" | "trying" | "stuck">().notNull().default("waiting"),
+    problem: text(),
+    /** The one that is there last, and before it those that could not be taken away yet. */
+    placed: jsonb().$type<PlacedCertificate[]>().notNull().default([]),
+    /** A certificate of others that is there now may go. This holds until the next one has arrived. */
+    replaces: boolean().notNull().default(false),
+    busyUntil: time(),
+    failures: integer().notNull().default(0),
+    /** Since when people know that it fails. They hear about it once, and once more when it is over. */
+    reportedAt: time(),
+    nextTryAt: time(),
+    deliveredAt: time(),
+    checkedAt: time(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    inProject(t),
+    foreignKey({ columns: [t.orgId, t.certificateId], foreignColumns: [certificates.orgId, certificates.id] }).onDelete(
+      "cascade",
+    ),
+    foreignKey({ columns: [t.orgId, t.connectionId], foreignColumns: [connections.orgId, connections.id] }),
+    unique().on(t.orgId, t.place),
+    index().on(t.projectId),
+    index().on(t.certificateId),
+    index().on(t.connectionId),
+    index().on(t.nextTryAt).where(sql`next_try_at is not null`),
+  ],
+);

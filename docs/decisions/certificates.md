@@ -46,6 +46,16 @@ its names. The proof can be added, and without a key it cannot be left out.
 renews without a password and without another yes, and only for the same names. The
 password alone does not get past a rule that needs a yes.
 
+**A certificate that is sent somewhere changes in a fixed order.** Lay the new one
+down, use it, look whether it is used, take the old one away. Every place is written
+as those four steps, so none can delete first. What a place answers is a hint, and
+what it shows afterwards decides. We delete only what we have put there ourselves.
+
+**A private key for Palo Alto Networks is locked for the way.** Its API takes a key
+only with a password. The runtime writes it as PKCS #8 with AES-256-CBC, and the
+password is 144 random bits that are used once and forgotten. The connection itself
+is what protects the key.
+
 **Envelopes for SCEP.** The protocol locks a message with RSA (PKCS #1 v1.5) and
 AES-CBC, and there is no other way to speak it. Each program has an RSA key only for
 this, which signs no certificate. A wrong padding is not told apart from a wrong

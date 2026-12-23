@@ -2,6 +2,7 @@ import { agentAsks, agentServices, agentSessions, broker, bundles, proxies, skil
 import { policies, requests } from "./approvals";
 import { audit } from "./audit";
 import { billing } from "./billing";
+import { certificateDeliveries } from "./certificate-deliveries";
 import {
   authorities,
   certificateClients,
@@ -31,6 +32,7 @@ export * from "./agent-work";
 export * from "./approvals";
 export * from "./audit";
 export * from "./billing";
+export * from "./certificate-deliveries";
 export * from "./certificate-services";
 export * from "./certificates";
 export * from "./connections";
@@ -96,6 +98,7 @@ export const contract = {
   certificateProfiles,
   certificateClients,
   certificateSearches,
+  certificateDeliveries,
   certificates,
   migrations,
   webhooks,

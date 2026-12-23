@@ -55,6 +55,7 @@ import {
   wrong,
 } from "./authorities";
 import { clientRoutes } from "./clients";
+import { deliveryRoutes } from "./deliveries";
 import { estRoutes } from "./doors/est";
 import { scepRoutes } from "./doors/scep";
 import { windowsRoutes } from "./doors/windows";
@@ -113,6 +114,7 @@ export function certificatesModule(api: Api) {
   scepRoutes(api);
   windowsRoutes(api);
   searchRoutes(api);
+  deliveryRoutes(api);
 
   const connectionNames = async (ctx: Context) =>
     new Map(

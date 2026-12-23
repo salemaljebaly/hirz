@@ -369,6 +369,43 @@ export const connectionSettings = {
     apiKey: token,
     url: address("https://api.venafi.cloud").describe("https://api.venafi.eu for accounts in Europe."),
   }),
+  f5: z.object({
+    url: z.url().describe("The address where it is managed, such as https://bigip.example.com"),
+    user,
+    password,
+    provider: text.default("tmos").describe("Where the user is known. Another name only when it asks LDAP or others."),
+    ...ownCa,
+  }),
+  netscaler: z.object({
+    url: z.url().describe("The address where it is managed (NSIP)."),
+    user,
+    password,
+    ...ownCa,
+  }),
+  kemp: z.object({
+    url: z.url().describe("The address where it is managed. Its API has to be turned on there."),
+    apiKey: token,
+    ...ownCa,
+  }),
+  imperva: z.object({ apiId: text, apiKey: token.describe("It needs the right to manage SSL certificates.") }),
+  nutanix: z
+    .object({
+      url: z.url().describe("Such as https://prism.example.com:9440"),
+      apiKey: token.optional().describe("Of a service account. Or give a user and a password."),
+      user: main(text.optional()),
+      password: main(password.optional()),
+      ...ownCa,
+    })
+    .refine((v) => !!v.apiKey !== !!(v.user && v.password), {
+      path: ["apiKey"],
+      message: "Give an API key, or a user and a password.",
+    }),
+  "palo-alto": z.object({
+    url: z.url().describe("The firewall or Panorama."),
+    user: user.describe("Only the changes of this administrator are committed, so give it an account of its own."),
+    password,
+    ...ownCa,
+  }),
 } satisfies Record<string, z.ZodType>;
 
 export type ConnectionKind = keyof typeof connectionSettings;
@@ -474,6 +511,12 @@ export const connectionTitles: Record<ConnectionKind, string> = {
   digicert: "DigiCert",
   sectigo: "Sectigo",
   venafi: "CyberArk Certificate Manager",
+  f5: "F5 BIG-IP",
+  netscaler: "NetScaler",
+  kemp: "Kemp LoadMaster",
+  imperva: "Imperva",
+  nutanix: "Nutanix Prism Central",
+  "palo-alto": "Palo Alto Networks",
 };
 const kind = z.enum(connectionKinds);
 const settings = z.record(z.string().max(60), z.unknown());

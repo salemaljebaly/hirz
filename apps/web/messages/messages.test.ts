@@ -5,6 +5,7 @@ import {
   connectionSettings,
   contract,
   decoyKinds,
+  deliveryKinds,
   directorySettings,
   dynamicKinds,
   machineSettings,
@@ -65,6 +66,7 @@ test("every field of every form that is made from a schema has a label in both l
     rotation_: mapValues(rotationKinds, ({ settings }) => settings),
     dynamic_: mapValues(dynamicKinds, ({ settings }) => settings),
     authority_: mapValues(certificateServices, ({ settings }) => settings),
+    delivery_: mapValues(deliveryKinds, ({ settings }) => settings),
     decoy_: mapValues(decoyKinds, ({ settings }) => settings),
   };
   const missing = Object.entries(forms).flatMap(([before, kinds]) =>

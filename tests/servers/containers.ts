@@ -37,7 +37,7 @@ const newDatabase = (name: string) =>
   });
 
 /** Our own way to ask a server, so that the code under test is not its own witness. */
-const caller =
+export const caller =
   (base: string, headers: Record<string, string> = {}) =>
   async <T = any>(method: string, path: string, body?: unknown, more: Record<string, string> = {}): Promise<T> => {
     const plain = body instanceof FormData || typeof body === "string" || body instanceof URLSearchParams;
@@ -56,7 +56,7 @@ const caller =
     }
   };
 /** Requests go to the server itself, past the switch for trouble. */
-const passing = (port: number): Stage["routes"] => ({ [`127.0.0.1:${port}`]: (request) => fetch(request) });
+export const passing = (port: number): Stage["routes"] => ({ [`127.0.0.1:${port}`]: (request) => fetch(request) });
 const password = "correct-horse-battery-1";
 
 /** A server for tests with everything allowed to this token. */
