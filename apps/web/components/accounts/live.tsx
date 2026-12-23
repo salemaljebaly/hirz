@@ -39,11 +39,18 @@ export function LiveSession({ account, session, token, onClose }: Started & { on
   const [showing, setShowing] = useState(false);
   /** A line that was cut may be opened again, as long as the session runs. */
   const [round, setRound] = useState(0);
-  const end = useChange(contract.accountSessions.end, { onDone: onClose });
+  const ended = useRef(false);
+  const end = useChange(contract.accountSessions.end, {
+    onDone: () => {
+      ended.current = true;
+      onClose();
+    },
+  });
   const at = useRef({ project: project.slug, session: session.id });
   useEffect(
     () => () => {
-      call(contract.accountSessions.end, at.current).catch(() => undefined);
+      // Whoever goes elsewhere ends it. After the button there is nothing left to end.
+      if (!ended.current) call(contract.accountSessions.end, at.current).catch(() => undefined);
     },
     [],
   );
