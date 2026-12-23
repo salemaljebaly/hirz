@@ -39,7 +39,7 @@ RSA encrypts a few hundred bytes only. Its use is that others can encrypt for yo
 Get a data key, encrypt the file with it on your own computer, and forget it. Keep the encrypted data key beside the file. `decrypt` gives it back when you need it.
 
 ```sh
-hirz call keys.dataKey --key cards
+hirz call keys.dataKey key=cards
 ```
 
 ## Signing

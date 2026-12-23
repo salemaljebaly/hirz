@@ -225,6 +225,12 @@ export class Authority {
         : []),
     ]);
   }
+  /** Signs for a key that only takes messages for this authority, and has nothing to do anywhere else. */
+  signReceiver({ name, ...what }: What): string {
+    const subject = nameOf(typeof name === "string" ? { commonName: name } : name);
+    const use = KeyUsageFlags.digitalSignature | KeyUsageFlags.keyEncipherment;
+    return this.#certify(what, subject, [extension(id_ce_keyUsage, new KeyUsage(use), true)]);
+  }
   /** Signs for another authority, which then stands below this one. */
   signAuthority({ name, pathLength, limits, ...what }: AuthorityWish): string {
     const subject = nameOf(typeof name === "string" ? { commonName: name } : name);
@@ -282,6 +288,14 @@ function write(signer: Signer, issuer: Name, { subject, key, days, from, atMost,
   return pemOf("CERTIFICATE", der(certificate));
 }
 
+/** Reads what a stranger sent. Whatever goes wrong in there is wrong with that, and not with us. */
+export function readingFrom<T>(work: () => T, otherwise: string): T {
+  try {
+    return work();
+  } catch (error) {
+    throw error instanceof BadRequest ? error : new BadRequest(otherwise);
+  }
+}
 export class BadRequest extends Error {
   override name = "BadRequest";
 }

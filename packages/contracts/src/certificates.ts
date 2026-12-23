@@ -396,3 +396,54 @@ export const certificates = {
     response: done,
   }),
 };
+
+export const clientKinds = ["acme", "est", "scep", "windows"] as const;
+export type CertificateClientKind = (typeof clientKinds)[number];
+export const CertificateClient = z.object({
+  id,
+  name: z.string(),
+  kind: z.enum(clientKinds),
+  profile: z.object({ id, name: z.string() }),
+  open: z
+    .boolean()
+    .describe("Whether anybody who reaches the address may ask. Only for ACME, and they have to prove their names."),
+  prove: z.boolean().describe("Whether the client has to prove that the names are its own. Only for ACME."),
+  address: z.string().describe("Where the client finds this server."),
+  accounts: z.number().describe("How many have registered with its key. Only for ACME."),
+  lastUsedAt: when.nullable(),
+  problem: z.object({ text: z.string(), at: when }).nullable().describe("Why it got nothing the last time."),
+  createdAt: when,
+});
+/** Programs that come for certificates in a protocol of their own. */
+export const certificateClients = {
+  list: get(`${base}/certificate-clients`, {
+    summary: "Programs that get certificates over ACME, EST, SCEP or the way of Windows",
+    ...see,
+    response: z.object({ items: z.array(CertificateClient) }),
+  }),
+  create: post(`${base}/certificate-clients`, {
+    summary: "Let a program get certificates over ACME, EST, SCEP or the way of Windows",
+    ...manage,
+    agent: "never",
+    sensitive: true,
+    status: 201,
+    body: z.object({
+      name: main(text(64)),
+      kind: main(z.enum(clientKinds)),
+      profile: main(z.string().max(100).optional()).describe("Can be left out when the project has only one."),
+      open: z.boolean().default(false),
+      prove: z.boolean().default(false),
+    }),
+    response: CertificateClient.extend({
+      user: z.string().describe("For ACME the key id (EAB), for EST and Windows the user name."),
+      secret: secret(z.string()).describe(
+        "For ACME the key (HMAC), for EST and Windows the password, for SCEP the challenge.",
+      ),
+    }),
+  }),
+  delete: del(`${base}/certificate-clients/{client}`, {
+    summary: "Cut a program off. Its certificates stay good until they end",
+    ...manage,
+    response: done,
+  }),
+};

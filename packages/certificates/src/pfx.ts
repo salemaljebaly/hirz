@@ -17,7 +17,7 @@ import {
 import { DigestInfo } from "@peculiar/asn1-rsa";
 import { OctetString } from "@peculiar/asn1-schema";
 import { AlgorithmIdentifier } from "@peculiar/asn1-x509";
-import { bytesOf, der } from "./encode";
+import { bytesOf, der, written } from "./encode";
 import { certificatesIn } from "./read";
 
 const ids = {
@@ -30,13 +30,6 @@ const ids = {
 };
 const nothing = new Uint8Array([5, 0]).buffer;
 
-/** One after the other, the way ASN.1 has them. Nobody has written these two small parts of PKCS #5 for us. */
-const written = (tag: number, ...parts: Uint8Array[]) => {
-  const inner = Buffer.concat(parts);
-  const { length } = inner;
-  const size = length < 128 ? [length] : length < 256 ? [0x81, length] : [0x82, length >> 8, length & 255];
-  return new Uint8Array(Buffer.concat([Buffer.from([tag, ...size]), inner]));
-};
 const sequence = (...parts: Uint8Array[]) => written(0x30, ...parts);
 const integer = (value: number) => {
   const hex = value.toString(16);

@@ -6,6 +6,7 @@ import { Suspense, useState } from "react";
 import { Authorities } from "@/components/certificates/authorities";
 import { NewCertificate } from "@/components/certificates/form";
 import { Inventory } from "@/components/certificates/inventory";
+import { Programs } from "@/components/certificates/programs";
 import { Start } from "@/components/certificates/start";
 import { Button } from "@/components/ui/button";
 import { Empty, Page, Skeleton } from "@/components/ui/parts";
@@ -27,7 +28,7 @@ function Certificates() {
   const text = useErrorText();
   const project = useProject();
   const place = { project: project.slug };
-  const [view, setView] = useView<"certificates" | "authorities">("certificates");
+  const [view, setView] = useView<"certificates" | "programs" | "authorities">("certificates");
   const [open, setOpen] = useState<"start" | "new">();
   const [shown, setShown] = useState<string>();
   const close = () => setOpen(undefined);
@@ -72,11 +73,14 @@ function Certificates() {
           onChange={setView}
           tabs={[
             { value: "certificates", title: t("title") },
+            ...(data.items.length > 0 ? [{ value: "programs" as const, title: t("programs.title") }] : []),
             { value: "authorities", title: t("authorities") },
           ]}
         >
           {view === "certificates" ? (
             <Inventory shown={shown} onShow={setShown} />
+          ) : view === "programs" ? (
+            <Programs profiles={profiles.data.items} />
           ) : (
             <Authorities authorities={data.items} profiles={profiles.data.items} onStart={() => setOpen("start")} />
           )}

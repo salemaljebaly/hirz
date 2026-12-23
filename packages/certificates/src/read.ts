@@ -1,10 +1,12 @@
 import { createPublicKey, X509Certificate } from "node:crypto";
-import { AsnConvert } from "@peculiar/asn1-schema";
+import { AsnConvert, OctetString } from "@peculiar/asn1-schema";
 import {
+  AuthorityKeyIdentifier,
   BasicConstraints,
   Certificate,
   ExtendedKeyUsage,
   type GeneralName,
+  id_ce_authorityKeyIdentifier,
   id_ce_basicConstraints,
   id_ce_extKeyUsage,
   id_ce_nameConstraints,
@@ -101,4 +103,24 @@ export function belongs(key: string, certificate: string) {
   } catch {
     return false;
   }
+}
+
+const id_pe_acmeIdentifier = "1.3.6.1.5.5.7.1.31";
+/** What a server shows to prove with TLS that a name is its own (RFC 8737): the name, and the hash of what it was given. */
+export function nameProofIn(bytes: Uint8Array): { names: string[]; proof: Buffer } | undefined {
+  const { extensions = [] } = AsnConvert.parse(bytes, Certificate).tbsCertificate;
+  const part = (id: string) => extensions.find(({ extnID }) => extnID === id);
+  const [names, proof] = [part(id_ce_subjectAltName), part(id_pe_acmeIdentifier)];
+  if (!names || !proof?.critical) return;
+  const { names: found, others } = namesIn(AsnConvert.parse(names.extnValue.buffer, SubjectAlternativeName));
+  return others
+    ? undefined
+    : { names: found, proof: Buffer.from(AsnConvert.parse(proof.extnValue.buffer, OctetString).buffer) };
+}
+/** How a client names a certificate when it asks when to renew (RFC 9773). */
+export function renewalName(certificate: string) {
+  const { extensions = [], serialNumber } = AsnConvert.parse(bytesOf(certificate), Certificate).tbsCertificate;
+  const above = extensions.find(({ extnID }) => extnID === id_ce_authorityKeyIdentifier);
+  const key = above && AsnConvert.parse(above.extnValue.buffer, AuthorityKeyIdentifier).keyIdentifier;
+  return key && [key.buffer, serialNumber].map((part) => Buffer.from(part).toString("base64url")).join(".");
 }

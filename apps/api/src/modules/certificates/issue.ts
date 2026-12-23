@@ -15,9 +15,11 @@ import type { AnswerInput, contract } from "@hirz/contracts";
 import {
   type CertificateSubject,
   certificateAuthorities,
+  certificateOrders,
   certificateProfiles,
   certificates,
   certificateVersions,
+  isDuplicate,
   requests,
 } from "@hirz/db";
 import type { ProjectAction } from "@hirz/permissions";
@@ -165,6 +167,11 @@ async function sign(ctx: Context, row: CertificateRow, authority: Ready, plan: P
     authority: { id: authority.row.id, keyVersion },
   });
 }
+/** The key that takes the messages for an authority. It signs answers and opens questions, and no certificate comes from it. */
+export async function newReceiver(authority: Ready, name: string) {
+  const [signer, pair] = await Promise.all([authority.open(), newPair("rsa-2048")]);
+  return { key: pair.key, certificate: signer.signReceiver({ name, key: pair.publicKey, days: 398 }) };
+}
 type Added = {
   version: number;
   seen: Seen;
@@ -245,11 +252,16 @@ export async function chosenProfile(ctx: Context, name: string | undefined): Pro
 }
 
 /** Issues at once, or asks those who have to say yes first. */
-export async function issue(ctx: Context, profile: ProfileRow, wish: Wish, { reason = "", approved = false } = {}) {
+export async function issue(
+  ctx: Context,
+  profile: ProfileRow,
+  wish: Wish,
+  { reason = "", approved = false, order }: { reason?: string; approved?: boolean; order?: string | undefined } = {},
+) {
   const authority = await authorityFor(ctx, profile);
   const plan = planOf(profile, authority, wish);
   ctx.note({ target: plan.names[0] ?? plan.subject.commonName, profile: profile.name, names: plan.names });
-  if (profile.steps.length && !approved) return { request: await ask(ctx, profile, plan, wish, reason) };
+  if (profile.steps.length && !approved) return { request: await ask(ctx, profile, plan, wish, reason, order) };
   const [row] = await ctx.tx
     .insert(certificates)
     .values({
@@ -358,8 +370,8 @@ export async function revoke(ctx: Context, row: CertificateRow, reason: Reason, 
 
 // ---- What needs a yes first ----
 
-type Stored = { profile: string; wish: Wish };
-async function ask(ctx: Context, profile: ProfileRow, plan: Plan, wish: Wish, reason: string) {
+type Stored = { profile: string; wish: Wish; order?: string | undefined };
+async function ask(ctx: Context, profile: ProfileRow, plan: Plan, wish: Wish, reason: string, order?: string) {
   const { kind, id: requester } = ctx.actor.principal;
   const certificate = {
     profile: profile.name,
@@ -369,26 +381,29 @@ async function ask(ctx: Context, profile: ProfileRow, plan: Plan, wish: Wish, re
     usages: plan.usages,
   };
   // A program that asks again every minute is one question.
-  const [same] = wish.request
-    ? []
-    : await ctx.tx
-        .select({ id: requests.id })
-        .from(requests)
-        .where(
-          and(
-            eq(requests.projectId, ctx.project.row.id),
-            eq(requests.kind, "certificate"),
-            eq(requests.status, "open"),
-            eq(requests.requesterKind, kind),
-            eq(requests.requesterId, requester),
-            gt(requests.expiresAt, new Date()),
-            sql`${requests.summary}->'certificate' = ${JSON.stringify(certificate)}::jsonb`,
-          ),
-        )
-        .limit(1);
-  if (same) return same.id;
-  const id = Bun.randomUUIDv7();
-  const content: Stored = { profile: profile.id, wish };
+  const [same] = await ctx.tx
+    .select({ id: requests.id })
+    .from(requests)
+    .where(
+      and(
+        eq(requests.projectId, ctx.project.row.id),
+        eq(requests.kind, "certificate"),
+        eq(requests.status, "open"),
+        eq(requests.requesterKind, kind),
+        eq(requests.requesterId, requester),
+        gt(requests.expiresAt, new Date()),
+        sql`${requests.summary}->'certificate' = ${JSON.stringify(certificate)}::jsonb`,
+      ),
+    )
+    .limit(1);
+  const id = same?.id ?? Bun.randomUUIDv7();
+  const stored: Stored = { profile: profile.id, wish, order };
+  const content = (await ctx.project.keys()).seal(JSON.stringify(stored), { request: id });
+  if (same) {
+    // Whoever says yes says it to these names. The key that comes with them is the one that was sent last.
+    await ctx.tx.update(requests).set({ content }).where(eq(requests.id, id));
+    return id;
+  }
   await ctx.tx.insert(requests).values({
     id,
     orgId: ctx.org.id,
@@ -399,7 +414,7 @@ async function ask(ctx: Context, profile: ProfileRow, plan: Plan, wish: Wish, re
     requesterId: requester,
     requesterName: ctx.actor.name,
     reason,
-    content: (await ctx.project.keys()).seal(JSON.stringify(content), { request: id }),
+    content,
     summary: { environment: "", certificate },
     expiresAt: new Date(Date.now() + 7 * DAY),
   });
@@ -415,7 +430,12 @@ export async function issueApproved(
 ) {
   const profile = await profileOf(ctx, content.profile);
   need("certificates.issue", profile.name);
-  await issue(ctx, profile, content.wish, { approved: true });
+  const { certificate } = await issue(ctx, profile, content.wish, { approved: true });
+  if (content.order)
+    await ctx.tx
+      .update(certificateOrders)
+      .set({ state: "done", certificateId: certificate!.id, version: certificate!.version })
+      .where(eq(certificateOrders.id, content.order));
 }
 export type StoredCertificate = Stored;
 
@@ -531,3 +551,7 @@ export function chainParts(chain: string) {
   const root = all.find((pem) => readCertificate(pem).selfSigned);
   return { chain: all.filter((pem) => pem !== root).join(""), root: root ?? null };
 }
+export const taken = (what: string, name: string) => (error: unknown) => {
+  if (isDuplicate(error)) throw new Refusal("already_exists", `There is ${what} with the name ${name} already.`);
+  throw error;
+};

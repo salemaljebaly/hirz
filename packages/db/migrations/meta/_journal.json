@@ -64,6 +64,13 @@
       "when": 1798014123949,
       "tag": "0008_certificates",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798017230439,
+      "tag": "0009_certificate_clients",
+      "breakpoints": true
     }
   ]
 }

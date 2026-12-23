@@ -28,6 +28,7 @@ import { kmipAuthority } from "../../apps/api/src/modules/kmip/authority";
 import { serveKmip } from "../../apps/api/src/modules/kmip/server";
 import { plant } from "../support/canaries";
 import { container } from "../support/container";
+import { samples } from "../support/guide";
 import { aes, attribute, uid, Wire } from "../support/kmip";
 import { scratch } from "../support/scratch";
 import { owner, refused, type TestServer, testServer } from "../support/server";
@@ -379,12 +380,17 @@ test("MongoDB encrypts itself with a key that it keeps here, and does not start 
   chmodSync(data, 0o777);
   const image = "mongodb/mongodb-enterprise-server:8.3-ubi9";
   const args = ["--add-host", "kms.test:host-gateway", "-v", `${folder}:/kmip:ro`, "-v", `${data}:/data/db`];
-  const command = [
-    ...["mongod", "--bind_ip_all", "--enableEncryption", "--encryptionCipherMode", "AES256-GCM"],
-    ...["--kmipServerName", "kms.test", "--kmipPort", String(door.port)],
-    ...["--kmipServerCAFile", files.ca.replace(folder, "/kmip")],
-    ...["--kmipClientCertificateFile", files.both.replace(folder, "/kmip")],
-  ];
+  const inside = (path: string) => path.replace(folder, "/kmip");
+  const [sample] = samples("docs/kmip.md", "sh", "mongod ");
+  const command = sample!
+    .replace("kms.internal", "kms.test")
+    .replace("5696", String(door.port))
+    .replace("hirz-kmip-authority.pem", inside(files.ca))
+    .replace("orders.pem", inside(files.both))
+    .replaceAll("\\\n", " ")
+    .trim()
+    .split(/\s+/)
+    .concat("--bind_ip_all", "--encryptionCipherMode", "AES256-GCM");
   const run = (...more: string[]) =>
     container(image, {
       ...{ port: 27017, args, command: [...command, ...more] },

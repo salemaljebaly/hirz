@@ -142,6 +142,64 @@ test("somebody asks, somebody else reads what is asked for and says yes, and the
   await boss.getByText("desk.phones.shop.internal").waitFor();
 }, 90_000);
 
+test("a web server and a printer get their own access, shown once with what to write into them", async () => {
+  const page = await hirz.open({ as: me, ...sharp });
+  await page.goto("/projects/shop/certificates?view=programs");
+  await page.getByText("Web servers and devices can fetch certificates themselves").waitFor();
+  await fine(page, "programs-empty");
+  await page.getByRole("button", { name: "Add a program" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Shop front");
+  await page.getByRole("combobox", { name: "Rule" }).click();
+  await page.getByRole("option", { name: "default" }).click();
+  await fine(page, "programs-new");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByText("Shop front is ready").waitFor();
+  const [web] = (await me.call(contract.certificateClients.list, at)).items;
+  expect(web).toMatchObject({ name: "Shop front", kind: "acme", prove: false, open: false });
+  const ready = page.getByRole("dialog");
+  expect(await ready.innerText()).toContain(web!.address);
+  await ready.getByText("issuer acme").waitFor();
+  await fine(page, "programs-ready");
+  for (const [tab, words] of [
+    ["certbot", "--eab-kid"],
+    ["Kubernetes", "externalAccountBinding"],
+  ] as const) {
+    await page.getByRole("tab", { name: tab }).click();
+    await ready.getByText(words).waitFor();
+  }
+  await page.getByRole("button", { name: "Done" }).click();
+  await page.getByText("never used").waitFor();
+
+  // Whoever comes without a key has to prove the names, so the second switch follows the first.
+  await page.getByRole("button", { name: "Add a program" }).click();
+  await page.getByRole("button", { name: /Proof of the names/ }).click();
+  await page.getByRole("switch", { name: "Without a key" }).click();
+  expect(await page.getByRole("switch", { name: "It has to prove its names" }).isChecked()).toBe(true);
+  await page.getByRole("combobox", { name: "What it is" }).click();
+  await page.getByRole("option", { name: "Phone, printer or router" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Printers");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await ready.getByText("pki --scepca").waitFor();
+  await page.getByRole("button", { name: "Done" }).click();
+  await page.getByText("Phone, printer or router").waitFor();
+  await fine(page, "programs-list");
+
+  await page.getByRole("button", { name: "Remove Printers" }).click();
+  await page.getByText("It gets no certificate any more").waitFor();
+  await page.getByRole("dialog").getByRole("button", { name: "Remove" }).click();
+  await page.getByText("Phone, printer or router").waitFor({ state: "detached" });
+
+  const arabic = await hirz.open({
+    ...{ as: me, language: "ar", theme: "dark", viewport: { width: 390, height: 844 } },
+    ...sharp,
+  });
+  await arabic.goto("/projects/shop/certificates?view=programs");
+  await arabic.getByText("Shop front").waitFor();
+  await fine(arabic, "programs-list-ar");
+  await arabic.getByRole("button", { name: "إضافة برنامج" }).click();
+  await fine(arabic, "programs-new-ar");
+}, 90_000);
+
 test("renew and revoke, on a telephone, in the dark and in Arabic", async () => {
   const page = await hirz.open({
     ...{ as: me, language: "ar", theme: "dark", viewport: { width: 390, height: 844 } },

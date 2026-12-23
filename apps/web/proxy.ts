@@ -1,7 +1,7 @@
 import { webSettings } from "@hirz/config/web";
 import { type NextRequest, NextResponse } from "next/server";
 
-const toApi = /^\/(v1|api\/auth|mcp|oauth|openapi\.json|\.well-known|scim|sso|acme|pki)(\/|$)/;
+const toApi = /^\/(v1|api\/auth|mcp|oauth|openapi\.json|\.well-known|scim|sso|acme|scep|windows|pki)(\/|$)/;
 
 /**
  * Two jobs. Calls to the API pass through, so the browser talks to one origin

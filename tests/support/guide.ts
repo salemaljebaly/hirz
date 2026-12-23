@@ -22,9 +22,11 @@ export function ran(...blocks: Block[]) {
   mkdirSync(ledger, { recursive: true });
   for (const block of blocks) writeFileSync(noteOf(block), "");
 }
-/** The samples of a page in one language, for a test that runs them itself. */
-export function samples(page: string, language: string) {
-  const found = blocksOf(readFileSync(join(root, page), "utf8")).filter((one) => one.language === language);
+/** The samples of a page in one language (those that begin with this), for a test that runs them itself. */
+export function samples(page: string, language: string, beginning = "") {
+  const found = blocksOf(readFileSync(join(root, page), "utf8")).filter(
+    (one) => one.language === language && one.text.startsWith(beginning),
+  );
   if (!found.length) throw new Error(`${page} has no sample in ${language}.`);
   ran(...found);
   return found.map(({ text }) => text);

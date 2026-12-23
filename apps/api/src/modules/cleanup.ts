@@ -32,6 +32,13 @@ const steps: Record<string, ReturnType<typeof sql>> = {
     (select id from webhook_tries o where o.webhook_id = t.webhook_id order by id desc offset 100 limit 1)`,
   "old runs of rotations": sql`delete from rotation_runs r where r.id <=
     (select id from rotation_runs o where o.rotation_id = r.rotation_id order by id desc offset 200 limit 1)`,
+  // The newest one for each certificate stays: it says whose certificate that is.
+  "orders of programs that are over": sql`delete from certificate_orders o where o.expires_at < now() and (
+    o.state <> 'done' or o.certificate_id is null
+    or exists (select from certificates c where c.id = o.certificate_id and (c.state <> 'on' or c.ends_at < now()))
+    or exists (select from certificate_versions v where v.certificate_id = o.certificate_id and v.version = o.version and v.ends_at < now())
+      and exists (select from certificate_orders n where n.certificate_id = o.certificate_id and n.client_id = o.client_id
+        and n.account_id is not distinct from o.account_id and n.state = 'done' and n.id > o.id))`,
   "old notices": sql`delete from notices where created_at < now() - interval '90 days'`,
   "old versions": sql`delete from secret_versions v using secrets s, projects p where s.id = v.secret_id and p.id = s.project_id and p.keep_versions > 0
     and v.version <= s.version - p.keep_versions and v.created_at < now() - interval '1 day'`,

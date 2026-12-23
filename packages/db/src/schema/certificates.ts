@@ -132,8 +132,6 @@ export const certificateProfiles = pgTable(
     renewDays: integer(),
     /** Who has to say yes to each new certificate. Empty means nobody. */
     steps: jsonb().$type<PolicyStep[]>().notNull().default([]),
-    /** The other doors that a machine can come through, with what each one needs. */
-    doors: jsonb().$type<Record<string, unknown>>().notNull().default({}),
     createdAt: createdAt(),
   },
   (t) => [
@@ -228,5 +226,109 @@ export const certificateVersions = pgTable(
     unique().on(t.authorityId, t.serial),
     index().on(t.orgId, t.fingerprint),
     index().on(t.authorityId, t.keyVersion).where(sql`revoked_at is not null`),
+  ],
+);
+
+/** A program that gets certificates over a protocol of its own, by the rules of one profile. */
+export const certificateClients = pgTable(
+  "certificate_clients",
+  {
+    id: id(),
+    orgId: uuid().notNull(),
+    projectId: uuid().notNull(),
+    profileId: uuid().notNull(),
+    name: text().notNull(),
+    kind: text().$type<"acme" | "est" | "scep" | "windows">().notNull(),
+    settings: jsonb().$type<{ open?: boolean; prove?: boolean }>().notNull().default({}),
+    /** What it proves itself with. Some protocols calculate with it, so a hash is not enough. */
+    sealed: bytes().notNull(),
+    /** For SCEP: the certificate of the key that its messages are locked to. The key itself is beside it. */
+    receiver: jsonb().$type<{ certificate: string; authority: string; keyVersion: number; endsAt: string }>(),
+    receiverSealed: bytes(),
+    /** Why it got nothing the last time. Most programs do not say it where a person looks. */
+    problem: text(),
+    problemAt: time(),
+    lastUsedAt: time(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    inProject(t),
+    foreignKey({
+      columns: [t.orgId, t.profileId],
+      foreignColumns: [certificateProfiles.orgId, certificateProfiles.id],
+    }).onDelete("cascade"),
+    unique().on(t.projectId, t.name),
+    unique().on(t.orgId, t.id),
+    index().on(t.profileId),
+  ],
+);
+/** Whoever registered over ACME: a key, and nothing else that we know. */
+export const acmeAccounts = pgTable(
+  "acme_accounts",
+  {
+    id: id(),
+    orgId: uuid().notNull(),
+    clientId: uuid().notNull(),
+    thumbprint: text().notNull(),
+    key: jsonb().$type<Record<string, unknown>>().notNull(),
+    contact: text().array().notNull().default([]),
+    state: text().$type<"valid" | "deactivated">().notNull().default("valid"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.orgId, t.clientId],
+      foreignColumns: [certificateClients.orgId, certificateClients.id],
+    }).onDelete("cascade"),
+    unique().on(t.clientId, t.thumbprint),
+    unique().on(t.orgId, t.id),
+  ],
+);
+/** What has to be proven for one name of an order. */
+export type NameProof = {
+  name: string;
+  state: "pending" | "valid" | "invalid" | "deactivated";
+  token: string;
+  /** Which way was taken, when, and what was wrong. */
+  way?: string;
+  at?: string;
+  problem?: string;
+};
+/** One wish of a client, from the first word to the certificate. */
+export const certificateOrders = pgTable(
+  "certificate_orders",
+  {
+    id: id(),
+    orgId: uuid().notNull(),
+    clientId: uuid().notNull(),
+    accountId: uuid(),
+    /** What the client calls it, for protocols where it does. */
+    reference: text(),
+    /** The certificate that it takes the place of, as the client named it. */
+    replaces: text(),
+    names: text().array().notNull(),
+    proofs: jsonb().$type<NameProof[]>().notNull().default([]),
+    state: text().$type<"open" | "waiting" | "done" | "failed">().notNull(),
+    /** Somebody has to say yes first. */
+    requestId: uuid(),
+    certificateId: uuid().references(() => certificates.id, { onDelete: "set null" }),
+    version: integer(),
+    problem: text(),
+    expiresAt: time().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.orgId, t.clientId],
+      foreignColumns: [certificateClients.orgId, certificateClients.id],
+    }).onDelete("cascade"),
+    foreignKey({ columns: [t.orgId, t.accountId], foreignColumns: [acmeAccounts.orgId, acmeAccounts.id] }).onDelete(
+      "cascade",
+    ),
+    unique().on(t.clientId, t.reference),
+    index().on(t.accountId),
+    index().on(t.requestId),
+    index().on(t.certificateId),
+    index().on(t.expiresAt),
   ],
 );

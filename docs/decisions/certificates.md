@@ -34,7 +34,26 @@ AES-256-CBC and a key from PBKDF2 with HMAC-SHA-256 and 200,000 rounds, and has 
 code over all of it. That is the strongest that Windows and Java both read. The old
 RC2 and 3DES forms are not offered. The password is not kept.
 
-**Turned down.** SHA-1, RSA below 2048 bits, authorities whose key can be
+**Programs ask at one door each.** ACME, EST, SCEP and Windows have their own way of
+asking, and all of them hand the wish to the same function. Each program has an
+address and a secret of its own, so one that was lost is cut off alone.
+
+**A key in place of a proof.** Public authorities look whether a name leads to the
+program, because they know nobody. Here somebody made a key for the program and chose
+its names. The proof can be added, and without a key it cannot be left out.
+
+**Who renews has to be the same machine.** The last certificate, or the key in it,
+renews without a password and without another yes, and only for the same names. The
+password alone does not get past a rule that needs a yes.
+
+**Envelopes for SCEP.** The protocol locks a message with RSA (PKCS #1 v1.5) and
+AES-CBC, and there is no other way to speak it. Each program has an RSA key only for
+this, which signs no certificate. A wrong padding is not told apart from a wrong
+content: we go on with a random key, and the answer is the same words. Nothing else
+in the product is encrypted this way.
+
+**Turned down.** For SCEP: DES, 3DES, MD5 and SHA-1, though old devices know nothing
+else. In general: SHA-1, RSA below 2048 bits, authorities whose key can be
 downloaded, and certificates that are good for longer than the one who signs.
 
 **We would change it** when programs in use read certificates with ML-DSA.

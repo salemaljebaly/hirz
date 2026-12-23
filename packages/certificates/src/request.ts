@@ -12,7 +12,7 @@ import {
   id_ce_subjectAltName,
   SubjectAlternativeName,
 } from "@peculiar/asn1-x509";
-import { BadRequest, type Usage, usages } from "./authority";
+import { BadRequest, readingFrom, type Usage, usages } from "./authority";
 import { bytesOf, der, extension, generalName, nameOf, pemOf, publicInfo, type Subject, subjectOf } from "./encode";
 import { type Kind, kindOf, Signer } from "./kinds";
 import { cleanName } from "./names";
@@ -36,7 +36,18 @@ export function signedBy(key: KeyObject, algorithm: string, bytes: Uint8Array, s
     return false;
   }
 }
-const wellKnown = { extensions: "1.2.840.113549.1.9.14", password: "1.2.840.113549.1.9.7" };
+const wellKnown = {
+  extensions: "1.2.840.113549.1.9.14",
+  password: "1.2.840.113549.1.9.7",
+  machine: "1.3.6.1.4.1.311.21.20",
+};
+/** The first text in the facts about the client ([MS-WCCE] 2.2.2.7.4): a number, and then the name of the computer. */
+function machineIn(bytes: Uint8Array) {
+  const [, , , size = 0] = bytes;
+  const at = 4 + size;
+  const text = Buffer.from(bytes.subarray(at + 2, at + 2 + (bytes[at + 1] ?? 0))).toString();
+  return bytes[at] === 0x0c ? cleanName(text) : undefined;
+}
 /** The host names, addresses and so on in an extension for names. Those of another kind are given back apart. */
 export function namesIn(names: SubjectAlternativeName) {
   const found: string[] = [];
@@ -60,20 +71,18 @@ export type Request = {
   usages: Usage[];
   /** What some old protocols let people in with. */
   password?: string;
+  /** The computer that it was written on, which Windows tells beside the names. */
+  machine?: string;
 };
-export function readRequest(given: string | Uint8Array): Request {
-  let request: CertificationRequest;
-  let key: KeyObject;
-  try {
-    request = AsnConvert.parse(bytesOf(given), CertificationRequest);
-    key = createPublicKey({
-      key: Buffer.from(der(request.certificationRequestInfo.subjectPKInfo)),
-      format: "der",
-      type: "spki",
-    });
-  } catch {
-    throw new BadRequest("This is not a request for a certificate in PEM.");
-  }
+export const readRequest = (given: string | Uint8Array): Request =>
+  readingFrom(() => requestIn(given), "This is not a request for a certificate in PEM.");
+function requestIn(given: string | Uint8Array): Request {
+  const request = AsnConvert.parse(bytesOf(given), CertificationRequest);
+  const key = createPublicKey({
+    key: Buffer.from(der(request.certificationRequestInfo.subjectPKInfo)),
+    format: "der",
+    type: "spki",
+  });
   const kind = kindOf(key);
   if (!kind)
     throw new BadRequest("Its key has to be ECDSA P-256 or P-384, Ed25519, or RSA with 2048, 3072 or 4096 bits.");
@@ -85,8 +94,10 @@ export function readRequest(given: string | Uint8Array): Request {
   const names: string[] = [];
   let purposes: Usage[] = [];
   let password: string | undefined;
+  let machine: string | undefined;
   for (const { type, values } of info.attributes) {
     if (type === wellKnown.password) password = AsnConvert.parse(values[0]!, AttributeValue).toString();
+    if (type === wellKnown.machine) machine = machineIn(new Uint8Array(values[0]!));
     if (type !== wellKnown.extensions) continue;
     for (const { extnID, extnValue } of AsnConvert.parse(values[0]!, Extensions)) {
       if (extnID === id_ce_extKeyUsage) purposes = usagesIn(AsnConvert.parse(extnValue.buffer, ExtendedKeyUsage));
@@ -108,6 +119,7 @@ export function readRequest(given: string | Uint8Array): Request {
     names: [...new Set(clean)],
     usages: purposes,
     ...(password !== undefined && { password }),
+    ...(machine && { machine }),
   };
 }
 

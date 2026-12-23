@@ -1,4 +1,5 @@
 export * from "./box";
+export * from "./envelope";
 export * from "./material";
 export * from "./password";
 export * from "./root";

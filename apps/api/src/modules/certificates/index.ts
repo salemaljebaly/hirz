@@ -17,12 +17,12 @@ import {
   certificateProfiles,
   certificates,
   certificateVersions,
-  isDuplicate,
 } from "@hirz/db";
 import { and, asc, desc, eq, exists, gt, ilike, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import type { Context } from "../../core/context";
 import { done, notFound, Refusal } from "../../core/errors";
 import type { Api } from "../../core/server";
+import { acmeRoutes } from "./acme";
 import {
   type AuthorityRow,
   addAuthorityVersion,
@@ -39,6 +39,10 @@ import {
   writeList,
   wrong,
 } from "./authorities";
+import { clientRoutes } from "./clients";
+import { estRoutes } from "./doors/est";
+import { scepRoutes } from "./doors/scep";
+import { windowsRoutes } from "./doors/windows";
 import {
   addVersion,
   certificateOf,
@@ -56,6 +60,7 @@ import {
   shown,
   stateOf,
   summaryOf,
+  taken,
 } from "./issue";
 import { publicRoutes } from "./public";
 
@@ -70,10 +75,6 @@ const cleanLimits = (field: string, limits: string[]) => [
     }),
   ),
 ];
-const taken = (what: string, name: string) => (error: unknown) => {
-  if (isDuplicate(error)) throw new Refusal("already_exists", `There is ${what} with the name ${name} already.`);
-  throw error;
-};
 /** A file with a certificate and everybody above it, each signed by the next one. */
 function readChain(field: string, text: string): { own: Seen; chain: Seen[] } {
   const [own, ...chain] = reading(field, () => certificatesIn(text));
@@ -90,6 +91,11 @@ const joined = (chain: Seen[]) => chain.map(({ pem }) => pem).join("");
 
 export function certificatesModule(api: Api) {
   publicRoutes(api);
+  clientRoutes(api);
+  acmeRoutes(api);
+  estRoutes(api);
+  scepRoutes(api);
+  windowsRoutes(api);
 
   const showAuthorities = async (ctx: Context, only?: SQL): Promise<ShownAuthority[]> => {
     const own = eq(certificateAuthorities.projectId, ctx.project.row.id);

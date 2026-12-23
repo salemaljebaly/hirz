@@ -34,6 +34,8 @@ hirz agent agent.yaml
 
 The page about [files that keep themselves up to date](agent.md) says what else the agent can do. The machine needs three rights: to see certificates, to issue them and to get their keys.
 
+Caddy, certbot, cert-manager and others get their certificates [without the agent](certificate-programs.md).
+
 ## By hand
 
 ```sh

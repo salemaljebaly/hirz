@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { $ } from "bun";
 
 const root = join(import.meta.dir, "../..");
@@ -64,4 +64,45 @@ export async function terraformProvider() {
     .cwd(join(root, "terraform"))
     .quiet();
   return folder;
+}
+/** The controller of cert-manager, which has its images in a registry of its own. Built once from the source that Go keeps. */
+export async function certManager() {
+  const version = "v1.22.0";
+  const folder = join(tmpdir(), `hirz-cert-manager-${version}`);
+  const binary = join(folder, "controller");
+  if (existsSync(binary)) return { binary, crds: join(folder, "tree/deploy/crds") };
+  // Its program is a module of its own, and is named by the commit of the same release.
+  const of = "github.com/cert-manager/cert-manager";
+  const main = "v0.0.0-20261217100618-33474b711d73";
+  mkdirSync(folder, { recursive: true });
+  const fetched = async (module: string, at: string, to: string) => {
+    await Bun.write(join(folder, "source.zip"), await fetch(`https://proxy.golang.org/${module}/@v/${at}.zip`));
+    await $`rm -rf out && unzip -q source.zip -d out && mkdir -p ${dirname(to)} && mv out/${module}@${at} ${to} && rm -rf out source.zip`
+      .cwd(folder)
+      .quiet();
+  };
+  await $`rm -rf tree`.cwd(folder).quiet();
+  await fetched(of, version, "tree");
+  await fetched(`${of}/cmd/controller`, main, "tree/cmd/controller");
+  await $`go build -buildvcs=false -trimpath -o ${binary} .`.cwd(join(folder, "tree/cmd/controller")).quiet();
+  return { binary, crds: join(folder, "tree/deploy/crds") };
+}
+const goPrograms = {
+  estclient: "github.com/globalsign/est/cmd/estclient@v1.0.7",
+};
+/** A program that its authors publish as source only. Go checks what it fetches against its public log. */
+export async function goProgram(name: keyof typeof goPrograms) {
+  const folder = join(tmpdir(), `hirz-programs-${goPrograms[name].split("@")[1]}`);
+  if (!existsSync(join(folder, name)))
+    await $`go install ${goPrograms[name]}`.env({ ...process.env, GOBIN: folder }).quiet();
+  return join(folder, name);
+}
+/** Programs that a Linux system brings: strongSwan, certmonger, and what lets it speak to Windows servers. */
+export async function clientsImage() {
+  const { NODE_EXTRA_CA_CERTS: ca } = process.env;
+  const more = ca ? ["--secret", `id=ca,src=${ca}`] : [];
+  await $`docker build -q --network host --build-arg HTTPS_PROXY ${more} -t hirz/clients:test tests/support/clients`
+    .cwd(root)
+    .quiet();
+  return "hirz/clients:test";
 }

@@ -12,6 +12,13 @@ import {
 import { typeOf } from "./names";
 
 export const der = (value: object) => new Uint8Array(AsnConvert.serialize(value));
+/** One after the other, the way ASN.1 has them. For the few parts that nobody has written a schema for. */
+export const written = (tag: number, ...parts: Uint8Array[]) => {
+  const inner = Buffer.concat(parts);
+  const { length } = inner;
+  const size = length < 128 ? [length] : length < 256 ? [0x81, length] : [0x82, length >> 8, length & 255];
+  return new Uint8Array(Buffer.concat([Buffer.from([tag, ...size]), inner]));
+};
 export const pemOf = (tag: string, bytes: Uint8Array) =>
   `-----BEGIN ${tag}-----\n${Buffer.from(bytes)
     .toString("base64")

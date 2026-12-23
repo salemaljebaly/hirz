@@ -1,5 +1,5 @@
 "use client";
-import { type Answer, contract, revokeReasons } from "@hirz/contracts";
+import { type Answer, clientKinds, contract, revokeReasons } from "@hirz/contracts";
 import { Ban, Download, RefreshCw, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
@@ -19,6 +19,8 @@ import { apart } from "@/lib/text";
 import { fileOf, StateBadge } from "./parts";
 
 type Details = Answer<typeof contract.certificates.get>;
+/** These came through a program, which asks for the next one by itself. */
+const enrolled = new Set<string>(clientKinds);
 type Ask = "files" | "renew" | "revoke" | "remove";
 
 export function CertificateDetails({ id, onClose }: { id: string; onClose: () => void }) {
@@ -121,6 +123,7 @@ function View({ of: one, onAsk }: { of: Details; onAsk: (ask: Ask) => void }) {
           }
         />
       )}
+      {ours && !one.hasKey && enrolled.has(one.via) && <p className="text-[13px] text-muted">{t("renewsByProgram")}</p>}
       <div className="flex flex-wrap gap-2">
         {now?.certificate && (
           <Button look="primary" icon={<Download className="size-4" />} onClick={() => onAsk("files")}>

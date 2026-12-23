@@ -69,7 +69,7 @@ You can also bring a request (CSR), so the private key never leaves the machine 
 
 ```sh
 openssl req -new -newkey rsa:3072 -nodes -keyout orders.key -out orders.csr -subj /CN=orders
-hirz call kmip.create --name orders --request "$(cat orders.csr)"
+hirz call kmip.create name=orders "request=$(cat orders.csr)"
 ```
 
 ## What it speaks

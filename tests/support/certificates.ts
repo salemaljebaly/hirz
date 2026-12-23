@@ -7,9 +7,9 @@ import { program } from "./programs";
 import { type Client, owner, type TestServer, testServer } from "./server";
 
 /** A server whose certificates name the address that it really has. */
-export async function certificateServer() {
+export async function certificateServer(inFront?: (url: string) => Promise<string>) {
   const server = await testServer();
-  server.config.HIRZ_PKI_URL = server.url;
+  Object.assign(server.config, { HIRZ_PKI_URL: server.url, HIRZ_URL: (await inFront?.(server.url)) ?? server.url });
   const boss = await owner(server, "Boss");
   await boss.call(contract.projects.create, { body: { name: "Shop" } });
   return { server, boss };

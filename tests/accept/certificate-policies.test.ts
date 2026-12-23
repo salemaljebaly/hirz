@@ -134,9 +134,8 @@ describe("what a profile says", () => {
   });
   test("there is one place that signs, whatever door somebody comes through", () => {
     const folder = `${import.meta.dir}/../../apps/api/src/modules/certificates`;
-    const signing = readdirSync(folder).filter((file) =>
-      /\bsigner\.sign\(/.test(readFileSync(`${folder}/${file}`, "utf8")),
-    );
+    const files = readdirSync(folder, { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".ts"));
+    const signing = files.filter((file) => /\bsigner\.sign\(/.test(readFileSync(`${folder}/${file}`, "utf8")));
     expect(signing).toEqual(["issue.ts"]);
   });
 

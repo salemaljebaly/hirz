@@ -1,5 +1,6 @@
 import { type AnswerInput, contract } from "@hirz/contracts";
 import {
+  certificateClients,
   environments,
   grants,
   groupMembers,
@@ -189,6 +190,20 @@ const close = async (ctx: Context, row: Row, status: Row["status"], more: Partia
 /** The one who asked, as they are now. Somebody who left or lost the right meanwhile gets nothing. */
 async function requesterOf(ctx: Context, row: Row): Promise<{ actor: Actor; project: ProjectContext } | undefined> {
   const kind = row.requesterKind as "user" | "machine";
+  if (row.kind === "certificate" && kind === "machine") {
+    // A program that comes over ACME, EST or SCEP has no rights of its own. That it is still there is all it needs.
+    const [client] = await ctx.tx.select().from(certificateClients).where(eq(certificateClients.id, row.requesterId));
+    const who = { id: row.requesterId, name: client?.name ?? "" };
+    const actor: Actor = {
+      kind,
+      principal: { kind, id: who.id },
+      ...who,
+      email: null,
+      secondFactor: null,
+      limits: null,
+    };
+    if (client) return { actor, project: { ...ctx.project, can: () => true, need: () => {} } };
+  }
   const person = kind === "user" ? await personById(ctx.services.system, row.requesterId) : undefined;
   const actor: Actor = {
     kind,
