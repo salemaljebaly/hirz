@@ -86,10 +86,10 @@ Give an agent an account in its [bundle](agents.md) and switch on **Agents may s
 
 ## What was tested
 
-| Kind                                                                                            | Tested with                                              |
-| ----------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| SSH, PostgreSQL, MySQL, SQL Server, Oracle, MongoDB, Redis, ClickHouse, CockroachDB, Kubernetes | A real server                                            |
-| AWS                                                                                             | The real `aws` program against an imitation of AWS       |
-| Google Cloud, Azure                                                                             | Their real programs against a stand-in, no real account  |
-| Snowflake                                                                                       | A stand-in that behaves as its documentation says        |
-| Windows, Windows with Active Directory                                                          | xrdp and a Samba domain on Linux, not yet a real Windows |
+| Kind                                                                                            | Tested with                                             |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| SSH, PostgreSQL, MySQL, SQL Server, Oracle, MongoDB, Redis, ClickHouse, CockroachDB, Kubernetes | A real server                                           |
+| AWS                                                                                             | The real `aws` program against an imitation of AWS      |
+| Google Cloud, Azure                                                                             | Their real programs against a stand-in, no real account |
+| Snowflake                                                                                       | A stand-in that behaves as its documentation says       |
+| Windows, Windows with Active Directory                                                          | FreeRDP and a Samba domain on Linux, no real Windows    |

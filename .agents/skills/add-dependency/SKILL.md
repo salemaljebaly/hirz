@@ -11,6 +11,9 @@ description: Use when adding, updating or removing a package or an image.
   are refused by `bunfig.toml`, because that is when bad releases are caught.
 - Read what changed between the two versions, and the installed package itself.
 - A licence outside the list in `AGENTS.md` is refused by `bun run guard`.
+- An image is named with its version and its digest, in `Dockerfile`,
+  `compose.yaml` and the tests. Change both together, in every place:
+  `git grep -n '@sha256:'`.
 - Packages that run a script when they are installed need a reason.
 
 ```bash

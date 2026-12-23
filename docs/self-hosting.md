@@ -31,6 +31,17 @@ Mail needs `SMTP_URL` and `MAIL_FROM` in the same file. Without them, links for 
 
 When you put another proxy in front instead of the `https` profile, it must write the address of the caller into `X-Forwarded-For`. Set `HIRZ_TRUSTED_PROXIES` to the number of proxies between the internet and the API: the door counts as one. A number that is too high lets callers invent their address.
 
+## Reach your own network
+
+People who use the server give it addresses to connect to. So it connects to no private network, unless you say so in `.env`:
+
+```sh
+# .env
+HIRZ_ALLOW_PRIVATE_TARGETS=true
+```
+
+Then everybody who may set up a sync, a rotation or an account can make the server connect to any machine near it. Set it only where you trust all of them. Otherwise put a [gateway](gateways.md) into that network, which goes only where you allow it.
+
 ## Who runs the server
 
 The first account made on a new server runs it. Such a person opens "Manage the server" from the menu with their name, and can:
