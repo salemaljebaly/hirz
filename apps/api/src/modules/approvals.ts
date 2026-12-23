@@ -17,7 +17,7 @@ import {
   secretVersions,
 } from "@hirz/db";
 import { matches } from "@hirz/permissions";
-import { and, asc, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
 import { isUuid, personById, projectContext, standing } from "../core/access";
 import { asSystem } from "../core/as-system";
 import type { Actor, Context, ProjectContext, Services } from "../core/context";
@@ -612,15 +612,25 @@ async function changesOf(ctx: Context, row: Row, reveal: boolean) {
   const [environment] = await ctx.tx.select().from(environments).where(eq(environments.id, environmentId));
   if (!environment) return [];
   const keys = await ctx.project.keys();
-  const nowAt = async (path: string, name: string) => {
-    const folder = await folderAt(ctx.tx, environment.id, path);
+  const open = row.status === "open";
+  /** While it waits, what is there now. Afterwards what was there when somebody asked, which may be nothing. */
+  const oldAt = async (wish: Exclude<Wish, { kind: "put" }>) => {
+    const folder = await folderAt(ctx.tx, environment.id, wish.path);
     if (!folder) return;
+    const name = (!open && wish.kind === "write" && wish.newName) || wish.name;
+    const asked = wish.kind === "write" ? (wish.expected ?? 0) : 0;
     const [found] = await ctx.tx
-      .select({ secret: secrets, sealed: secretVersions.sealed })
+      .select({ secret: secrets, version: secretVersions.version, sealed: secretVersions.sealed })
       .from(secrets)
-      .innerJoin(
+      .leftJoin(
         secretVersions,
-        and(eq(secretVersions.secretId, secrets.id), eq(secretVersions.version, secrets.version)),
+        and(
+          eq(secretVersions.secretId, secrets.id),
+          // A secret with the same name that was made later has versions too.
+          open
+            ? eq(secretVersions.version, secrets.version)
+            : and(eq(secretVersions.version, asked), lte(secretVersions.createdAt, row.createdAt)),
+        ),
       )
       .where(
         and(
@@ -644,10 +654,10 @@ async function changesOf(ctx: Context, row: Row, reveal: boolean) {
     }));
   for (const wish of wishes as Exclude<Wish, { kind: "put" }>[]) {
     if (!("name" in wish)) continue;
-    const now = await nowAt(wish.path, wish.name);
+    const old = await oldAt(wish);
     // As it is now and as it would be: the wish must not open what is closed.
     const places = [
-      { name: wish.name, tags: now?.secret.tags ?? [] },
+      { name: wish.name, tags: old?.secret.tags ?? [] },
       ...(wish.kind === "write" ? [{ name: wish.newName ?? wish.name, tags: wish.tags ?? [] }] : []),
     ];
     const readable =
@@ -660,9 +670,9 @@ async function changesOf(ctx: Context, row: Row, reveal: boolean) {
       name: wish.name,
       newName: (wish.kind === "write" && wish.newName) || null,
       kind: wish.kind === "delete" ? "delete" : wish.expected === 0 ? "create" : "update",
-      before: readable && now ? openContent(keys, now.secret, now.secret.version, now.sealed).value : null,
+      before: readable && old?.sealed ? openContent(keys, old.secret, old.version!, old.sealed).value : null,
       after: readable && wish.kind === "write" ? (wish.value ?? null) : null,
-      changedMeanwhile: row.status === "open" && wish.kind === "write" && (now?.secret.version ?? 0) !== wish.expected,
+      changedMeanwhile: open && wish.kind === "write" && (old?.secret.version ?? 0) !== wish.expected,
     });
   }
   return items;

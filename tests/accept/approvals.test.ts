@@ -310,6 +310,10 @@ test("what is merged is exactly what was approved, even if the target changed me
   });
   expect((await review(first!, slug, good)).status).toBe("merged");
   expect(await read()).toBe("the approved value");
+  // It is in now, and the page still says what it replaced.
+  const seen = async (who: Person, request: string) =>
+    (await who.call(requests.get, { ...p, request, query: { reveal: true } })).changes[0]!;
+  expect(await seen(first!, good)).toMatchObject({ before: "the old value", after: "the approved value" });
   const { items } = await boss.call(secrets.commits, { ...p, query: { environment: "prod" } });
   expect(items[0]!.actor).toMatchObject(typeof items[0]!.actor === "string" ? {} : { name: "Dev" });
 
@@ -325,6 +329,8 @@ test("what is merged is exactly what was approved, even if the target changed me
   // A change that does not collide is still fine.
   expect((await review(first!, slug, beside)).status).toBe("merged");
   expect(await read("OTHER")).toBe("beside");
+  expect(await seen(first!, beside)).toMatchObject({ kind: "create", before: null, after: "beside" });
+  expect(await seen(first!, late)).toMatchObject({ before: "the approved value", after: "approved too late" });
 
   // Somebody who lost the right to write meanwhile does not get their change in.
   const gone = (await write(dev!, "from the past")).request!;
