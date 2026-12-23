@@ -21,8 +21,10 @@ RUN --mount=type=secret,id=ca sh -c '[ ! -f /run/secrets/ca ] || export NODE_EXT
   bun install --frozen-lockfile --ignore-scripts'
 COPY . .
 
+# The parts of ssh2 in C only make it faster, and it goes on without them. No
+# `--splitting`: it changes the order in which modules start.
 FROM source AS server-build
-RUN bun build apps/api/src/server.ts apps/api/src/worker.ts --target bun --splitting --minify-syntax --sourcemap=linked --outdir /out/server \
+RUN bun build apps/api/src/server.ts apps/api/src/worker.ts --external cpu-features --external '*.node' --target bun --minify-syntax --sourcemap=linked --outdir /out/server \
   && cp -r packages/db/migrations /out/migrations
 
 FROM source AS web-build
@@ -56,7 +58,7 @@ COPY deploy/tools/ /usr/local/bin/
 ENTRYPOINT []
 
 FROM source AS programs-build
-RUN bun build apps/cli/src/main.ts --target bun --minify-syntax --outfile /out/cli.js \
+RUN bun build apps/cli/src/main.ts --external cpu-features --external '*.node' --target bun --minify-syntax --outfile /out/cli.js \
   && bun build apps/operator/src/main.ts --target bun --minify-syntax --outfile /out/operator.js
 
 FROM oven/bun:1.5.0-alpine AS cli

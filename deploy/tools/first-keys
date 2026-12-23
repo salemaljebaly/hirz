@@ -9,9 +9,14 @@ keep() { # file, owner, value
   chown "$2" "$1.new"
   mv "$1.new" "$1"
 }
-# 1000 is the user of the server, 70 the user of PostgreSQL.
+# 1000 is the user of the server, 70 the user of PostgreSQL, 65532 the one of the proxy.
 keep /keys/server/root-key 1000:1000 "${HIRZ_ROOT_KEY:-$(random)}"
 keep /keys/server/session-secret 1000:1000 "$(random)"
+secret="$(cat /keys/server/proxy-secret 2>/dev/null || random)"
+keep /keys/proxy/token 65532:65532 "$secret"
+keep /keys/server/proxy-secret 1000:1000 "$secret"
 keep /keys/database/password 70:70 "$(random)"
 keep /keys/database/url 1000:1000 "postgres://hirz:$(cat /keys/database/password)@database:5432/hirz"
 chmod 755 /keys/server /keys/database
+# The proxy keeps its certificate beside its token.
+chown 65532:65532 /keys/proxy

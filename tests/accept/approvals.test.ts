@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { contract } from "@hirz/contracts";
+import { isInside } from "@hirz/tunnel/network";
 import { sql } from "drizzle-orm";
-import { isInside } from "../../apps/api/src/core/outside";
 import { work } from "../../apps/api/src/jobs";
 import { start } from "../../apps/api/src/services";
 import { commandLine, until } from "../support/cli";

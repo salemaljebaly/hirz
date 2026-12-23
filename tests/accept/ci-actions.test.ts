@@ -43,7 +43,7 @@ beforeAll(async () => {
     answers[new URL(issuer).host] = ({ url }) =>
       Response.json(url.endsWith("/keys") ? key.jwks : { issuer, jwks_uri: `${issuer}/keys` });
   }
-  const built = $`bun build --compile --minify --outfile ${join(downloads, "hirz-linux-x64")} apps/cli/src/main.ts`;
+  const built = $`bun build --compile --minify --external cpu-features --external '*.node' --outfile ${join(downloads, "hirz-linux-x64")} apps/cli/src/main.ts`;
   [server] = await Promise.all([
     testServer({ HIRZ_ALLOW_PRIVATE_TARGETS: "true" }, { send: network(answers) }),
     built.cwd(root).quiet(),

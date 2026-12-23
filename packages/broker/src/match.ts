@@ -38,9 +38,10 @@ export function servicesAt(session: OpenSession, at: At): OpenService[] {
   return found.sort((a, b) => rank(b) - rank(a)).map(({ service }) => service);
 }
 /** Nothing is put in there, so it does not matter how it is spoken to. */
-export const letThrough = (session: OpenSession, { host, port }: At) =>
-  session.elsewhere === "open" ||
-  session.hosts.some(
+export const letThrough = (session: OpenSession, at: At) => session.elsewhere === "open" || !isUnnamed(session, at);
+/** The bundle does not name this place as one to let through. */
+export const isUnnamed = (session: OpenSession, { host, port }: At) =>
+  !session.hosts.some(
     (pattern) => hostFits(pattern, { host, port }) || (port === 80 && hostFits(pattern, { host, port: 443 })),
   );
 

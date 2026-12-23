@@ -11,6 +11,9 @@
 #
 #   HIRZ_DOMAIN=secrets.example.com
 #   HIRZ_URL=https://secrets.example.com
+#
+# `--profile agents` adds a proxy for agents. Put their containers into the
+# network `hirz_agents`: nothing but the proxy can be reached there.
 
 name: hirz
 
@@ -30,6 +33,7 @@ x-server: &server
     HIRZ_ROOT_KEY: ""
     HIRZ_ROOT_KEY_FILE: /keys/server/root-key
     HIRZ_SESSION_SECRET_FILE: /keys/server/session-secret
+    HIRZ_PROXY_SECRET_FILE: /keys/server/proxy-secret
     DATABASE_URL_FILE: /keys/database/url
   volumes:
     - server-keys:/keys/server:ro
@@ -49,6 +53,7 @@ services:
     volumes:
       - server-keys:/keys/server
       - database-keys:/keys/database
+      - proxy-keys:/keys/proxy
 
   database:
     image: postgres:19-alpine
@@ -119,6 +124,33 @@ services:
       SITE: ${HIRZ_DOMAIN:-localhost}
     ports: ["80:80", "443:443", "443:443/udp"]
 
+  # Agents get out through here only. It puts the credentials in, so they never have them.
+  proxy:
+    image: hirz/cli
+    build: { context: ., target: cli, secrets: *ca }
+    command: proxy --folder /keys/proxy
+    profiles: [agents]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      HIRZ_URL: http://api:4000
+      HIRZ_ALLOW_HTTP: "1"
+      HIRZ_PROXY_TOKEN_FILE: /keys/proxy/token
+      # The internet and no private network. `internet,db.internal:5432` adds a database.
+      HIRZ_PROXY_ALLOW: ${HIRZ_PROXY_ALLOW:-internet}
+    volumes: [proxy-keys:/keys/proxy]
+    networks: [default, agents]
+    ports: ["127.0.0.1:${HIRZ_PROXY_PORT:-4180}:4180"]
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: wget -q -O /dev/null http://127.0.0.1:4180/health
+      interval: 10s
+      start_period: 30s
+      start_interval: 1s
+
   # docker compose run --rm tools backup
   # docker compose stop api worker && docker compose run --rm tools restore <file>
   tools:
@@ -149,8 +181,15 @@ secrets:
   ca:
     file: ${HIRZ_BUILD_CA:-/dev/null}
 
+networks:
+  # No way out, and none to the machine below either.
+  agents:
+    internal: true
+    driver_opts: { com.docker.network.bridge.gateway_mode_ipv4: isolated }
+
 volumes:
   database:
   server-keys:
   database-keys:
+  proxy-keys:
   certificates:

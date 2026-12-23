@@ -2,7 +2,7 @@ import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import type { Goal } from "./ask";
 import { TunnelError } from "./line";
-import { inNetworks, plainAddress } from "./network";
+import { inNetworks, isInside, plainAddress } from "./network";
 
 /** The machine itself, and where clouds tell a machine its own credentials. Open only to who names them. */
 const special = [
@@ -17,9 +17,10 @@ const special = [
   "fd00:ec2::/32",
   "ff00::/8",
 ];
-type Rule = { name?: RegExp; network?: string; port?: number };
-/** `db.internal:5432`, `*.internal`, `10.0.0.0/8:5432` or `[fd00::/8]:5432`. */
+type Rule = { name?: RegExp; network?: string; port?: number; internet?: boolean };
+/** `db.internal:5432`, `*.internal`, `10.0.0.0/8:5432`, `[fd00::/8]:5432`, or `internet` for all that is in no private network. */
 export function readRule(text: string): Rule {
+  if (text.trim() === "internet") return { internet: true };
   const [, inner, outer, port] = /^(?:\[([^\]]+)\]|([^:]+(?::[^:]*:[^\]]*)?))(?::(\d+))?$/.exec(text.trim()) ?? [];
   const what = inner ?? outer;
   if (!what || Number(port) > 65_535) throw new Error(`${text} is not a rule. Write name:port or network:port.`);
@@ -44,7 +45,11 @@ export async function allowed(rules: Rule[], { host, port }: Goal, find: Lookup 
       ? rules.some(
           (rule) =>
             (rule.port === undefined || rule.port === port) &&
-            (rule.name ? rule.name.test(host.toLowerCase()) : inNetworks(address, [rule.network!])),
+            (rule.internet
+              ? !isInside(address)
+              : rule.name
+                ? rule.name.test(host.toLowerCase())
+                : inNetworks(address, [rule.network!])),
         )
       : !inNetworks(address, special);
   if (!found.length || !found.every(fits))

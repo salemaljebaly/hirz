@@ -11,7 +11,7 @@ import { createBrotliDecompress, createGunzip, createInflate, createZstdDecompre
 import type { OpenService } from "@hirz/contracts";
 import { AwsV4Signer } from "aws4fetch";
 import { covering, coverText } from "./cover";
-import { type Asked, isAbout, isOdd, letThrough, pathFits, servicesAt } from "./match";
+import { type Asked, isAbout, isOdd, isUnnamed, letThrough, pathFits, servicesAt } from "./match";
 import { answerFor, type Call, onlyTools, readCalls, toolsOf } from "./mcp";
 import { approved, askHook, No, type Outcome } from "./permit";
 import type { Live, Work } from "./proxy";
@@ -290,7 +290,7 @@ async function send(
 ): Promise<void> {
   const upgrade = !("writeHead" in answer);
   const hide = service?.hide ?? [];
-  const address = await proxy.address(at);
+  const address = await proxy.address(at, !service && isUnnamed(live.session, at));
   const headers: Record<string, string | string[]> = { Host: request.headers.host ?? at.host };
   const usual = at.port === (at.tls ? 443 : 80);
   // The place that was asked for counts, and not what the request calls it.
@@ -300,7 +300,11 @@ async function send(
     headers[same] = same in headers ? [headers[same]!, value].flat() : value;
   }
   if (hide.length) {
-    for (const name of Object.keys(headers)) if (/^accept-encoding$/i.test(name)) delete headers[name];
+    // A value that comes back packed, or a few letters at a time, could not be covered. A signature does not send it.
+    const without = service?.http?.aws
+      ? /^(accept-encoding|sec-websocket-extensions)$/i
+      : /^(accept-encoding|sec-websocket-extensions|range|if-range)$/i;
+    for (const name of Object.keys(headers)) if (without.test(name)) delete headers[name];
     headers["Accept-Encoding"] = "identity";
   }
   const length = request.headers["content-length"];
@@ -345,29 +349,38 @@ async function send(
       log("allowed", status);
       if (status === 401 && service) proxy.stale(live);
       const packed = String(response.headers["content-encoding"] ?? "").toLowerCase();
-      const unpack = hide.length || calls ? unpackers[packed] : undefined;
+      const packs = hide.length || calls ? packed.split(/[\s,]+/).filter((name) => name && name !== "identity") : [];
+      const unpack = packs.map((name) => unpackers[name]).reverse();
+      if (packs.length && hide.length && unpack.includes(undefined) && packed !== "aws-chunked") {
+        response.destroy();
+        return end(new Error(`it answers in ${packed}, which cannot be read here.`));
+      }
+      const unpacks = unpack.filter((make) => make !== undefined);
       const events = String(response.headers["content-type"] ?? "").includes("text/event-stream");
       const narrows = !!service?.http?.tools.length && !!calls?.some(({ method }) => method === "tools/list");
       const pairs = pairsOf(response.rawHeaders)
         .filter(([name]) => !/^(connection|keep-alive|transfer-encoding|proxy-.*)$/i.test(name))
         .filter(
           ([name]) =>
-            !((unpack && /^content-encoding$/i.test(name)) || ((unpack || narrows) && /^content-length$/i.test(name))),
+            !(
+              (unpacks.length && /^content-encoding$/i.test(name)) ||
+              ((unpacks.length || narrows) && /^content-length$/i.test(name))
+            ),
         )
-        .map(([name, value]) => [name, cover(value)]);
+        .map(([name, value]) => [cover(name), cover(value)]);
       const steps = [
-        ...(unpack ? [unpack()] : []),
+        ...unpacks.map((make) => make()),
         ...(narrows ? [onlyTools(service!.http!.tools, events)] : []),
         ...(hide.length ? [covering(hide)] : []),
       ];
       if (upgrade) {
         const lines = [...pairs, ["connection", "close"]].map(([name, value]) => `${name}: ${value}`);
-        answer.write(`HTTP/1.1 ${status} ${response.statusMessage}\r\n${lines.join("\r\n")}\r\n\r\n`);
+        answer.write(`HTTP/1.1 ${status} ${cover(response.statusMessage ?? "")}\r\n${lines.join("\r\n")}\r\n\r\n`);
       } else {
         const to = answer as ServerResponse;
         const grouped: Record<string, string[]> = {};
         for (const [name, value] of pairs) grouped[name!] = [...(grouped[name!] ?? []), value!];
-        to.writeHead(status, response.statusMessage, grouped);
+        to.writeHead(status, cover(response.statusMessage ?? ""), grouped);
         to.flushHeaders();
       }
       pipeline([response, ...steps, answer] as [Readable, ...Duplex[]], () => {

@@ -4,11 +4,11 @@ import type { Socket } from "node:net";
 import type { Duplex } from "node:stream";
 import { TLSSocket } from "node:tls";
 import type { Answer, BodyInput, contract, OpenService, OpenSession } from "@hirz/contracts";
-import { allowed, type Lookup, type readRule } from "@hirz/tunnel";
+import { allowed, type Lookup, readRule } from "@hirz/tunnel";
 import type { Authority } from "./authority";
 import { desk, tokenAmong } from "./desk";
 import { type Place, pass } from "./http";
-import { letThrough, serviceNamed, servicesAt } from "./match";
+import { isUnnamed, letThrough, serviceNamed, servicesAt } from "./match";
 import { talk } from "./talk";
 
 type Broker = typeof contract.broker;
@@ -50,6 +50,7 @@ export type Options = {
 const patience = 60;
 /** After so many seconds what a session may do is read again, so a changed secret is used. */
 const fresh = 30;
+const internet = readRule("internet");
 export const inside = ".hirz.internal";
 
 /** One session that agents use now, with everything that has to end when it ends. */
@@ -102,7 +103,8 @@ export type Work = {
   options: Options;
   log(live: Live, entry: Omit<Entry, "session" | "at">): void;
   stale(live: Live): void;
-  address(place: { host: string; port: number }): Promise<string>;
+  /** `unnamed` when nobody wrote this place down. Then it has to be on the internet, or whoever runs the proxy allows it. */
+  address(place: { host: string; port: number }, unnamed?: boolean): Promise<string>;
   decide(live: Live, question: Omit<Question, "token">): ReturnType<Source["ask"]>;
 };
 /**
@@ -220,11 +222,11 @@ export function startProxy(options: Options) {
     stale(live) {
       if (Date.now() - live.readAt > 2000) live.readAt = 0;
     },
-    async address(place) {
+    async address(place, unnamed) {
       const { rules = [], extra = [], find } = options;
       const own = extra.length ? await allowed(extra, place, find).catch(() => undefined) : undefined;
       if (own) return own;
-      return allowed(rules, place, find).catch((error) => {
+      return allowed(unnamed && !rules.length ? [internet] : rules, place, find).catch((error) => {
         throw new Error(String(error.message).replace("The gateway", "The proxy"));
       });
     },
@@ -358,7 +360,11 @@ export function startProxy(options: Options) {
       });
     try {
       const { connect } = await import("node:net");
-      const other = connect({ host: await self.address(at), port: at.port, noDelay: true });
+      const other = connect({
+        host: await self.address(at, isUnnamed(live.session, at)),
+        port: at.port,
+        noDelay: true,
+      });
       await new Promise<void>((done, fail) => {
         other.setTimeout(10_000, () => fail(new Error("It does not answer.")));
         other.once("connect", done).once("error", fail);

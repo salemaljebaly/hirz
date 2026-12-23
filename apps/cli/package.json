@@ -8,7 +8,7 @@
     "hirz": "./src/main.ts"
   },
   "scripts": {
-    "build": "bun build --compile --minify --outfile dist/hirz src/main.ts"
+    "build": "bun build --compile --minify --external cpu-features --external '*.node' --outfile dist/hirz src/main.ts"
   },
   "dependencies": {
     "@hirz/broker": "workspace:*",

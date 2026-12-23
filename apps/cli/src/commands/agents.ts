@@ -319,14 +319,15 @@ export const proxy = command({
     allow: {
       type: "string",
       multiple: true,
-      about: "Where it may go: *.internal, 10.0.0.0/8:5432. By default anywhere but this machine",
+      about: "Where it may go: internet, *.internal, 10.0.0.0/8:5432. Anywhere but this machine by default",
     },
   },
   examples: ["HIRZ_PROXY_TOKEN=hzx_… hirz proxy", "hirz proxy --folder /var/lib/hirz-proxy --allow '*.internal'"],
   async run(context, args, options) {
     const { out, env, server } = context;
     if (args.length) throw usage("`hirz proxy` takes no arguments.");
-    const proof = env.HIRZ_PROXY_TOKEN ?? env.HIRZ_PROXY_SECRET;
+    const file = env.HIRZ_PROXY_TOKEN_FILE;
+    const proof = file ? (await Bun.file(file).text()).trim() : env.HIRZ_PROXY_TOKEN;
     if (!proof)
       throw new Stop(
         "The proxy has no token.",
