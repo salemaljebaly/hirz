@@ -241,7 +241,15 @@ export function scanningModule(api: Api) {
     return rows.map(({ row, repository, kind, changed }) => {
       const over = row.state === "open" && changed;
       return {
-        ...{ id: row.id, title: row.title, name: row.name, shown: row.shown, path: row.path, line: row.line },
+        ...{
+          id: row.id,
+          rule: row.rule,
+          title: row.title,
+          name: row.name,
+          shown: row.shown,
+          path: row.path,
+          line: row.line,
+        },
         ...{ commit: row.commit, author: row.author, link: lineAt(kind, repository.url, row) },
         repository: { id: repository.id, name: repository.name },
         committedAt: row.committedAt.toISOString(),

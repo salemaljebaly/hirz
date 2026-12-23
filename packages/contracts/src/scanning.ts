@@ -26,6 +26,7 @@ export const leakStates = ["open", "changed", "fine"] as const;
 export const Leak = z.object({
   id,
   repository: z.object({ id, name: z.string() }),
+  rule: z.string().describe("What found it, such as github-token."),
   title: z.string().describe("What it is, such as a GitHub token."),
   name: z.string().nullable().describe("The name that stands beside it, such as DB_PASSWORD."),
   shown: z.string().describe("Its first and last characters. The rest is not kept here."),

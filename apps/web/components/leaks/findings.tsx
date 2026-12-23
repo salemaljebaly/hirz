@@ -20,6 +20,12 @@ export const LeakState = ({ of }: { of: Leak }) => {
   return <Badge tone={tones[of.state]}>{t(`is.${of.state}`)}</Badge>;
 };
 
+/** What was found, in the language of the person. A kind that belongs to one service keeps the name it has there. */
+export function useLeakTitle() {
+  const t = useTranslations("leaks.kinds");
+  return ({ rule, title }: Pick<Leak, "rule" | "title">) => (t.has(rule as "key") ? t(rule as "key") : title);
+}
+
 export function Findings({
   repositories,
   only,
@@ -30,6 +36,7 @@ export function Findings({
   onOnly: (id: string | undefined) => void;
 }) {
   const t = useTranslations("leaks");
+  const titleOf = useLeakTitle();
   const text = useErrorText();
   const project = useProject();
   const { ago, full } = useDates();
@@ -105,13 +112,13 @@ export function Findings({
                     className="text-start font-medium underline-offset-4 hover:underline"
                     onClick={() => setShown(row.id)}
                   >
-                    <bdi>{row.secret?.name ?? row.name ?? row.title}</bdi>
+                    <bdi>{row.secret?.name ?? row.name ?? titleOf(row)}</bdi>
                   </button>
                   {row.state !== "open" && <LeakState of={row} />}
                   {row.secret && <Badge tone="warn">{t("ours")}</Badge>}
                 </span>
                 <span className="text-[13px] break-all text-muted">
-                  <bdi>{row.title}</bdi>
+                  <bdi>{titleOf(row)}</bdi>
                   {" · "}
                   <bdi className="font-mono">{row.shown}</bdi>
                 </span>

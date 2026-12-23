@@ -171,6 +171,7 @@ test("what is known only to people is closed by them, on a phone and in Arabic t
   });
   await page.goto(`/projects/${project}/leaks`);
   await page.getByRole("button", { name: "ftp_password" }).click();
+  await page.getByRole("dialog").getByText("كلمة مرور", { exact: true }).waitFor();
   await fine(page, "leak-elsewhere-ar");
   await page.getByRole("button", { name: "غيّرته" }).click();
   await page.getByText("لم يعد يفتح شيئًا").waitFor();

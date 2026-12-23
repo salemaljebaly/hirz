@@ -11,7 +11,7 @@ import { Code, Notice, Skeleton } from "@/components/ui/parts";
 import { useApi, useChange, useErrorText } from "@/lib/api";
 import { useDates } from "@/lib/format";
 import { useProject } from "@/lib/project";
-import { type Leak, LeakState } from "./findings";
+import { type Leak, LeakState, useLeakTitle } from "./findings";
 
 /** While a rotation is at work, the answer is a matter of seconds. */
 const changing = (one: Leak) =>
@@ -19,6 +19,7 @@ const changing = (one: Leak) =>
 
 export function LeakDetails({ id, onClose }: { id: string; onClose: () => void }) {
   const t = useTranslations("leaks");
+  const titleOf = useLeakTitle();
   const text = useErrorText();
   const project = useProject();
   const { ago, full } = useDates();
@@ -36,7 +37,7 @@ export function LeakDetails({ id, onClose }: { id: string; onClose: () => void }
       onClose={onClose}
       title={
         <span className="flex flex-wrap items-center gap-2">
-          <bdi>{one?.title ?? t("findings")}</bdi>
+          <bdi>{one ? titleOf(one) : t("findings")}</bdi>
           {one && <LeakState of={one} />}
         </span>
       }

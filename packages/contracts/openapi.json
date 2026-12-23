@@ -55535,6 +55535,10 @@
                             ],
                             "additionalProperties": false
                           },
+                          "rule": {
+                            "type": "string",
+                            "description": "What found it, such as github-token."
+                          },
                           "title": {
                             "type": "string",
                             "description": "What it is, such as a GitHub token."
@@ -55700,6 +55704,7 @@
                         "required": [
                           "id",
                           "repository",
+                          "rule",
                           "title",
                           "name",
                           "shown",
@@ -55826,6 +55831,10 @@
                       ],
                       "additionalProperties": false
                     },
+                    "rule": {
+                      "type": "string",
+                      "description": "What found it, such as github-token."
+                    },
                     "title": {
                       "type": "string",
                       "description": "What it is, such as a GitHub token."
@@ -55991,6 +56000,7 @@
                   "required": [
                     "id",
                     "repository",
+                    "rule",
                     "title",
                     "name",
                     "shown",
@@ -56110,6 +56120,10 @@
                       ],
                       "additionalProperties": false
                     },
+                    "rule": {
+                      "type": "string",
+                      "description": "What found it, such as github-token."
+                    },
                     "title": {
                       "type": "string",
                       "description": "What it is, such as a GitHub token."
@@ -56275,6 +56289,7 @@
                   "required": [
                     "id",
                     "repository",
+                    "rule",
                     "title",
                     "name",
                     "shown",
@@ -56365,6 +56380,10 @@
                       ],
                       "additionalProperties": false
                     },
+                    "rule": {
+                      "type": "string",
+                      "description": "What found it, such as github-token."
+                    },
                     "title": {
                       "type": "string",
                       "description": "What it is, such as a GitHub token."
@@ -56530,6 +56549,7 @@
                   "required": [
                     "id",
                     "repository",
+                    "rule",
                     "title",
                     "name",
                     "shown",

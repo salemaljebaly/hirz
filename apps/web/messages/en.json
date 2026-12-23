@@ -3634,7 +3634,15 @@
     "found": "{count, plural, one {One finding} other {# findings}}",
     "lookAgain": "Look at {name} again",
     "partial": "Its history is longer than 1 GB, so only the newest commits of each branch were read. <code>hirz scan --history</code> reads all of it on your machine.",
-    "removeText": "It is not read any more, and what was found in it is forgotten. The repository itself stays as it is."
+    "removeText": "It is not read any more, and what was found in it is forgotten. The repository itself stays as it is.",
+    "kinds": {
+      "password": "Password",
+      "token": "Token or secret",
+      "key": "Key",
+      "address": "Password in an address",
+      "curl-user": "Password on a command line",
+      "kubernetes-secret": "Secret of Kubernetes"
+    }
   },
   "agentWork": {
     "title": "Agents",
