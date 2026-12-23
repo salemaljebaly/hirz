@@ -1,10 +1,11 @@
 # Kubernetes
 
-There are three ways to bring secrets into a cluster. All of them sign in with the service account of the pod or the namespace, so no token of Hirz is stored in the cluster.
+There are four ways to bring secrets into a cluster. All of them sign in with the service account of the pod or the namespace, so no token of Hirz is stored in the cluster.
 
 | You want                                                 | Use                         |
 | -------------------------------------------------------- | --------------------------- |
 | An ordinary Secret that stays up to date                 | `HirzSecret`                |
+| A database user of its own that ends by itself           | `HirzLease`                 |
 | Files in the memory of a pod, and nothing in the cluster | the label `hirz.dev/inject` |
 | The same through the Secrets Store CSI driver            | `SecretProviderClass`       |
 
@@ -55,6 +56,27 @@ spec:
   signIn: { machine: 0198c6a2-0000-7000-8000-000000000000 }
   secret: { name: made-here }
 ```
+
+## A credential of its own
+
+`HirzLease` keeps a credential of a [dynamic secret](dynamic-secrets.md) in a Secret.
+
+```yaml
+apiVersion: hirz.dev/v1
+kind: HirzLease
+metadata: { name: orders, namespace: shop }
+spec:
+  project: shop
+  dynamic: orders
+  signIn: { machine: 0198c6a2-0000-7000-8000-000000000000 }
+  secret:
+    name: orders
+    template: { DATABASE_URL: "{{ url }}" }
+```
+
+It is made longer while it can be. Before it ends there is a new one, and what uses the Secret is started again while the old one still works. When the object is deleted, the credential ends and the Secret goes.
+
+A credential ends without the operator. When you take the operator away, the programs that use one stop getting in at its end.
 
 ## Files in the memory of a pod
 

@@ -3,13 +3,20 @@ import { template } from "@hirz/formats";
 import { type Access, Mistake, readValues } from "./hirz";
 import type { Item, Kubernetes } from "./kubernetes";
 import { paths } from "./kubernetes";
-import type { PullSpec, PushSpec } from "./schema";
+import type { Made, PullSpec, PushSpec } from "./schema";
 import { countChanges, marks, restartUsers } from "./workloads";
 
+/** On a Secret: the object that it is made for, and its kind when that is not HirzSecret. */
 export const from = "hirz.dev/from";
+export const fromKind = "hirz.dev/from-kind";
+const makerOf = ({ metadata: { labels } }: Item) =>
+  labels?.[from] && `${labels[fromKind] ?? "HirzSecret"}/${labels[from]}`;
+/** Whether this Secret belongs to that object. */
+export const isMadeFor = (secret: Item | undefined, kind: string, name: string) =>
+  !!secret && makerOf(secret) === `${kind}/${name}`;
 const encoded = (text: string) => Buffer.from(text).toString("base64");
 /** What the Secret will hold: every value under its own name, or what the templates say. */
-export function dataOf({ secret }: PullSpec, values: Record<string, string>) {
+export function dataOf({ secret }: Pick<Made, "secret">, values: Record<string, string>) {
   const wanted: [string, string][] = [];
   if (secret.template)
     for (const [key, source] of Object.entries(secret.template))
@@ -33,31 +40,41 @@ const holds = (all: Record<string, string> = {}, some: Record<string, string>) =
 const sameData = (a: Record<string, string> = {}, b: Record<string, string>) =>
   Object.keys(a).length === Object.keys(b).length && holds(a, b);
 
-export async function pull(
-  cluster: Kubernetes,
-  access: Access,
-  object: Item,
-  spec: PullSpec,
-  log: (text: string) => void,
-) {
-  const { name, namespace = "default" } = object.metadata;
-  const { secret } = spec;
-  const { values } = await readValues(access.call, spec, true);
-  const data = dataOf(spec, values);
-  const old = await cluster.get(paths.secret(namespace, secret.name));
-  const owner = old?.metadata.labels?.[from];
-  if (old && owner !== name && (owner || !secret.adopt))
+/** The Secret as it is now. It is refused when it belongs to somebody else. */
+export async function current(cluster: Kubernetes, kind: string, { metadata }: Item, { secret }: Made) {
+  const old = await cluster.get(paths.secret(metadata.namespace!, secret.name));
+  const maker = old && makerOf(old);
+  if (old && maker !== `${kind}/${metadata.name}` && (maker || !secret.adopt))
     throw new Mistake(
-      owner
-        ? `The Secret ${secret.name} belongs to ${owner}.`
+      maker
+        ? `The Secret ${secret.name} belongs to ${old.metadata.labels![from]}.`
         : `There is a Secret ${secret.name} that somebody else made. Set adopt to take it over.`,
     );
   if (old?.type && old.type !== secret.type)
     throw new Mistake(`The Secret ${secret.name} is of the type ${old.type}. Kubernetes never changes a type.`);
-  const labels = { ...secret.labels, "app.kubernetes.io/managed-by": "hirz", [from]: name };
+  return old;
+}
+/** Writes the Secret when it is not as it should be, and starts those again that use what changed. */
+export async function keep(
+  cluster: Kubernetes,
+  kind: string,
+  { metadata: { name, namespace } }: Item,
+  { secret, restart }: Made,
+  old: Item | undefined,
+  data: Record<string, string>,
+  more: Record<string, string>,
+  log: (text: string) => void,
+) {
+  const labels = {
+    ...secret.labels,
+    "app.kubernetes.io/managed-by": "hirz",
+    [from]: name,
+    ...(kind !== "HirzSecret" && { [fromKind]: kind }),
+  };
+  const annotations = { ...secret.annotations, ...more };
   let made = old;
   const changed = !old || !sameData(old.data, data);
-  if (changed || !holds(old.metadata.labels, labels) || !holds(old.metadata.annotations, secret.annotations)) {
+  if (changed || !holds(old.metadata.labels, labels) || !holds(old.metadata.annotations, annotations)) {
     const next = {
       apiVersion: "v1",
       kind: "Secret",
@@ -69,7 +86,7 @@ export async function pull(
         labels: { ...old?.metadata.labels, ...labels },
         annotations: {
           ...old?.metadata.annotations,
-          ...secret.annotations,
+          ...annotations,
           ...(changed && {
             [marks.changes]: JSON.stringify(countChanges(old, data)),
             [marks.changedAt]: new Date().toISOString(),
@@ -79,17 +96,37 @@ export async function pull(
       data,
     };
     made = old
-      ? await cluster.replace(paths.secret(namespace, secret.name), next)
-      : await cluster.create(paths.secret(namespace), next);
-    log(`${old ? "Changed" : "Made"} the Secret ${namespace}/${secret.name}.`);
+      ? await cluster.replace(paths.secret(namespace!, secret.name), next)
+      : await cluster.create(paths.secret(namespace!), next);
+    if (changed) log(`${old ? "Changed" : "Made"} the Secret ${namespace}/${secret.name}.`);
   }
-  await restartUsers(cluster, made!, spec.restart, log);
-  return { message: `${Object.keys(data).length} keys`, more: {}, version: made!.metadata.resourceVersion };
+  await restartUsers(cluster, made!, restart, log);
+  return made!;
+}
+
+export async function pull(
+  cluster: Kubernetes,
+  access: Access,
+  object: Item,
+  spec: PullSpec,
+  log: (text: string) => void,
+): Promise<Outcome> {
+  const { values } = await readValues(access.call, spec, true);
+  const data = dataOf(spec, values);
+  const old = await current(cluster, "HirzSecret", object, spec);
+  const made = await keep(cluster, "HirzSecret", object, spec, old, data, {}, log);
+  return { message: `${Object.keys(data).length} keys`, more: {}, version: made.metadata.resourceVersion };
 }
 
 /** What the status of a push keeps: only names and numbers. */
 type Pushed = { pushed?: string[]; asked?: { request: string; version: string } | null };
-type Outcome = { message: string; more: object; version?: string | undefined };
+export type Outcome = {
+  message: string;
+  more: object;
+  version?: string | undefined;
+  /** Look again after this many milliseconds, when that is sooner than usual. */
+  again?: number;
+};
 export async function push(cluster: Kubernetes, access: Access, object: Item, spec: PushSpec): Promise<Outcome> {
   const { name, namespace = "default" } = object.metadata;
   const secret = await cluster.get(paths.secret(namespace, spec.secret.name));

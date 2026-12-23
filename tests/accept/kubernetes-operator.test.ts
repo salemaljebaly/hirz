@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { contract } from "@hirz/contracts";
 import { until } from "../support/cli";
+import { ask, customer, fails } from "../support/customer";
 import { operated } from "../support/kubernetes";
 
 let it: Awaited<ReturnType<typeof operated>>;
@@ -10,8 +11,11 @@ beforeAll(async () => {
 }, 180_000);
 afterAll(() => it?.stop());
 
-const own = (name: string, spec: object, kind = "HirzSecret") =>
-  it.cluster.apply({ apiVersion: "hirz.dev/v1", kind, metadata: { name }, spec: { ...it.place, ...spec } });
+const own = (name: string, spec: object, kind = "HirzSecret") => {
+  const { environment, ...place } = it.place;
+  const all = { ...place, ...(kind !== "HirzLease" && { environment }), ...spec };
+  return it.cluster.apply({ apiVersion: "hirz.dev/v1", kind, metadata: { name }, spec: all });
+};
 const condition = async (kind: string, name: string) => (await it.json(kind, name)).status?.conditions?.[0];
 const settled = (kind: string, name: string, ready: "True" | "False") =>
   until(async () => {
@@ -159,6 +163,66 @@ test("a Secret of the cluster is sent to Hirz, and only what came from it is del
   expect(await there()).toEqual({ FROM: "cluster", THEIRS: "stays" });
 }, 60_000);
 
+test("a credential of its own is made longer, and a new one comes before the old one ends", async () => {
+  const shop = await customer();
+  try {
+    const project = it.project.slug;
+    const { boss } = it;
+    const connection = await boss.call(contract.connections.create, {
+      body: { kind: "postgresql", name: "Shop database", settings: shop.settings },
+    });
+    const dynamic = (name: string, longest: number) =>
+      boss.call(contract.dynamic.create, {
+        project,
+        body: {
+          ...{ name, kind: "postgresql", connection: connection.id, environment: "dev", settings: {} },
+          ...{ usual: 60, longest },
+        },
+      });
+    await Promise.all([dynamic("long", 3600), dynamic("short", 60)]);
+    const template = { DATABASE_URL: "{{ url }}" };
+    await own("long", { dynamic: "long", secret: { name: "long", template } }, "HirzLease");
+    await own("short", { dynamic: "short", secret: { name: "short" } }, "HirzLease");
+    for (const name of ["long", "short"]) await settled("hirzlease", name, "True");
+    const urls = { long: (await data("long")).DATABASE_URL!, short: (await data("short")).url! };
+    expect(Object.keys(await data("long"))).toEqual(["DATABASE_URL"]);
+    for (const url of Object.values(urls)) expect(await ask(url, "select * from orders")).toEqual([{ id: 1 }]);
+    await workload("Deployment", "uses-long", env("long", "DATABASE_URL"));
+    await workload("Deployment", "uses-short", env("short", "url"));
+    const before = [await until(() => podOf("uses-long"), 60), await until(() => podOf("uses-short"), 60)];
+    const ends = (await it.json("hirzlease", "long")).status.expiresAt;
+
+    // The short one cannot be made longer, so there is another one, and the first still works then.
+    const next = await until(async () => {
+      const { url } = await data("short");
+      return url === urls.short ? undefined : url;
+    }, 60);
+    expect(await ask(next, "select * from orders")).toEqual([{ id: 1 }]);
+    expect(await ask(urls.short, "select * from orders")).toEqual([{ id: 1 }]);
+    await until(async () => {
+      const uid = await podOf("uses-short");
+      return uid !== undefined && uid !== before[1];
+    }, 60);
+    expect(await read("deployment", "uses-short", "url")).toBe(next);
+    // The long one is still the same, only its end has moved, and nobody was started again for that.
+    expect((await data("long")).DATABASE_URL).toBe(urls.long);
+    expect((await it.json("hirzlease", "long")).status.expiresAt > ends).toBe(true);
+    expect(await podOf("uses-long")).toBe(before[0]);
+
+    // Changed by hand, it is made anew, because nobody else knows what it was.
+    await it.cluster.kubectl("patch", "secret", "long", "-p", '{"stringData":{"DATABASE_URL":"by hand"}}');
+    const fresh = await until(async () => {
+      const { DATABASE_URL: url } = await data("long");
+      return url?.startsWith("postgres") && url !== urls.long ? url : undefined;
+    }, 10);
+    await it.cluster.kubectl("delete", "hirzlease", "long", "short");
+    await until(async () => !(await it.cluster.kubectl("get", "secret", "long", "--ignore-not-found")), 10);
+    for (const url of [fresh, next]) await until(async () => await fails(ask(url, "select 1")), 10);
+  } finally {
+    await shop.drop();
+  }
+}, 240_000);
+
 test("a Secret goes with its object only when that was asked for", async () => {
   await own("goes", { secret: { name: "goes" }, whenDeleted: "delete" });
   await settled("hirzsecret", "goes", "True");
@@ -174,7 +238,7 @@ test("Uninstalling leaves the workloads running", async () => {
   const before = await Promise.all(names.map(podOf));
   const secrets = await it.json("secrets");
   // First the kinds with every object of ours, while the operator still runs. This is the worst order.
-  await it.cluster.kubectl("delete", "crd", "hirzsecrets.hirz.dev", "hirzpushes.hirz.dev");
+  await it.cluster.kubectl("delete", "crd", "hirzsecrets.hirz.dev", "hirzpushes.hirz.dev", "hirzleases.hirz.dev");
   await Bun.sleep(3000);
   await it.cluster.kubectl("delete", "namespace", "hirz");
   expect(await Promise.all(names.map(podOf))).toEqual(before);

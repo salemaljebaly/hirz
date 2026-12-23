@@ -1,0 +1,126 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: hirzleases.hirz.dev
+spec:
+  group: hirz.dev
+  scope: Namespaced
+  names:
+    kind: HirzLease
+    plural: hirzleases
+    singular: hirzlease
+    listKind: HirzLeaseList
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      subresources:
+        status: {}
+      additionalPrinterColumns:
+        - name: Ready
+          type: string
+          jsonPath: .status.conditions[?(@.type=="Ready")].status
+        - name: Secret
+          type: string
+          jsonPath: .spec.secret.name
+        - name: Why
+          type: string
+          jsonPath: .status.conditions[?(@.type=="Ready")].message
+        - name: Age
+          type: date
+          jsonPath: .metadata.creationTimestamp
+      schema:
+        openAPIV3Schema:
+          type: object
+          description: A credential that is made for this namespace, and a new one before it ends
+          required:
+            - spec
+          properties:
+            spec:
+              type: object
+              properties:
+                server:
+                  description: The address of the server, when it is not the one of the operator.
+                  type: string
+                project:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+                signIn:
+                  type: object
+                  properties:
+                    machine:
+                      description: The machine identity, when a service account signs in.
+                      type: string
+                    serviceAccount:
+                      default: default
+                      description: A service account of the same namespace.
+                      type: string
+                      minLength: 1
+                      maxLength: 500
+                    audience:
+                      type: string
+                      minLength: 1
+                      maxLength: 500
+                    clientSecret:
+                      description: Or the name of a Secret of the same namespace with clientId and clientSecret.
+                      type: string
+                      minLength: 1
+                      maxLength: 500
+                dynamic:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+                  description: The name of a dynamic secret.
+                seconds:
+                  description: How long one credential lasts. The usual time of the dynamic secret.
+                  type: integer
+                  minimum: 60
+                  maximum: 9007199254740991
+                secret:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                      minLength: 1
+                      maxLength: 500
+                    type:
+                      default: Opaque
+                      type: string
+                      minLength: 1
+                      maxLength: 500
+                    labels:
+                      default: {}
+                      type: object
+                      additionalProperties:
+                        type: string
+                    annotations:
+                      default: {}
+                      type: object
+                      additionalProperties:
+                        type: string
+                    template:
+                      type: object
+                      additionalProperties:
+                        type: string
+                    adopt:
+                      default: false
+                      description: Take over a Secret that somebody else made.
+                      type: boolean
+                  required:
+                    - name
+                restart:
+                  default: auto
+                  type: string
+                  enum:
+                    - auto
+                    - all
+                    - never
+              required:
+                - project
+                - signIn
+                - dynamic
+                - secret
+            status:
+              type: object
+              x-kubernetes-preserve-unknown-fields: true

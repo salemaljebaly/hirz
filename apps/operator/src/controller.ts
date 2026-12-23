@@ -2,8 +2,9 @@ import { ApiError, contract } from "@hirz/contracts";
 import { follow } from "@hirz/machine";
 import { type Access, accesses, agentName, Mistake } from "./hirz";
 import { type Change, type Item, type Kubernetes, KubernetesError, paths } from "./kubernetes";
-import { from, pull, push } from "./objects";
-import { kinds, PullSpec, type PushSpec } from "./schema";
+import { endLeases, lease } from "./leases";
+import { from, fromKind, isMadeFor, pull, push } from "./objects";
+import { kinds, LeaseSpec, PullSpec, type PushSpec } from "./schema";
 
 type Plural = keyof typeof kinds;
 type Known = {
@@ -134,11 +135,14 @@ export async function controller(cluster: Kubernetes, options: ControllerOptions
       const spec = read.data;
       const access = await accessFor(namespace, spec);
       if (plural === "hirzpushes") watchSource(key, namespace, spec.secret.name);
-      else listen(one, access, spec.project);
-      const { message, more, version } =
-        plural === "hirzpushes"
-          ? await push(cluster, access, object, spec as PushSpec)
-          : await pull(cluster, access, object, spec as PullSpec, log);
+      else if (plural === "hirzsecrets") listen(one, access, spec.project);
+      const work = {
+        hirzsecrets: () => pull(cluster, access, object, spec as PullSpec, log),
+        hirzpushes: () => push(cluster, access, object, spec as PushSpec),
+        hirzleases: () => lease(cluster, access, object, spec as LeaseSpec, log),
+      };
+      const { message, more, version, again } = await work[plural]();
+      if (again !== undefined) one.due = Math.min(one.due, Date.now() + again);
       // Somebody else changed the Secret after this wrote it.
       if (one.seen && version && one.seen !== version && Number(one.seen) > Number(version)) one.due = 0;
       one.failures = 0;
@@ -171,7 +175,7 @@ export async function controller(cluster: Kubernetes, options: ControllerOptions
     if (change.type === "DELETED") {
       known.delete(key);
       tidy();
-      if (plural === "hirzsecrets") void removed(change.object).catch(problem);
+      if (plural !== "hirzpushes") void removed(plural, change.object).catch(problem);
       return;
     }
     if (!one) {
@@ -188,19 +192,19 @@ export async function controller(cluster: Kubernetes, options: ControllerOptions
     }
   };
   /** The Secret goes with its object when that was asked for, but never when the whole operator is taken away. */
-  const removed = async (object: Item) => {
-    const read = PullSpec.safeParse(object.spec);
-    if (!read.success || read.data.whenDeleted !== "delete") return;
-    const definition = await cluster.get(
-      "/apis/apiextensions.k8s.io/v1/customresourcedefinitions/hirzsecrets.hirz.dev",
-    );
+  const removed = async (plural: "hirzsecrets" | "hirzleases", object: Item) => {
+    const read = (plural === "hirzleases" ? LeaseSpec : PullSpec).safeParse(object.spec);
+    if (!read.success || ("whenDeleted" in read.data && read.data.whenDeleted !== "delete")) return;
+    const definition = await cluster.get(`/apis/apiextensions.k8s.io/v1/customresourcedefinitions/${plural}.hirz.dev`);
     if (!definition || (definition.metadata as { deletionTimestamp?: string }).deletionTimestamp) return;
     const { name, namespace = "default" } = object.metadata;
     const path = paths.secret(namespace, read.data.secret.name);
     const secret = await cluster.get(path);
-    if (secret?.metadata.labels?.[from] !== name) return;
-    await cluster.delete(path);
-    log(`Deleted the Secret ${namespace}/${read.data.secret.name} with its object.`);
+    if (isMadeFor(secret, kinds[plural].kind, name)) {
+      await cluster.delete(path);
+      log(`Deleted the Secret ${namespace}/${read.data.secret.name} with its object.`);
+    }
+    if (plural === "hirzleases") await endLeases(await accessFor(namespace, read.data), read.data, object, secret);
   };
 
   const watches: Promise<void>[] = [];
@@ -210,7 +214,9 @@ export async function controller(cluster: Kubernetes, options: ControllerOptions
     // A Secret of ours that somebody else changed is put right.
     const all = namespace ? paths.secret(namespace) : "/api/v1/secrets";
     const ours = ({ object }: Change) => {
-      const key = `hirzsecrets/${object.metadata.namespace}/${object.metadata.labels?.[from]}`;
+      const { labels = {} } = object.metadata;
+      const plural = labels[fromKind] === "HirzLease" ? "hirzleases" : "hirzsecrets";
+      const key = `${plural}/${object.metadata.namespace}/${labels[from]}`;
       const one = known.get(key);
       if (!one) return;
       const { resourceVersion } = object.metadata;

@@ -11,15 +11,18 @@ const signIn = z
       .describe("Or the name of a Secret of the same namespace with clientId and clientSecret."),
   })
   .refine(({ machine, clientSecret }) => !machine !== !clientSecret, "Name either a machine or a clientSecret.");
-const place = {
+const project = {
   server: z.url().optional().describe("The address of the server, when it is not the one of the operator."),
   project: text,
-  environment: text,
-  path: z.string().startsWith("/").default("/"),
   signIn,
 };
-export const PullSpec = z.strictObject({
-  ...place,
+const place = {
+  ...project,
+  environment: text,
+  path: z.string().startsWith("/").default("/"),
+};
+/** The Secret that is made here, and what happens to those who use it when it changes. */
+const made = {
   secret: z.strictObject({
     name: text,
     type: text.default("Opaque"),
@@ -30,6 +33,11 @@ export const PullSpec = z.strictObject({
     adopt: z.boolean().default(false).describe("Take over a Secret that somebody else made."),
   }),
   restart: z.enum(["auto", "all", "never"]).default("auto"),
+};
+export type Made = z.output<z.ZodObject<typeof made>>;
+export const PullSpec = z.strictObject({
+  ...place,
+  ...made,
   whenDeleted: z.enum(["keep", "delete"]).default("keep"),
 });
 export type PullSpec = z.output<typeof PullSpec>;
@@ -39,6 +47,13 @@ export const PushSpec = z.strictObject({
   deletes: z.boolean().default(false).describe("Also delete there what is gone here, as far as it came from here."),
 });
 export type PushSpec = z.output<typeof PushSpec>;
+export const LeaseSpec = z.strictObject({
+  ...project,
+  dynamic: text.describe("The name of a dynamic secret."),
+  seconds: z.int().min(60).optional().describe("How long one credential lasts. The usual time of the dynamic secret."),
+  ...made,
+});
+export type LeaseSpec = z.output<typeof LeaseSpec>;
 export const kinds = {
   hirzsecrets: {
     kind: "HirzSecret",
@@ -51,6 +66,12 @@ export const kinds = {
     singular: "hirzpush",
     spec: PushSpec,
     about: "A Secret of the cluster, sent to Hirz",
+  },
+  hirzleases: {
+    kind: "HirzLease",
+    singular: "hirzlease",
+    spec: LeaseSpec,
+    about: "A credential that is made for this namespace, and a new one before it ends",
   },
 } as const;
 
