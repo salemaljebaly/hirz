@@ -1,10 +1,8 @@
-import { constants } from "node:os";
-import { copyHidden, hidden, isLoader, missing } from "@hirz/machine";
+import { missing } from "@hirz/machine";
 import { command } from "../command";
 import { defaultHours, load } from "../load";
 import { exits, Stop, usage } from "../output";
-
-const passed = ["SIGTERM", "SIGHUP", "SIGQUIT", "SIGUSR1", "SIGUSR2", "SIGINT"] as const;
+import { endOf, Programs, programOptions } from "../program";
 
 export const run = command({
   name: "run",
@@ -18,8 +16,7 @@ export const run = command({
       about: `When the server is down, use the last values for this long (${defaultHours}). 0 keeps nothing`,
     },
     need: { type: "string", multiple: true, about: "End with an error when one of these is missing or empty: A,B" },
-    mask: { type: "boolean", about: "Hide the values in what the program prints. In a CI job this is always so" },
-    "no-mask": { type: "boolean", about: "Do not hide them, also not in a CI job" },
+    ...programOptions,
     "keep-own": { type: "boolean", about: "Variables that are set already win over the secrets" },
     "allow-loader-names": { type: "boolean", about: "Also pass names like PATH and NODE_OPTIONS" },
   },
@@ -47,50 +44,9 @@ export const run = command({
     const gone = missing([options.need ?? [], env.HIRZ_NEED ?? ""].flat().join(","), loaded.values);
     if (gone.length)
       throw new Stop(`Missing or empty in ${place.project}: ${gone.join(", ")}.`, "secret_missing", exits.notFound);
-    const mask = !options["no-mask"] && (options.mask || !!env.CI);
-    let told = false;
-
-    const start = () => {
-      const left: string[] = [];
-      const values = Object.fromEntries(
-        Object.entries(loaded.values).filter(([name]) => {
-          const fine = options["allow-loader-names"] || !isLoader(name);
-          if (!fine) left.push(name);
-          return fine;
-        }),
-      );
-      if (left.length)
-        out.note(
-          `Left out ${left.join(", ")}: these change how programs are loaded. --allow-loader-names passes them.`,
-        );
-      const { HIRZ_TOKEN: _, HIRZ_ID_TOKEN: __, HIRZ_CLIENT_SECRET: ___, ...own } = env;
-      const all = options["keep-own"] ? { ...values, ...own } : { ...own, ...values };
-      try {
-        if (!mask)
-          return Object.assign(Bun.spawn(args, { stdio: ["inherit", "inherit", "inherit"], env: all }), {
-            copied: undefined,
-          });
-        const { texts, shown } = hidden(values);
-        if (shown.length && !told) out.note(`Too short or too common to hide in the output: ${shown.join(", ")}.`);
-        told = true;
-        const child = Bun.spawn(args, { stdio: ["inherit", "pipe", "pipe"], env: all });
-        const copied = Promise.all([
-          copyHidden(child.stdout, texts, (part) => Bun.write(Bun.stdout, part)),
-          copyHidden(child.stderr, texts, (part) => Bun.write(Bun.stderr, part)),
-        ]);
-        return Object.assign(child, { copied });
-      } catch {
-        throw new Stop(`${args[0]} could not be started.`, "no_program", 127);
-      }
-    };
-    let child = start();
+    const programs = new Programs(context, args, options);
+    let child = programs.start(loaded.values);
     let again = false;
-    // A terminal sends Ctrl+C to the program as well, so it must not get it twice.
-    const forward = (signal: NodeJS.Signals) => {
-      if (signal === "SIGINT" && process.stdin.isTTY) return;
-      child.kill(signal);
-    };
-    for (const signal of passed) process.on(signal, forward);
 
     const watch = async () => {
       for (;;) {
@@ -114,15 +70,10 @@ export const run = command({
     };
     if (options.watch) void watch();
     for (;;) {
-      const code = await child.exited;
-      await child.copied;
-      if (again) {
-        again = false;
-        child = start();
-        continue;
-      }
-      const signal = child.signalCode;
-      return signal ? 128 + (constants.signals[signal as NodeJS.Signals] ?? 0) : code;
+      const code = await endOf(child);
+      if (!again) return code;
+      again = false;
+      child = programs.start(loaded.values);
     }
   },
 });

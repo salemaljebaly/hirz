@@ -5,6 +5,7 @@ import { login, logout, whoami } from "./commands/account";
 import { agent } from "./commands/agent";
 import { call } from "./commands/call";
 import { gateway, relay } from "./commands/gateway";
+import { lease } from "./commands/lease";
 import { migrate } from "./commands/migrate";
 import { history, link, projects, rollback } from "./commands/places";
 import { run } from "./commands/run";
@@ -23,6 +24,7 @@ export const commands: Command[] = [
   set,
   remove,
   run,
+  lease,
   agent,
   imported,
   migrate,

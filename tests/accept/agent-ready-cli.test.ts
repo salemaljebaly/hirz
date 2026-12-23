@@ -11,7 +11,12 @@ let server: TestServer;
 let cli: CommandLine & { token: string; project: { slug: string } };
 beforeAll(async () => {
   server = await testServer();
-  cli = await signedIn(server, await owner(server));
+  const boss = await owner(server);
+  cli = await signedIn(server, boss);
+  await boss.call(contract.dynamic.create, {
+    project: cli.project.slug,
+    body: { name: "code", kind: "totp", environment: "dev", settings: { seed: "JBSWY3DPEHPK3PXP" } },
+  });
   await cli.json(["set", `API_KEY=${canary}`, `URL=https://\${API_KEY}@example.com`]);
   await cli.json(["set", `API_KEY=${canary}-2`]);
   writeFileSync(
@@ -40,6 +45,7 @@ const uses: Record<string, string[]> = {
   call: ["call", "secrets.commits", "environment=dev"],
   agent: ["agent", "agent.yaml", "--once"],
   run: ["run", "--", process.execPath, "-e", "console.log('{}')"],
+  lease: ["lease", "code", "--", process.execPath, "-e", "console.log('{}')"],
   export: ["export", "--reveal"],
   logout: ["logout"],
 };
