@@ -9,6 +9,7 @@
     "@hirz/contracts": "workspace:*",
     "@hirz/crypto": "workspace:*",
     "@hirz/formats": "workspace:*",
+    "@hirz/grpc": "workspace:*",
     "@hirz/machine": "workspace:*",
     "@hirz/providers": "workspace:*",
     "@peculiar/x509": "3.1.0",

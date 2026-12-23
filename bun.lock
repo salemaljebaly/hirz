@@ -83,6 +83,7 @@
         "@hirz/contracts": "workspace:*",
         "@hirz/crypto": "workspace:*",
         "@hirz/formats": "workspace:*",
+        "@hirz/grpc": "workspace:*",
         "@hirz/machine": "workspace:*",
         "@hirz/tunnel": "workspace:*",
         "yaml": "2.9.1",
@@ -97,6 +98,7 @@
         "@hirz/contracts": "workspace:*",
         "@hirz/crypto": "workspace:*",
         "@hirz/formats": "workspace:*",
+        "@hirz/grpc": "workspace:*",
         "@hirz/machine": "workspace:*",
         "@hirz/providers": "workspace:*",
         "@peculiar/x509": "3.1.0",
@@ -215,6 +217,10 @@
       "dependencies": {
         "yaml": "2.9.1",
       },
+    },
+    "packages/grpc": {
+      "name": "@hirz/grpc",
+      "version": "0.0.0",
     },
     "packages/kmip": {
       "name": "@hirz/kmip",
@@ -488,6 +494,8 @@
     "@hirz/formats": ["@hirz/formats@workspace:packages/formats"],
 
     "@hirz/github-action": ["@hirz/github-action@workspace:ci/github"],
+
+    "@hirz/grpc": ["@hirz/grpc@workspace:packages/grpc"],
 
     "@hirz/kmip": ["@hirz/kmip@workspace:packages/kmip"],
 

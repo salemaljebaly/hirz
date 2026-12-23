@@ -190,15 +190,16 @@ For example `hirz lease orders --as url=DATABASE_URL -- npm run migrate`, `hirz 
 
 Encrypt, decrypt and sign with a key that never leaves the server.
 
-`hirz key <list | encrypt | decrypt | sign | verify | mac | public> [<key>] [<file>]`
+`hirz key <list | encrypt | decrypt | sign | verify | mac | public | kubernetes> [<key>] [<file>]`
 
 | Option            | What it does                                              |
 | ----------------- | --------------------------------------------------------- |
 | `--context <…>`   | What it belongs to. Opening it needs the same words again |
 | `--signature <…>` | For verify: the signature as base64                       |
 | `--out <…>`       | For decrypt: the file to write                            |
+| `--socket <…>`    | For kubernetes: where it listens                          |
 
-For example `hirz key list`, `hirz key encrypt backups notes.txt > notes.txt.hirz`, `hirz key decrypt backups notes.txt.hirz --out notes.txt`, `hirz key sign releases app.tar.gz > app.tar.gz.sig`, `hirz key verify releases app.tar.gz --signature "$(cat app.tar.gz.sig)"`, `hirz key public releases > releases.pem`.
+For example `hirz key list`, `hirz key encrypt backups notes.txt > notes.txt.hirz`, `hirz key decrypt backups notes.txt.hirz --out notes.txt`, `hirz key sign releases app.tar.gz > app.tar.gz.sig`, `hirz key verify releases app.tar.gz --signature "$(cat app.tar.gz.sig)"`, `hirz key public releases > releases.pem`, `hirz key kubernetes cluster --socket /run/hirz/keys.sock`.
 
 ### hirz agent
 

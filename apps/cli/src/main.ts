@@ -5,6 +5,7 @@ import { login, logout, whoami } from "./commands/account";
 import { agent } from "./commands/agent";
 import { insideSession, proxy, sessions, start, stop, withBundle } from "./commands/agents";
 import { call } from "./commands/call";
+import { cosign, isCosign } from "./commands/cosign";
 import { gateway, relay } from "./commands/gateway";
 import { key } from "./commands/keys";
 import { lease } from "./commands/lease";
@@ -119,4 +120,7 @@ export async function main(argv: string[]): Promise<number> {
     return exitOf(error);
   }
 }
-if (import.meta.main) process.exit(await main(process.argv.slice(2)));
+if (import.meta.main) {
+  const given = process.argv.slice(2);
+  process.exit(await (isCosign(process.argv0) ? cosign(given) : main(given)));
+}

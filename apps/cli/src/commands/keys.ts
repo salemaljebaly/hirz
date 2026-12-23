@@ -4,6 +4,8 @@ import { contract, keyFacts, longestText } from "@hirz/contracts";
 import { type Context, command } from "../command";
 import { replaceFile } from "../files";
 import { exits, Stop, usage } from "../output";
+import { untilStopped } from "../service";
+import { serveClusterKeys } from "./cluster-keys";
 
 const { keys } = contract;
 const bytesOf = async (file: string | undefined): Promise<Buffer> => {
@@ -19,7 +21,7 @@ const small = (bytes: Buffer, else_: string) => {
   if (bytes.length > longestText) throw new Stop(`This is more than a megabyte. ${else_}`, "too_large", exits.usage);
   return base64(bytes);
 };
-type Asked = { context: string; signature?: string; out?: string; reveal: boolean };
+type Asked = { context?: string; signature?: string; out?: string; socket?: string; reveal: boolean };
 type Work = (context: Context, key: string, file: string | undefined, asked: Asked) => Promise<number | void>;
 
 /** A file of any size is signed by its hash, where the key can do that. */
@@ -49,7 +51,7 @@ const works: Record<string, { about: string; work: Work }> = {
   },
   encrypt: {
     about: "Encrypt a file of up to a megabyte",
-    work: async ({ out, call, project }, key, file, { context }) => {
+    work: async ({ out, call, project }, key, file, { context = "" }) => {
       const text = small(await bytesOf(file), "Get a key for it with `hirz call keys.dataKey`.");
       const answer = await call(keys.encrypt, { project, key, body: { text, context } });
       out.print(answer, answer.ciphertext);
@@ -57,7 +59,7 @@ const works: Record<string, { about: string; work: Work }> = {
   },
   decrypt: {
     about: "Decrypt it again. Needs --out or --reveal",
-    work: async ({ out, call, project }, key, file, { context, out: to, reveal }) => {
+    work: async ({ out, call, project }, key, file, { context = "", out: to, reveal }) => {
       if (!to && !reveal) throw usage("Name a file with --out, or add --reveal to print what is in it.");
       const ciphertext = (await bytesOf(file)).toString("utf8").trim();
       const answer = await call(keys.decrypt, { project, key, body: { ciphertext, context } });
@@ -105,6 +107,15 @@ const works: Record<string, { about: string; work: Work }> = {
       out.print(answer, answer.pem);
     },
   },
+  kubernetes: {
+    about: "Encrypt the secrets of a cluster with the key. Runs beside its API server",
+    work: async (context, key, _file, { context: words, socket }) => {
+      if (!socket) throw usage("Say where the API server of the cluster finds it: --socket /run/hirz/keys.sock.");
+      const server = await serveClusterKeys(context, key, socket, words);
+      context.out.note(`The key ${key} is at ${socket}.`);
+      await untilStopped(() => server.close());
+    },
+  },
 };
 export const key = command({
   name: "key",
@@ -114,6 +125,7 @@ export const key = command({
     context: { type: "string", about: "What it belongs to. Opening it needs the same words again" },
     signature: { type: "string", about: "For verify: the signature as base64" },
     out: { type: "string", about: "For decrypt: the file to write" },
+    socket: { type: "string", about: "For kubernetes: where it listens" },
   },
   examples: [
     "hirz key list",
@@ -122,22 +134,25 @@ export const key = command({
     "hirz key sign releases app.tar.gz > app.tar.gz.sig",
     'hirz key verify releases app.tar.gz --signature "$(cat app.tar.gz.sig)"',
     "hirz key public releases > releases.pem",
+    "hirz key kubernetes cluster --socket /run/hirz/keys.sock",
   ],
-  async run(context, [what = "list", name, file], { context: words = "", signature, out, reveal = false }) {
+  async run(context, [what = "list", name, file], { reveal = false, ...options }) {
     const it = Object.hasOwn(works, what) ? works[what] : undefined;
     if (!it)
       throw usage(
         [
           `${what} is not something that a key does. It can:`,
-          ...Object.entries(works).map(([w, { about }]) => `  ${w.padEnd(8)} ${about}`),
+          ...Object.entries(works).map(([w, { about }]) => `  ${w.padEnd(10)} ${about}`),
         ].join("\n"),
       );
     if (!name && what !== "list") throw usage("Name a key. `hirz key list` shows them.");
+    const { context: words, signature, out, socket } = options;
     return it.work(context, name ?? "", file, {
-      context: words,
       reveal,
+      ...(words !== undefined && { context: words }),
       ...(signature !== undefined && { signature }),
       ...(out !== undefined && { out }),
+      ...(socket !== undefined && { socket }),
     });
   },
 });

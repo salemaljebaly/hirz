@@ -62,7 +62,7 @@ const read = (client: Client) =>
 test("one command brings a fresh machine to the first sign-in page; a backup survives a wipe", async () => {
   await compose("build");
   const started = Date.now();
-  await follow("1. Start a server", { "https://github.com/salemaljebaly/hirz": root }, {}, "docs/README.md");
+  await follow("1. Start a server", { "https://github.com/salemaljebaly/hirz": `${root} hirz` }, {}, "docs/README.md");
   await follow("");
   const page = await fetch(`${url}/sign-up`);
   expect(page.status).toBe(200);

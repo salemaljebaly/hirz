@@ -47,5 +47,7 @@ chmod 755 "$folder/hirz"
 # Moved over the old one in one step, so a program that uses it keeps running.
 cp "$folder/hirz" "$bin/.hirz.new"
 mv -f "$bin/.hirz.new" "$bin/hirz"
+# cosign looks for this name when it signs with a key of ours.
+ln -sf hirz "$bin/sigstore-kms-hirz"
 echo "hirz is in $bin"
 case ":$PATH:" in *":$bin:"*) ;; *) echo "Add it to your path: export PATH=\"$bin:\$PATH\"" ;; esac

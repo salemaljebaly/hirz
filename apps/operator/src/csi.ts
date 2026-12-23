@@ -1,10 +1,10 @@
 import { ApiError, client } from "@hirz/contracts";
 import { template } from "@hirz/formats";
+import { CallFailed, decode, encode, type Method, type Out, serveCalls } from "@hirz/grpc";
 import { machineToken } from "@hirz/machine";
 import { parse } from "yaml";
 import { z } from "zod";
 import { agentName, readValues } from "./hirz";
-import { CallFailed, decode, encode, type Method, type Out, serveCalls } from "./protocol";
 
 const text = z.string().min(1);
 const Attributes = z.object({

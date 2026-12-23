@@ -1,6 +1,6 @@
 # Kubernetes
 
-This is about bringing secrets into a cluster. To run Hirz itself there, read [Run it in a cluster](deploy/kubernetes.md).
+This is about bringing secrets into a cluster. To run Hirz itself there, read [Run it in a cluster](deploy/kubernetes.md). To encrypt what the cluster itself stores, read [Encrypt the secrets of a cluster](cluster-keys.md).
 
 There are four ways to bring secrets into a cluster. All of them sign in with the service account of the pod or the namespace, so no token of Hirz is stored in the cluster.
 

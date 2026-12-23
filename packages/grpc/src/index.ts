@@ -1,7 +1,7 @@
 import { chmodSync, rmSync } from "node:fs";
 import { createServer, type Http2Server, type ServerHttp2Stream } from "node:http2";
 
-/** The little of protobuf that the storage driver speaks: numbers, texts and messages inside messages. */
+/** The little of protobuf that the plugins of Kubernetes speak: numbers, texts and messages inside messages. */
 export type Field = { number: number; value: Uint8Array | number };
 export function decode(bytes: Uint8Array): Field[] {
   const fields: Field[] = [];

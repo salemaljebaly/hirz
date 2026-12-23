@@ -143,7 +143,12 @@ describe("the vectors of Wycheproof", () => {
     );
   });
   test("are there for every algorithm that is offered", () => {
-    expect([...seen].sort()).toEqual(Object.keys(algorithms).sort());
+    expect([...seen].sort()).toEqual(
+      // Those against quantum computers have vectors of NIST, in their own test.
+      Object.keys(algorithms)
+        .filter((kind) => !kind.startsWith("ml-"))
+        .sort(),
+    );
   });
 });
 

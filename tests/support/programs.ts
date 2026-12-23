@@ -18,6 +18,14 @@ const programs = {
     url: "https://github.com/nektos/act/releases/download/v0.2.99/act_Linux_x86_64.tar.gz",
     hash: "244abf6b011257ae959be907d618a8243863991020190c9107e151b545e32cdd",
   },
+  kind: {
+    url: "https://github.com/kubernetes-sigs/kind/releases/download/v0.33.0/kind-linux-amd64",
+    hash: "aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d",
+  },
+  cosign: {
+    url: "https://github.com/sigstore/cosign/releases/download/v3.1.7/cosign-linux-amd64",
+    hash: "51c91de4d1a42872db0067b48518175e8cb08f6c1d53c21bdc8cb1c552f53afe",
+  },
   pulumi: {
     url: "https://github.com/pulumi/pulumi/releases/download/v3.282.0/pulumi-v3.282.0-linux-x64.tar.gz",
     hash: "6168fab330f12ffc33db930d171a83f85059d959ad20c9931a4d14755c4f3f3b",
@@ -33,9 +41,10 @@ export async function program(name: keyof typeof programs) {
   const found = createHash("sha256").update(archive).digest("hex");
   if (found !== hash) throw new Error(`This is another ${name}: ${found}`);
   mkdirSync(folder, { recursive: true });
-  const file = join(folder, url.split("/").at(-1)!);
+  const packed = /\.(zip|gz)$/.test(url);
+  const file = join(folder, packed ? url.split("/").at(-1)! : name);
   writeFileSync(file, archive);
-  await (file.endsWith(".zip") ? $`unzip -qo ${file} -d ${folder}` : $`tar xzf ${file} -C ${folder}`);
+  if (packed) await (file.endsWith(".zip") ? $`unzip -qo ${file} -d ${folder}` : $`tar xzf ${file} -C ${folder}`);
   chmodSync(join(inside, name), 0o755);
   return inside;
 }

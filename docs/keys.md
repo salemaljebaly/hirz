@@ -56,6 +56,20 @@ hirz key verify releases app.tar.gz --signature "$(cat app.tar.gz.sig)"
 - Ed25519, ML-DSA and RSA-PSS need the message itself, a megabyte at most.
 - A signature of ECDSA comes as DER, which OpenSSL reads. For a JWT ask the API for `"format": "raw"`.
 
+## Container images
+
+[cosign](https://docs.sigstore.dev) signs images with a key that stays here. It needs `hirz` on the same computer and nothing else, because the installer also gives it the name that cosign looks for, `sigstore-kms-hirz`.
+
+```sh
+cosign generate-key-pair --kms hirz://shop/images
+cosign sign --key hirz://shop/images registry.example.com/shop@sha256:9f86d0…
+cosign verify --key hirz://shop/images registry.example.com/shop@sha256:9f86d0…
+```
+
+`shop` is the project. The first command makes the key if there is none, and writes its public half to `cosign.pub`. Whoever has that file can verify without Hirz: `cosign verify --key cosign.pub …`.
+
+The key is ECDSA P-256. RSA PKCS #1 works as well when you make the key yourself. cosign takes no others from outside. In a build sign in with the [token of the job](ci.md).
+
 ## Against quantum computers
 
 Somebody may store what you send today and open it in ten years with a quantum computer. The two algorithms that NIST has standardised against that are here.
@@ -87,6 +101,8 @@ A key made here never leaves, unless you allowed it when you made it. You can ta
 ## Databases and storage systems
 
 MongoDB, VMware and others can keep the key of their disk here. They ask for it with [KMIP](kmip.md).
+
+Kubernetes can encrypt its Secrets with a key from here too. Read [Encrypt the secrets of a cluster](cluster-keys.md).
 
 ## Who may do what
 
