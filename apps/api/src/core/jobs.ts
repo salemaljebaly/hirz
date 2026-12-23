@@ -26,6 +26,7 @@ export type JobData = {
   "gateways.watch": Record<string, never>;
   "decoys.check": Record<string, never>;
   "keys.due": Record<string, never>;
+  "certificates.due": Record<string, never>;
   /** One project, or all where something waits. */
   "webhooks.deliver": { projectId?: string };
   "billing.due": Record<string, never>;
@@ -53,6 +54,7 @@ export const queues: Record<JobName, { schedule?: string; retries?: number; seco
   "gateways.watch": { schedule: "* * * * *", retries: 0 },
   "decoys.check": { schedule: "* * * * *", retries: 0, seconds: 600 },
   "keys.due": { schedule: "* * * * *", retries: 0 },
+  "certificates.due": { schedule: "* * * * *", retries: 0, seconds: 600 },
   "webhooks.deliver": { schedule: "* * * * *", retries: 0, seconds: 600, atOnce: 4 },
   "billing.due": { schedule: "* * * * *", retries: 0 },
   // An invoice remembers itself when to try again.

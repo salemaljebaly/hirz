@@ -211,6 +211,12 @@ test("no route, import, CLI command or agent writes to a protected path without 
     // An encryption key belongs to the project and to no folder. What it encrypts is not stored here.
     ...["create", "update", "delete", "restore", "rotate", "version", "export"].map((name) => `keys.${name}`),
     ...["create", "renew", "delete"].map((name) => `kmip.${name}`),
+    // Neither do authorities and certificates. Who has to say yes to one is a rule of its own (certificate-policies).
+    ...["start", "create", "import", "install", "renew", "update", "revoke", "delete"].map(
+      (name) => `authorities.${name}`,
+    ),
+    ...["create", "update", "delete"].map((name) => `certificateProfiles.${name}`),
+    ...["create", "import", "renew", "update", "revoke", "files", "delete"].map((name) => `certificates.${name}`),
     ...[
       "encrypt",
       "decrypt",

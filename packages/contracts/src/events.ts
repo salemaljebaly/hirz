@@ -9,6 +9,8 @@ const names = z.object({
   from: z.object({ name: z.string(), path: z.string() }).optional(),
 });
 const sync = { id, name: z.string(), kind: z.string(), environment: slug, path: z.string() };
+const environment = z.string().describe("Empty when it is about a certificate.");
+const certificate = { id, name: z.string(), names: z.array(z.string()), version: z.number(), endsAt: when.nullable() };
 /** Everything that is reported, with exactly what is said about it. What is not here is never sent, and no value is here. */
 export const eventData = {
   "secrets.changed": z.object({
@@ -18,11 +20,11 @@ export const eventData = {
     more: z.number().describe("Changes that are not in the list, because it would be too long."),
   }),
   "secret.due": z.object({ environment: slug, path: z.string(), name: z.string() }),
-  "request.opened": z.object({ id, kind: z.string(), environment: slug, requester: z.string() }),
+  "request.opened": z.object({ id, kind: z.string(), environment, requester: z.string() }),
   "request.closed": z.object({
     id,
     kind: z.string(),
-    environment: slug,
+    environment,
     requester: z.string(),
     status: z.string(),
     emergency: z.boolean().describe("Somebody went on without an approval."),
@@ -47,6 +49,10 @@ export const eventData = {
   }),
   "key.rotated": z.object({ id, name: z.string(), version: z.number() }),
   "key.removing": z.object({ id, name: z.string(), at: when.describe("When it is gone for good.") }),
+  "certificate.issued": z.object(certificate),
+  "certificate.renewed": z.object(certificate),
+  "certificate.revoked": z.object({ ...certificate, reason: z.string() }),
+  "certificate.failed": z.object({ ...certificate, problem: z.string() }),
   "webhook.test": z.object({ webhook: z.string() }),
 } satisfies Record<string, z.ZodType>;
 export type EventKind = keyof typeof eventData;

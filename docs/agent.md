@@ -36,4 +36,6 @@ A change arrives in a moment. `every` says after how many seconds everything is 
 
 In a template, `{{ NAME }}` is a value. These can follow it: `json`, `base64`, `url`, `shell`, `trim` and `lines`.
 
+The agent also brings [certificates](certificates.md#on-a-server) and renews them.
+
 On a server, let a [machine identity](ci.md#how-a-machine-signs-in) sign in instead of a person.

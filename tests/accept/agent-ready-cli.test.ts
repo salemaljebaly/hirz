@@ -53,6 +53,7 @@ const uses: Record<string, string[]> = {
   sessions: ["sessions"],
   stop: ["stop", "--all"],
   key: ["key", "list"],
+  cert: ["cert", "list"],
   logout: ["logout"],
 };
 test("every command answers with JSON, and no value shows unless it is asked for", async () => {

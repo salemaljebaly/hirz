@@ -13,7 +13,7 @@ export const AutoRule = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("servicenow"), site: z.url() }),
   z.object({ kind: z.literal("webhook"), url: z.url() }),
 ]);
-const Step = z.object({
+export const ApprovalStep = z.object({
   approvers: z
     .array(z.object({ kind: z.enum(["user", "group"]), id: z.string().max(100) }))
     .max(50)
@@ -26,7 +26,7 @@ const Policy = z.object({
   name: z.string(),
   environments: z.array(z.string()),
   path: z.string(),
-  steps: z.array(Step),
+  steps: z.array(ApprovalStep),
   breakGlass: z.boolean(),
   maxHours: z.number().nullable(),
   auto: AutoRule.nullable(),
@@ -37,7 +37,7 @@ const policyBody = z.object({
   name,
   environments: z.array(z.string().min(1).max(100)).min(1).max(50),
   path: z.string().max(500).default("/**"),
-  steps: z.array(Step).min(1).max(10),
+  steps: z.array(ApprovalStep).min(1).max(10),
   breakGlass: z
     .boolean()
     .default(false)
@@ -95,11 +95,11 @@ const status = z.enum(["open", "approved", "merged", "refused", "canceled", "exp
 export const ApprovalRequest = z.object({
   id,
   project: z.object({ slug: z.string(), name: z.string() }),
-  kind: z.enum(["access", "change"]),
+  kind: z.enum(["access", "change", "certificate"]),
   status: status.describe("`outdated`: approved, but the target had changed meanwhile, so nothing was written."),
   requester: z.object({ kind: z.string(), id: z.string(), name: z.string() }),
   reason: z.string(),
-  environment: z.string(),
+  environment: z.string().describe("Empty for a certificate, which stands in none."),
   brokeGlass: z.boolean(),
   step: z.number().describe("The step that waits now, from 0."),
   steps: z.number(),
@@ -114,6 +114,15 @@ export const ApprovalRequestDetails = ApprovalRequest.extend({
   ticket: z.string().nullable(),
   auto: z.enum(["waiting", "yes", "no", "unreachable"]).nullable(),
   access: z.object({ path: z.string(), actions: z.array(z.string()), hours: z.number().nullable() }).nullable(),
+  certificate: z
+    .object({
+      profile: z.string(),
+      names: z.array(z.string()),
+      commonName: z.string().nullable(),
+      days: z.number(),
+      usages: z.array(z.string()),
+    })
+    .nullable(),
   changes: z.array(
     z.object({
       path: z.string(),

@@ -1,0 +1,164 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { X509Certificate } from "node:crypto";
+import { mkdirSync, readFileSync } from "node:fs";
+import { contract } from "@hirz/contracts";
+import type { Page } from "playwright-core";
+import { accessibilityProblems, sidewaysScroll, type TestBrowser, testBrowser } from "../support/browser";
+import { join, owner } from "../support/server";
+
+let hirz: TestBrowser;
+let me: Awaited<ReturnType<typeof owner>>;
+const { certificates, certificateProfiles } = contract;
+const at = { project: "shop" };
+const pictures = process.env.PICTURES;
+const sharp = pictures ? { deviceScaleFactor: 2 } : {};
+beforeAll(async () => {
+  hirz = await testBrowser();
+  me = await owner(hirz, "Lina");
+  await me.call(contract.projects.create, { body: { name: "Shop" } });
+}, 240_000);
+afterAll(() => hirz.stop(), 60_000);
+
+async function fine(page: Page, name: string) {
+  await page.waitForTimeout(250);
+  if (pictures) {
+    mkdirSync(pictures, { recursive: true });
+    await page.screenshot({ path: `${pictures}/${name}.png` });
+  }
+  expect([name, await accessibilityProblems(page), await sidewaysScroll(page)]).toEqual([name, [], 0]);
+  expect(hirz.problems.splice(0)).toEqual([]);
+}
+const saved = async (page: Page, press: () => Promise<void>, count = 1) => {
+  const files: Record<string, Buffer> = {};
+  const all = new Promise<void>((done) =>
+    page.on("download", async (download) => {
+      files[download.suggestedFilename()] = readFileSync(await download.path());
+      if (Object.keys(files).length === count) done();
+    }),
+  );
+  await press();
+  await all;
+  page.removeAllListeners("download");
+  return files;
+};
+
+test("an authority from one form, a certificate from one name, and its files, renewal and end", async () => {
+  const page = await hirz.open({ as: me, ...sharp });
+  await page.goto("/projects/shop/certificates");
+  await page.getByText("Certificates that renew themselves").waitFor();
+  await fine(page, "certificates-empty");
+  await page.getByRole("button", { name: "Make an authority" }).click();
+  await page.getByLabel(/Only for these names/).fill("shop.internal");
+  await fine(page, "certificates-start");
+  await page.getByRole("button", { name: "Make it" }).click();
+
+  await page.getByRole("button", { name: "New certificate" }).click();
+  await page.getByLabel("Names").fill("api.elsewhere.com");
+  await page.getByRole("button", { name: "Make it" }).click();
+  await page.getByText(/may not sign for/).waitFor();
+  await page.getByLabel("Names").fill("api.shop.internal\nwww.shop.internal");
+  await fine(page, "certificates-new");
+  await page.getByRole("button", { name: "Make it" }).click();
+
+  // It opens by itself, with its files one click away.
+  await page.getByRole("button", { name: "Download" }).waitFor();
+  await fine(page, "certificates-details");
+  const [one] = (await me.call(certificates.list, { ...at, query: {} })).items;
+  expect(one).toMatchObject({ names: ["api.shop.internal", "www.shop.internal"], state: "good" });
+  await page.getByRole("button", { name: "Download" }).click();
+  await page.getByText("nginx, Caddy, Apache").waitFor();
+  await fine(page, "certificates-download");
+  const files = await saved(
+    page,
+    () => page.getByRole("dialog").last().getByRole("button", { name: "Download" }).click(),
+    2,
+  );
+  const leaf = new X509Certificate(files["api.shop.internal.crt"]!);
+  expect(leaf.subjectAltName).toBe("DNS:api.shop.internal, DNS:www.shop.internal");
+  expect(files["api.shop.internal.key"]!.toString()).toStartWith("-----BEGIN ");
+}, 90_000);
+
+test("the list, the authorities with what a computer has to trust, and the rules", async () => {
+  const page = await hirz.open({ as: me, ...sharp });
+  await page.goto("/projects/shop/certificates");
+  await page.getByText("api.shop.internal").first().waitFor();
+  await fine(page, "certificates-list");
+  await page.getByRole("tab", { name: "Authorities and rules" }).click();
+  await page.getByText("Signs for the root").waitFor();
+  await fine(page, "certificates-authorities");
+
+  await page.getByRole("button", { name: "Trust it" }).first().click();
+  await page.getByRole("button", { name: "Download the root" }).waitFor();
+  await fine(page, "certificates-trust");
+  const [root] = Object.values(
+    await saved(page, () => page.getByRole("button", { name: "Download the root" }).click()),
+  );
+  const { issuer, subject, ca } = new X509Certificate(root!);
+  expect([issuer === subject, ca]).toEqual([true, true]);
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: "New rule" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("phones");
+  await page.getByLabel(/Only for these names/).fill("phones.shop.internal");
+  await page.getByLabel("Good for (days)").fill("30");
+  await page.getByRole("switch", { name: "Somebody has to say yes first" }).click();
+  await fine(page, "certificates-rule");
+  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByText("Needs a yes").waitFor();
+  const rules = (await me.call(certificateProfiles.list, at)).items;
+  expect(rules.find(({ name }) => name === "phones")).toMatchObject({
+    ...{ permitted: ["phones.shop.internal"], days: 30, usages: ["server", "client"] },
+    steps: [{ approvers: [], needed: 1 }],
+  });
+}, 90_000);
+
+test("somebody asks, somebody else reads what is asked for and says yes, and the certificate is there", async () => {
+  const adam = await join(hirz, me, "Adam");
+  await me.call(contract.projects.grant, {
+    ...at,
+    body: {
+      principal: { kind: "user", id: adam.person.id },
+      rules: [{ effect: "allow", actions: ["project.read", "certificates.read", "certificates.issue"] }],
+    },
+  });
+  const page = await hirz.open({ as: adam, ...sharp });
+  await page.goto("/projects/shop/certificates");
+  await page.getByRole("button", { name: "New certificate" }).click();
+  await page.getByRole("combobox", { name: "Rule" }).click();
+  await page.getByRole("option", { name: "phones" }).click();
+  await page.getByLabel("Names").fill("desk.phones.shop.internal");
+  await page.getByLabel(/What is it for/).fill("The phone at the entrance");
+  await page.getByRole("button", { name: "Ask for it" }).click();
+  await page.getByText("Somebody has to say yes first. The certificate").waitFor();
+
+  const boss = await hirz.open({ as: me, ...sharp });
+  await boss.goto("/requests");
+  await boss.getByText("The phone at the entrance").click();
+  await boss.getByText("desk.phones.shop.internal").waitFor();
+  await fine(boss, "certificates-request");
+  await boss.getByRole("button", { name: "Approve" }).first().click();
+  await boss.getByRole("dialog").getByRole("button", { name: "Approve" }).click();
+  await boss.goto("/projects/shop/certificates");
+  await boss.getByText("desk.phones.shop.internal").waitFor();
+}, 90_000);
+
+test("renew and revoke, on a telephone, in the dark and in Arabic", async () => {
+  const page = await hirz.open({
+    ...{ as: me, language: "ar", theme: "dark", viewport: { width: 390, height: 844 } },
+    ...sharp,
+  });
+  await page.goto("/projects/shop/certificates");
+  await page.getByText("api.shop.internal").first().click();
+  await page.getByRole("button", { name: "تجديد", exact: true }).click();
+  await page.getByRole("dialog").last().getByRole("button", { name: "تجديد", exact: true }).click();
+  await page.getByText("النسخة 2").waitFor();
+  await fine(page, "certificates-details-ar");
+  await page.getByRole("button", { name: "إبطال الشهادة" }).click();
+  await page.getByText("كل برنامج يسأل").waitFor();
+  await fine(page, "certificates-revoke-ar");
+  await page.getByRole("dialog").last().getByRole("button", { name: "إبطال الشهادة" }).click();
+  await page.getByText("مُبطلة").first().waitFor();
+  await page.goto("/projects/shop/certificates?view=authorities");
+  await page.getByText("توقّع باسم الجذر").waitFor();
+  await fine(page, "certificates-authorities-ar");
+}, 60_000);

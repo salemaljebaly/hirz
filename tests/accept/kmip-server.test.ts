@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { createHmac } from "node:crypto";
 import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { Authority, keyPem, newPair } from "@hirz/certificates";
+import { Authority, newPair } from "@hirz/certificates";
 import { contract } from "@hirz/contracts";
 import { localRootKey, newKey } from "@hirz/crypto";
 import { kmipClients, organizations, serverAuthorities } from "@hirz/db";
@@ -118,12 +118,12 @@ const materialIn = (payload: Fields) =>
 
 test("nobody gets in without a certificate of ours, and one that was taken back ends at once", async () => {
   const mine = await client("gate");
-  const stranger = await Authority.make("Hirz KMIP", "rsa");
-  const forged = await newPair("ec");
+  const stranger = await Authority.make("Hirz KMIP", "rsa-3072");
+  const forged = await newPair("ecdsa-p256");
   const files = {
     authority: mine.authority,
-    certificate: await stranger.sign({ name: "gate", days: 5, for: "client", key: forged.publicKey }),
-    key: await keyPem(forged.privateKey),
+    certificate: stranger.sign({ name: "gate", days: 5, for: "client", key: forged.publicKey }),
+    key: forged.key,
   };
   await expect(enter({ authority: mine.authority })).rejects.toThrow();
   await expect(enter(files)).rejects.toThrow();

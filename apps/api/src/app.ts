@@ -10,6 +10,7 @@ import { agentsModule } from "./modules/agents";
 import { approvalsModule } from "./modules/approvals";
 import { auditModule } from "./modules/audit";
 import { billingModule } from "./modules/billing";
+import { certificatesModule } from "./modules/certificates";
 import { connectionsModule } from "./modules/connections";
 import { decoysModule } from "./modules/decoys";
 import { devicesModule } from "./modules/devices";
@@ -95,6 +96,7 @@ export function createApi(services: Services): Api {
   rotationsModule(api);
   decoysModule(api);
   keysModule(api);
+  certificatesModule(api);
   kmipModule(api);
   migrationsModule(api);
   eventsModule(api);

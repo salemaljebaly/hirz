@@ -3,7 +3,6 @@ import { type Answer, contract } from "@hirz/contracts";
 import { Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
-import { type Principal, usePrincipals } from "@/components/people/principals";
 import { Button, IconButton } from "@/components/ui/button";
 import { Confirm, Dialog, DialogActions } from "@/components/ui/dialog";
 import { Checkbox, Field, Input, Toggle } from "@/components/ui/field";
@@ -13,9 +12,9 @@ import { Table } from "@/components/ui/table";
 import { Advanced, MoreOptions } from "@/lib/advanced";
 import { useApi, useChange, useErrorText } from "@/lib/api";
 import { useProject } from "@/lib/project";
+import { type Step, Steps } from "./steps";
 
 type Policy = Answer<typeof contract.policies.list>["items"][number];
-type Step = Policy["steps"][number];
 type Auto = NonNullable<Policy["auto"]>;
 
 /** Places where a change or an access needs somebody else's yes. */
@@ -127,7 +126,6 @@ function PolicyDialog({ policy, onClose }: { policy: Policy | null; onClose: () 
   const common = useTranslations("common");
   const project = useProject();
   const manage = project.can("policies.manage");
-  const choices = usePrincipals(["user", "group"]);
   const last = project.environments.at(-1)?.slug;
   const [kind, setKind] = useState<Policy["kind"]>(policy?.kind ?? "change");
   const [environments, setEnvironments] = useState(policy?.environments ?? (last ? [last] : []));
@@ -136,8 +134,6 @@ function PolicyDialog({ policy, onClose }: { policy: Policy | null; onClose: () 
   const [auto, setAuto] = useState<(typeof autoKinds)[number]>(policy?.auto?.kind ?? "none");
   const create = useChange(contract.policies.create, { onDone: onClose });
   const update = useChange(contract.policies.update, { onDone: onClose });
-  const set = (index: number, next: Partial<Step>) =>
-    setSteps(steps.map((step, i) => (i === index ? { ...step, ...next } : step)));
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
@@ -206,29 +202,7 @@ function PolicyDialog({ policy, onClose }: { policy: Policy | null; onClose: () 
                 />
               ))}
           </fieldset>
-          <div className="grid gap-3">
-            {steps.map((step, index) => (
-              <StepFields
-                // biome-ignore lint/suspicious/noArrayIndexKey: a step is its place in the order
-                key={index}
-                number={index + 1}
-                step={step}
-                choices={choices}
-                onChange={(next) => set(index, next)}
-                {...(steps.length > 1 && { onRemove: () => setSteps(steps.filter((_, i) => i !== index)) })}
-              />
-            ))}
-            <Advanced used={steps.length > 1}>
-              <Button
-                size="sm"
-                className="justify-self-start"
-                icon={<Plus className="size-4" />}
-                onClick={() => setSteps([...steps, { approvers: [], needed: 1 }])}
-              >
-                {t("addStep")}
-              </Button>
-            </Advanced>
-          </div>
+          <Steps steps={steps} onChange={setSteps} />
           <Toggle label={t("glass")} hint={t("glassHint")} checked={breakGlass} onCheckedChange={setBreakGlass} />
           <Advanced used={!!policy?.auto || !!policy?.maxHours || (!!policy && policy.path !== "/**")}>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -316,71 +290,5 @@ function PolicyDialog({ policy, onClose }: { policy: Policy | null; onClose: () 
         </DialogActions>
       </form>
     </Dialog>
-  );
-}
-
-function StepFields({
-  number,
-  step,
-  choices,
-  onChange,
-  onRemove,
-}: {
-  number: number;
-  step: Step;
-  choices: ReturnType<typeof usePrincipals>;
-  onChange: (next: Partial<Step>) => void;
-  onRemove?: () => void;
-}) {
-  const t = useTranslations("policies");
-  const has = (p: Principal) => step.approvers.some((a) => a.kind === p.kind && a.id === p.id);
-  const free = choices.filter((c) => !has(c));
-  return (
-    <fieldset className="grid gap-3 rounded-lg border border-line p-4">
-      <div className="flex items-center justify-between gap-2">
-        <span className="font-medium">{t("step", { number })}</span>
-        {onRemove && (
-          <IconButton label={t("removeStep", { number })} icon={<Trash2 className="size-4" />} onClick={onRemove} />
-        )}
-      </div>
-      <div className="flex flex-wrap items-center gap-1.5">
-        {step.approvers.map((a) => (
-          <button
-            key={`${a.kind}/${a.id}`}
-            type="button"
-            className="inline-flex h-7 items-center gap-1.5 rounded-md bg-sunken px-2 text-[13px] hover:bg-hover"
-            aria-label={t("removeApprover", { name: choices.find((c) => c.id === a.id)?.name ?? a.id })}
-            onClick={() => onChange({ approvers: step.approvers.filter((other) => other !== a) })}
-          >
-            {choices.find((c) => c.kind === a.kind && c.id === a.id)?.name ?? a.id} ×
-          </button>
-        ))}
-        {!step.approvers.length && <span className="text-[13px] text-muted">{t("administrators")}</span>}
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={t("addApprover")}>
-          <Select
-            label={t("addApprover")}
-            placeholder={t("choose")}
-            value={null}
-            onChange={(key: string) => {
-              const [kind = "user", id = ""] = key.split("/");
-              onChange({ approvers: [...step.approvers, { kind: kind as "user" | "group", id }] });
-            }}
-            options={free.map((c) => ({ value: `${c.kind}/${c.id}`, label: c.name, hint: c.hint }))}
-          />
-        </Field>
-        <Field label={t("needed")}>
-          <Input
-            type="number"
-            min={1}
-            max={20}
-            value={step.needed}
-            onValueChange={(value) => onChange({ needed: Math.max(1, Number(value) || 1) })}
-            dir="ltr"
-          />
-        </Field>
-      </div>
-    </fieldset>
   );
 }

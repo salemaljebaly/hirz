@@ -1,10 +1,10 @@
-import { Authority, keyPem, newPair } from "@hirz/certificates";
+import { Authority, newPair } from "@hirz/certificates";
 import { serverAuthorities } from "@hirz/db";
 import type { Services } from "../../core/context";
 
 const name = "kmip";
 /** Databases ask this rarely, and some of them are old, so its keys are RSA. */
-const type = "rsa";
+const kind = "rsa-3072";
 
 /**
  * The one authority of this server for KMIP. It signs what the server shows
@@ -13,7 +13,7 @@ const type = "rsa";
 export async function kmipAuthority({ system, keys }: Pick<Services, "system" | "keys">): Promise<Authority> {
   const [held] = await system.select().from(serverAuthorities);
   if (held) return Authority.read({ certificate: held.certificate, key: await keys.openForServer(name, held) });
-  const made = await Authority.make("Hirz KMIP", type);
+  const made = await Authority.make("Hirz KMIP", kind);
   await system
     .insert(serverAuthorities)
     .values({ name, certificate: made.certificate, ...(await keys.sealForServer(name, made.key)) })
@@ -24,6 +24,6 @@ export async function kmipAuthority({ system, keys }: Pick<Services, "system" | 
 
 /** A certificate for somebody whose key is made here. */
 export async function issue(authority: Authority, subject: Omit<Parameters<Authority["sign"]>[0], "key">) {
-  const pair = await newPair(type);
-  return { key: await keyPem(pair.privateKey), certificate: await authority.sign({ ...subject, key: pair.publicKey }) };
+  const { key, publicKey } = await newPair(kind);
+  return { key, certificate: authority.sign({ ...subject, key: publicKey }) };
 }

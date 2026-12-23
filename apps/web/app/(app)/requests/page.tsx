@@ -67,7 +67,13 @@ export default function RequestsPage() {
                   {row.mayReview && row.status === "open" && <Badge tone="brand">{t("yours")}</Badge>}
                 </span>
                 <span className="text-[13px] text-muted">
-                  {t(`kinds.${row.kind}`)} · {row.project.name} · <span dir="ltr">{row.environment}</span>
+                  {t(`kinds.${row.kind}`)} · {row.project.name}
+                  {row.environment && (
+                    <>
+                      {" · "}
+                      <span dir="ltr">{row.environment}</span>
+                    </>
+                  )}
                 </span>
               </div>
             ),

@@ -26,11 +26,21 @@ const count = (n: string, one: string, two: string, few: string, many: string) =
   return `${n} ${last >= 3 && last <= 10 ? few : many}`;
 };
 
+const asks: Record<Language, Sentence> = {
+  en: ({ who, project, access, certificate }) => {
+    if (certificate) return `${who} asks for a certificate in ${project}`;
+    return access ? `${who} asks for access to ${project}` : `${who} asks to change secrets in ${project}`;
+  },
+  ar: ({ who, project, access, certificate }) => {
+    if (certificate) return `${x(who)} يطلب شهادة في ${x(project)}`;
+    return access ? `${x(who)} يطلب الوصول إلى ${x(project)}` : `${x(who)} يطلب تغيير أسرار في ${x(project)}`;
+  },
+};
+
 export const words: Record<Language, Words> = {
   en: {
     notices: {
-      "request-open": ({ who, project, access }) =>
-        access ? `${who} asks for access to ${project}` : `${who} asks to change secrets in ${project}`,
+      "request-open": (data) => asks.en(data),
       "request-closed": ({ project, status }) => `Your request in ${project} ${words.en.statuses[status!]}`,
       "request-glass": ({ who, project }) => `Emergency: ${who} went on without an approval in ${project}`,
       reminder: ({ name, project }) => `Time to change ${name} in ${project}`,
@@ -50,8 +60,7 @@ export const words: Record<Language, Words> = {
       "secrets.changed": ({ who, count: n, project, environment }) =>
         `${who} changed ${n === "1" ? "one secret" : `${n} secrets`} in ${project}, ${environment}`,
       "secret.due": ({ name, project, environment }) => `Time to change ${name} in ${project}, ${environment}`,
-      "request.opened": ({ who, project, access }) =>
-        access ? `${who} asks for access to ${project}` : `${who} asks to change secrets in ${project}`,
+      "request.opened": (data) => asks.en(data),
       "request.closed": ({ who, project, status, emergency }) =>
         emergency
           ? `Emergency: ${who} went on without an approval in ${project}`
@@ -64,6 +73,11 @@ export const words: Record<Language, Words> = {
       "rotation.failed": ({ name, project, problem }) => `The rotation ${name} in ${project} does not work: ${problem}`,
       "decoy.used": ({ name, project, address }) =>
         `Somebody used the decoy ${name} in ${project}${address ? ` from ${address}` : ""}`,
+      "certificate.issued": ({ name, project }) => `A certificate for ${name} was issued in ${project}`,
+      "certificate.renewed": ({ name, project }) => `The certificate for ${name} in ${project} was renewed`,
+      "certificate.revoked": ({ name, project }) => `The certificate for ${name} in ${project} was revoked`,
+      "certificate.failed": ({ name, project, problem }) =>
+        `The certificate for ${name} in ${project} could not be renewed: ${problem}`,
       "webhook.test": ({ project }) => `This is a test. Events of ${project} arrive here`,
     },
     statuses: {
@@ -88,8 +102,7 @@ export const words: Record<Language, Words> = {
   },
   ar: {
     notices: {
-      "request-open": ({ who, project, access }) =>
-        access ? `${x(who)} يطلب الوصول إلى ${x(project)}` : `${x(who)} يطلب تغيير أسرار في ${x(project)}`,
+      "request-open": (data) => asks.ar(data),
       "request-closed": ({ project, status }) => `طلبك في ${x(project)} ${words.ar.statuses[status!]}`,
       "request-glass": ({ who, project }) => `طارئ: ${x(who)} أكمل من غير موافقة في ${x(project)}`,
       reminder: ({ name, project }) => `حان وقت تغيير ${x(name)} في ${x(project)}`,
@@ -109,8 +122,7 @@ export const words: Record<Language, Words> = {
       "secrets.changed": ({ who, count: n, project, environment }) =>
         `${x(who)} غيّر ${count(n!, "سرًا واحدًا", "سرّين", "أسرار", "سرًا")} في ${x(project)}، ${x(environment)}`,
       "secret.due": ({ name, project, environment }) => `حان وقت تغيير ${x(name)} في ${x(project)}، ${x(environment)}`,
-      "request.opened": ({ who, project, access }) =>
-        access ? `${x(who)} يطلب الوصول إلى ${x(project)}` : `${x(who)} يطلب تغيير أسرار في ${x(project)}`,
+      "request.opened": (data) => asks.ar(data),
       "request.closed": ({ who, project, status, emergency }) =>
         emergency
           ? `طارئ: ${x(who)} أكمل من غير موافقة في ${x(project)}`
@@ -123,6 +135,11 @@ export const words: Record<Language, Words> = {
       "rotation.failed": ({ name, project, problem }) => `التدوير ${x(name)} في ${x(project)} لا يعمل: ${x(problem)}`,
       "decoy.used": ({ name, project, address }) =>
         `أحدهم استعمل الفخ ${x(name)} في ${x(project)}${address ? ` من ${x(address)}` : ""}`,
+      "certificate.issued": ({ name, project }) => `صدرت شهادة لـ ${x(name)} في ${x(project)}`,
+      "certificate.renewed": ({ name, project }) => `جُدّدت شهادة ${x(name)} في ${x(project)}`,
+      "certificate.revoked": ({ name, project }) => `أُبطلت شهادة ${x(name)} في ${x(project)}`,
+      "certificate.failed": ({ name, project, problem }) =>
+        `تعذّر تجديد شهادة ${x(name)} في ${x(project)}: ${x(problem)}`,
       "webhook.test": ({ project }) => `هذه تجربة. أحداث ${x(project)} تصل إلى هنا`,
     },
     statuses: {

@@ -201,9 +201,23 @@ Encrypt, decrypt and sign with a key that never leaves the server.
 
 For example `hirz key list`, `hirz key encrypt backups notes.txt > notes.txt.hirz`, `hirz key decrypt backups notes.txt.hirz --out notes.txt`, `hirz key sign releases app.tar.gz > app.tar.gz.sig`, `hirz key verify releases app.tar.gz --signature "$(cat app.tar.gz.sig)"`, `hirz key public releases > releases.pem`, `hirz key kubernetes cluster --socket /run/hirz/keys.sock`.
 
+### hirz cert
+
+Get certificates for servers and programs, renew them and take them back.
+
+`hirz cert <list | get | renew | revoke> [<name>…]`
+
+| Option         | What it does                                                                 |
+| -------------- | ---------------------------------------------------------------------------- |
+| `--out <…>`    | For get: the folder for the files                                            |
+| `--rule <…>`   | For get: the rule, when the project has several                              |
+| `--reason <…>` | For get: what those read who say yes. For revoke: why, such as keyCompromise |
+
+For example `hirz cert get api.shop.internal www.shop.internal --out /etc/nginx/tls`, `hirz cert list`, `hirz cert renew api.shop.internal`, `hirz cert revoke api.shop.internal --reason keyCompromise`.
+
 ### hirz agent
 
-Keep files with secrets up to date, and tell programs when they change.
+Keep files with secrets and certificates up to date, and tell programs when they change.
 
 `hirz agent <config.yaml>`
 

@@ -1,6 +1,7 @@
 "use client";
 import type { OrganizationAction, ProjectAction } from "@hirz/permissions";
 import {
+  BadgeCheck,
   Bot,
   Boxes,
   ChartNoAxesColumn,
@@ -51,6 +52,7 @@ export const projectPages = [
   { key: "rotations", href: "/rotations", icon: RotateCw, needs: "rotations.read" },
   { key: "dynamic", href: "/dynamic", icon: Timer, needs: "dynamic.read" },
   { key: "keys", href: "/keys", icon: Vault, needs: "keys.read" },
+  { key: "certificates", href: "/certificates", icon: BadgeCheck, needs: "certificates.read" },
   { key: "agents", href: "/agents", icon: Bot, needs: "bundles.read" },
   { key: "decoys", href: "/decoys", icon: Worm, needs: "decoys.manage" },
   { key: "history", href: "/history", icon: Clock, needs: "secrets.list" },

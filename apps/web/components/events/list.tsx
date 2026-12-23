@@ -54,6 +54,7 @@ function Line({ event }: { event: ProjectEvent }) {
   const says = (): string => {
     switch (event.kind) {
       case "request.opened":
+        if (data.kind === "certificate") return t("request_opened_certificate", names);
         return t(data.kind === "access" ? "request_opened_access" : "request_opened", names);
       case "request.closed":
         return t(data.emergency ? "request_glass" : `request_closed.${data.status as "merged"}`, names);

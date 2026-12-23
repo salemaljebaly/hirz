@@ -16,6 +16,9 @@ no key could otherwise copy the value of one secret over another.
 projects. The root key is outside the database: in the environment, in a file, or
 in a key service. The database alone opens nothing.
 
+**In memory.** What a server keeps for a moment to answer faster is sealed the same
+way, with a key that only this process has.
+
 **Turned down.** One key for the whole server, because one leak is then
 everything. Encrypting in the browser only, because machines, syncs and rotations
 need the value on the server.

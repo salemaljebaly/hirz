@@ -1,4 +1,4 @@
-import { type Authority, BadRequest, fingerprintOf, requestedKey } from "@hirz/certificates";
+import { type Authority, BadRequest, fingerprintOf, readRequest } from "@hirz/certificates";
 import type { Settings } from "@hirz/config";
 import { type AnswerInput, contract } from "@hirz/contracts";
 import { isDuplicate, kmipCertificates, kmipClients, kmsKeys } from "@hirz/db";
@@ -66,7 +66,7 @@ export function kmipModule(api: Api) {
     let made: { certificate: string; key: string | null };
     try {
       made = request
-        ? { certificate: await authority.sign({ ...subject, key: await requestedKey(request) }), key: null }
+        ? { certificate: authority.sign({ ...subject, key: readRequest(request).key }), key: null }
         : await issue(authority, subject);
     } catch (error) {
       if (!(error instanceof BadRequest)) throw error;

@@ -8,7 +8,14 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@peculiar/x509": "3.1.0",
+    "@hirz/crypto": "workspace:*",
+    "@peculiar/asn1-cms": "3.1.1",
+    "@peculiar/asn1-csr": "3.1.1",
+    "@peculiar/asn1-ocsp": "3.1.1",
+    "@peculiar/asn1-pfx": "3.1.1",
+    "@peculiar/asn1-rsa": "3.1.1",
+    "@peculiar/asn1-schema": "3.1.1",
+    "@peculiar/asn1-x509": "3.1.1",
     "reflect-metadata": "0.2.2"
   }
 }

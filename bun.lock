@@ -170,7 +170,14 @@
       "name": "@hirz/certificates",
       "version": "0.0.0",
       "dependencies": {
-        "@peculiar/x509": "3.1.0",
+        "@hirz/crypto": "workspace:*",
+        "@peculiar/asn1-cms": "3.1.1",
+        "@peculiar/asn1-csr": "3.1.1",
+        "@peculiar/asn1-ocsp": "3.1.1",
+        "@peculiar/asn1-pfx": "3.1.1",
+        "@peculiar/asn1-rsa": "3.1.1",
+        "@peculiar/asn1-schema": "3.1.1",
+        "@peculiar/asn1-x509": "3.1.1",
         "reflect-metadata": "0.2.2",
       },
     },
@@ -706,6 +713,8 @@
     "@peculiar/asn1-csr": ["@peculiar/asn1-csr@3.1.1", "", { "dependencies": { "@peculiar/asn1-x509": "^3.1.1" }, "peerDependencies": { "@peculiar/asn1-schema": "^3.1.1" } }, "sha512-4E1GNxlLIWeliqcAnoTmstIVZ34eCVwLCPr4LcdjN8SevNS6sH/UHN7ow7k2POINfF+y2a9fleXLVXsWY3SoZQ=="],
 
     "@peculiar/asn1-ecc": ["@peculiar/asn1-ecc@3.1.1", "", { "dependencies": { "@peculiar/asn1-x509": "^3.1.1" }, "peerDependencies": { "@peculiar/asn1-schema": "^3.1.1" } }, "sha512-CA73M+bGwJrmdHRTHRifZJNWrsMk4qy9GJPJIF7xdDC9aRzCLCNskzeEYq9qJ+g5pY2k7C2gCS0BwZOxUjgUaw=="],
+
+    "@peculiar/asn1-ocsp": ["@peculiar/asn1-ocsp@3.1.1", "", { "dependencies": { "@peculiar/asn1-x509": "^3.1.1" }, "peerDependencies": { "@peculiar/asn1-schema": "^3.1.1" } }, "sha512-P+GkFC65RXmWRfPezRMS5zIPxzqCX7KN9oeO9G7ftzI8DL7HElcB599Dqkt7MPOTWQphJYShhmBerPyP1iGuhg=="],
 
     "@peculiar/asn1-pfx": ["@peculiar/asn1-pfx@3.1.1", "", { "dependencies": { "@peculiar/asn1-cms": "^3.1.1", "@peculiar/asn1-pkcs8": "^3.1.1", "@peculiar/asn1-rsa": "^3.1.1" }, "peerDependencies": { "@peculiar/asn1-schema": "^3.1.1" } }, "sha512-bz7+e+C3Jw5+B/zfmk3q/FDrtUUjzxqdmlXGORR5sfnNj4WKzCPFgc90kqtCBe4xund42o/GEKxj68C1eRFtrQ=="],
 

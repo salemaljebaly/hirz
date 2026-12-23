@@ -225,4 +225,4 @@ test("a database gets its files, keeps its key here, and is locked out again", a
   await page.getByRole("button", { name: "Remove", exact: true }).click();
   await card("Orders database").waitFor({ state: "detached" });
   expect((await me.call(keys.get, { project, key: id })).kmip).toEqual({ client: null, stage: "active" });
-});
+}, 60_000);

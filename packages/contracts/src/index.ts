@@ -2,6 +2,7 @@ import { agentAsks, agentServices, agentSessions, broker, bundles, proxies, skil
 import { policies, requests } from "./approvals";
 import { audit } from "./audit";
 import { billing } from "./billing";
+import { authorities, certificateProfiles, certificates } from "./certificates";
 import { connections } from "./connections";
 import { decoys } from "./decoys";
 import { dynamic } from "./dynamic";
@@ -24,6 +25,7 @@ export * from "./agent-work";
 export * from "./approvals";
 export * from "./audit";
 export * from "./billing";
+export * from "./certificates";
 export * from "./connections";
 export * from "./decoys";
 export * from "./dynamic";
@@ -83,6 +85,9 @@ export const contract = {
   decoys,
   keys,
   kmip,
+  authorities,
+  certificateProfiles,
+  certificates,
   migrations,
   webhooks,
   events,

@@ -107,6 +107,7 @@ export const projectRoles: Role[] = [
         "keys.decrypt",
         "keys.sign",
         "certificates.issue",
+        "certificates.keys",
         "sessions.start",
       ),
     ],

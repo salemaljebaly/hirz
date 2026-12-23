@@ -40,6 +40,7 @@ The app gets the secrets as environment variables. No file is written. `hirz lin
 | bring what you have in another tool   | [Move here](migrate/README.md)                                   |
 | read secrets inside a program         | [Libraries](libraries.md)                                        |
 | use them in a build or a cluster      | [Builds](ci.md), [Kubernetes](kubernetes.md)                     |
+| have certificates of your own         | [Certificates](certificates.md)                                  |
 | let an agent work without seeing keys | [Agents](agents.md)                                              |
 | stop sharing passwords of databases   | [Dynamic secrets](dynamic-secrets.md), [Rotations](rotations.md) |
 

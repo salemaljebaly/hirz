@@ -57,6 +57,15 @@ const Settings = z.object({
   HIRZ_KMIP_PORT: z.coerce.number().int().min(1).max(65535).optional(),
   /** The names and addresses at which they find this server. Empty means the host of HIRZ_URL. */
   HIRZ_KMIP_NAMES: list,
+  /**
+   * Where everybody finds the lists of revoked certificates. It stands in each
+   * certificate and has to be plain HTTP: programs do not check a certificate to
+   * check a certificate. Empty means HIRZ_URL with http.
+   */
+  HIRZ_PKI_URL: z
+    .url()
+    .transform((v) => v.replace(/\/$/, ""))
+    .optional(),
   /** What the proxy for agents that comes with this server proves itself with. It serves every organisation. */
   HIRZ_PROXY_SECRET: z.string().min(32, "has to be 32 characters or more").optional(),
   /** A key of Stripe. With it this server sells the plans, as the hosted service does. Without it there are no plans and no limits. */

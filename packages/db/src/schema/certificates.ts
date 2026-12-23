@@ -1,0 +1,232 @@
+import { sql } from "drizzle-orm";
+import {
+  type AnyPgColumn,
+  bigint,
+  boolean,
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { bytes, createdAt, id, time } from "./columns";
+import { connections } from "./delivery";
+import { type PolicyStep, projects } from "./projects";
+
+const inProject = (t: { orgId: AnyPgColumn; projectId: AnyPgColumn }) =>
+  foreignKey({ columns: [t.orgId, t.projectId], foreignColumns: [projects.orgId, projects.id] }).onDelete("cascade");
+
+export type CertificateSubject = {
+  commonName?: string | undefined;
+  organization?: string | undefined;
+  unit?: string | undefined;
+  locality?: string | undefined;
+  state?: string | undefined;
+  country?: string | undefined;
+};
+/** Somebody who signs certificates: one of our own, or a service that we ask. What it signs with is in its versions. */
+export const certificateAuthorities = pgTable(
+  "certificate_authorities",
+  {
+    id: id(),
+    orgId: uuid().notNull(),
+    projectId: uuid().notNull(),
+    name: text().notNull(),
+    /** `outside` is signed by an authority that is not here. `service` is asked over its own API. */
+    kind: text().$type<"root" | "intermediate" | "outside" | "service">().notNull(),
+    parentId: uuid(),
+    state: text().$type<"on" | "off">().notNull().default("on"),
+    subject: jsonb().$type<CertificateSubject>().notNull(),
+    keyKind: text().notNull(),
+    days: integer().notNull(),
+    pathLength: integer(),
+    permitted: text().array().notNull().default([]),
+    excluded: text().array().notNull().default([]),
+    /** The newest one that signs. 0 while the first one waits for its certificate. */
+    version: integer().notNull().default(0),
+    nextRenewalAt: time(),
+    connectionId: uuid().references(() => connections.id, { onDelete: "restrict" }),
+    settings: jsonb().$type<Record<string, unknown>>().notNull().default({}),
+    /** For how many days of the end people were told last. */
+    toldDays: integer(),
+    problem: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    inProject(t),
+    foreignKey({ columns: [t.orgId, t.parentId], foreignColumns: [t.orgId, t.id] }).onDelete("restrict"),
+    unique().on(t.projectId, t.name),
+    unique().on(t.orgId, t.id),
+    index().on(t.parentId),
+    index().on(t.connectionId),
+    index().on(t.nextRenewalAt).where(sql`next_renewal_at is not null`),
+  ],
+);
+export const authorityVersions = pgTable(
+  "certificate_authority_versions",
+  {
+    authorityId: uuid().notNull(),
+    orgId: uuid().notNull(),
+    version: integer().notNull(),
+    /**
+     * The version whose key this one has too. A new certificate for the same key
+     * is still the same signer to everybody who checks, so they share one list.
+     */
+    keyVersion: integer().notNull(),
+    /** Which key of which authority has signed it, when that one is here too. */
+    issuerId: uuid(),
+    issuerKeyVersion: integer(),
+    /** What an authority outside signs. Kept until its certificate is here. */
+    request: text(),
+    certificate: text(),
+    /** Everybody above it, up to and with the root. */
+    chain: text().notNull().default(""),
+    sealed: bytes().notNull(),
+    serial: text(),
+    fingerprint: text(),
+    startsAt: time(),
+    endsAt: time(),
+    revokedAt: time(),
+    reason: text(),
+    /** The list of what was taken back, as it was signed last. Its number only goes up. */
+    listNumber: bigint({ mode: "number" }).notNull().default(0),
+    list: bytes(),
+    listEndsAt: time(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.authorityId, t.version] }),
+    foreignKey({
+      columns: [t.orgId, t.authorityId],
+      foreignColumns: [certificateAuthorities.orgId, certificateAuthorities.id],
+    }).onDelete("cascade"),
+    unique().on(t.issuerId, t.serial),
+    index().on(t.listEndsAt).where(sql`list is not null`),
+  ],
+);
+
+/** What may be issued, by whom it is signed, and what is taken when nobody says otherwise. */
+export const certificateProfiles = pgTable(
+  "certificate_profiles",
+  {
+    id: id(),
+    orgId: uuid().notNull(),
+    projectId: uuid().notNull(),
+    name: text().notNull(),
+    description: text().notNull().default(""),
+    authorityId: uuid().notNull(),
+    /** Such as `shop.internal`, `10.0.0.0/8` or `@example.com`. Empty means whatever the authority may sign. */
+    permitted: text().array().notNull().default([]),
+    excluded: text().array().notNull().default([]),
+    wildcards: boolean().notNull().default(false),
+    /** The first one is taken when nobody says otherwise. */
+    keyKinds: text().array().notNull(),
+    usages: text().array().notNull(),
+    days: integer().notNull(),
+    maxDays: integer().notNull(),
+    /** So many days before the end a new one is made. Empty means never by itself. */
+    renewDays: integer(),
+    /** Who has to say yes to each new certificate. Empty means nobody. */
+    steps: jsonb().$type<PolicyStep[]>().notNull().default([]),
+    /** The other doors that a machine can come through, with what each one needs. */
+    doors: jsonb().$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    inProject(t),
+    foreignKey({
+      columns: [t.orgId, t.authorityId],
+      foreignColumns: [certificateAuthorities.orgId, certificateAuthorities.id],
+    }).onDelete("restrict"),
+    unique().on(t.projectId, t.name),
+    unique().on(t.orgId, t.id),
+    index().on(t.authorityId),
+  ],
+);
+
+/** One certificate through all its renewals. Each renewal is a version. */
+export const certificates = pgTable(
+  "certificates",
+  {
+    id: id(),
+    orgId: uuid().notNull(),
+    projectId: uuid().notNull(),
+    /** Its first name, or its common name when it has none. */
+    name: text().notNull(),
+    names: text().array().notNull(),
+    subject: jsonb().$type<CertificateSubject>().notNull(),
+    usages: text().array().notNull(),
+    profileId: uuid().references(() => certificateProfiles.id, { onDelete: "set null" }),
+    authorityId: uuid().references(() => certificateAuthorities.id, { onDelete: "set null" }),
+    /** How it came here: through which door, brought along, or found somewhere. */
+    via: text().notNull(),
+    /** Who asked for it. */
+    ownerKind: text().notNull(),
+    ownerId: text().notNull(),
+    ownerName: text().notNull(),
+    keyKind: text().notNull(),
+    /** Whether the private key is here. Without it a renewal needs a new request from whoever has it. */
+    hasKey: boolean().notNull(),
+    days: integer().notNull(),
+    renewDays: integer(),
+    /** The newest one that is good. 0 until the first one is here. */
+    version: integer().notNull().default(0),
+    /** `ordering` asks a service, `failed` waits for a person. */
+    state: text().$type<"on" | "ordering" | "failed" | "revoked">().notNull(),
+    problem: text(),
+    failures: integer().notNull().default(0),
+    /** When it is renewed, or when an order is looked at again. */
+    nextTryAt: time(),
+    startsAt: time(),
+    endsAt: time(),
+    toldDays: integer(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    inProject(t),
+    unique().on(t.orgId, t.id),
+    index().on(t.projectId, t.endsAt),
+    index().on(t.projectId, t.name),
+    index().on(t.profileId),
+    index().on(t.authorityId),
+    index().on(t.nextTryAt).where(sql`next_try_at is not null`),
+    index().on(t.endsAt),
+  ],
+);
+export const certificateVersions = pgTable(
+  "certificate_versions",
+  {
+    certificateId: uuid().notNull(),
+    orgId: uuid().notNull(),
+    version: integer().notNull(),
+    authorityId: uuid().references(() => certificateAuthorities.id, { onDelete: "set null" }),
+    /** Which key of the authority has signed it. */
+    keyVersion: integer(),
+    /** What a service was asked to sign, and what it calls the order. */
+    request: text(),
+    reference: jsonb().$type<Record<string, unknown>>(),
+    certificate: text(),
+    chain: text().notNull().default(""),
+    sealed: bytes(),
+    serial: text(),
+    fingerprint: text(),
+    startsAt: time(),
+    endsAt: time(),
+    revokedAt: time(),
+    reason: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.certificateId, t.version] }),
+    foreignKey({ columns: [t.orgId, t.certificateId], foreignColumns: [certificates.orgId, certificates.id] }).onDelete(
+      "cascade",
+    ),
+    unique().on(t.authorityId, t.serial),
+    index().on(t.orgId, t.fingerprint),
+    index().on(t.authorityId, t.keyVersion).where(sql`revoked_at is not null`),
+  ],
+);

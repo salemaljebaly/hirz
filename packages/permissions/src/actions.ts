@@ -67,7 +67,8 @@ export const projectActions = {
   "keys.export": "Take a key out, when it was made for that",
   "keys.manage": "Make and change encryption keys",
   "certificates.read": "See certificates",
-  "certificates.issue": "Issue and renew certificates",
+  "certificates.issue": "Issue, renew and revoke certificates",
+  "certificates.keys": "Get the private keys of certificates",
   "certificates.manage": "Manage certificate authorities and policies",
   "scanning.read": "See leaked secrets",
   "scanning.manage": "Manage scans and findings",
@@ -105,4 +106,8 @@ export const placedActions = new Set<Action>([
   "keys.verify",
   "keys.export",
   "keys.manage",
+  // A certificate counts by the name of its profile.
+  "certificates.read",
+  "certificates.issue",
+  "certificates.keys",
 ]);

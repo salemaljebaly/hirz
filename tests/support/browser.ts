@@ -100,6 +100,7 @@ export async function testBrowser(settings: Record<string, string> = {}) {
       if (advanced) await context.addInitScript(() => localStorage.setItem("hirz-advanced", "yes"));
       if (as) await context.addCookies([...as.cookies].map(([name, value]) => ({ name, value, url })));
       const page = await context.newPage();
+      if (process.env.WAIT) page.setDefaultTimeout(Number(process.env.WAIT));
       page.on("pageerror", (error) => problems.push(`${page.url()}: ${error.message}`));
       page.on("console", (message) => {
         // A refusal the page handles still prints a line in the console of the browser.

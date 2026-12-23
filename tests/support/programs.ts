@@ -30,12 +30,21 @@ const programs = {
     url: "https://github.com/pulumi/pulumi/releases/download/v3.282.0/pulumi-v3.282.0-linux-x64.tar.gz",
     hash: "6168fab330f12ffc33db930d171a83f85059d959ad20c9931a4d14755c4f3f3b",
   },
+  zlint: {
+    url: "https://github.com/zmap/zlint/releases/download/v3.7.4/zlint_3.7.4_Linux_x86_64.tar.gz",
+    hash: "7956764b9ae8f1d87fbc2f02b7c5ccaf6e56a56afa07eca27bd5cca9dc9f7ce4",
+  },
+};
+/** Some archives have a folder of their own. */
+const folders: Partial<Record<keyof typeof programs, string>> = {
+  pulumi: "pulumi",
+  zlint: "zlint_3.7.4_Linux_x86_64",
 };
 /** The real program, downloaded once and checked. Gives the folder that it is in. */
 export async function program(name: keyof typeof programs) {
   const { url, hash } = programs[name];
   const folder = join(tmpdir(), `hirz-programs-${hash.slice(0, 12)}`);
-  const inside = name === "pulumi" ? join(folder, "pulumi") : folder;
+  const inside = join(folder, folders[name] ?? "");
   if (existsSync(join(inside, name))) return inside;
   const archive = Buffer.from(await (await fetch(url)).arrayBuffer());
   const found = createHash("sha256").update(archive).digest("hex");

@@ -211,6 +211,15 @@ configs:
           }
         }
       }
+      # Lists of certificates that were taken back come without TLS, because programs read them to check a certificate.
+      http://{$$NAME} {
+        handle /pki/* {
+          reverse_proxy web:3000
+        }
+        handle {
+          redir https://{host}{uri} permanent
+        }
+      }
       {$$SITE} {
         import {$$CERTIFICATE}
         reverse_proxy /v1/* api:4000

@@ -1,0 +1,533 @@
+import {
+  cleanName,
+  type Kind,
+  newPair,
+  outside,
+  type Reason,
+  readCertificate,
+  readRequest,
+  type Seen,
+  type Subject,
+  typeOf,
+  type Usage,
+} from "@hirz/certificates";
+import type { AnswerInput, contract } from "@hirz/contracts";
+import {
+  type CertificateSubject,
+  certificateAuthorities,
+  certificateProfiles,
+  certificates,
+  certificateVersions,
+  requests,
+} from "@hirz/db";
+import type { ProjectAction } from "@hirz/permissions";
+import { and, desc, eq, gt, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { refuse } from "../../core/access";
+import type { Context } from "../../core/context";
+import { notFound, Refusal } from "../../core/errors";
+import { opened } from "../approvals";
+import { DAY, pemsIn, placesOf, type Ready, reading, readyAuthority, refusedBy, writeList, wrong } from "./authorities";
+
+export type ProfileRow = typeof certificateProfiles.$inferSelect;
+export type CertificateRow = typeof certificates.$inferSelect;
+export type CertificateVersion = typeof certificateVersions.$inferSelect;
+/** A certificate counts by the name of its profile, and stands in no environment and no folder. */
+export const placeOf = (profile: string | null | undefined) => ({
+  environment: "",
+  path: "",
+  name: profile ?? "",
+  tags: [],
+});
+export const certificatePlace = (certificate: string, version: number) => ({
+  use: "certificate",
+  certificate,
+  version,
+});
+
+export type Wish = {
+  names: string[];
+  commonName?: string | undefined;
+  days?: number | undefined;
+  keyKind?: Kind | undefined;
+  usages?: Usage[] | undefined;
+  renewDays?: number | null | undefined;
+  request?: string | undefined;
+  /** Through which door it came. */
+  via: string;
+};
+/** What will be signed, once it fits everything that limits it. */
+export type Plan = {
+  names: string[];
+  subject: CertificateSubject;
+  days: number;
+  keyKind: Kind;
+  usages: Usage[];
+  renewDays: number | null;
+};
+const few = (names: string[]) => names.slice(0, 5).join(", ") + (names.length > 5 ? " …" : "");
+
+/**
+ * The one place that decides whether a certificate may be issued. Every door
+ * comes through here, so none of them issues what the others refuse.
+ */
+export function planOf(profile: ProfileRow, { above }: Pick<Ready, "above">, wish: Wish): Plan {
+  const no = (field: string, problem: string) =>
+    new Refusal("invalid_request", problem, {
+      profile: profile.name,
+      problems: [{ field: `body.${field}`, problem }],
+    });
+  const request = wish.request ? reading("request", () => readRequest(wish.request!)) : undefined;
+  const given = wish.names.map((name) => {
+    const clean = cleanName(name);
+    if (!clean) throw no("names", `${name.slice(0, 100)} is not a name that a certificate can have.`);
+    return clean;
+  });
+  const names = [...new Set(given.length ? given : (request?.names ?? []))];
+  const asked = wish.commonName ?? request?.subject.commonName;
+  const host = asked && cleanName(asked);
+  // Some programs still write the host only here. A certificate has it among its names too.
+  if (!names.length && host && typeOf(host) === "dns" && host.includes(".")) names.push(host);
+  const commonName = asked ?? names[0]?.slice(0, 64);
+  if (!commonName) throw no("names", "Say for which names the certificate is.");
+
+  const usages = [...new Set(wish.usages ?? (request?.usages.length ? request.usages : []))];
+  const wanted = usages.length ? usages : (profile.usages as Usage[]);
+  const notFor = wanted.filter((usage) => !profile.usages.includes(usage));
+  if (notFor.length)
+    throw no(
+      "usages",
+      `The profile ${profile.name} issues nothing for ${notFor.join(", ")}, only for ${profile.usages.join(", ")}.`,
+    );
+  if (wanted.includes("server") && !names.some((name) => ["dns", "ip"].includes(typeOf(name))) && usages.length)
+    throw no("names", "A server needs a host name or an address in its certificate.");
+
+  const keyKind = request?.kind ?? wish.keyKind ?? (profile.keyKinds[0] as Kind);
+  if (!profile.keyKinds.includes(keyKind))
+    throw no(
+      request ? "request" : "keyKind",
+      `The profile ${profile.name} takes no key of the kind ${keyKind}, only ${profile.keyKinds.join(", ")}.`,
+    );
+  const days = wish.days ?? Math.min(profile.days, profile.maxDays);
+  if (days > profile.maxDays)
+    throw no("days", `The profile ${profile.name} issues certificates for ${profile.maxDays} days at most.`);
+
+  const stars = names.filter((name) => name.startsWith("*"));
+  if (stars.length && !profile.wildcards)
+    throw no("names", `The profile ${profile.name} takes no name with a star: ${few(stars)}.`);
+  // Programs that look only at the common name have to be stopped by the same limits.
+  const free = asked !== undefined && !names.includes(host ?? "");
+  const checked = free && host ? [...names, host] : names;
+  const limited = profile.permitted.length > 0 || above.some(({ authority }) => authority?.permitted.length);
+  if (free && !host && limited)
+    throw no("commonName", `${asked} is no name that the limits of the profile ${profile.name} could allow.`);
+  const refused = outside(checked, profile);
+  if (refused.length) throw no("names", `The profile ${profile.name} issues nothing for ${few(refused)}.`);
+  const by = refusedBy(above, checked);
+  if (by) throw no("names", `${by.by} may not sign for ${few(by.names)}.`);
+
+  const renewDays = request ? null : wish.renewDays === undefined ? profile.renewDays : wish.renewDays;
+  return { names, subject: { commonName }, days, keyKind, usages: wanted, renewDays };
+}
+
+/** When a new one is made. One that lives only for a short time gets it when a third of its life is left. */
+export function renewalAt({ from, until }: Pick<Seen, "from" | "until">, renewDays: number | null) {
+  if (!renewDays) return null;
+  const life = until.getTime() - from.getTime();
+  return new Date(until.getTime() - Math.min(renewDays * DAY, life / 3));
+}
+
+type Owner = Pick<CertificateRow, "ownerKind" | "ownerId" | "ownerName">;
+const ownerOf = ({ actor }: Context): Owner => ({
+  ownerKind: actor.principal.kind,
+  ownerId: actor.principal.id,
+  ownerName: actor.name,
+});
+
+/** Signs, and writes it down as the next version of a certificate. */
+async function sign(ctx: Context, row: CertificateRow, authority: Ready, plan: Plan, request: string | undefined) {
+  const version = row.version + 1;
+  const { keyVersion } = authority.version;
+  const [signer, pair] = await Promise.all([authority.open(), request ? undefined : newPair(plan.keyKind)]);
+  const certificate = signer.sign({
+    name: plan.subject as Subject,
+    names: plan.names,
+    for: plan.usages,
+    key: pair?.publicKey ?? readRequest(request!).key,
+    days: plan.days,
+    places: placesOf(ctx.services, authority.row.id, keyVersion),
+  });
+  const seen = readCertificate(certificate);
+  return addVersion(ctx, row, {
+    version,
+    seen,
+    chain: authority.version.certificate + authority.version.chain,
+    key: pair?.key,
+    authority: { id: authority.row.id, keyVersion },
+  });
+}
+type Added = {
+  version: number;
+  seen: Seen;
+  chain: string;
+  key?: string | undefined;
+  authority?: { id: string; keyVersion: number | null } | undefined;
+};
+export async function addVersion(ctx: Context, row: CertificateRow, added: Added): Promise<CertificateRow> {
+  const { version, seen, chain, key, authority } = added;
+  const facts = {
+    certificate: seen.pem,
+    chain,
+    serial: seen.serial,
+    fingerprint: seen.fingerprint,
+    startsAt: seen.from,
+    endsAt: seen.until,
+    sealed: key ? (await ctx.project.keys()).seal(key, certificatePlace(row.id, version)) : null,
+    authorityId: authority?.id ?? null,
+    keyVersion: authority?.keyVersion ?? null,
+  };
+  await ctx.tx.insert(certificateVersions).values({ certificateId: row.id, orgId: row.orgId, version, ...facts });
+  const [next] = await ctx.tx
+    .update(certificates)
+    .set({
+      version,
+      state: "on",
+      hasKey: !!key,
+      problem: null,
+      failures: 0,
+      toldDays: null,
+      startsAt: seen.from,
+      endsAt: seen.until,
+      nextTryAt: key ? renewalAt(seen, row.renewDays) : null,
+    })
+    .where(eq(certificates.id, row.id))
+    .returning();
+  return next!;
+}
+export const eventOf = (row: CertificateRow) => ({
+  id: row.id,
+  name: row.name,
+  names: row.names,
+  version: row.version,
+  endsAt: row.endsAt?.toISOString() ?? null,
+});
+
+export async function profileOf(ctx: Pick<Context, "tx" | "project">, name: string): Promise<ProfileRow> {
+  const [row] = await ctx.tx
+    .select()
+    .from(certificateProfiles)
+    .where(
+      and(
+        eq(certificateProfiles.projectId, ctx.project.row.id),
+        sql`(${certificateProfiles.id}::text = ${name} or ${certificateProfiles.name} = ${name})`,
+      ),
+    )
+    .orderBy(desc(sql`${certificateProfiles.id}::text = ${name}`))
+    .limit(1);
+  if (!row) throw notFound("The profile");
+  return row;
+}
+/** The one that was named, or the only one that this caller may use. */
+export async function chosenProfile(ctx: Context, name: string | undefined): Promise<ProfileRow> {
+  if (name !== undefined) {
+    const row = await profileOf(ctx, name);
+    ctx.project.need("certificates.issue", placeOf(row.name));
+    return row;
+  }
+  const all = await ctx.tx
+    .select()
+    .from(certificateProfiles)
+    .where(eq(certificateProfiles.projectId, ctx.project.row.id));
+  const mine = all.filter((row) => ctx.project.can("certificates.issue", placeOf(row.name)));
+  if (mine.length === 1) return mine[0]!;
+  throw all.length
+    ? wrong("profile", `Say which profile: ${few(all.map(({ name }) => name))}.`)
+    : new Refusal("not_found", "This project has no profile for certificates yet. Make an authority first.");
+}
+
+/** Issues at once, or asks those who have to say yes first. */
+export async function issue(ctx: Context, profile: ProfileRow, wish: Wish, { reason = "", approved = false } = {}) {
+  const authority = await authorityFor(ctx, profile);
+  const plan = planOf(profile, authority, wish);
+  ctx.note({ target: plan.names[0] ?? plan.subject.commonName, profile: profile.name, names: plan.names });
+  if (profile.steps.length && !approved) return { request: await ask(ctx, profile, plan, wish, reason) };
+  const [row] = await ctx.tx
+    .insert(certificates)
+    .values({
+      orgId: ctx.org.id,
+      projectId: ctx.project.row.id,
+      name: plan.names[0] ?? plan.subject.commonName!,
+      names: plan.names,
+      subject: plan.subject,
+      usages: plan.usages,
+      profileId: profile.id,
+      authorityId: profile.authorityId,
+      via: wish.via,
+      ...ownerOf(ctx),
+      keyKind: plan.keyKind,
+      hasKey: !wish.request,
+      days: plan.days,
+      renewDays: plan.renewDays,
+      state: "ordering",
+    })
+    .returning();
+  const certificate = await sign(ctx, row!, authority, plan, wish.request);
+  ctx.note({ id: certificate.id });
+  ctx.emit("certificate.issued", eventOf(certificate));
+  return { certificate };
+}
+export async function authorityFor(ctx: Context, profile: ProfileRow) {
+  const [row] = await ctx.tx
+    .select()
+    .from(certificateAuthorities)
+    .where(eq(certificateAuthorities.id, profile.authorityId));
+  return readyAuthority(ctx, row!);
+}
+
+/** The same certificate again. What the profile does not allow any more is refused now, too. */
+export async function renew(
+  ctx: Context,
+  row: CertificateRow,
+  more: { request?: string | undefined; days?: number | undefined } = {},
+) {
+  const [profile] = row.profileId
+    ? await ctx.tx.select().from(certificateProfiles).where(eq(certificateProfiles.id, row.profileId))
+    : [];
+  if (!profile)
+    throw new Refusal(
+      "conflict",
+      "The profile of this certificate is gone, so nobody knows what it may have. Issue a new one.",
+    );
+  if (!row.hasKey && !more.request)
+    throw wrong(
+      "request",
+      "The private key of this certificate is not here. Send a new request that was made with it.",
+    );
+  const authority = await authorityFor(ctx, profile);
+  const plan = planOf(profile, authority, {
+    names: row.names,
+    commonName: row.subject.commonName,
+    days: more.days ?? Math.min(row.days, profile.maxDays),
+    keyKind: row.keyKind as Kind,
+    usages: row.usages as Usage[],
+    renewDays: row.renewDays,
+    request: more.request,
+    via: row.via,
+  });
+  const next = await sign(ctx, row, authority, plan, more.request);
+  ctx.note({ target: row.name, version: next.version });
+  ctx.emit("certificate.renewed", eventOf(next));
+  return next;
+}
+
+/** Nobody accepts these versions any more. The list says so before the answer goes out. */
+export async function revoke(ctx: Context, row: CertificateRow, reason: Reason, version?: number) {
+  const rows = await ctx.tx
+    .update(certificateVersions)
+    .set({ revokedAt: new Date(), reason })
+    .where(
+      and(
+        eq(certificateVersions.certificateId, row.id),
+        isNull(certificateVersions.revokedAt),
+        isNotNull(certificateVersions.authorityId),
+        gt(certificateVersions.endsAt, new Date()),
+        version === undefined ? undefined : eq(certificateVersions.version, version),
+      ),
+    )
+    .returning();
+  if (!rows.length)
+    throw new Refusal(
+      "conflict",
+      row.authorityId
+        ? "There is no version of this certificate that is still good."
+        : "This certificate is not from an authority here. Only the one who signed it can take it back.",
+    );
+  const signers = new Map(rows.map((one) => [`${one.authorityId}/${one.keyVersion}`, one]));
+  for (const { authorityId, keyVersion } of signers.values()) await writeList(ctx, authorityId!, keyVersion!);
+  const current = rows.some((one) => one.version === row.version);
+  const [next] = current
+    ? await ctx.tx
+        .update(certificates)
+        .set({ state: "revoked", nextTryAt: null, problem: null })
+        .where(eq(certificates.id, row.id))
+        .returning()
+    : [row];
+  ctx.note({ target: row.name, versions: rows.map((one) => one.version), reason });
+  ctx.emit("certificate.revoked", { ...eventOf(next!), reason });
+  return next!;
+}
+
+// ---- What needs a yes first ----
+
+type Stored = { profile: string; wish: Wish };
+async function ask(ctx: Context, profile: ProfileRow, plan: Plan, wish: Wish, reason: string) {
+  const { kind, id: requester } = ctx.actor.principal;
+  const certificate = {
+    profile: profile.name,
+    names: plan.names,
+    commonName: plan.subject.commonName ?? null,
+    days: plan.days,
+    usages: plan.usages,
+  };
+  // A program that asks again every minute is one question.
+  const [same] = wish.request
+    ? []
+    : await ctx.tx
+        .select({ id: requests.id })
+        .from(requests)
+        .where(
+          and(
+            eq(requests.projectId, ctx.project.row.id),
+            eq(requests.kind, "certificate"),
+            eq(requests.status, "open"),
+            eq(requests.requesterKind, kind),
+            eq(requests.requesterId, requester),
+            gt(requests.expiresAt, new Date()),
+            sql`${requests.summary}->'certificate' = ${JSON.stringify(certificate)}::jsonb`,
+          ),
+        )
+        .limit(1);
+  if (same) return same.id;
+  const id = Bun.randomUUIDv7();
+  const content: Stored = { profile: profile.id, wish };
+  await ctx.tx.insert(requests).values({
+    id,
+    orgId: ctx.org.id,
+    projectId: ctx.project.row.id,
+    kind: "certificate",
+    steps: profile.steps,
+    requesterKind: kind,
+    requesterId: requester,
+    requesterName: ctx.actor.name,
+    reason,
+    content: (await ctx.project.keys()).seal(JSON.stringify(content), { request: id }),
+    summary: { environment: "", certificate },
+    expiresAt: new Date(Date.now() + 7 * DAY),
+  });
+  await opened(ctx, id);
+  ctx.note({ request: id });
+  return id;
+}
+/** Everybody said yes. `ctx` is the one who asked, and everything is looked at again. */
+export async function issueApproved(
+  ctx: Context,
+  content: Stored,
+  need: (action: ProjectAction, name: string) => void,
+) {
+  const profile = await profileOf(ctx, content.profile);
+  need("certificates.issue", profile.name);
+  await issue(ctx, profile, content.wish, { approved: true });
+}
+export type StoredCertificate = Stored;
+
+// ---- How it is shown ----
+
+const third = sql`least(interval '30 days', (${certificates.endsAt} - ${certificates.startsAt}) / 3)`;
+/** In SQL, so a list can be asked for one state. */
+export const stateOf = sql<State>`case
+  when ${certificates.state} = 'revoked' then 'revoked'
+  when ${certificates.version} = 0 then ${certificates.state}
+  when ${certificates.endsAt} <= now() then 'ended'
+  when ${certificates.endsAt} - ${third} <= now() then 'ending'
+  else 'good' end`;
+type State = AnswerInput<typeof contract.certificates.list>["items"][number]["state"];
+export type Shown = {
+  row: CertificateRow;
+  state: State;
+  profile: { id: string; name: string } | null;
+  authority: { id: string; name: string } | null;
+};
+export const shownFields = {
+  row: certificates,
+  state: stateOf,
+  profile: { id: certificateProfiles.id, name: certificateProfiles.name },
+  authority: { id: certificateAuthorities.id, name: certificateAuthorities.name },
+};
+export const shown = (ctx: Pick<Context, "tx">) =>
+  ctx.tx
+    .select(shownFields)
+    .from(certificates)
+    .leftJoin(certificateProfiles, eq(certificateProfiles.id, certificates.profileId))
+    .leftJoin(certificateAuthorities, eq(certificateAuthorities.id, certificates.authorityId))
+    .$dynamic();
+export const summaryOf = ({
+  row,
+  state,
+  profile,
+  authority,
+}: Shown): AnswerInput<typeof contract.certificates.list>["items"][number] => ({
+  id: row.id,
+  name: row.name,
+  names: row.names,
+  state,
+  profile,
+  authority,
+  via: row.via,
+  owner: { kind: row.ownerKind, name: row.ownerName },
+  keyKind: row.keyKind,
+  hasKey: row.hasKey,
+  usages: row.usages as Usage[],
+  renewDays: row.renewDays,
+  version: row.version,
+  startsAt: row.startsAt?.toISOString() ?? null,
+  endsAt: row.endsAt?.toISOString() ?? null,
+  nextTryAt: row.nextTryAt?.toISOString() ?? null,
+  problem: row.problem,
+  createdAt: row.createdAt.toISOString(),
+});
+export async function detailsOf(
+  ctx: Pick<Context, "tx">,
+  id: string,
+): Promise<AnswerInput<typeof contract.certificates.get>> {
+  const [one] = await shown(ctx).where(eq(certificates.id, id));
+  const versions = await ctx.tx
+    .select()
+    .from(certificateVersions)
+    .where(eq(certificateVersions.certificateId, id))
+    .orderBy(desc(certificateVersions.version))
+    .limit(100);
+  return {
+    ...summaryOf(one!),
+    subject: one!.row.subject,
+    versions: versions.map((version) => ({
+      version: version.version,
+      state: version.revokedAt
+        ? ("revoked" as const)
+        : !version.certificate
+          ? ("ordering" as const)
+          : version.endsAt! <= new Date()
+            ? ("ended" as const)
+            : ("on" as const),
+      certificate: version.certificate,
+      chain: version.chain,
+      serial: version.serial,
+      fingerprint: version.fingerprint,
+      startsAt: version.startsAt?.toISOString() ?? null,
+      endsAt: version.endsAt?.toISOString() ?? null,
+      revokedAt: version.revokedAt?.toISOString() ?? null,
+      reason: version.reason,
+      createdAt: version.createdAt.toISOString(),
+    })),
+  };
+}
+/** A certificate that this caller may do this with. Somebody who may not even see it learns nothing. */
+export async function certificateOf(ctx: Context, name: string, action: ProjectAction, lock = false) {
+  if (lock)
+    await ctx.tx.execute(
+      sql`select from certificates where project_id = ${ctx.project.row.id} and id::text = ${name} for update`,
+    );
+  const [found] = await shown(ctx).where(
+    and(eq(certificates.projectId, ctx.project.row.id), or(sql`${certificates.id}::text = ${name}`)),
+  );
+  const place = placeOf(found?.profile?.name);
+  if (!found || !(ctx.project.can("certificates.read", place) || ctx.project.can(action, place)))
+    throw notFound("The certificate");
+  ctx.project.can(action, place) || refuse(action, { name: found.profile?.name ?? "" });
+  ctx.note({ target: found.row.name });
+  return found;
+}
+/** Those between the certificate and the root, and the root apart: a server sends the first and nobody needs the second from it. */
+export function chainParts(chain: string) {
+  const all = pemsIn(chain);
+  const root = all.find((pem) => readCertificate(pem).selfSigned);
+  return { chain: all.filter((pem) => pem !== root).join(""), root: root ?? null };
+}

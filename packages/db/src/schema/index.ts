@@ -1,6 +1,7 @@
 export * from "./access";
 export * from "./agents";
 export * from "./billing";
+export * from "./certificates";
 export * from "./credentials";
 export * from "./delivery";
 export * from "./events";

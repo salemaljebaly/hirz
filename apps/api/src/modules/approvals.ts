@@ -25,6 +25,7 @@ import { mayGive } from "../core/give";
 import type { JobData } from "../core/jobs";
 import type { Api } from "../core/server";
 import { askOutside } from "./auto-approval";
+import { issueApproved, type StoredCertificate } from "./certificates/issue";
 import { adminsOf, inform, peopleIn } from "./notices";
 import { beginApproved } from "./rotations/engine";
 import type { Listed, StoredChange } from "./secrets/change";
@@ -34,7 +35,8 @@ import { applyWishes, openContent, type Wish } from "./secrets/store";
 type Row = typeof requests.$inferSelect;
 type Policy = typeof policies.$inferSelect;
 type StoredAccess = { rules: Rule[]; hours: number; path: string; actions: string[] };
-type Summary = { environment: string; changes?: Listed[] } & Record<string, unknown>;
+type AskedCertificate = AnswerInput<typeof contract.requests.get>["certificate"];
+type Summary = { environment: string; changes?: Listed[]; certificate?: AskedCertificate } & Record<string, unknown>;
 
 const showPolicy = (row: Policy): AnswerInput<typeof contract.policies.create> => ({
   ...row,
@@ -55,12 +57,14 @@ async function viewerOf(ctx: Context, project: Pick<ProjectContext, "can">): Pro
     : [];
   return { id, groupIds: mine.map((g) => g.id), project };
 }
+/** Who decides where a step names nobody. */
+const keeps = { access: "access.manage", change: "policies.manage", certificate: "certificates.manage" } as const;
 const isApprover = (step: PolicyStep | undefined, kind: Row["kind"], viewer: Viewer) =>
   !!step &&
   !!viewer.id &&
   (step.approvers.length
     ? step.approvers.some((a) => (a.kind === "user" ? a.id === viewer.id : viewer.groupIds.includes(a.id)))
-    : viewer.project.can(kind === "access" ? "access.manage" : "policies.manage"));
+    : viewer.project.can(keeps[kind]));
 
 /** The first step that does not have enough approvals yet. */
 const waitingStep = (row: Row, given: { step: number; decision: string }[]) => {
@@ -130,7 +134,10 @@ async function approversOf(ctx: Context, row: Row, step: number): Promise<string
 }
 type Told = "request-open" | "request-closed" | "request-glass";
 const tell = async (ctx: Context, kind: Told, row: Row, people: string[]) => {
-  const { environment, path } = row.summary as { environment: string; path?: string };
+  const { environment, path, certificate } = row.summary as Summary & { path?: string };
+  const place = certificate
+    ? [...certificate.names, certificate.commonName][0]
+    : `${environment}${path && path !== "/" ? path : ""}`;
   const { name, slug } = ctx.project.row;
   await inform({ tx: ctx.tx, jobs: ctx.services.jobs }, { orgId: ctx.org.id, projectId: row.projectId }, people, {
     kind,
@@ -138,8 +145,9 @@ const tell = async (ctx: Context, kind: Told, row: Row, people: string[]) => {
     data: {
       who: row.requesterName,
       project: name,
-      place: `${name}, ${environment}${path && path !== "/" ? path : ""}`,
+      place: `${name}, ${place}`,
       reason: row.reason,
+      ...(certificate && { certificate: "yes" }),
       status: row.status,
       access: row.kind === "access" ? "yes" : "",
     },
@@ -215,6 +223,21 @@ async function carryOut(ctx: Context, row: Row, more: Partial<Row> = {}): Promis
       expiresAt: new Date(Date.now() + hours * 3_600_000),
     });
     return close(ctx, row, "approved", more);
+  }
+  if (row.kind === "certificate") {
+    const wish = await contentOf<StoredCertificate>(ctx, row);
+    try {
+      await ctx.tx.transaction((tx) =>
+        issueApproved({ ...ctx, tx, actor: requester.actor, project: ctx.project }, wish, (action, name) =>
+          requester.project.need(action, { environment: "", path: "", name, tags: [] }),
+        ),
+      );
+    } catch (error) {
+      if (!(error instanceof Refusal)) throw error;
+      ctx.note({ refused: error.message });
+      return close(ctx, row, error.code === "not_allowed" ? "refused" : "outdated", more);
+    }
+    return close(ctx, row, "merged", more);
   }
   const change = await contentOf<StoredChange>(ctx, row);
   const [environment] = await ctx.tx.select().from(environments).where(eq(environments.id, change.environmentId));
@@ -408,6 +431,7 @@ export function approvalsModule(api: Api) {
         ticket: row.ticket,
         auto: row.autoState,
         access: row.kind === "access" ? await contentOf<StoredAccess>(ctx, row) : null,
+        certificate: (row.summary as Summary).certificate ?? null,
         changes: row.kind === "change" ? await changesOf(ctx, row, query.reveal) : [],
         approvals,
         reviews: given.map((r) => ({

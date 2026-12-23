@@ -1,5 +1,5 @@
 import { createSecureContext, type SecureContext } from "node:tls";
-import { Authority as Issuer, keyPem, newPair } from "@hirz/certificates";
+import { Authority as Issuer, newPair, type Pair } from "@hirz/certificates";
 
 const DAY = 86_400_000;
 /** What a proxy keeps between two starts, so agents need not learn to trust it again. */
@@ -14,8 +14,7 @@ export class Authority {
   readonly #hosts = new Map<string, { context: Promise<SecureContext>; until: number }>();
   private constructor(
     private readonly issuer: Issuer,
-    private readonly own: CryptoKeyPair,
-    private readonly ownPem: string,
+    private readonly own: Pair,
   ) {}
   get certificate() {
     return this.issuer.certificate;
@@ -31,11 +30,10 @@ export class Authority {
     return Authority.#with(await Issuer.make(name));
   }
   static async read(kept: Kept): Promise<Authority> {
-    return Authority.#with(await Issuer.read(kept));
+    return Authority.#with(Issuer.read(kept));
   }
   static async #with(issuer: Issuer) {
-    const own = await newPair("ec");
-    return new Authority(issuer, own, await keyPem(own.privateKey));
+    return new Authority(issuer, await newPair("ecdsa-p256"));
   }
 
   for(host: string): Promise<SecureContext> {
@@ -48,10 +46,10 @@ export class Authority {
     return context;
   }
   async #sign(host: string) {
-    const certificate = await this.issuer.sign({
+    const certificate = this.issuer.sign({
       name: "On the way through a proxy for agents",
       ...{ days: 7, for: "server", names: [host], key: this.own.publicKey },
     });
-    return createSecureContext({ key: this.ownPem, cert: `${certificate}${this.certificate}` });
+    return createSecureContext({ key: this.own.key, cert: `${certificate}${this.certificate}` });
   }
 }

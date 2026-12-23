@@ -57,6 +57,13 @@
       "when": 1798010044470,
       "tag": "0007_kmip",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798014123949,
+      "tag": "0008_certificates",
+      "breakpoints": true
     }
   ]
 }

@@ -42,6 +42,7 @@ function View({
 }) {
   const t = useTranslations("requests");
   const common = useTranslations("common");
+  const certificates = useTranslations("certificates");
   const actionName = useActionName();
   const { actor } = useSession();
   const { ago, full } = useDates();
@@ -77,7 +78,11 @@ function View({
       description={
         <>
           {mine ? t("byMe") : t("by", { name: request.requester.name })} · {request.project.name} ·{" "}
-          <span dir="ltr">{request.environment}</span> ·{" "}
+          {request.environment && (
+            <>
+              <span dir="ltr">{request.environment}</span> ·{" "}
+            </>
+          )}
           <time dateTime={request.createdAt} title={full(request.createdAt)}>
             {ago(request.createdAt)}
           </time>
@@ -135,6 +140,29 @@ function View({
                 </dd>
               </>
             )}
+          </dl>
+        </Setting>
+      )}
+      {request.certificate && (
+        <Setting title={t("wantsCertificate")}>
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2.5">
+            <dt className="text-muted">{certificates("names")}</dt>
+            <dd className="flex flex-wrap gap-x-3 gap-y-1">
+              {(request.certificate.names.length
+                ? request.certificate.names
+                : [request.certificate.commonName ?? ""]
+              ).map((name) => (
+                <Code key={name} className="break-all">
+                  {name}
+                </Code>
+              ))}
+            </dd>
+            <dt className="text-muted">{certificates("rule")}</dt>
+            <dd>
+              <Code>{request.certificate.profile}</Code>
+            </dd>
+            <dt className="text-muted">{t("howLong")}</dt>
+            <dd>{certificates("forDays", { days: request.certificate.days })}</dd>
           </dl>
         </Setting>
       )}
