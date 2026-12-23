@@ -179,16 +179,17 @@ class Live {
 
   message(data: string | Buffer) {
     if (typeof data !== "string") return void this.#stream?.arrive(data);
-    let said: FromThem;
     try {
-      said = JSON.parse(data);
+      this.#take(JSON.parse(data));
     } catch {
-      return this.close("This is no message of a session.");
+      this.close("This is no message of a session.");
     }
-    if (said.took) (this.#screen ?? this.#stream)?.took(said.took);
-    if (Array.isArray(said.input)) this.#screen?.input(said.input);
-    if (said.size) this.#resize?.(sizeOf(said.size));
-    if (said.run !== undefined && said.text) void this.#run(said.run, said.text);
+  }
+  #take({ took, input, size, run, text }: FromThem) {
+    if (took) (this.#screen ?? this.#stream)?.took(took);
+    if (Array.isArray(input)) this.#screen?.input(input);
+    if (size) this.#resize?.(sizeOf(size));
+    if (run !== undefined && text) void this.#run(run, text);
   }
   async #run(run: number, text: string) {
     // One after the other, as in every console. Whoever sends two at once made a mistake.

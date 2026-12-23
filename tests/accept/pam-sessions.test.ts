@@ -155,6 +155,22 @@ test("whoever loses the right to start one loses the one that runs", async () =>
   });
 }, 60_000);
 
+test("a token is worth nothing in a network that the organisation does not allow", async () => {
+  const { token } = await bench.start("web-1");
+  const shell = await terminal(token);
+  const database = bench.server.database;
+  await database.admin(`update organizations set settings = settings || '{"allowedNetworks":["10.9.0.0/16"]}'`);
+  try {
+    expect(await fails(bench.join(token, "terminal"))).toContain("does not allow your network");
+  } finally {
+    await database.admin("update organizations set settings = settings - 'allowedNetworks'");
+  }
+  // The one that was there goes on, until it says something that is no message.
+  await shell.type("echo a''live\n", "alive");
+  shell.say(null as never);
+  expect(await shell.over).toContain("no message of a session");
+}, 60_000);
+
 test("nothing happens that cannot be recorded", async () => {
   const { session, token } = await bench.start("web-1");
   const shell = await terminal(token);

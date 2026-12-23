@@ -195,11 +195,9 @@ export class Visits {
     return this.visit(found.row, found.login, caller);
   }
   async visit(row: SessionRow, login: Login, caller: Caller): Promise<Visit> {
-    const known = this.#all.get(row.id);
-    if (known) return known;
     const { services } = this;
-    const road = await wayOf(services, login);
-    const made = new Visit(services, row, login, road, caller);
+    // Each connection is asked about, because the next one may come from another network.
+    const made = this.#all.get(row.id) ?? new Visit(services, row, login, await wayOf(services, login), caller);
     const allowed = await made.as(async (ctx) => {
       needOpen(ctx.org);
       needNetwork(ctx.org, caller.ip);

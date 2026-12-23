@@ -108,7 +108,12 @@ test("agents get in only where a template lets them, and only when they may use 
   // A session belongs to whoever started it, and an agent sees no recording and no credential.
   const { session } = await bench.start("web-1", bench.nour);
   expect((await refused(run(session.id, "echo hello"))).code).toBe("not_allowed");
+  // Not even that of the person whose agent it is, where the rules let only people in.
+  const theirs = await bench.start("people-only", bench.boss);
+  expect((await refused(run(theirs.session.id, "echo hello"))).code).toBe("not_allowed");
   const own = await bench.start("web-1", agent);
+  // Nor the other way round: what an agent did and what its person did stay apart.
+  expect((await refused(run(own.session.id, "echo hello", bench.boss))).code).toBe("not_allowed");
   const at = { project: bench.project, session: own.session.id };
   expect((await refused(agent.call(accountSessions.recording, { ...at, query: {} }))).status).toBe(403);
   expect((await refused(agent.call(accountSessions.credential, at))).status).toBe(403);

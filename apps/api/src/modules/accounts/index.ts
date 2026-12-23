@@ -284,8 +284,14 @@ export function accountsModule(api: Api) {
   });
 
   // Sessions ------------------------------------------------------------------
-  const isMine = (ctx: Context, { principalKind, principalId }: SessionRow) =>
-    principalKind === ctx.actor.principal.kind && principalId === ctx.actor.principal.id;
+  const started = ({ actor }: Context, { holderKind, holderId }: SessionRow) =>
+    holderKind === actor.kind && holderId === actor.id;
+  /** A person also looks after what their agents started. An agent knows only its own. */
+  const isMine = (ctx: Context, row: SessionRow) =>
+    started(ctx, row) ||
+    (ctx.actor.kind !== "agent" &&
+      row.principalKind === ctx.actor.principal.kind &&
+      row.principalId === ctx.actor.principal.id);
   const spot = (row: SessionRow) => ({ environment: row.environment, path: row.path, name: row.accountName });
   const showSession = (ctx: Context, row: SessionRow): ShownSession => ({
     ...{ id: row.id, environment: row.environment, path: row.path, reason: row.reason, state: row.state },
@@ -309,7 +315,8 @@ export function accountsModule(api: Api) {
     const mine = !!row && isMine(ctx, row);
     if (!row || !(mine || can("sessions.read", spot(row)) || can("sessions.manage", spot(row))))
       throw notFound("The session");
-    if (why === "use" && !mine) throw new Refusal("not_allowed", "Only whoever started a session can use it.");
+    if (why === "use" && !started(ctx, row))
+      throw new Refusal("not_allowed", "Only whoever started a session can use it.");
     if (why === "end" && !mine && !can("sessions.manage", spot(row))) refuse("sessions.manage", spot(row));
     if (why !== "look" && row.state === "ended") throw new Refusal("conflict", "This session has ended.");
     return row;
