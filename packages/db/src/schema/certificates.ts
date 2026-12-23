@@ -50,7 +50,7 @@ export const certificateAuthorities = pgTable(
     /** The newest one that signs. 0 while the first one waits for its certificate. */
     version: integer().notNull().default(0),
     nextRenewalAt: time(),
-    connectionId: uuid().references(() => connections.id, { onDelete: "restrict" }),
+    connectionId: uuid().references(() => connections.id),
     settings: jsonb().$type<Record<string, unknown>>().notNull().default({}),
     /** For how many days of the end people were told last. */
     toldDays: integer(),
@@ -59,7 +59,7 @@ export const certificateAuthorities = pgTable(
   },
   (t) => [
     inProject(t),
-    foreignKey({ columns: [t.orgId, t.parentId], foreignColumns: [t.orgId, t.id] }).onDelete("restrict"),
+    foreignKey({ columns: [t.orgId, t.parentId], foreignColumns: [t.orgId, t.id] }),
     unique().on(t.projectId, t.name),
     unique().on(t.orgId, t.id),
     index().on(t.parentId),
@@ -140,7 +140,7 @@ export const certificateProfiles = pgTable(
     foreignKey({
       columns: [t.orgId, t.authorityId],
       foreignColumns: [certificateAuthorities.orgId, certificateAuthorities.id],
-    }).onDelete("restrict"),
+    }),
     unique().on(t.projectId, t.name),
     unique().on(t.orgId, t.id),
     index().on(t.authorityId),
@@ -311,8 +311,8 @@ export const certificateSearches = pgTable(
     name: text().notNull(),
     kind: text().$type<"network" | "kubernetes" | "server">().notNull(),
     settings: jsonb().$type<Record<string, unknown>>().notNull(),
-    gatewayId: uuid().references(() => gateways.id, { onDelete: "restrict" }),
-    connectionId: uuid().references(() => connections.id, { onDelete: "restrict" }),
+    gatewayId: uuid().references(() => gateways.id),
+    connectionId: uuid().references(() => connections.id),
     everyHours: integer(),
     nextRunAt: time(),
     /** Somebody is looking until then. After that they were killed, and somebody else may begin. */
