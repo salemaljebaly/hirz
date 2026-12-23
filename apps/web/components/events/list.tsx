@@ -45,11 +45,12 @@ function Line({ event }: { event: ProjectEvent }) {
   const { ago, full } = useDates();
   const { changes = [], more = 0, ...data } = event.data as Data;
   const names = {
+    ...Object.fromEntries(Object.entries(data).filter(([, value]) => typeof value === "string")),
     who: event.by.name,
     name: String(data.name ?? ""),
     environment: String(data.environment ?? ""),
     requester: String(data.requester ?? ""),
-    count: changes.length + more,
+    count: Number(data.count ?? changes.length + more),
     days: Number(data.days),
   };
   const says = (): string => {

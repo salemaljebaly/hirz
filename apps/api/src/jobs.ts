@@ -18,6 +18,7 @@ import { dueKeys } from "./modules/keys/engine";
 import { sendMail } from "./modules/notices";
 import { remind } from "./modules/reminders";
 import { dueRotations, runRotation } from "./modules/rotations/engine";
+import { dueRepositories, readRepository } from "./modules/scanning/read";
 import { dueSyncs, runSync } from "./modules/syncs/engine";
 
 type Handler<N extends JobName> = (services: Services, data: JobData[N]) => Promise<void>;
@@ -39,6 +40,8 @@ const handlers: { [N in JobName]?: Handler<N> } = {
   "keys.due": dueKeys,
   "certificates.due": dueCertificates,
   "certificates.order": runOrder,
+  "repositories.read": readRepository,
+  "repositories.due": dueRepositories,
   "certificates.search": runSearch,
   "certificates.searches": dueSearches,
   "certificates.deliver": runDelivery,

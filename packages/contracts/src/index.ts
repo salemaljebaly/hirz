@@ -23,6 +23,7 @@ import { migrations } from "./migrations";
 import { agents, devices, jobs, organizations, tokens } from "./organizations";
 import { folders, projects, rules, secrets, shares } from "./projects";
 import { rotations } from "./rotations";
+import { leaks, repositories } from "./scanning";
 import { server } from "./server";
 import { directories, oauthApps, signIn } from "./sign-in";
 import { syncs } from "./syncs";
@@ -51,6 +52,7 @@ export * from "./plans";
 export * from "./projects";
 export * from "./rotations";
 export * from "./route";
+export * from "./scanning";
 export * from "./server";
 export * from "./sign-in";
 export * from "./syncs";
@@ -100,6 +102,8 @@ export const contract = {
   certificateSearches,
   certificateDeliveries,
   certificates,
+  repositories,
+  leaks,
   migrations,
   webhooks,
   events,

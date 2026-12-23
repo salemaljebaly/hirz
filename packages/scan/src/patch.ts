@@ -16,6 +16,18 @@ export function fingerprint(path: string, { rule, value }: Finding, text: string
   const hash = (content: string) => new Bun.CryptoHasher("sha256").update(content).digest("hex");
   return `${hash(JSON.stringify([path, rule, line])).slice(0, 14)}${hash(JSON.stringify([path, value])).slice(0, 2)}`;
 }
+/** Pictures and programs have a zero somewhere at their start. git tells them by the same sign. */
+export const isText = (bytes: Uint8Array) => !bytes.subarray(0, 8000).includes(0);
+/** The file of a repository that says which findings may stay. */
+export const allowedName = ".hirz-allow";
+/** One line each: the fingerprint, and after a `#` why it may stay. */
+export const allowedIn = (text: string) =>
+  new Set(
+    text
+      .split("\n")
+      .map((line) => line.replace(/#.*/, "").trim())
+      .filter(Boolean),
+  );
 export const scanFile = (text: string, place: Place): Found[] =>
   scan(text, place.path).map((one) => ({ ...one, ...place, fingerprint: fingerprint(place.path, one, text, one.at) }));
 

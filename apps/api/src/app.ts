@@ -29,6 +29,7 @@ import { oauthAppsModule } from "./modules/oauth-apps";
 import { organizationsModule } from "./modules/organizations";
 import { projectsModule } from "./modules/projects";
 import { rotationsModule } from "./modules/rotations";
+import { scanningModule } from "./modules/scanning";
 import { secretsModule } from "./modules/secrets";
 import { serverModule } from "./modules/server";
 import { sharesModule } from "./modules/shares";
@@ -95,6 +96,7 @@ export function createApi(services: Services): Api {
   dynamicModule(api);
   rotationsModule(api);
   decoysModule(api);
+  scanningModule(api);
   keysModule(api);
   certificatesModule(api);
   kmipModule(api);

@@ -2,12 +2,13 @@ import { createSign } from "node:crypto";
 import type { ConnectionSettings } from "@hirz/contracts";
 import { sealedBox } from "@hirz/crypto";
 import { bearer, type Fetch, orNone, part, type Rest, renewing, rest, slashless } from "../http";
+import { type GitHubDoor, githubRepositories } from "../repositories/github";
 import { type Choice, named, oneByOne, pages, syncing } from "../sync";
 
 const facts = { "x-github-api-version": "2026-03-10", accept: "application/vnd.github+json" };
 type Secret = { name: string; updated_at: string };
 
-function github(api: Rest, check: () => Promise<string>) {
+function github(api: Rest, check: () => Promise<string>, door: GitHubDoor) {
   /** Lists come in pages of a hundred. */
   const all = <T>(path: string, field?: string) => {
     const sign = path.includes("?") ? "&" : "?";
@@ -17,13 +18,14 @@ function github(api: Rest, check: () => Promise<string>) {
       return { items, next: items.length === 100 ? page + 1 : null };
     });
   };
-  return { api, all, check };
+  return { api, all, check, repositories: githubRepositories(api, all, door) };
 }
 export type GitHub = ReturnType<typeof github>;
 
 export function githubToken({ token, url }: ConnectionSettings<"github">, send: Fetch): GitHub {
-  const api = rest("GitHub", slashless(url), { ...facts, ...bearer(token) }, send);
-  return github(api, async () => (await api("GET", "/user")).login);
+  const base = slashless(url);
+  const api = rest("GitHub", base, { ...facts, ...bearer(token) }, send);
+  return github(api, async () => (await api("GET", "/user")).login, { base, send, password: async () => token });
 }
 export function githubApp(settings: ConnectionSettings<"github-app">, send: Fetch) {
   const base = slashless(settings.url);
@@ -39,11 +41,12 @@ export function githubApp(settings: ConnectionSettings<"github-app">, send: Fetc
     return { token: answer.token as string, until: Date.parse(answer.expires_at) };
   });
   const api = rest("GitHub", base, async () => ({ ...facts, ...bearer((await token()).token) }), send);
-  const service = github(api, async () => {
+  const account = async () => {
     const { slug } = await app("GET", "/app");
     await token();
     return `${slug}[bot]`;
-  });
+  };
+  const service = github(api, account, { base, send, app: true, password: async () => (await token()).token });
   return Object.assign(service, {
     /** A token with fewer rights than the app has. */
     tokenFor: (body: object): Promise<{ token: string; expires_at: string }> =>

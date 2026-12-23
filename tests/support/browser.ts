@@ -134,6 +134,15 @@ export async function accessibilityProblems(page: Page) {
   });
   if (blanks?.length) return blanks.map((blank) => `not filled in: ${blank}`);
   await page.evaluate(axe.source);
+  // Half faded out is not what anybody reads. What turns for ever is not waited for.
+  await page.evaluate(() =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((one) => Number.isFinite(one.effect?.getComputedTiming().endTime))
+        .map((one) => one.finished),
+    ),
+  );
   const { violations } = await page.evaluate(() =>
     (window as unknown as { axe: typeof axe }).axe.run(document, { resultTypes: ["violations"] }),
   );

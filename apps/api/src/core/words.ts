@@ -70,6 +70,9 @@ export const words: Record<Language, Words> = {
       "certificate-ending": (data) => ends.en(data),
       "delivery-failed": ({ name, to, project }) =>
         `The certificate for ${name} in ${project} does not arrive at ${to}`,
+      "leaks-found": ({ name, project, count: n }) =>
+        n === "1" ? `A secret leaked into ${name} (${project})` : `${n} secrets leaked into ${name} (${project})`,
+      "repository-failed": ({ name, project }) => `The repository ${name} in ${project} cannot be read any more`,
       "payment-failed": ({ place }) => `The payment for ${place} did not work. Look at the card, or enter another one`,
       "plan-ended": ({ place }) => `${place} is on the free plan now, because it was not paid. Nothing was deleted`,
       "requests-over": ({ place, max }) => `${place} used more than the ${max} requests of its plan this month`,
@@ -108,6 +111,15 @@ export const words: Record<Language, Words> = {
         `The certificate for ${name} in ${project} arrives at ${to} again`,
       "certificate.ending": (data) => ends.en(data),
       "authority.ending": (data) => ends.en({ ...data, kind: "authority" }),
+      "leaks.found": ({ name, count: n, project }) =>
+        n === "1" ? `A secret leaked into ${name} (${project})` : `${n} secrets leaked into ${name} (${project})`,
+      "leak.closed": ({ title, name, as }) =>
+        as === "changed"
+          ? `The ${title} that leaked into ${name} opens nothing any more`
+          : `The ${title} in ${name} may stay`,
+      "repository.failed": ({ name, project, problem }) =>
+        `The repository ${name} in ${project} cannot be read: ${problem}`,
+      "repository.recovered": ({ name, project }) => `The repository ${name} in ${project} is read again`,
       "webhook.test": ({ project }) => `This is a test. Events of ${project} arrive here`,
     },
     statuses: {
@@ -146,6 +158,9 @@ export const words: Record<Language, Words> = {
       "agent-asks": ({ agent, title }) => `الوكيل ${x(agent)} ينتظر موافقتك: ${x(title)}`,
       "certificate-ending": (data) => ends.ar(data),
       "delivery-failed": ({ name, to, project }) => `شهادة ${x(name)} في ${x(project)} لا تصل إلى ${x(to)}`,
+      "leaks-found": ({ name, project, count: n }) =>
+        n === "1" ? `تسرّب سر إلى ${x(name)} (${x(project)})` : `أسرار تسرّبت إلى ${x(name)} (${x(project)}): ${n}`,
+      "repository-failed": ({ name, project }) => `لم نعد نستطيع قراءة المستودع ${x(name)} في ${x(project)}`,
       "payment-failed": ({ place }) => `لم تنجح دفعة ${x(place)}. راجع البطاقة أو أدخل غيرها`,
       "plan-ended": ({ place }) => `${x(place)} الآن على الخطة المجانية لأنها لم تُدفع. لم يُحذف شيء`,
       "requests-over": ({ place, max }) => `استعملت ${x(place)} أكثر من ${x(max)} طلب في خطتها هذا الشهر`,
@@ -183,6 +198,15 @@ export const words: Record<Language, Words> = {
       "delivery.recovered": ({ name, to, project }) => `عادت شهادة ${x(name)} في ${x(project)} تصل إلى ${x(to)}`,
       "certificate.ending": (data) => ends.ar(data),
       "authority.ending": (data) => ends.ar({ ...data, kind: "authority" }),
+      "leaks.found": ({ name, count: n, project }) =>
+        n === "1" ? `تسرّب سر إلى ${x(name)} (${x(project)})` : `أسرار تسرّبت إلى ${x(name)} (${x(project)}): ${n}`,
+      "leak.closed": ({ title, name, as }) =>
+        as === "changed"
+          ? `${x(title)} الذي تسرّب إلى ${x(name)} لم يعد يفتح شيئًا`
+          : `${x(title)} في ${x(name)} مسموح ببقائه`,
+      "repository.failed": ({ name, project, problem }) =>
+        `لا يمكن قراءة المستودع ${x(name)} في ${x(project)}: ${x(problem)}`,
+      "repository.recovered": ({ name, project }) => `عادت قراءة المستودع ${x(name)} في ${x(project)}`,
       "webhook.test": ({ project }) => `هذه تجربة. أحداث ${x(project)} تصل إلى هنا`,
     },
     statuses: {

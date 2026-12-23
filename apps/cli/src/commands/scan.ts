@@ -1,11 +1,20 @@
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { skippedFolders } from "@hirz/formats";
-import { cover, type Found, logFormat, patchOptions, scanFile, scanPatch } from "@hirz/scan";
+import {
+  allowedIn,
+  allowedName,
+  cover,
+  type Found,
+  isText,
+  logFormat,
+  patchOptions,
+  scanFile,
+  scanPatch,
+} from "@hirz/scan";
 import { command } from "../command";
 import { exits, type Output, Stop, usage } from "../output";
 
-const allowedName = ".hirz-allow";
 const largest = 5_000_000;
 type Count = { files: number; commits: number };
 
@@ -53,7 +62,7 @@ function* readFiles(folder: string, paths: string[], seen: Count, left: (path: s
       continue;
     }
     const bytes = readFileSync(full);
-    if (bytes.subarray(0, 8000).includes(0)) continue; // A picture or a program.
+    if (!isText(bytes)) continue;
     seen.files++;
     yield* scanFile(bytes.toString("utf8"), { path });
   }
@@ -89,14 +98,6 @@ function install(folder: string, out: Output) {
   out.print({ hook: path, changed: true }, `Every commit here is now checked first. The hook is ${path}.`);
 }
 
-/** One line each: the fingerprint, and after a `#` why it may stay. */
-const allowedIn = (path: string) =>
-  new Set(
-    (existsSync(path) ? readFileSync(path, "utf8") : "")
-      .split("\n")
-      .map((line) => line.replace(/#.*/, "").trim())
-      .filter(Boolean),
-  );
 const where = (one: Found) =>
   `${one.path}:${one.line}:${one.column}${one.commit ? ` in ${one.commit.slice(0, 10)}` : ""}`;
 
@@ -151,7 +152,7 @@ export const scan = command({
             (path) => large.push(path),
           );
     const allowedAt = join(root, allowedName);
-    const allowed = allowedIn(allowedAt);
+    const allowed = allowedIn(existsSync(allowedAt) ? readFileSync(allowedAt, "utf8") : "");
     const all = new Map<string, Found>();
     let passed = 0;
     for await (const one of found) {

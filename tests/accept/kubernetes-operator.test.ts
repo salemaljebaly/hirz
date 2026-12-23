@@ -10,7 +10,7 @@ beforeAll(async () => {
   it = await operated(["injector.enabled=false"]);
   await it.set({ PASSWORD: "one", HOST: "db.example", TOKEN: "abc" });
 }, 180_000);
-afterAll(() => it?.stop());
+afterAll(() => it?.stop(), 60_000);
 
 const own = (name: string, spec: object, kind = "HirzSecret") => {
   const { environment, ...place } = it.place;

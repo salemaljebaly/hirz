@@ -47,7 +47,12 @@ export function describe({ settings }: Pick<Services, "settings">, { event, lang
   });
   const names = changes.slice(0, 20).map(({ name }) => name);
   if (changes.length + (about.more ?? 0) > names.length) names.push("…");
-  const page = kind.startsWith("request.") ? `/requests/${project.slug}/${about.id}` : `/projects/${project.slug}`;
+  const own = `/projects/${project.slug}`;
+  const page = kind.startsWith("request.")
+    ? `/requests/${project.slug}/${about.id}`
+    : /^(leaks?|repository)\./.test(kind)
+      ? `${own}/leaks`
+      : own;
   return { title: sentence, names, link: settings.HIRZ_URL + page, look: say.look };
 }
 const plain = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

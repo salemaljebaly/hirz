@@ -20,6 +20,7 @@ export { type DnsEntry, type DnsZones, dnsZones } from "./dns";
 export * from "./gcp";
 export * from "./http";
 export type { Decoy, DecoyUse } from "./identities/decoys";
+export * from "./repositories";
 export * from "./root-key";
 export * from "./safe";
 export type { AwsService } from "./services/aws";

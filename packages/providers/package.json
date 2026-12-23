@@ -28,6 +28,7 @@
     "vertica-nodejs": "1.1.4"
   },
   "devDependencies": {
+    "@hirz/scan": "workspace:*",
     "@types/ssh2": "1.15.6"
   }
 }

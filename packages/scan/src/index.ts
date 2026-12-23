@@ -23,7 +23,7 @@ export type Finding = {
 /** Written by a program from other files, so a random text in them is a checksum. */
 const lockFile =
   /(?:^|\/)(?:package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lock|deno\.lock|go\.sum|Cargo\.lock|poetry\.lock|uv\.lock|Pipfile\.lock|composer\.lock|Gemfile\.lock|Podfile\.lock|pubspec\.lock|packages\.lock\.json|flake\.lock|mix\.lock|\.terraform\.lock\.hcl)$/;
-const packed = /\.(?:min\.(?:js|css)|map|svg|ipynb|csv|tsv)$/i;
+const packed = /\.(?:min\.(?:js|css)|map|svg|ipynb|csv|tsv)$|(?:^|\/)\.yarn\/(?:releases|plugins)\//i;
 
 type Raw = Pick<Finding, "rule" | "title" | "at" | "value"> & { name?: string };
 const titles = { password: "Password", token: "Token or secret", key: "Key" } as const;

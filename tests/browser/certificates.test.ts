@@ -352,7 +352,10 @@ test("a certificate goes to a load balancer: what is there is shown first, and i
   // Alone, this test begins with an empty project.
   if (!(await me.call(certificateProfiles.list, at)).items.length)
     await me.call(contract.authorities.start, { ...at, body: { name: "Shop", permitted: [] } });
-  const [rule] = (await me.call(certificateProfiles.list, at)).items;
+  // The other authority, of the test before this one, is stopped by now.
+  const rule = (await me.call(certificateProfiles.list, at)).items.find(
+    (one) => one.authority.name !== "Test authority",
+  );
   const make = async (name: string, days: number) => {
     const body = { names: [name], days, profile: rule!.name };
     const { certificate } = await me.call(certificates.create, { ...at, body });

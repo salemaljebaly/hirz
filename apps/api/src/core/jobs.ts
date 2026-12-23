@@ -35,6 +35,9 @@ export type JobData = {
   /** One place that a certificate is sent to. */
   "certificates.deliver": { id: string; check?: boolean };
   "certificates.deliveries": Record<string, never>;
+  /** One repository, and commits that somebody says were pushed. */
+  "repositories.read": { id: string; pushed?: string[] };
+  "repositories.due": Record<string, never>;
   /** One project, or all where something waits. */
   "webhooks.deliver": { projectId?: string };
   "billing.due": Record<string, never>;
@@ -71,6 +74,9 @@ export const queues: Record<JobName, { schedule?: string; retries?: number; seco
   // A firewall takes many minutes to commit. The delivery itself knows when to try again.
   "certificates.deliver": { retries: 0, seconds: 1500, atOnce: 8 },
   "certificates.deliveries": { schedule: "* * * * *", retries: 0 },
+  // The repository itself knows when it is due.
+  "repositories.read": { retries: 0, seconds: 2400, atOnce: 2 },
+  "repositories.due": { schedule: "* * * * *", retries: 0 },
   "webhooks.deliver": { schedule: "* * * * *", retries: 0, seconds: 600, atOnce: 4 },
   "billing.due": { schedule: "* * * * *", retries: 0 },
   // An invoice remembers itself when to try again.

@@ -113,6 +113,13 @@
       "when": 1798027305139,
       "tag": "0015_certificate_deliveries",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798030840810,
+      "tag": "0016_scanning",
+      "breakpoints": true
     }
   ]
 }

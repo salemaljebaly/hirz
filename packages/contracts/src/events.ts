@@ -16,6 +16,7 @@ const delivery = {
   ...{ id, name: z.string().describe("Of the certificate."), certificate: id, version: z.number() },
   ...{ kind: z.string(), to: z.string().describe("The name of the connection.") },
 };
+const repository = { id, name: z.string().describe("Of the repository.") };
 /** Everything that is reported, with exactly what is said about it. What is not here is never sent, and no value is here. */
 export const eventData = {
   "secrets.changed": z.object({
@@ -75,6 +76,21 @@ export const eventData = {
     names: z.array(z.string()).describe("The first twenty."),
     count: z.number(),
   }),
+  "leaks.found": z.object({
+    ...repository,
+    count: z.number(),
+    leaks: z
+      .array(
+        z.object({ id, title: z.string(), path: z.string(), line: z.number(), commit: z.string(), author: z.string() }),
+      )
+      .describe("The first twenty."),
+  }),
+  "leak.closed": z.object({
+    ...{ id, name: z.string().describe("Of the repository."), title: z.string(), path: z.string() },
+    as: z.enum(["changed", "fine"]),
+  }),
+  "repository.failed": z.object({ ...repository, problem: z.string() }),
+  "repository.recovered": z.object(repository),
   "webhook.test": z.object({ webhook: z.string() }),
 } satisfies Record<string, z.ZodType>;
 export type EventKind = keyof typeof eventData;
@@ -265,6 +281,8 @@ export const noticeKinds = [
   "agent-asks",
   "certificate-ending",
   "delivery-failed",
+  "leaks-found",
+  "repository-failed",
   "payment-failed",
   "plan-ended",
   "requests-over",

@@ -1,5 +1,6 @@
 import type { ConnectionSettings } from "@hirz/contracts";
 import { type Fetch, part, rest, slashless } from "../http";
+import { gitlabRepositories } from "../repositories/gitlab";
 import { type Choice, oneByOne, pages, syncing } from "../sync";
 
 export function gitlabConnection({ token, url }: ConnectionSettings<"gitlab">, send: Fetch) {
@@ -12,7 +13,10 @@ export function gitlabConnection({ token, url }: ConnectionSettings<"gitlab">, s
   /** Whether another token works. */
   const signIn = (other: string) =>
     rest("GitLab", `${slashless(url)}/api/v4`, { "private-token": other }, send)("GET", "/user");
-  return { api, all, signIn, check: async () => (await api("GET", "/user")).username as string };
+  return {
+    ...{ api, all, signIn, repositories: gitlabRepositories(api, all, { base: slashless(url), token, send }) },
+    check: async () => (await api("GET", "/user")).username as string,
+  };
 }
 type GitLab = ReturnType<typeof gitlabConnection>;
 type Variable = {

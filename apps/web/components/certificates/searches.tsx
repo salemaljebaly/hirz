@@ -192,7 +192,8 @@ function SearchForm({ current, onClose }: { current?: Search; onClose: () => voi
       // A folder may have spaces in its name.
       server: { connection, folders: form.has("folders") ? pathsOf(form.get("folders")) : (now.folders ?? []) },
     }[kind];
-    const same = JSON.stringify(settings) === JSON.stringify(now);
+    // The server gives the fields back in an order of its own.
+    const same = Object.entries(settings).every(([key, value]) => JSON.stringify(value) === JSON.stringify(now[key]));
     const name = String(form.get("name")).trim();
     const everyHours = hours === "never" ? null : Number(hours);
     if (current)

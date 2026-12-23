@@ -222,6 +222,9 @@ test("no route, import, CLI command or agent writes to a protected path without 
     ...["create", "update", "run", "delete"].map((name) => `certificateSearches.${name}`),
     ...["create", "update", "run", "delete", "look", "choices"].map((name) => `certificateDeliveries.${name}`),
     ...["create", "import", "renew", "update", "revoke", "files", "delete"].map((name) => `certificates.${name}`),
+    // A repository is only read, and a finding changes no secret. The secret itself has its rules.
+    ...["add", "look", "remove"].map((name) => `repositories.${name}`),
+    ...["close", "reopen"].map((name) => `leaks.${name}`),
     ...[
       "encrypt",
       "decrypt",

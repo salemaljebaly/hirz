@@ -1,5 +1,6 @@
 import type { ConnectionSettings } from "@hirz/contracts";
 import { basic, type Fetch, part, rest } from "../http";
+import { bitbucketRepositories } from "../repositories/bitbucket";
 import { type Choice, named, oneByOne, pages, syncing } from "../sync";
 
 export function bitbucketConnection({ email, token }: ConnectionSettings<"bitbucket">, send: Fetch) {
@@ -9,7 +10,10 @@ export function bitbucketConnection({ email, token }: ConnectionSettings<"bitbuc
       const answer = await api("GET", next);
       return { items: answer.values, next: answer.next };
     });
-  return { api, all, check: async () => (await api("GET", "/user")).display_name as string };
+  return {
+    ...{ api, all, repositories: bitbucketRepositories(api, all, { token, send }) },
+    check: async () => (await api("GET", "/user")).display_name as string,
+  };
 }
 type Bitbucket = ReturnType<typeof bitbucketConnection>;
 type Variable = { uuid: string; key: string; secured: boolean; system?: boolean };

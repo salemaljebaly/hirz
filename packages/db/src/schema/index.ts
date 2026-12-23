@@ -8,4 +8,5 @@ export * from "./events";
 export * from "./keys";
 export * from "./organizations";
 export * from "./projects";
+export * from "./scanning";
 export * from "./server";

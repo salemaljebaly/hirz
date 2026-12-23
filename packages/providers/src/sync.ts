@@ -1,6 +1,7 @@
 import type { ConnectionKind, ConnectionSettings, SyncKind, SyncTarget } from "@hirz/contracts";
 import type { Reach } from "./databases/sql";
 import { type Fetch, ProviderError } from "./http";
+import type { Repositories } from "./repositories";
 
 /** One name as the other service has it. */
 export type There = {
@@ -124,6 +125,8 @@ export type Service = {
   check(): Promise<string>;
   /** Every certificate that is there, for those kinds that may have some. */
   certificates?(where: { namespaces?: string[]; everySecret?: boolean; folders?: string[] }): Promise<Lyings>;
+  /** The repositories that it can see. */
+  repositories?: Repositories;
   /** Settings that nobody typed and that the check found out, such as the host key of a server. */
   learned?(): Record<string, unknown>;
 };

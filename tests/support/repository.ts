@@ -21,6 +21,8 @@ export function repository() {
     if (!it.success) throw new Error(`git ${args.join(" ")}: ${it.stderr}`);
     return it.stdout.toString().trim();
   };
+  /** Commits of one second have no order. Here each is a minute after the one before. */
+  let at = Math.floor(Date.now() / 1000) - 86_400;
   git("init", "-q", "-b", "main");
   return {
     folder,
@@ -33,7 +35,12 @@ export function repository() {
     /** Commits everything and gives the hash of the commit. */
     commit(message: string, author = "Someone") {
       git("add", "-A");
-      const it = run(["commit", "-q", "-m", message], { GIT_AUTHOR_NAME: author });
+      at += 60;
+      const it = run(["commit", "-q", "-m", message], {
+        GIT_AUTHOR_NAME: author,
+        GIT_AUTHOR_DATE: `${at} +0200`,
+        GIT_COMMITTER_DATE: `${at} +0200`,
+      });
       if (!it.success) throw new Error(it.stderr.toString() + it.stdout.toString());
       return git("rev-parse", "HEAD");
     },
