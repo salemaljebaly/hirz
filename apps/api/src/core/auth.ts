@@ -368,6 +368,9 @@ export const migrateAuth =
     grant select, insert, update, delete on all tables in schema auth to hirz_system;
     revoke all on all tables in schema auth from hirz_app;
     grant select (id, name, email, image, "twoFactorEnabled") on auth."user" to hirz_app;
+    create index if not exists user_by_text on auth."user" ((id::text));
+    create index if not exists session_by_text on auth."session" ((id::text));
+    create index if not exists session_by_user on auth."session" (("userId"::text));
     alter table auth."user" enable row level security;
     drop policy if exists system on auth."user";
     drop policy if exists colleagues on auth."user";

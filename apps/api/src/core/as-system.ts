@@ -52,7 +52,7 @@ export async function asSystem<T>(
         rules: everything,
         can: () => true,
         need: () => true,
-        keys: () => services.keys.project(tx, org.id, row.id),
+        keys: services.keys.of(tx, org.id, row.id),
       },
       request,
       note: ({ target, projectId: _, ...details }) => {

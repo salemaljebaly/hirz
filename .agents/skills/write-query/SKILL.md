@@ -14,4 +14,9 @@ description: Use when reading or writing the database, or adding search, sorting
   statement with the condition in its `where`. Two requests at once is a test.
 - Encrypted columns cannot be searched. Search by the fingerprint, which is keyed
   per project (see `apps/api/src/modules/secrets/store.ts`).
+- A query on the way of every read is prepared once per connection: `hot` in
+  `packages/db/src/client.ts`. One name belongs to one text.
+- Something that changes what a read answers has to raise the stamp of its environment
+  (triggers in migration 0006), or old answers come from memory. Add the change to
+  `tests/accept/performance-budget-freshness.test.ts`.
 - Prove it on PostgreSQL. A mocked database proves nothing.

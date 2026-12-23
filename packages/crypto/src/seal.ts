@@ -31,17 +31,17 @@ export class CannotOpen extends Error {
 }
 
 /** Length-prefixed, in a fixed order, so two contexts never encode the same way. */
-export function encodeContext(context: Context): Buffer {
-  const parts: Buffer[] = [];
-  for (const name of Object.keys(context).sort()) {
+export function encodeContext(context: Context, before = ""): Buffer {
+  // One letter for each byte, and one buffer at the end. A folder is opened with hundreds of these.
+  let all = before;
+  for (const name of Object.keys(context).sort())
     for (const text of [name, String(context[name])]) {
-      const bytes = Buffer.from(text, "utf8");
-      const length = Buffer.alloc(4);
-      length.writeUInt32BE(bytes.length);
-      parts.push(length, bytes);
+      const plain = Buffer.byteLength(text) === text.length;
+      const bytes = plain ? text : Buffer.from(text, "utf8").toString("latin1");
+      const { length } = bytes;
+      all += String.fromCharCode(length >>> 24, (length >>> 16) & 255, (length >>> 8) & 255, length & 255) + bytes;
     }
-  }
-  return Buffer.concat(parts);
+  return Buffer.from(all, "latin1");
 }
 
 function derive(key: Buffer, salt: Buffer) {
@@ -78,13 +78,15 @@ export function keyVersionOf(sealed: Buffer): number {
 export function open(key: Buffer, sealed: Buffer, context: Context): Buffer {
   assertKey(key);
   keyVersionOf(sealed);
-  const header = sealed.subarray(0, HEADER);
   const own = derive(key, sealed.subarray(HEADER, HEADER + SALT));
   try {
     const decipher = createDecipheriv("aes-256-gcm", own.key, own.nonce, { authTagLength: TAG });
-    decipher.setAAD(Buffer.concat([header, encodeContext(context)]));
+    decipher.setAAD(encodeContext(context, sealed.toString("latin1", 0, HEADER)));
     decipher.setAuthTag(sealed.subarray(-TAG));
-    return Buffer.concat([decipher.update(sealed.subarray(HEADER + SALT, -TAG)), decipher.final()]);
+    const text = decipher.update(sealed.subarray(HEADER + SALT, -TAG));
+    // Nothing is left to come. This is where the tag is checked, and it throws.
+    decipher.final();
+    return text;
   } catch {
     throw new CannotOpen();
   }

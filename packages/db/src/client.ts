@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
-import { drizzle, type NodePgDatabase, type NodePgTransaction } from "drizzle-orm/node-postgres";
+import { drizzle, type NodePgDatabase, NodePgTransaction } from "drizzle-orm/node-postgres";
 import type { PgColumn } from "drizzle-orm/pg-core";
-import { Pool, type PoolClient } from "pg";
+import { escapeLiteral, Pool, type PoolClient } from "pg";
 import * as schema from "./schema";
 
 /**
@@ -37,26 +37,38 @@ export function connect(url: string, role: DatabaseRole, max = 10): Database {
   return Object.assign(over(pool), { transaction: transactions(pool, over) });
 }
 
+type Session = ConstructorParameters<typeof NodePgTransaction>[1];
+/** Drizzle's own parts, which it does not show. The version is pinned, and the tests go through here. */
+const inside = (db: Queries) =>
+  (db as unknown as { session: Session & { client: Pool | PoolClient; dialect: never; schema: never } }).session;
+const opened = new WeakMap<Pool, (begin: string, work: (tx: Transaction) => Promise<unknown>) => Promise<unknown>>();
+
 /**
  * Drizzle's own keeps a connection forever when the database goes away just
  * as a transaction begins, and after ten of those nothing answers any more.
  */
 function transactions(pool: Pool, over: (client: PoolClient) => Database): Database["transaction"] {
-  const known = new WeakMap<PoolClient, Database>();
-  return async (work, options) => {
+  const known = new WeakMap<PoolClient, Transaction>();
+  const run = async <T>(begin: string, work: (tx: Transaction) => Promise<T>): Promise<T> => {
     const client = await pool.connect();
-    const db = known.get(client) ?? over(client);
-    known.set(client, db);
+    let tx = known.get(client);
+    if (!tx) {
+      const session = inside(over(client));
+      tx = new NodePgTransaction(session.dialect, session, session.schema) as Transaction;
+      known.set(client, tx);
+    }
     let refused: unknown;
     try {
-      const result = await db.transaction(
-        (tx) =>
-          work(tx).catch((error) => {
-            refused = error;
-            throw error;
-          }),
-        options,
-      );
+      await client.query(begin);
+      let result: T;
+      try {
+        result = await work(tx);
+      } catch (error) {
+        refused = error;
+        await client.query("rollback");
+        throw error;
+      }
+      await client.query("commit");
       client.release();
       return result;
     } catch (error) {
@@ -65,15 +77,43 @@ function transactions(pool: Pool, over: (client: PoolClient) => Database): Datab
       throw error;
     }
   };
+  opened.set(pool, run);
+  return (work) => run("begin", work as never) as never;
 }
 
 /** Runs work as one organisation. Every query inside sees only its rows. */
 export function inOrganization<T>(db: Database, orgId: string, work: (tx: Transaction) => Promise<T>): Promise<T> {
-  return db.transaction(async (tx) => {
-    await tx.execute(sql`select set_config('hirz.org_id', ${orgId}, true)`);
-    return work(tx as Transaction);
-  });
+  // Both at once, because every request begins like this.
+  const begin = `begin; select set_config('hirz.org_id', ${escapeLiteral(orgId)}, true)`;
+  return opened.get(db.$client)!(begin, work as never) as Promise<T>;
 }
+
+type Prepared = { execute(values?: Record<string, unknown>): Promise<unknown> };
+const prepared = new WeakMap<object, Map<string, Prepared>>();
+/**
+ * A query that nearly every request makes. Its text is put together once for
+ * each connection, and the database plans it once. A name belongs to one text:
+ * whatever varies goes in through `sql.placeholder`.
+ */
+export function hot<T extends Prepared>(
+  db: Queries,
+  name: string,
+  build: (db: Queries) => { prepare(name: string): T },
+  values?: Record<string, unknown>,
+): ReturnType<T["execute"]> {
+  const { client } = inside(db);
+  let known = prepared.get(client);
+  if (!known) prepared.set(client, (known = new Map()));
+  let query = known.get(name);
+  if (!query) known.set(name, (query = build(db).prepare(name)));
+  return query.execute(values) as ReturnType<T["execute"]>;
+}
+/** The same for a statement that is written by hand, with `$1` for its first value. */
+export async function hotText<T extends object>(db: Queries, name: string, text: string, values: unknown[] = []) {
+  return (await inside(db).client.query<T>({ name, text, values })).rows;
+}
+/** The value of a hot query, wherever a value of a column could stand. */
+export const given = (name: string) => sql.placeholder(name);
 
 /** The database's own code for "this already exists". Drizzle wraps the original error. */
 export function violated(error: unknown): { code: string; constraint: string } | undefined {

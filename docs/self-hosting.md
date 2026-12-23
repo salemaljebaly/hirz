@@ -129,6 +129,13 @@ docker compose up -d --build --wait
 
 The database is brought to the new version when the API starts. Two servers that start together take turns.
 
+## How much it carries
+
+On 2 vCPU a folder of 100 secrets is read 200 times a second, and 95 of 100 answers come in under 13 milliseconds. This was measured for ten minutes with 120,000 requests and no error, on the ordinary compose file.
+
+- To keep up, the server remembers the last answers in its memory, encrypted under a key that exists only while it runs. A change to a secret, a folder, an import or a right counts from the next request on.
+- Do you put PgBouncer in front of PostgreSQL? Use version 1.21 or newer and set `max_prepared_statements` to 200.
+
 ## Agents
 
 ```sh

@@ -69,6 +69,8 @@ export const environments = pgTable(
     name: text().notNull(),
     slug: text().notNull(),
     position: integer().notNull(),
+    /** Goes up with every change to a secret, a folder or an import in it. Triggers do that, so no code can forget it. */
+    stamp: bigint({ mode: "number" }).notNull().default(0),
     createdAt: createdAt(),
   },
   (t) => [unique().on(t.projectId, t.slug), unique().on(t.orgId, t.projectId, t.id), inProject(t)],

@@ -37,10 +37,11 @@ import { addressHeader } from "./auth";
 import type { Actor, Context, Services } from "./context";
 import { Refusal } from "./errors";
 import { byActor, type Pending, storeEvents } from "./events";
+import { Ready } from "./ready";
 import { needServer } from "./server-people";
 
 type Input<R extends Route> = { params: Params<R>; query: Query<R>; body: Body<R> };
-export type Handler<R extends Route> = (ctx: Context, input: Input<R>) => Promise<AnswerInput<R>>;
+export type Handler<R extends Route> = (ctx: Context, input: Input<R>) => Promise<AnswerInput<R> | Ready>;
 /** A route that works before an organisation is chosen. It gets no tenant transaction. */
 export type OpenContext = Omit<
   Context,
@@ -159,11 +160,12 @@ export class Api {
         if (result instanceof Response && result.body)
           return c.body(result.body, 200, Object.fromEntries(result.headers));
         const headers = c.req.raw.headers;
-        const etag = (result as { etag?: unknown } | null)?.etag;
+        const { etag } = (result ?? {}) as { etag?: unknown };
         if (typeof etag === "string") {
           c.header("etag", `"${etag}"`);
           if (headers.get("if-none-match") === `"${etag}"`) return c.body(null, 304);
         }
+        if (result instanceof Ready) return c.body(result.text, 200, { "content-type": "application/json" });
         return c.json(result as object, route.status ?? 200);
       });
     }
@@ -323,7 +325,7 @@ export class Api {
             const place = { orgId, projectId: ctx.project.row.id };
             await storeEvents({ tx, jobs: services.jobs }, place, byActor(actor), pending);
           }
-          return route.response.parse(result);
+          return result instanceof Ready ? result : route.response.parse(result);
         };
         const key = route.method === "GET" ? null : headers.get("idempotency-key");
         return key ? this.#once(tx, ctx, entry, key, input, work) : work();

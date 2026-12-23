@@ -1,4 +1,4 @@
-import { decoys, dynamicSecrets, environments, folders, rotations, type Transaction } from "@hirz/db";
+import { decoys, dynamicSecrets, environments, folders, given, hot, rotations, type Transaction } from "@hirz/db";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { isUuid } from "../../core/access";
 import type { Context } from "../../core/context";
@@ -8,18 +8,34 @@ export type Environment = typeof environments.$inferSelect;
 export type Folder = typeof folders.$inferSelect;
 
 export async function environmentOf(ctx: Context, name: string): Promise<Environment> {
-  const [row] = await ctx.tx
-    .select()
-    .from(environments)
-    .where(
-      and(
-        eq(environments.projectId, ctx.project.row.id),
-        isUuid(name) ? eq(environments.id, name) : eq(environments.slug, name),
-      ),
-    );
+  const by = isUuid(name) ? "id" : "slug";
+  const [row] = await hot(
+    ctx.tx,
+    `environment by ${by}`,
+    (db) =>
+      db
+        .select()
+        .from(environments)
+        .where(and(eq(environments.projectId, given("project")), eq(environments[by], given("name")))),
+    { project: ctx.project.row.id, name },
+  );
   if (!row) throw notFound(`The environment ${name}`);
   return row;
 }
+
+/** Which environments the project has, and how often something changed in each. */
+export const stampsOf = (ctx: Context) =>
+  hot(
+    ctx.tx,
+    "stamps",
+    (db) =>
+      db
+        .select({ id: environments.id, slug: environments.slug, stamp: environments.stamp })
+        .from(environments)
+        .where(eq(environments.projectId, given("project")))
+        .orderBy(environments.id),
+    { project: ctx.project.row.id },
+  );
 
 export async function folderAt(tx: Transaction, environmentId: string, path: string): Promise<Folder | undefined> {
   const [row] = await tx

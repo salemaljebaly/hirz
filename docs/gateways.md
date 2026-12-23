@@ -48,4 +48,4 @@ hirz relay --port 4100
 
 Give the server the same `HIRZ_RELAY_SECRET` and `HIRZ_RELAY_URL=https://relay.example.com`. Put a proxy with a certificate in front that passes web sockets on.
 
-A proxy in front of the server has to send `/v1/relay/*` to the API and pass web sockets on. The door in `compose.yaml` does.
+A proxy in front of the server has to send `/v1/*` to the API and pass web sockets on. The door in `compose.yaml` does.

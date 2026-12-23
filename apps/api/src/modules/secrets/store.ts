@@ -63,7 +63,7 @@ export function sealContent(
   };
 }
 export function openContent(
-  keys: ProjectKeys,
+  keys: Pick<ProjectKeys, "open">,
   row: { environmentId: string; id: string },
   version: number,
   sealed: Buffer,

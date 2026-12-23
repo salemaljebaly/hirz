@@ -18,6 +18,7 @@ import { and, asc, desc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-or
 import { refuse } from "../../core/access";
 import type { Context } from "../../core/context";
 import { done, notFound, Refusal } from "../../core/errors";
+import { Answers, Ready } from "../../core/ready";
 import type { Api } from "../../core/server";
 import { wakeSyncs } from "../syncs/engine";
 import { change, needOpenPath, type Outcome } from "./change";
@@ -32,6 +33,7 @@ import {
   makersIn,
   moveMakers,
   needFolder,
+  stampsOf,
 } from "./places";
 import { type Found, mine, Reader, secretsIn, seen } from "./read";
 import { pattern } from "./rules";
@@ -136,8 +138,22 @@ const personalOwner = (ctx: Context, personal: boolean) => {
 };
 
 export function secretsModule(api: Api) {
+  const answers = new Answers();
   api.group("secrets", contract.secrets, {
     list: async (ctx, { query }) => {
+      const { actor, project } = ctx;
+      // The stamps come first. What changes after that is in an answer too early, and never too late.
+      const stamps = await stampsOf(ctx);
+      const { environment: asked } = query;
+      const target = `${stamps.find(({ id, slug }) => id === asked || slug === asked)?.slug ?? asked}:${query.path}`;
+      const name = sha256(
+        JSON.stringify([project.row.id, stamps, query, project.rules, actor.limits, query.personal && mine(ctx)]),
+      );
+      const known = answers.get(name);
+      if (known) {
+        ctx.note({ target, revealed: query.reveal, count: known.count });
+        return known.answer;
+      }
       const environment = await environmentOf(ctx, query.environment);
       const reader = new Reader(ctx, { personal: query.personal, check: true });
       const rows =
@@ -151,14 +167,17 @@ export function secretsModule(api: Api) {
       for (const row of shown) items.push(await show(ctx, reader, row, query));
       if (query.reveal) seen(ctx, shown);
       ctx.note({
-        target: `${environment.slug}:${query.path}`,
+        target,
         revealed: query.reveal,
         count: items.length,
       });
       const state = items.map((i) =>
         query.resolve ? [i.name, i.version, i.value] : [i.id, i.name, i.version, i.tags, i.value === null],
       );
-      return { items, etag: sha256(JSON.stringify([ctx.project.row.id, state])).slice(0, 32) };
+      const etag = sha256(JSON.stringify([ctx.project.row.id, state])).slice(0, 32);
+      const answer = new Ready(JSON.stringify(contract.secrets.list.response.parse({ items, etag })), etag);
+      answers.set(name, answer, items.length);
+      return answer;
     },
     get: async (ctx, { params, query }) => {
       const environment = await environmentOf(ctx, query.environment);

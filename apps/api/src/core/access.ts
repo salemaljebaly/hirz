@@ -1,9 +1,12 @@
 import { hashToken } from "@hirz/crypto";
 import {
   type Database,
+  given,
   grants,
   groupMembers,
   groups,
+  hot,
+  hotText,
   machineMethods,
   machines,
   members,
@@ -29,7 +32,6 @@ import { inNetworks } from "@hirz/tunnel/network";
 import { and, eq, gt, inArray, isNull, lte, notInArray, or, sql } from "drizzle-orm";
 import type { Actor, Context, ProjectContext } from "./context";
 import { notFound, Refusal } from "./errors";
-import { notBlocked } from "./server-people";
 
 const isUuid = (text: string) => /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(text);
 
@@ -49,7 +51,7 @@ export const parentsLive = or(
 export async function byToken(system: Database, token: string, ip: string): Promise<Caller> {
   const refused = () => new Refusal("not_signed_in", "This token is not valid, or it has ended.");
   const live = and(
-    eq(tokens.hash, hashToken(token)),
+    eq(tokens.hash, given("hash")),
     isNull(tokens.revokedAt),
     or(isNull(tokens.expiresAt), gt(tokens.expiresAt, sql`now()`)),
     or(isNull(tokens.maxUses), sql`${tokens.uses} < ${tokens.maxUses}`),
@@ -58,13 +60,23 @@ export async function byToken(system: Database, token: string, ip: string): Prom
     // What was made from another token ends with it.
     parentsLive,
   );
-  const [found] = await system
-    .select({ row: tokens, networks: machineMethods.networks })
-    .from(tokens)
-    .leftJoin(machineMethods, eq(machineMethods.id, tokens.methodId))
-    .where(live);
+  const [found] = await hot(
+    system,
+    "token",
+    (db) =>
+      db
+        .select({
+          row: tokens,
+          networks: machineMethods.networks,
+          person: sql<Person | null>`${sql.raw(personAt("tokens.principal_id"))}`,
+        })
+        .from(tokens)
+        .leftJoin(machineMethods, eq(machineMethods.id, tokens.methodId))
+        .where(live),
+    { hash: hashToken(token) },
+  );
   if (!found) throw refused();
-  const { row, networks } = found;
+  const { row, networks, person } = found;
   // The networks of the way it was made with count as they are now, not as they were then.
   if ([row.networks, networks].some((list) => list?.length && !inNetworks(ip, list))) {
     throw new Refusal("network_not_allowed", "This token may not be used from this network.");
@@ -91,7 +103,6 @@ export async function byToken(system: Database, token: string, ip: string): Prom
     limits: row.limits,
   };
   if (principal.kind === "user") {
-    const person = await personById(system, principal.id);
     if (!person) throw refused();
     Object.assign(actor, {
       email: person.email,
@@ -102,17 +113,14 @@ export async function byToken(system: Database, token: string, ip: string): Prom
   return { actor, orgId: row.orgId };
 }
 
-export async function personById(system: Queries, id: string) {
-  const { rows } = await system.execute<{
-    id: string;
-    name: string;
-    email: string;
-    secondFactor: boolean;
-  }>(
-    sql`select id::text, name, email, coalesce("twoFactorEnabled", false) as "secondFactor" from auth."user"
-      where id::text = ${id} and ${notBlocked(sql`${id}`)}`,
-  );
-  return rows[0];
+type Person = { id: string; name: string; email: string; secondFactor: boolean };
+/** Nothing for somebody whom the people of this server blocked. */
+const personAt = (id: string) => `(select json_build_object('id', u.id, 'name', u.name, 'email', u.email,
+    'secondFactor', coalesce(u."twoFactorEnabled", false)) from auth."user" u where u.id::text = ${id}
+    and not exists (select from server_people b where b.user_id = ${id} and b.blocked_at is not null))`;
+export async function personById(system: Queries, id: string): Promise<Person | null> {
+  const [row] = await hotText<{ person: Person | null }>(system, "person", `select ${personAt("$1")} as person`, [id]);
+  return row!.person;
 }
 
 async function rolesNamed(tx: Transaction, scope: "organization" | "project", slugs: string[]): Promise<Role[]> {
@@ -149,33 +157,39 @@ export async function standing(
   options: { stopped?: boolean } = {},
 ): Promise<Standing | undefined> {
   const { kind, id } = actor.principal;
-  const [org] = await tx.select().from(organizations);
-  if (!org) return;
-  const row =
-    kind === "user"
-      ? (
-          await tx
-            .select({ role: members.role, attributes: members.attributes })
-            .from(members)
-            .where(and(eq(members.userId, id), isNull(members.suspendedAt)))
-        )[0]
-      : isUuid(id)
-        ? (
-            await tx
-              .select({ role: machines.role, attributes: machines.attributes, name: machines.name })
-              .from(machines)
-              .where(and(eq(machines.id, id), isNull(machines.disabledAt)))
-          )[0]
-        : undefined;
-  if (!row) return;
+  if (kind === "machine" && !isUuid(id)) return;
+  // One question for all of it, because every request asks it. There is a row for each of their groups.
+  const found = await hot(
+    tx,
+    `standing of a ${kind}`,
+    (db) => {
+      const own = kind === "user" ? members : machines;
+      const them =
+        kind === "user"
+          ? and(eq(members.userId, given("id")), isNull(members.suspendedAt))
+          : and(eq(machines.id, given("id")), isNull(machines.disabledAt));
+      return db
+        .select({
+          org: organizations,
+          row: { role: own.role, attributes: own.attributes, name: kind === "user" ? sql<null>`null` : machines.name },
+          group: { id: groups.id, role: groups.role },
+        })
+        .from(organizations)
+        .innerJoin(own, them)
+        .leftJoin(
+          groupMembers,
+          and(eq(groupMembers.principalKind, sql.raw(`'${kind}'`)), eq(groupMembers.principalId, given("id"))),
+        )
+        .leftJoin(groups, eq(groups.id, groupMembers.groupId));
+    },
+    { id },
+  );
+  if (!found[0]) return;
+  const { org, row } = found[0];
   // Told to members only. To others it does not exist.
   if (!options.stopped) needOpen(org);
-  if ("name" in row && actor.kind === "machine") actor.name = row.name as string;
-  const mine = await tx
-    .select({ id: groups.id, role: groups.role })
-    .from(groupMembers)
-    .innerJoin(groups, eq(groups.id, groupMembers.groupId))
-    .where(and(eq(groupMembers.principalKind, kind), eq(groupMembers.principalId, id)));
+  if (row.name !== null && actor.kind === "machine") actor.name = row.name;
+  const mine = found.flatMap(({ group }) => group ?? []);
   const slugs = [row.role, ...mine.flatMap((g) => g.role ?? [])];
   const held = await rolesNamed(tx, "organization", slugs);
   const attributes = { ...row.attributes, id, ...(actor.email && { email: actor.email }) };
@@ -204,17 +218,19 @@ export async function projectContext(
   options: { deleted?: boolean } = {},
 ): Promise<ProjectContext> {
   const { tx, actor } = ctx;
-  const [row] = await tx
-    .select()
-    .from(projects)
-    .where(
-      and(
-        isUuid(idOrSlug) ? eq(projects.id, idOrSlug) : eq(projects.slug, idOrSlug),
-        options.deleted ? undefined : isNull(projects.deletedAt),
-      ),
-    )
-    .orderBy(sql`${projects.deletedAt} nulls first`)
-    .limit(1);
+  const by = isUuid(idOrSlug) ? "id" : "slug";
+  const [row] = await hot(
+    tx,
+    `project by ${by}${options.deleted ? ", also deleted" : ""}`,
+    (db) =>
+      db
+        .select()
+        .from(projects)
+        .where(and(eq(projects[by], given("name")), options.deleted ? undefined : isNull(projects.deletedAt)))
+        .orderBy(sql`${projects.deletedAt} nulls first`)
+        .limit(1),
+    { name: idOrSlug },
+  );
   if (!row) throw notFound("The project");
   const rules = await projectRules(tx, actor, own, row.id);
   const project: ProjectContext = {
@@ -222,7 +238,7 @@ export async function projectContext(
     rules,
     can: (action, place) => allowed(rules, actor.limits, action, place),
     need: (action, place) => project.can(action, place) || refuse(action, place),
-    keys: () => ctx.services.keys.project(tx, ctx.org.id, row.id),
+    keys: ctx.services.keys.of(tx, ctx.org.id, row.id),
   };
   // Somebody without access learns nothing, not even that the project exists.
   if (!project.can("project.read")) throw notFound("The project");

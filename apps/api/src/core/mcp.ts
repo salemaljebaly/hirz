@@ -4,6 +4,7 @@ import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { allowed, type Caller } from "./access";
 import { Refusal } from "./errors";
+import { Ready } from "./ready";
 import { type Api, confirmHeader, type RequestInfo } from "./server";
 
 const guide = `Hirz keeps secrets: projects hold environments (dev, staging, prod), and environments hold named values.
@@ -76,13 +77,14 @@ export function mcp(api: Api) {
           ...(confirm && { [confirmHeader]: confirm }),
         });
         const query = pick(route.query ?? {});
-        const result = await api.run(entry, caller, {
+        const given = await api.run(entry, caller, {
           params: Object.fromEntries(names.map((name) => [name, String(input[name])])),
           query,
           body: route.body && pick(bodyShape),
           headers,
           info,
         });
+        const result = given instanceof Ready ? given.value() : given;
         const { limits } = caller.actor;
         const clear = query.reveal === true && allowed([{ effect: "allow", actions: ["*"] }], limits, "secrets.read");
         return answer(clear ? result : cover(route.response, result));

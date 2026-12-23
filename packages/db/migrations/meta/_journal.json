@@ -36,6 +36,20 @@
       "when": 1797996802485,
       "tag": "0004_plans-and-invoices",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798006647561,
+      "tag": "0005_encryption-keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798007750466,
+      "tag": "0006_environment-stamps",
+      "breakpoints": true
     }
   ]
 }

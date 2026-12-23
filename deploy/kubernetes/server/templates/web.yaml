@@ -95,8 +95,8 @@ spec:
     - host: {{ $host }}
       http:
         paths:
-          # Gateways hold web sockets open here. It has to go straight to the API.
-          - path: /v1/relay/
+          # Straight to the API: it is faster, and gateways hold web sockets open there.
+          - path: /v1/
             pathType: Prefix
             backend: { service: { name: {{ $name }}-api, port: { name: http } } }
           - path: /
@@ -114,7 +114,7 @@ spec:
   parentRefs: {{- toYaml . | nindent 4 }}
   hostnames: [{{ $host }}]
   rules:
-    - matches: [{ path: { type: PathPrefix, value: /v1/relay } }]
+    - matches: [{ path: { type: PathPrefix, value: /v1 } }]
       backendRefs: [{ name: {{ $name }}-api, port: 4000 }]
     - matches: [{ path: { type: PathPrefix, value: / } }]
       backendRefs: [{ name: {{ $name }}, port: {{ $.Values.web.service.port }} }]

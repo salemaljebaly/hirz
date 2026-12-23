@@ -1,12 +1,14 @@
-import { environments, folders, imports, secrets, secretVersions } from "@hirz/db";
+import { environments, folders, given, hot, imports, type Queries, secrets, secretVersions } from "@hirz/db";
 import type { Action, Place } from "@hirz/permissions";
-import { and, asc, eq, isNull, or, sql } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, isNull, or, sql } from "drizzle-orm";
 import type { Context } from "../../core/context";
 import { notFound, Refusal } from "../../core/errors";
 import { type Environment, inFolderTree } from "./places";
 import { type Content, openContent, type SecretRow } from "./store";
 
-export type Found = SecretRow & {
+/** What nobody asks of a secret that was found. A folder has hundreds, and each column costs. */
+const { orgId: _, projectId: __, createdAt: ___, deletedAt: ____, ...columns } = getTableColumns(secrets);
+export type Found = Pick<SecretRow, keyof typeof columns> & {
   path: string;
   environment: string;
   sealed: Buffer;
@@ -27,29 +29,34 @@ export async function secretsIn(
   options: { recursive?: boolean; personal?: boolean; name?: string } = {},
 ): Promise<Found[]> {
   const me = options.personal ? mine(ctx) : null;
-  const rows = await ctx.tx
-    .select({
-      secret: secrets,
-      path: folders.path,
-      sealed: secretVersions.sealed,
-      print: secretVersions.fingerprint,
-    })
-    .from(secrets)
-    .innerJoin(folders, eq(folders.id, secrets.folderId))
-    .innerJoin(
-      secretVersions,
-      and(eq(secretVersions.secretId, secrets.id), eq(secretVersions.version, secrets.version)),
-    )
-    .where(
-      and(
-        eq(secrets.environmentId, environment.id),
-        isNull(secrets.deletedAt),
-        options.recursive ? inFolderTree(folders.path, path) : eq(folders.path, path),
-        options.name === undefined ? undefined : eq(secrets.name, options.name),
-        me ? or(isNull(secrets.ownerId), eq(secrets.ownerId, me)) : isNull(secrets.ownerId),
-      ),
-    )
-    .orderBy(asc(folders.path), asc(secrets.name));
+  const { recursive, name } = options;
+  const query = (db: Queries) =>
+    db
+      .select({
+        secret: columns,
+        path: folders.path,
+        sealed: secretVersions.sealed,
+        print: secretVersions.fingerprint,
+      })
+      .from(secrets)
+      .innerJoin(folders, eq(folders.id, secrets.folderId))
+      .innerJoin(
+        secretVersions,
+        and(eq(secretVersions.secretId, secrets.id), eq(secretVersions.version, secrets.version)),
+      )
+      .where(
+        and(
+          eq(secrets.environmentId, given("environment")),
+          isNull(secrets.deletedAt),
+          recursive ? inFolderTree(folders.path, path) : eq(folders.path, given("path")),
+          name === undefined ? undefined : eq(secrets.name, given("name")),
+          me ? or(isNull(secrets.ownerId), eq(secrets.ownerId, given("me"))) : isNull(secrets.ownerId),
+        ),
+      )
+      .orderBy(asc(folders.path), asc(secrets.name));
+  const what = `secrets${name === undefined ? "" : " by name"}${me ? ", also mine" : ""}`;
+  const values = { environment: environment.id, path, name, me };
+  const rows = await (recursive ? query(ctx.tx).prepare("").execute(values) : hot(ctx.tx, what, query, values));
   const found = rows.map(({ secret, ...rest }) => ({
     ...secret,
     ...rest,
@@ -111,7 +118,10 @@ export class Reader {
     const key = `${row.id}/${row.version}`;
     let content = this.#opened.get(key);
     if (!content)
-      this.#opened.set(key, (content = openContent(await this.ctx.project.keys(), row, row.version, row.sealed)));
+      this.#opened.set(
+        key,
+        (content = openContent(await this.ctx.project.keys(row.sealed), row, row.version, row.sealed)),
+      );
     return content;
   }
 
@@ -127,13 +137,21 @@ export class Reader {
   }
   async #load(environment: Environment, path: string, trail: string[]) {
     const result = new Map<string, Found>();
-    const list = await this.ctx.tx
-      .select({ source: environments, path: imports.sourcePath })
-      .from(imports)
-      .innerJoin(folders, eq(folders.id, imports.folderId))
-      .innerJoin(environments, eq(environments.id, imports.sourceEnvironmentId))
-      .where(and(eq(folders.environmentId, environment.id), eq(folders.path, path), isNull(folders.deletedAt)))
-      .orderBy(asc(imports.position));
+    const list = await hot(
+      this.ctx.tx,
+      "imports",
+      (db) =>
+        db
+          .select({ source: environments, path: imports.sourcePath })
+          .from(imports)
+          .innerJoin(folders, eq(folders.id, imports.folderId))
+          .innerJoin(environments, eq(environments.id, imports.sourceEnvironmentId))
+          .where(
+            and(eq(folders.environmentId, given("id")), eq(folders.path, given("path")), isNull(folders.deletedAt)),
+          )
+          .orderBy(asc(imports.position)),
+      { id: environment.id, path },
+    );
     for (const item of list) {
       const from = `${item.source.slug}${item.path}`;
       if (trail.includes(from)) continue;

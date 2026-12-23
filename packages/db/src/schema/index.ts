@@ -4,6 +4,7 @@ export * from "./billing";
 export * from "./credentials";
 export * from "./delivery";
 export * from "./events";
+export * from "./keys";
 export * from "./organizations";
 export * from "./projects";
 export * from "./server";

@@ -63,6 +63,8 @@ export type ProjectContext = {
   can(action: Action, place?: Place): boolean;
   /** Refuses unless it is allowed there. */
   need(action: Action, place?: Place): void;
+  /** To open something, what is in memory is mostly enough. */
+  keys(sealed: Buffer): Promise<Pick<ProjectKeys, "open">>;
   keys(): Promise<ProjectKeys>;
 };
 

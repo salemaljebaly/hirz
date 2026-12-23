@@ -1,6 +1,7 @@
 import { type Context, keyVersionOf, newKey, open, type RootKey, seal } from "@hirz/crypto";
-import { organizationKeys, projectKeys, type Queries } from "@hirz/db";
+import { given, hot, organizationKeys, projectKeys, type Queries } from "@hirz/db";
 import { and, desc, eq, ne } from "drizzle-orm";
+import type { ProjectContext } from "./context";
 
 type Held = { key: Buffer; until: number };
 const FRESH = 5 * 60_000;
@@ -60,12 +61,34 @@ export class Keys {
     return open(own.key, sealed, { ...context, org: orgId });
   }
 
+  /** The keys of one project for one request. They are looked up once, however many values it opens. */
+  of(db: Queries, orgId: string, projectId: string): ProjectContext["keys"] {
+    let found: Promise<ProjectKeys> | undefined;
+    const held = new Map<number, ProjectKeys>();
+    return async (sealed?: Buffer) => {
+      if (!sealed || found) return (found ??= this.project(db, orgId, projectId));
+      const version = keyVersionOf(sealed);
+      let keys = held.get(version);
+      if (keys) return keys;
+      const remembered = this.#held.get(`project/${projectId}/${version}`);
+      if (!remembered || remembered.until < Date.now()) return (found = this.project(db, orgId, projectId));
+      held.set(version, (keys = new ProjectKeys(orgId, projectId, version, new Map([[version, remembered.key]]))));
+      return keys;
+    };
+  }
+
   async project(db: Queries, orgId: string, projectId: string): Promise<ProjectKeys> {
-    const rows = await db
-      .select()
-      .from(projectKeys)
-      .where(eq(projectKeys.projectId, projectId))
-      .orderBy(desc(projectKeys.version));
+    const rows = await hot(
+      db,
+      "project keys",
+      (it) =>
+        it
+          .select()
+          .from(projectKeys)
+          .where(eq(projectKeys.projectId, given("id")))
+          .orderBy(desc(projectKeys.version)),
+      { id: projectId },
+    );
     const opened = new Map<number, Buffer>();
     for (const row of rows) {
       const name = `project/${projectId}/${row.version}`;
