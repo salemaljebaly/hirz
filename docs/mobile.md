@@ -54,7 +54,66 @@ A profile for several apps, like `com.example.*`, is used for every app and exte
 
 `hirz mobile run` does the same for `xcodebuild` and fastlane. The settings for packing are in the file that `$HIRZ_EXPORT_OPTIONS` names. fastlane finds them by itself.
 
+### Let Hirz get it from Apple
+
+With a key of App Store Connect, nobody has to export or download anything. Bring the key once. If fastlane has it already, it is in its `.env`:
+
+```sh
+hirz mobile add ios/fastlane/.env
+```
+
+Without fastlane, bring the `.p8` as [below](#send-it-to-the-stores). It has to be a team key, because Apple gives the key of one person no access to certificates. The role **Admin** may do everything here. Then ask what is missing:
+
+```sh
+hirz mobile apple --app com.example.shop --app com.example.shop.widget
+```
+
+This only looks, here and at Apple. It says what is good, what is missing, and what ends in less than 30 days. With `--yes` it does exactly that:
+
+- It makes a certificate, and its private key never leaves Hirz.
+- It takes a profile that Apple has already and that fits. When there is none, it makes one.
+- It never deletes or revokes anything at Apple. If the team has as many certificates as Apple allows, Apple refuses, and you decide there which one goes.
+
+Later `hirz mobile apple --yes` is the whole renewal. It knows the apps from their profiles. Hirz does not do it by itself: the administrators are told in time, and one of them starts it. In the dashboard it is **Renew at Apple**.
+
+On a path that needs [an approval](access.md), Apple makes the files at once, and they are used when somebody has said yes.
+
+For phones of testers, name the kind, and the devices that are new. Another kind of build has a folder of its own:
+
+```sh
+hirz mobile add ios/fastlane/.env --path /testers
+hirz mobile apple --path /testers --kind ad-hoc --app com.example.shop --device "Phone of Sam=00008110-000A1C2E3F80801E"
+```
+
+A profile that does not have every device of the team is made again. Think before you add a device: Apple lets a team take one out only once a year. Apps that a company gives only to its own people have to be renewed at Apple.
+
+### Come from fastlane match
+
+```sh
+hirz mobile match git@github.com:example/certificates.git --app com.example.shop
+```
+
+This opens the repository with the password of match and shows what it found. With `--yes` it brings the certificate with its key, and the profiles that belong to it. The repository stays as it is, so the old way goes on working until you remove it. In a folder where `MATCH_GIT_URL`, `MATCH_GIT_BRANCH` and `MATCH_PASSWORD` are set, `hirz mobile match` is enough. For a repository in another storage, name a folder with its files instead.
+
 A release build was tried on a Mac for Android. For iOS the keychain and the settings of Xcode were tried there, but no build with a certificate from Apple.
+
+## Values for a Flutter app
+
+An address or the name of an environment has to be in the app itself. Name what goes in, once, in the folder of the app:
+
+```sh
+hirz mobile define API_BASE_URL MAPS_KEY
+```
+
+The names stand in `.hirz.json`. Put that into Git, and everybody builds with the same ones. Each `hirz mobile run -- flutter …` then gives the app the values of its environment, and Dart reads them as usual:
+
+```dart
+const api = String.fromEnvironment('API_BASE_URL');
+```
+
+**Whoever has the app can read these values.** So Hirz gives it only the names on this list, and never a file or anything that signs the app. A password or the key of a server does not belong into an app. A name on the list that has no value stops the build.
+
+For one build more, use `--define NAME`. fastlane starts flutter itself, so there you pass on the file: `--dart-define-from-file=#{ENV["HIRZ_DART_DEFINES"]}`.
 
 ## Send it to the stores
 

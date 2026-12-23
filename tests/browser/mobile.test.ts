@@ -3,6 +3,7 @@ import { contract } from "@hirz/contracts";
 import { type TestBrowser, testBrowser } from "../support/browser";
 import { mobileFiles } from "../support/mobile";
 import { type Client, owner } from "../support/server";
+import { appleStandIn } from "../support/services/app-store-connect";
 
 let hirz: TestBrowser;
 let files: Awaited<ReturnType<typeof mobileFiles>>;
@@ -146,6 +147,51 @@ test("any file becomes a secret, comes back the same, is replaced, and is named 
   await page.getByRole("button", { name: "No message" }).first().click();
   await window.getByRole("button", { name: "Show the values" }).click();
   await window.getByText("device-key-2.bin").waitFor();
+  noProblems();
+  await page.context().close();
+}, 90_000);
+
+test("with the key of App Store Connect the page shows what is missing at Apple, and makes it only when asked", async () => {
+  const shop = "com.harborcoffee.shop";
+  const apple = await appleStandIn(files);
+  hirz.road.use({ routes: { "api.appstoreconnect.apple.com": apple.route } });
+  apple.app(shop);
+  apple.device("Phone of Sam", "00008110-000A1C2E3F80801E");
+  const place = { environment: "dev", path: "/renewed" };
+  await me.call(contract.mobile.ios, { project, body: { ...place, storeKey: apple.key, storeIssuer: apple.issuer } });
+  const page = await hirz.open({ as: me });
+  await page.goto("/projects/shop/mobile?environment=dev");
+  await page.getByRole("heading", { name: "renewed" }).waitFor();
+  await page.getByRole("button", { name: "Renew at Apple" }).last().click();
+  const window = page.getByRole("dialog");
+  await window.getByText("Choose the app that is to be signed.").waitFor();
+  const action = window.getByRole("button", { name: "Do it at Apple" });
+  expect(await action.isDisabled()).toBe(true);
+
+  await window.getByRole("combobox", { name: "What the build is for" }).click();
+  await page.getByRole("option", { name: "Ad hoc" }).click();
+  await window.getByText("1 device", { exact: true }).waitFor();
+  await window.getByLabel("Name of the device").fill("Phone of Lina");
+  await window.getByLabel("UDID").fill("wrong");
+  await window.getByRole("button", { name: "Add a device" }).click();
+  await window.getByText("Enter a name and a UDID with 25 or 40 characters.").waitFor();
+  await window.getByLabel("UDID").fill("00008110-000B1C2E3F80801E");
+  await window.getByRole("button", { name: "Add a device" }).click();
+  await window.getByRole("combobox", { name: "App", exact: true }).click();
+  await page.getByRole("option", { name: shop }).click();
+  await window.getByText("Make a new certificate").waitFor();
+  await window.getByText("Make a new provisioning profile").waitFor();
+  await window.getByRole("listitem").filter({ hasText: "Phone of Lina" }).waitFor();
+  await window.getByRole("button", { name: `Remove ${shop}` }).waitFor();
+  expect(apple.writes()).toEqual([]);
+
+  await action.click();
+  await page.getByText("Saved. The next build uses them").waitFor();
+  expect(apple.writes()).toEqual(["POST /v1/devices", "POST /v1/certificates", "POST /v1/profiles"]);
+  const { apps } = await me.call(contract.mobile.show, { project, query: { environment: "dev" } });
+  expect(apps.find(({ path }) => path === "/renewed")?.ios?.profiles[0]?.profile).toMatchObject({
+    ...{ app: shop, kind: "ad-hoc", devices: 2 },
+  });
   noProblems();
   await page.context().close();
 }, 90_000);

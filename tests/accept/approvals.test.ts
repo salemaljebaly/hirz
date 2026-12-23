@@ -196,6 +196,8 @@ test("no route, import, CLI command or agent writes to a protected path without 
     "secrets.search",
     // It looks into a file that somebody sends, and keeps nothing.
     "mobile.check",
+    // The first one only looks. What the second gets from Apple ends in a request, which mobile-apple tests.
+    ...["applePlan", "apple"].map((name) => `mobile.${name}`),
     "secrets.createTag",
     "secrets.deleteTag",
     "rules.create",

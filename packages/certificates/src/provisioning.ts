@@ -58,6 +58,8 @@ export type Profile = {
   kind: "app-store" | "ad-hoc" | "enterprise" | "development";
   /** How many devices may run it. None are named for the App Store. */
   devices: number;
+  /** The numbers of these devices, as Apple writes them. */
+  udids: string[];
   from: Date;
   until: Date;
   /** The fingerprints of the certificates that may sign with it. */
@@ -84,7 +86,7 @@ export function readProfile(bytes: Uint8Array): Profile {
       return one;
     };
     const rights = (list.Entitlements ?? {}) as Record<string, Value>;
-    const devices = Array.isArray(list.ProvisionedDevices) ? list.ProvisionedDevices.length : 0;
+    const udids = ([list.ProvisionedDevices ?? []].flat() as Value[]).filter((one) => typeof one === "string");
     // On a Mac the same thing has a longer name.
     const whole = text(rights["application-identifier"] ?? rights["com.apple.application-identifier"]);
     return {
@@ -94,12 +96,13 @@ export function readProfile(bytes: Uint8Array): Profile {
       team: { id: text([list.TeamIdentifier].flat()[0]), name: typeof list.TeamName === "string" ? list.TeamName : "" },
       kind: list.ProvisionsAllDevices
         ? "enterprise"
-        : !devices
+        : !udids.length
           ? "app-store"
           : rights["get-task-allow"] === true
             ? "development"
             : "ad-hoc",
-      devices,
+      devices: udids.length,
+      udids,
       from: day(list.CreationDate),
       until: day(list.ExpirationDate),
       certificates: ([list.DeveloperCertificates ?? []].flat() as Value[]).flatMap((one) =>

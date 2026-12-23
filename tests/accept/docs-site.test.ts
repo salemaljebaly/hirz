@@ -7,8 +7,10 @@ import { until } from "../support/cli";
 import { ask, customer } from "../support/customer";
 import { downloads } from "../support/downloads";
 import { runGuide, samples } from "../support/guide";
+import { matchRepository } from "../support/match";
 import { mobileFiles } from "../support/mobile";
 import { scratch } from "../support/scratch";
+import { appleStandIn } from "../support/services/app-store-connect";
 import { doppler } from "../support/services/doppler";
 import { type SyncBench, syncBench } from "../support/syncs";
 
@@ -115,7 +117,24 @@ test("mobile apps", async () => {
   put("Shop.mobileprovision", (await files.profile(ios, "AB12CD34EF", 200, certificate)).file);
   put("ShopWidget.mobileprovision", (await files.profile(`${ios}.widget`, "AB12CD34EF", 200, certificate)).file);
   put("play-account.json", await files.playAccount("robot@harbor.iam.gserviceaccount.com"));
-  put("AuthKey_2X9R4HXF34.p8", await files.storeKey("2X9R4HXF34"));
+  // The team at Apple knows the apps of the page, and the one that is signed here already.
+  const apple = await appleStandIn(files);
+  bench.road.use({ routes: { "api.appstoreconnect.apple.com": apple.route } });
+  const example = "com.example.shop";
+  for (const one of [ios, `${ios}.widget`, example, `${example}.widget`]) apple.app(one);
+  put(`AuthKey_${apple.keyId}.p8`, apple.key);
+  mkdirSync(join(app, "ios/fastlane"), { recursive: true });
+  const fastlane = { KEY_ID: apple.keyId, ISSUER_ID: apple.issuer, KEY: apple.key.data };
+  const lines = Object.entries(fastlane).map(([name, value]) => `APP_STORE_CONNECT_API_KEY_${name}=${value}\n`);
+  writeFileSync(join(app, "ios/fastlane/.env"), lines.join(""));
+  const shared = await matchRepository(
+    join(folder, "match"),
+    "match password",
+    { ABCD: certificate },
+    { "appstore/AppStore_com.example.shop": await files.profile(example, apple.team, 100, certificate) },
+  );
+  writeFileSync(join(app, ".hirz.json"), JSON.stringify({ project: bench.project }));
+  await bench.put("/", { API_BASE_URL: "https://api.example.com", MAPS_KEY: "a public key" });
   await bench.boss.call(contract.folders.create, {
     project: bench.project,
     body: { environment: "dev", path: "/new-app" },
@@ -123,11 +142,20 @@ test("mobile apps", async () => {
   const show = 'echo "$0 $*" && ls "$ANDROID_KEYSTORE"';
   const steps = await read("docs/mobile.md", {
     folder: app,
-    env: { HIRZ_URL: bench.server.url, HIRZ_TOKEN: token, HIRZ_PROJECT: bench.project, HIRZ_ENVIRONMENT: "dev" },
+    replace: { "git@github.com:example/certificates.git": shared },
+    env: {
+      ...{ HIRZ_URL: bench.server.url, HIRZ_TOKEN: token, HIRZ_PROJECT: bench.project, HIRZ_ENVIRONMENT: "dev" },
+      MATCH_PASSWORD: "match password",
+    },
     programs: { flutter: show, bundle: `${show} "$SUPPLY_JSON_KEY" "$APP_STORE_CONNECT_API_KEY_KEY_FILEPATH"` },
   });
   expect(saidBy(steps, "build appbundle")).toMatch(/flutter build appbundle\n\S+\/upload\.jks/);
   expect(saidBy(steps, "fastlane beta")).toMatch(/AuthKey_2X9R4HXF34\.p8/);
+  expect(saidBy(steps, `--app ${example}.widget`)).toContain("Nothing changed yet, here or at Apple.");
+  expect(saidBy(steps, "Phone of Sam")).toContain("device Phone of Sam: add it at Apple");
+  expect(saidBy(steps, "mobile match")).toContain(`+ profile ${example}, good until`);
+  expect(saidBy(steps, "mobile define")).toContain("API_BASE_URL, MAPS_KEY");
+  expect(apple.writes()).toEqual([]);
   const shown = steps.find(({ step }) => step.trim() === "hirz mobile")!.said;
   for (const part of ["upload (Harbor Coffee)", ios, `${ios}.widget`, "2X9R4HXF34"]) expect(shown).toContain(part);
   expect(saidBy(steps, "/driver")).toContain("driver (Harbor Coffee)");

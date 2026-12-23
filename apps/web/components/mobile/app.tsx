@@ -1,6 +1,6 @@
 "use client";
 import type { MobileApp } from "@hirz/contracts";
-import { FileKey2, Terminal } from "lucide-react";
+import { FileKey2, RefreshCw, Terminal } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
@@ -19,11 +19,13 @@ export function AppCard({
   app: { path, android, ios },
   environment,
   onAdd,
+  onApple,
   onBuild,
 }: {
   app: MobileApp;
   environment: string;
   onAdd: () => void;
+  onApple: () => void;
   onBuild: () => void;
 }) {
   const t = useTranslations("mobile");
@@ -43,6 +45,11 @@ export function AppCard({
           {project.can("secrets.write") && (
             <Button size="sm" icon={<FileKey2 className="size-4" />} onClick={onAdd}>
               {t("change")}
+            </Button>
+          )}
+          {ios?.store && project.can("secrets.write") && (
+            <Button size="sm" icon={<RefreshCw className="size-4" />} onClick={onApple}>
+              {t("apple.button")}
             </Button>
           )}
           <Button size="sm" icon={<Terminal className="size-4" />} onClick={onBuild}>

@@ -11,8 +11,10 @@ export async function mobileFiles() {
   const at = (name: string) => join(folder, name);
   const base64 = (bytes: Uint8Array) => Buffer.from(bytes).toString("base64");
   const root = await Authority.make("Test authority of a phone maker", "rsa-2048", 4000);
+  await Promise.all([writeFile(at("signer.pem"), root.certificate), writeFile(at("signer.key"), root.key)]);
   return {
     folder,
+    root,
     remove: () => rm(folder, { recursive: true, force: true }),
     /** With `keyPassword` it is the older format, where the key can have a password of its own. */
     async keystore(name: string, password: string, alias: string, keyPassword?: string) {
@@ -37,27 +39,25 @@ export async function mobileFiles() {
       app: string,
       team: string,
       days: number,
-      { pem, key }: { pem: string; key: string },
-      devices = 0,
+      { pem }: { pem: string },
+      devices: number | string[] = 0,
       name = `${app} profile`,
     ) {
       const uuid = crypto.randomUUID();
+      const udids = typeof devices === "number" ? Array<string>(devices).fill("00008110-0001") : devices;
       const list = `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>
 <key>CreationDate</key><date>${new Date().toISOString().slice(0, 19)}Z</date>
 <key>DeveloperCertificates</key><array><data>${new X509Certificate(pem).raw.toString("base64")}</data></array>
 <key>Entitlements</key><dict><key>application-identifier</key><string>${team}.${app}</string></dict>
 <key>ExpirationDate</key><date>${new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 19)}Z</date>
 <key>Name</key><string>${name}</string>
-${devices ? `<key>ProvisionedDevices</key><array>${"<string>00008110-0001</string>".repeat(devices)}</array>` : ""}
+${udids.length ? `<key>ProvisionedDevices</key><array>${udids.map((one) => `<string>${one}</string>`).join("")}</array>` : ""}
 <key>TeamIdentifier</key><array><string>${team}</string></array><key>TeamName</key><string>Harbor Coffee</string>
 <key>UUID</key><string>${uuid}</string></dict></plist>`;
       const from = at(crypto.randomUUID());
-      await Promise.all([
-        writeFile(`${from}.plist`, list),
-        writeFile(`${from}.pem`, pem),
-        writeFile(`${from}.key`, key),
-      ]);
-      await $`openssl smime -sign -nodetach -binary -outform der -signer ${from}.pem -inkey ${from}.key -in ${from}.plist -out ${from}.mobileprovision`.quiet();
+      await writeFile(`${from}.plist`, list);
+      // Apple signs it, and not the team whose certificate is in it.
+      await $`openssl smime -sign -nodetach -binary -outform der -signer ${at("signer.pem")} -inkey ${at("signer.key")} -in ${from}.plist -out ${from}.mobileprovision`.quiet();
       return {
         uuid,
         name,

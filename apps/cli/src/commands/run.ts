@@ -22,11 +22,11 @@ type Asked = Partial<Record<Exclude<keyof typeof runOptions, "need" | "every" | 
   every?: string;
   "offline-hours"?: string;
 };
-/** What a program needs around it besides its secrets: more variables, and something to put away afterwards. */
+/** What a program needs around it besides its secrets: more variables and arguments, and something to put away afterwards. */
 export type Around = (
   loaded: Loaded,
   held: () => HeldFiles,
-) => Promise<{ env: Record<string, string>; end: () => Promise<void> }>;
+) => Promise<{ env: Record<string, string>; words: string[]; end: () => Promise<void> }>;
 
 export async function runWith(context: Context, args: string[], options: Asked, around?: Around) {
   const { out, env } = context;
@@ -55,7 +55,7 @@ export async function runWith(context: Context, args: string[], options: Asked, 
     try {
       const paths = Object.keys(loaded.files).length ? pathsOf(loaded, files()) : {};
       more = await around?.(loaded, files);
-      const child = programs.start(loaded.values, { ...paths, ...more?.env });
+      const child = programs.start(loaded.values, { ...paths, ...more?.env }, more?.words);
       started(child);
       return await endOf(child);
     } finally {
