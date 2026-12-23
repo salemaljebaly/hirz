@@ -6,6 +6,7 @@
 import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
+import { pfxOf } from "@hirz/certificates";
 import { $ } from "bun";
 import { HeldFiles, pathsOf } from "../apps/cli/src/held-files";
 import { prepare, signingIn } from "../apps/cli/src/mobile/ios";
@@ -64,18 +65,29 @@ if (wants("android")) {
   if (!signed.exitCode) say("is signed with the key", (await signer()) === own, own);
 }
 
+/** One that signs itself. codesign takes no other that is not from Apple. */
+async function certificateOf(team: string, password: string) {
+  const [key, pem] = [join(files.folder, "own.key"), join(files.folder, "own.pem")];
+  const name = `Apple Distribution: Harbor Coffee (${team})`;
+  const uses = ["-addext", "keyUsage=critical,digitalSignature", "-addext", "extendedKeyUsage=critical,codeSigning"];
+  await $`openssl req -x509 -newkey rsa:2048 -nodes -days 300 -keyout ${key} -out ${pem} -subj ${`/CN=${name}/OU=${team}/O=Harbor Coffee`} ${uses}`.quiet();
+  const own = { pem: readFileSync(pem, "utf8"), key: readFileSync(key, "utf8") };
+  const bytes = await pfxOf({ certificate: own.pem, chain: "", key: own.key }, password, name);
+  return { ...own, file: { name: "distribution.p12", data: Buffer.from(bytes).toString("base64") } };
+}
+
 if (wants("ios")) {
   const team = "AB12CD34EF";
-  const mine = await files.certificate(team, 300, 'p"12 \\pass');
+  const password = 'p"12 \\pass';
+  const mine = await certificateOf(team, password);
   const profile = await files.profile("com.harborcoffee.shop", team, 200, mine);
-  const signing = signingIn({
-    values: {
-      IOS_CERTIFICATE: mine.file.data,
-      IOS_CERTIFICATE_PASSWORD: 'p"12 \\pass',
-      IOS_PROFILE: profile.file.data,
-    },
-    files: { IOS_CERTIFICATE: mine.file.name, IOS_PROFILE: profile.file.name },
-  })!;
+  const wide = await files.profile("com.harborcoffee.*", team, 200, mine);
+  const signingWith = ({ file }: typeof profile) =>
+    signingIn({
+      values: { IOS_CERTIFICATE: mine.file.data, IOS_CERTIFICATE_PASSWORD: password, IOS_PROFILE: file.data },
+      files: { IOS_CERTIFICATE: mine.file.name, IOS_PROFILE: file.name },
+    })!;
+  const signing = signingWith(profile);
   const list = () => $`security list-keychains -d user`.quiet().text();
   const before = [await list(), ...profilesOf()];
   const held = new HeldFiles(process.env);
@@ -125,22 +137,6 @@ if (wants("ios")) {
           lines.join("\n") || shown.stderr.toString(),
         );
       }
-      const pods =
-        await $`xcodebuild -showBuildSettings -project ios/Pods/Pods.xcodeproj -alltargets -sdk iphoneos -json`
-          .cwd(app)
-          .env({ ...process.env, ...env })
-          .quiet()
-          .nothrow();
-      const targets = JSON.parse(pods.stdout.toString() || "[]") as {
-        target: string;
-        buildSettings: Record<string, string>;
-      }[];
-      say(
-        "no pod gets a profile",
-        targets.every(({ buildSettings: s }) => !s.PROVISIONING_PROFILE_SPECIFIER),
-        targets.map(({ target, buildSettings: s }) => `${target} | ${s.PROVISIONING_PROFILE_SPECIFIER}`).join("\n") ||
-          "There are no pods.",
-      );
       writeFileSync(join(folder, "options.plist"), readFileSync(env.HIRZ_EXPORT_OPTIONS!));
       const lint = await $`plutil -lint ${join(folder, "options.plist")}`.quiet().nothrow();
       say("the options for packing are a property list", lint.exitCode === 0, lint.stdout.toString());
@@ -149,17 +145,38 @@ if (wants("ios")) {
         "altool looks in API_PRIVATE_KEYS_DIR",
         (help.stdout.toString() + help.stderr.toString()).includes("API_PRIVATE_KEYS_DIR"),
       );
-      // Nobody trusts the certificate, so this ends with an error. It has to be about that, and not about a missing one.
-      const built = await $`flutter build ipa --release --export-options-plist=${env.HIRZ_EXPORT_OPTIONS!}`
-        .cwd(app)
-        .env({ ...process.env, ...env })
-        .quiet()
-        .nothrow();
-      console.log(
-        `  A whole build ended with ${built.exitCode}:\n${(built.stdout.toString() + built.stderr.toString()).trim().split("\n").slice(-15).join("\n")}`,
-      );
     } finally {
       await end();
+    }
+    // Xcode takes no profile that is not from Apple, so a whole build ends with an error. Which one it is says how far
+    // it got: the app has to ask for its profile, and no library may have been given one.
+    for (const [name, one] of [
+      ["for one app", profile],
+      ["for several apps", wide],
+    ] as const) {
+      const held = new HeldFiles(process.env);
+      const { env, end } = await prepare(signingWith(one), held);
+      try {
+        const built =
+          await $`xcodebuild archive -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release -destination generic/platform=iOS -archivePath ${join(folder, "tried.xcarchive")}`
+            .cwd(app)
+            .env({ ...process.env, ...env })
+            .quiet()
+            .nothrow();
+        const errors = [
+          ...new Set(
+            (built.stdout.toString() + built.stderr.toString()).split("\n").filter((line) => /error:/.test(line)),
+          ),
+        ].join("\n");
+        say(
+          `with a profile ${name} no library gets it, and the app asks for it`,
+          !errors.includes("does not support provisioning profiles") && errors.includes(one.uuid),
+          errors,
+        );
+      } finally {
+        await end();
+        held.remove();
+      }
     }
   } finally {
     held.remove();

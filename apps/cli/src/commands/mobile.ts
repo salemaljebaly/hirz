@@ -161,7 +161,11 @@ async function build(context: Context, args: string[], options: Parameters<typeo
     const env = storesIn(loaded, held);
     const signing = process.platform === "darwin" ? signingIn(loaded) : undefined;
     if (!signing) return { env, end: async () => {} };
-    const { packed, ...ready } = await prepare(signing, held());
+    const { packed, trusted, ...ready } = await prepare(signing, held());
+    if (!trusted)
+      out.note(
+        `This Mac does not trust ${signing.certificate.name}. If signing fails, open Xcode once, or install the intermediate certificates from apple.com/certificateauthority.`,
+      );
     // Flutter packs with settings of its own unless it is told which.
     if (packed && isFlutterIpa(args)) args.push(`--export-options-plist=${packed}`);
     return { env: { ...env, ...ready.env }, end: ready.end };

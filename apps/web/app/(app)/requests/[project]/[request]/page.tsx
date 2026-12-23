@@ -9,6 +9,7 @@ import { Status } from "@/components/requests/status";
 import { Button } from "@/components/ui/button";
 import { DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Textarea } from "@/components/ui/field";
+import { FileName } from "@/components/ui/file";
 import { Badge, Card, Code, Empty, Notice, Page, Setting, Skeleton } from "@/components/ui/parts";
 import { say } from "@/components/ui/toast";
 import { useApi, useChange, useErrorText } from "@/lib/api";
@@ -213,10 +214,14 @@ function View({
                   {reveal && (change.before !== null || change.after !== null) && (
                     <span dir="ltr" className="grid gap-1 font-mono text-[13px] break-all whitespace-pre-wrap">
                       {change.before !== null && (
-                        <span className="rounded bg-bad-soft px-2 py-1 text-bad">- {change.before}</span>
+                        <span className="rounded bg-bad-soft px-2 py-1 text-bad">
+                          - {change.files.before ? <FileName file={change.files.before} /> : change.before}
+                        </span>
                       )}
                       {change.after !== null && (
-                        <span className="rounded bg-good-soft px-2 py-1 text-good">+ {change.after}</span>
+                        <span className="rounded bg-good-soft px-2 py-1 text-good">
+                          + {change.files.after ? <FileName file={change.files.after} /> : change.after}
+                        </span>
                       )}
                     </span>
                   )}

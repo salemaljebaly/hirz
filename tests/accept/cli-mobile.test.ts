@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFil
 import { join } from "node:path";
 import { isFlutterIpa } from "../../apps/cli/src/commands/mobile";
 import { HeldFiles } from "../../apps/cli/src/held-files";
-import { prepare, signingIn } from "../../apps/cli/src/mobile/ios";
+import { prepare, signingIn, xcconfig } from "../../apps/cli/src/mobile/ios";
 import { type CommandLine, signedIn } from "../support/cli";
 import { mobileFiles } from "../support/mobile";
 import { owner, type TestServer, testServer } from "../support/server";
@@ -249,3 +249,44 @@ test("Flutter is told how to pack only when nobody said it", () => {
   ] as const)
     expect([line, isFlutterIpa(line.split(" "))]).toEqual([line, yes]);
 });
+
+test("a profile for several apps is for apps and extensions, and never for a library", async () => {
+  const mine = await files.certificate(team, 300, "p12-pass");
+  const [wide, widget] = await Promise.all([
+    files.profile("com.harborcoffee.*", team, 200, mine),
+    files.profile("com.harborcoffee.shop.widget", team, 200, mine),
+  ]);
+  const signing = signingIn(
+    secretsOf({
+      IOS_CERTIFICATE: mine.file,
+      IOS_CERTIFICATE_PASSWORD: "p12-pass",
+      IOS_PROFILE: wide.file,
+      IOS_PROFILE_WIDGET: widget.file,
+    }),
+  )!;
+  const text = xcconfig(signing, "/tmp/hirz.keychain-db");
+  const settings = Object.fromEntries(
+    text.split("\n").flatMap((line) => {
+      const [name, value] = line.split(" = ");
+      return value ? [[name!, value]] : [];
+    }),
+  );
+  // What Xcode does with the setting: the inner names first, and an unknown one is empty.
+  const profileOf = (PRODUCT_BUNDLE_IDENTIFIER: string, PRODUCT_TYPE: string) => {
+    const known: Record<string, string> = { ...settings, PRODUCT_BUNDLE_IDENTIFIER, PRODUCT_TYPE };
+    let value = settings["PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]"]!;
+    for (let last = ""; last !== value; ) {
+      last = value;
+      value = value.replace(/\$\((\w+)(:c99extidentifier|:default=([^()$]*))?\)/, (_, name, how, other = "") =>
+        how === ":c99extidentifier" ? known[name]!.replace(/\W/g, "_") : known[name] || other,
+      );
+    }
+    return value;
+  };
+  const kind = (name: string) => `com.apple.product-type.${name}`;
+  expect(profileOf("com.harborcoffee.shop", kind("application"))).toBe(wide.uuid);
+  expect(profileOf("com.harborcoffee.shop.share", kind("app-extension"))).toBe(wide.uuid);
+  expect(profileOf("com.harborcoffee.shop.widget", kind("app-extension"))).toBe(widget.uuid);
+  for (const library of ["bundle", "framework", "library.static", "objfile"])
+    expect(profileOf("url-launcher-ios", kind(library))).toBe("");
+}, 30_000);

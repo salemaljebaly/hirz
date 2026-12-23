@@ -53,11 +53,24 @@ export function signingIn(loaded: Pick<Loaded, "values" | "files">): Signing | u
   return { certificate: { bytes, password, sha1: sha1(pem), name, team: subject.unit ?? null }, profiles };
 }
 
-const variable = (app: string) => `HIRZ_PROFILE_${app.replace(/[^A-Za-z0-9]/g, "_")}`;
+const variable = (what: "PROFILE" | "WIDE", name: string) => `HIRZ_${what}_${name.replace(/[^A-Za-z0-9]/g, "_")}`;
+/** What Xcode packs with a profile. A library that is given one ends the build. */
+const packed = [
+  "application",
+  "application.messages",
+  "application.on-demand-install-capable",
+  "application.watchapp2",
+  "app-extension",
+  "app-extension.messages",
+  "app-extension.messages-sticker-pack",
+  "extensionkit-extension",
+  "watchkit2-extension",
+].map((kind) => `com.apple.product-type.${kind}`);
 /**
  * Settings that win over the ones of the project, only for a build that runs on
- * a device. Each target finds the profile of its own bundle id. One without a
- * profile, such as every pod, gets none and does not ask for one.
+ * a device. Each target finds the profile of its own bundle id. A profile for
+ * several apps is for every app and extension without one of its own. Libraries
+ * get none, because Xcode refuses to build one that has a profile.
  */
 export function xcconfig({ certificate, profiles }: Signing, keychain: string) {
   const team = profiles[0]?.team.id ?? certificate.team;
@@ -70,8 +83,9 @@ export function xcconfig({ certificate, profiles }: Signing, keychain: string) {
     `CODE_SIGN_STYLE${device} = Manual`,
     `CODE_SIGN_IDENTITY${device} = ${certificate.sha1}`,
     `OTHER_CODE_SIGN_FLAGS${device} = $(inherited) --keychain "${keychain}"`,
-    ...exact.map(({ app, uuid }) => `${variable(app)} = ${uuid}`),
-    `PROVISIONING_PROFILE_SPECIFIER${device} = $(HIRZ_PROFILE_$(PRODUCT_BUNDLE_IDENTIFIER:c99extidentifier)${wide ? `:default=${wide.uuid}` : ""})`,
+    ...exact.map(({ app, uuid }) => `${variable("PROFILE", app)} = ${uuid}`),
+    ...(wide ? packed.map((kind) => `${variable("WIDE", kind)} = ${wide.uuid}`) : []),
+    `PROVISIONING_PROFILE_SPECIFIER${device} = $(HIRZ_PROFILE_$(PRODUCT_BUNDLE_IDENTIFIER:c99extidentifier)${wide ? ":default=$(HIRZ_WIDE_$(PRODUCT_TYPE:c99extidentifier))" : ""})`,
     "",
   ].join("\n");
 }
@@ -129,6 +143,7 @@ export async function prepare(signing: Signing, held: HeldFiles, tool: Tool = se
   const { certificate, profiles } = signing;
   const keychain = join(held.folder, "hirz.keychain-db");
   const added: string[] = [];
+  let trusted = false;
   /** Only ours goes. What a person or another build added in the meantime stays, and so does its order. */
   const end = async () => {
     for (const path of added) rmSync(path, { force: true });
@@ -161,6 +176,7 @@ export async function prepare(signing: Signing, held: HeldFiles, tool: Tool = se
         "The certificate did not get into the keychain.",
         "Export it once more from Keychain Access, together with its private key.",
       );
+    trusted = (await tool(["find-identity", "-v", "-p", "codesigning", keychain])).includes(certificate.sha1);
     const before = (await listed(tool)).filter((path) => !isOurs(path) || existsSync(path));
     await tool(["list-keychains", "-d", "user", "-s", keychain, ...before]);
 
@@ -189,5 +205,5 @@ export async function prepare(signing: Signing, held: HeldFiles, tool: Tool = se
     XCODE_XCCONFIG_FILE: held.put("xcode", "hirz.xcconfig", xcconfig(signing, keychain)),
     ...(packed && { HIRZ_EXPORT_OPTIONS: packed, GYM_EXPORT_OPTIONS: packed }),
   };
-  return { env, end, packed };
+  return { env, end, packed, trusted };
 }

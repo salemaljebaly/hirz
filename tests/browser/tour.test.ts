@@ -17,6 +17,7 @@ import {
   windows,
 } from "../support/browser";
 import { ask, customer } from "../support/customer";
+import { mobileFiles } from "../support/mobile";
 import { join, owner } from "../support/server";
 import { standIns } from "../support/services";
 import { awsWithLog } from "../support/services/decoys";
@@ -103,6 +104,8 @@ beforeAll(async () => {
   await me.call(contract.shares.create, {
     body: { kind: "request", title: "The key of the bank" },
   });
+  // After this a change to production waits for a yes.
+  await mobile(project);
   await teams(omar, project);
   await services(project);
   await credentials(project);
@@ -123,6 +126,31 @@ afterAll(async () => {
   await shop?.drop();
   for (const name of shop?.accounts ?? []) await ask(testDatabaseUrl(), `drop role if exists ${name}`);
 });
+
+/** An app that both stores know, with one thing that ends soon, and a file among the other secrets. */
+async function mobile(project: string) {
+  const files = await mobileFiles();
+  const team = "AB12CD34EF";
+  const place = { environment: "prod", path: "/shop-app" };
+  const certificate = await files.certificate(team, 20, "local");
+  const profiles = await Promise.all(
+    ["com.harborcoffee.shop", "com.harborcoffee.shop.widget"].map((app) => files.profile(app, team, 200, certificate)),
+  );
+  await me.call(contract.mobile.android, { project, body: { ...place, make: { owner: "Harbor Coffee" } } });
+  await me.call(contract.mobile.ios, {
+    project,
+    body: {
+      ...{ ...place, certificate: certificate.file, password: "local", profiles: profiles.map(({ file }) => file) },
+      ...{ storeKey: await files.storeKey("2X9R4HXF34"), storeIssuer: "69a6de70-0000-47e3-e053-5b8c7c11a4d1" },
+    },
+  });
+  const { name, data } = await files.playAccount("robot@harbor.iam.gserviceaccount.com");
+  await me.call(contract.secrets.write, {
+    project,
+    body: { environment: "prod", path: "/", secrets: [{ name: "GOOGLE_ACCOUNT", value: data, file: { name } }] },
+  });
+  await files.remove();
+}
 
 /** Connections, syncs, webhooks and events in the states that somebody meets them in. */
 async function services(project: string) {
@@ -353,6 +381,8 @@ const pages: Record<string, string> = {
   history: "/projects/web-shop/history",
   access: "/projects/web-shop/access",
   policies: "/projects/web-shop/access?view=policies",
+  mobile: "/projects/web-shop/mobile?environment=prod",
+  "mobile-empty": "/projects/web-shop/mobile?environment=dev",
   syncs: "/projects/web-shop/syncs",
   rotations: "/projects/web-shop/rotations",
   dynamic: "/projects/web-shop/dynamic",

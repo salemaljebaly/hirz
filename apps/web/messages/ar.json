@@ -39,6 +39,10 @@
     "editOne": "تعديل {name}",
     "copyOne": "انسخ {name}"
   },
+  "files": {
+    "choose": "اختر ملفًا",
+    "chooseSome": "اختر ملفات"
+  },
   "errors": {
     "invalid_request": "في النموذج شيء غير صحيح.",
     "not_signed_in": "سجّل الدخول أولاً.",
@@ -92,6 +96,7 @@
     "audit": "سجل التدقيق",
     "settings": "الإعدادات",
     "secrets": "الأسرار",
+    "mobile": "تطبيقات الموبايل",
     "history": "السجل",
     "access": "الوصول",
     "projectSettings": "الإعدادات",
@@ -262,6 +267,7 @@
     "environments": "البيئات",
     "moreWays": "المزيد",
     "fromFile": "استيراد ملف",
+    "keepFile": "أضف ملفًا كسر",
     "emptyTitle": "لا توجد أسرار هنا بعد",
     "emptyText": "أضف سراً، أو الصق محتوى ملف .env.",
     "searchNames": "ابحث بالاسم",
@@ -285,6 +291,8 @@
     "showValue": "أظهر {name}",
     "hideValue": "أخفِ {name}",
     "copyValue": "انسخ قيمة {name}",
+    "download": "نزّل {name}",
+    "replaceFile": "استبدل الملف",
     "editValue": "تعديل القيمة",
     "willBeDeleted": "سيُحذف",
     "unsaved": "{count, plural, one {تغيير واحد} two {تغييران} few {# تغييرات} many {# تغييراً} other {# تغيير}}",
@@ -308,7 +316,12 @@
       "added": "{count, plural, one {حُفظ سر واحد} two {حُفظ سران} few {حُفظت # أسرار} many {حُفظ # سراً} other {حُفظ # سر}}",
       "sentForApproval": "أُرسل للموافقة",
       "nothingInFile": "لا توجد أسرار في هذا الملف.",
-      "tooLarge": "الملف أكبر من 5 ميجابايت."
+      "tooLarge": "الملف أكبر من 5 ميجابايت.",
+      "keepTitle": "أضف ملفًا كسر",
+      "keepText": "ملف keystore أو شهادة أو مفتاح: أي ملف حتى 750 كيلوبايت. يُشفَّر مثل كل سر، ويأخذ برنامجك مساره.",
+      "drop": "أسقط الملفات هنا. كل ملف يصير سرًا.",
+      "keepFile": "أضف ملفًا كسر",
+      "tooLargeToKeep": "أكبر حجم للملف 750 كيلوبايت."
     },
     "export": {
       "button": "تصدير ملف",
@@ -366,7 +379,7 @@
     "connect": {
       "button": "ربط تطبيق",
       "title": "شغّل تطبيقك بهذه الأسرار",
-      "text": "يقرؤها تطبيقك كمتغيرات بيئة، ولا يُكتب أي ملف.",
+      "text": "يقرؤها تطبيقك كمتغيرات بيئة. والسر الذي هو ملف يكون موجودًا ما دام التطبيق يعمل فقط.",
       "environment": "البيئة",
       "install": "ثبّت سطر الأوامر",
       "signIn": "سجّل الدخول",
@@ -400,7 +413,108 @@
       "restored": "عادت القيمة القديمة",
       "personalText": "أنت وحدك ترى هذه القيمة وتحصل عليها عند تشغيل التطبيق. الأجهزة والآخرون يبقون على القيمة المشتركة.",
       "personalValue": "قيمتك",
-      "personalRemove": "ارجع إلى القيمة المشتركة"
+      "personalRemove": "ارجع إلى القيمة المشتركة",
+      "download": "نزّل",
+      "personalFile": "ملفك أنت، بدل الملف المشترك.",
+      "tooLarge": "أكبر حجم للملف 750 كيلوبايت."
+    }
+  },
+  "mobile": {
+    "title": "تطبيقات الموبايل",
+    "text": "ملفات keystore والشهادات وملفات provisioning التي توقّع تطبيقاتك. يأخذها البناء من هنا، ولا يحتفظ أحد بنسخة.",
+    "emptyTitle": "لا شيء يوقّع تطبيقًا في {environment} بعد",
+    "emptyText": "أحضر ملف keystore لتطبيق أندرويد، أو الشهادة وملف provisioning لتطبيق iOS. يخبرك حرز بما ينقص ومتى ينتهي شيء.",
+    "seeSecrets": "انظر الأسرار",
+    "change": "أحضر ملفات أخرى",
+    "signedBy": "موقَّع باسم",
+    "until": "صالح حتى",
+    "ended": "انتهى",
+    "keystore": "ملف keystore",
+    "certificate": "الشهادة",
+    "profiles": "ملفات provisioning",
+    "profileKinds": {
+      "app-store": "App Store",
+      "ad-hoc": "Ad hoc",
+      "enterprise": "داخل الشركة",
+      "development": "للتطوير"
+    },
+    "waits": "أُرسل للموافقة",
+    "folder": "المجلد",
+    "folderHint": "إن كانت لك عدة تطبيقات فلكل واحد مجلده، مثل ‎/driver.",
+    "problems": {
+      "not-allowed": "لا يحق لك قراءة <secret></secret>، فلم يُفحص لك.",
+      "not-a-file": "<secret></secret> نص وليس ملفًا. أحضر الملف مرة أخرى.",
+      "unreadable": "تعذرت قراءة <secret></secret>. الملف تالف أو من نوع آخر.",
+      "needs-password": "<secret></secret> ناقص.",
+      "wrong-password": "<secret></secret> لا يفتح الملف.",
+      "wrong-key-password": "<secret></secret> لا يفتح المفتاح.",
+      "needs-alias": "<secret></secret> ناقص، وفي ملف keystore أكثر من مفتاح.",
+      "no-such-key": "<secret></secret> يسمّي مفتاحًا غير موجود في ملف keystore.",
+      "no-key": "<secret></secret> ليس فيه مفتاح خاص. صدّر الشهادة مع مفتاحها.",
+      "ended": "<secret></secret> انتهت صلاحيته.",
+      "ends-soon": "<secret></secret> ينتهي خلال أقل من 30 يومًا.",
+      "other-certificate": "<secret></secret> صُنع لشهادة أخرى.",
+      "other-team": "<secret></secret> يخص فريقًا غير فريق الشهادة.",
+      "needs-key-id": "<secret></secret> ناقص.",
+      "needs-issuer": "<secret></secret> ناقص."
+    },
+    "add": {
+      "button": "أضف ملفات التوقيع",
+      "title": "أضف ملفات التوقيع",
+      "text": "أسقط ما عندك. ينظر حرز في كل ملف ويعرف ما هو.",
+      "drop": "ملف keystore (‎.jks)، شهادة مع مفتاحها (‎.p12)، ملفات provisioning (‎.mobileprovision)، مفتاح App Store Connect (‎.p8) أو Google Play (‎.json).",
+      "looking": "يُنظر في الملفات",
+      "tooLarge": "أكبر حجم للملف 750 كيلوبايت.",
+      "password": "كلمة سر هذا الملف",
+      "open": "افتح",
+      "wrongPassword": "كلمة السر لا تفتح الملف.",
+      "alias": "المفتاح الذي يوقّع التطبيق",
+      "aliasChoose": "اختر مفتاحًا",
+      "goodUntil": "صالح حتى {day}",
+      "unknown": "هذا لا يوقّع تطبيقًا. أزله، أو أضفه من صفحة الأسرار.",
+      "keyPassword": "كلمة سر المفتاح",
+      "keyPasswordHint": "للمفتاح في هذا الملف كلمة سر خاصة به.",
+      "keyId": "رقم المفتاح (Key ID)",
+      "issuer": "رقم المُصدر (Issuer ID)",
+      "issuerHint": "في App Store Connect: ‏Users and Access ثم Integrations.",
+      "action": "احفظ",
+      "done": "حُفظت. البناء القادم يستعملها",
+      "same": "كل شيء كان موجودًا",
+      "kinds": {
+        "keystore": "ملف keystore لأندرويد",
+        "certificate": "شهادة iOS",
+        "profile": "ملف provisioning",
+        "store-key": "App Store Connect",
+        "play-account": "Google Play",
+        "unknown": "غير معروف"
+      }
+    },
+    "new": {
+      "button": "ملف keystore جديد",
+      "title": "ملف keystore جديد لأندرويد",
+      "text": "لتطبيق ليس في أي متجر بعد. التطبيق الموجود في Google Play يبقى على ملفه.",
+      "owner": "لمن التطبيق",
+      "ownerHint": "يُكتب في الشهادة ولا يتغير بعد ذلك.",
+      "action": "اصنع الملف",
+      "done": "صُنع الملف وحُفظ"
+    },
+    "build": {
+      "button": "كيف تبني",
+      "title": "ابنِ بهذه الملفات",
+      "text": "ضع <command></command> قبل أمر البناء الذي تعرفه.",
+      "link": "مرة واحدة في مجلد التطبيق",
+      "linkText": "يعرّف حرز بأي تطبيق هذا.",
+      "linkAndroid": "الأول يعرّف حرز بأي تطبيق هذا. والثاني يجعل Gradle يستعمل ملف keystore. ضع ما يكتبانه في Git، فليس فيه أسرار.",
+      "run": "ثم مع كل بناء",
+      "tools": {
+        "flutter": "Flutter",
+        "gradle": "Gradle",
+        "xcode": "Xcode",
+        "fastlane": "fastlane"
+      },
+      "after": "تكون الملفات موجودة ما دام البناء يعمل، وتزول عند نهايته. ويعمل هذا كذلك في CI مع HIRZ_TOKEN.",
+      "mac": "بناء iOS يحتاج جهاز Mac فيه Xcode.",
+      "docs": "اقرأ أكثر عن تطبيقات الموبايل"
     }
   },
   "history": {

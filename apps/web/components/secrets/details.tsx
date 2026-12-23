@@ -1,18 +1,20 @@
 "use client";
-import { contract } from "@hirz/contracts";
-import { Eye, RotateCcw } from "lucide-react";
+import { contract, largestFile } from "@hirz/contracts";
+import { Download, Eye, RotateCcw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input, Textarea } from "@/components/ui/field";
+import { FileDrop, FileName } from "@/components/ui/file";
 import { Badge, Notice, Skeleton } from "@/components/ui/parts";
 import { Select } from "@/components/ui/select";
 import { Tabs } from "@/components/ui/tabs";
-import { say } from "@/components/ui/toast";
+import { complain, say } from "@/components/ui/toast";
 import { Advanced } from "@/lib/advanced";
 import { useApi, useChange, useErrorText } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { type GivenFile, readFile, saveHeld } from "@/lib/files";
 import { useDates } from "@/lib/format";
 import { useProject } from "@/lib/project";
 import type { SecretRow } from "./environment-table";
@@ -260,7 +262,22 @@ function Versions({ row }: { row: SecretRow }) {
                 </Button>
               )}
             </div>
-            {reveal && (
+            {version.file && (
+              <div className="flex items-center gap-2">
+                <FileName file={version.file} />
+                {reveal && version.value && (
+                  <Button
+                    size="sm"
+                    look="ghost"
+                    icon={<Download className="size-3.5" />}
+                    onClick={() => saveHeld(version.file!.name, version.value!)}
+                  >
+                    {t("download")}
+                  </Button>
+                )}
+              </div>
+            )}
+            {reveal && !version.file && (
               <pre
                 dir="ltr"
                 className="max-h-32 overflow-auto rounded-md bg-sunken p-2 font-mono text-[13px] whitespace-pre-wrap break-all"
@@ -285,6 +302,7 @@ function Personal({ row, onClose }: { row: SecretRow; onClose: () => void }) {
   };
   const write = useChange(contract.secrets.write, { onDone });
   const remove = useChange(contract.secrets.delete, { onDone });
+  const [file, setFile] = useState<GivenFile>();
   const at = { environment: row.environment, path: row.path, personal: true };
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -292,16 +310,30 @@ function Personal({ row, onClose }: { row: SecretRow; onClose: () => void }) {
       project: project.slug,
       body: {
         ...at,
-        secrets: [{ name: row.name, value: String(new FormData(event.currentTarget).get("value")) }],
+        secrets: [
+          file
+            ? { name: row.name, value: file.data, file: { name: file.name } }
+            : { name: row.name, value: String(new FormData(event.currentTarget).get("value")) },
+        ],
       },
     });
   };
   return (
     <form onSubmit={submit} className="grid gap-4">
       <p className="text-muted">{t("personalText")}</p>
-      <Field label={t("personalValue")}>
-        <Textarea name="value" dir="ltr" spellCheck={false} className="font-mono text-[13px]" />
-      </Field>
+      {row.file ? (
+        <FileDrop
+          onFiles={async ([chosen]) =>
+            chosen!.size > largestFile ? complain(t("tooLarge")) : setFile(await readFile(chosen!))
+          }
+        >
+          {file ? <FileName file={file} /> : t("personalFile")}
+        </FileDrop>
+      ) : (
+        <Field label={t("personalValue")}>
+          <Textarea name="value" dir="ltr" spellCheck={false} className="font-mono text-[13px]" />
+        </Field>
+      )}
       <DialogActions onCancel={onClose}>
         {row.personal && (
           <Button
@@ -312,7 +344,7 @@ function Personal({ row, onClose }: { row: SecretRow; onClose: () => void }) {
             {t("personalRemove")}
           </Button>
         )}
-        <Button type="submit" look="primary" busy={write.isPending}>
+        <Button type="submit" look="primary" busy={write.isPending} disabled={!!row.file && !file}>
           {common("save")}
         </Button>
       </DialogActions>

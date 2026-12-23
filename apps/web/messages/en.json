@@ -39,6 +39,10 @@
     "editOne": "Change {name}",
     "copyOne": "Copy {name}"
   },
+  "files": {
+    "choose": "Choose a file",
+    "chooseSome": "Choose files"
+  },
   "errors": {
     "invalid_request": "Something in the form is not right.",
     "not_signed_in": "Sign in first.",
@@ -92,6 +96,7 @@
     "audit": "Audit log",
     "settings": "Settings",
     "secrets": "Secrets",
+    "mobile": "Mobile apps",
     "history": "History",
     "access": "Access",
     "projectSettings": "Settings",
@@ -262,6 +267,7 @@
     "environments": "Environments",
     "moreWays": "More",
     "fromFile": "Import a file",
+    "keepFile": "Add a file as a secret",
     "emptyTitle": "No secrets here yet",
     "emptyText": "Add one, or paste your .env file.",
     "searchNames": "Find by name",
@@ -285,6 +291,8 @@
     "showValue": "Show {name}",
     "hideValue": "Hide {name}",
     "copyValue": "Copy the value of {name}",
+    "download": "Download {name}",
+    "replaceFile": "Replace the file",
     "editValue": "Edit the value",
     "willBeDeleted": "Will be deleted",
     "unsaved": "{count, plural, one {# change} other {# changes}}",
@@ -308,7 +316,12 @@
       "added": "{count, plural, one {# secret saved} other {# secrets saved}}",
       "sentForApproval": "Sent for approval",
       "nothingInFile": "There are no secrets in this.",
-      "tooLarge": "The file is larger than 5 MB."
+      "tooLarge": "The file is larger than 5 MB.",
+      "keepTitle": "Add a file as a secret",
+      "keepText": "A keystore, a certificate, a key: any file of up to 750 KB. It is encrypted like every secret, and your program is given the path to it.",
+      "drop": "Drop files here. Each one becomes a secret.",
+      "keepFile": "Add a file as a secret",
+      "tooLargeToKeep": "A file can have up to 750 KB."
     },
     "export": {
       "button": "Export a file",
@@ -366,7 +379,7 @@
     "connect": {
       "button": "Connect an app",
       "title": "Run your app with these secrets",
-      "text": "Your app reads them as environment variables. No file is written.",
+      "text": "Your app reads them as environment variables. A secret that is a file is there only while the app runs.",
       "environment": "Environment",
       "install": "Install the command line",
       "signIn": "Sign in",
@@ -400,7 +413,108 @@
       "restored": "The old value is current again",
       "personalText": "Only you see this value, and only you get it when you run the app. Machines and other people keep the shared one.",
       "personalValue": "Your value",
-      "personalRemove": "Use the shared value again"
+      "personalRemove": "Use the shared value again",
+      "download": "Download",
+      "personalFile": "Your own file, in place of the shared one.",
+      "tooLarge": "A file can have up to 750 KB."
+    }
+  },
+  "mobile": {
+    "title": "Mobile apps",
+    "text": "The keystore, the certificates and the profiles that sign your apps. A build gets them from here, and nobody keeps a copy.",
+    "emptyTitle": "Nothing signs an app in {environment} yet",
+    "emptyText": "Bring the keystore of your Android app, or the certificate and the provisioning profile of your iOS app. Hirz tells you what is missing and when something ends.",
+    "seeSecrets": "See the secrets",
+    "change": "Bring other files",
+    "signedBy": "Signed by",
+    "until": "Good until",
+    "ended": "ended",
+    "keystore": "Keystore",
+    "certificate": "Certificate",
+    "profiles": "Provisioning profiles",
+    "profileKinds": {
+      "app-store": "App Store",
+      "ad-hoc": "Ad hoc",
+      "enterprise": "In-house",
+      "development": "Development"
+    },
+    "waits": "Sent for approval",
+    "folder": "Folder",
+    "folderHint": "For several apps give each a folder of its own, like /driver.",
+    "problems": {
+      "not-allowed": "You may not read <secret></secret>, so nobody checked it for you.",
+      "not-a-file": "<secret></secret> is text and not a file. Bring the file again.",
+      "unreadable": "<secret></secret> cannot be read. It is damaged, or another kind of file.",
+      "needs-password": "<secret></secret> is missing.",
+      "wrong-password": "<secret></secret> does not open the file.",
+      "wrong-key-password": "<secret></secret> does not open the key.",
+      "needs-alias": "<secret></secret> is missing, and the keystore has more than one key.",
+      "no-such-key": "<secret></secret> names a key that is not in the keystore.",
+      "no-key": "<secret></secret> holds no private key. Export the certificate together with its key.",
+      "ended": "<secret></secret> has ended.",
+      "ends-soon": "<secret></secret> ends in less than 30 days.",
+      "other-certificate": "<secret></secret> was made for another certificate.",
+      "other-team": "<secret></secret> belongs to another team than the certificate.",
+      "needs-key-id": "<secret></secret> is missing.",
+      "needs-issuer": "<secret></secret> is missing."
+    },
+    "add": {
+      "button": "Add signing files",
+      "title": "Add signing files",
+      "text": "Drop what you have. Hirz looks into each file and knows what it is for.",
+      "drop": "A keystore (.jks), a certificate with its key (.p12), provisioning profiles (.mobileprovision), a key of App Store Connect (.p8) or of Google Play (.json).",
+      "looking": "Looking into the files",
+      "tooLarge": "A file can have up to 750 KB.",
+      "password": "Password of this file",
+      "open": "Open",
+      "wrongPassword": "The password does not open the file.",
+      "alias": "Key that signs the app",
+      "aliasChoose": "Choose a key",
+      "goodUntil": "good until {day}",
+      "unknown": "This does not sign an app. Take it out, or add it on the secrets page.",
+      "keyPassword": "Password of the key",
+      "keyPasswordHint": "The key in this keystore has a password of its own.",
+      "keyId": "Key ID",
+      "issuer": "Issuer ID",
+      "issuerHint": "In App Store Connect: Users and Access, then Integrations.",
+      "action": "Save",
+      "done": "Saved. The next build uses them",
+      "same": "Everything was there already",
+      "kinds": {
+        "keystore": "Android keystore",
+        "certificate": "iOS certificate",
+        "profile": "Provisioning profile",
+        "store-key": "App Store Connect",
+        "play-account": "Google Play",
+        "unknown": "Not known"
+      }
+    },
+    "new": {
+      "button": "New Android keystore",
+      "title": "New Android keystore",
+      "text": "For an app that is in no store yet. An app that is in Google Play already has to go on with its own keystore.",
+      "owner": "Whose app it is",
+      "ownerHint": "It is written into the certificate and cannot be changed later.",
+      "action": "Make the keystore",
+      "done": "The keystore is made and kept"
+    },
+    "build": {
+      "button": "How to build",
+      "title": "Build with these files",
+      "text": "Put <command></command> in front of the build that you know.",
+      "link": "Once in the folder of the app",
+      "linkText": "It tells Hirz which app this is.",
+      "linkAndroid": "The first tells Hirz which app this is. The second lets Gradle use the keystore. Put what they write into Git, it holds no secret.",
+      "run": "Then for every build",
+      "tools": {
+        "flutter": "Flutter",
+        "gradle": "Gradle",
+        "xcode": "Xcode",
+        "fastlane": "fastlane"
+      },
+      "after": "The files are there while the build runs, and gone when it ends. This works the same in CI with HIRZ_TOKEN.",
+      "mac": "An iOS build needs a Mac with Xcode.",
+      "docs": "Read more about mobile apps"
     }
   },
   "history": {

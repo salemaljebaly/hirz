@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Changes } from "@/components/secrets/changes";
 import { Button } from "@/components/ui/button";
 import { DialogActions, Drawer } from "@/components/ui/dialog";
+import { FileName } from "@/components/ui/file";
 import { Badge, Empty, Page, Skeleton } from "@/components/ui/parts";
 import { Table } from "@/components/ui/table";
 import { Tabs } from "@/components/ui/tabs";
@@ -156,11 +157,11 @@ function CommitDrawer({ commit, onClose }: { commit: Commit; onClose: () => void
                 {reveal && d.kind !== undefined && (
                   <div className="grid items-center gap-2 font-mono text-[13px] sm:grid-cols-[1fr_auto_1fr]" dir="ltr">
                     <pre className="max-h-40 overflow-auto rounded-md bg-bad-soft p-2 whitespace-pre-wrap break-all">
-                      {d.before ?? "–"}
+                      {d.files.before ? <FileName file={d.files.before} /> : (d.before ?? "–")}
                     </pre>
                     <ArrowRight className="mx-auto size-4 text-faint max-sm:rotate-90" aria-hidden />
                     <pre className="max-h-40 overflow-auto rounded-md bg-good-soft p-2 whitespace-pre-wrap break-all">
-                      {d.after ?? "–"}
+                      {d.files.after ? <FileName file={d.files.after} /> : (d.after ?? "–")}
                     </pre>
                   </div>
                 )}
