@@ -115,8 +115,17 @@ export async function ssh(
             throw error;
           });
           const client = await ready;
+          let ended: (() => void) | undefined;
           const theirs = await new Promise<Channel>((done, fail) =>
-            begin(client, (error, channel) => (error ? fail(error) : done(channel))),
+            begin(client, (error, channel) => {
+              if (error) return fail(error);
+              // At once: a short command may have ended in the same packet that says it began.
+              channel.on("exit", (code: number | null, signal?: string, dumped?: boolean, text?: string) => {
+                note?.("answer", code === null ? (signal ?? "TERM") : String(code));
+                ended = () => (code === null ? mine.exit(signal ?? "TERM", dumped, text) : mine.exit(code));
+              });
+              done(channel);
+            }),
           );
           open = theirs;
           mine.on("error", () => theirs.close());
@@ -125,11 +134,6 @@ export async function ssh(
           mine.pipe(seen("in")).pipe(theirs);
           theirs.pipe(covering(service.hide)).pipe(seen("out")).pipe(mine, { end: false });
           theirs.stderr.pipe(covering(service.hide)).pipe(seen("error")).pipe(mine.stderr, { end: false });
-          let ended: (() => void) | undefined;
-          theirs.on("exit", (code: number | null, signal?: string, dumped?: boolean, text?: string) => {
-            note?.("answer", code === null ? (signal ?? "TERM") : String(code));
-            ended = () => (code === null ? mine.exit(signal ?? "TERM", dumped, text) : mine.exit(code));
-          });
           theirs.on("close", () =>
             // Everything it said has to get out before the end does.
             setTimeout(() => {
@@ -170,10 +174,7 @@ export const shellAt = (client: Client, { columns, rows }: Size) =>
     ),
   );
 /** Runs one command, and waits for its end. `most` is how many bytes of its words are kept. */
-export async function runAt(client: Client, command: string, most: number, hear: (part: Buffer) => unknown) {
-  const channel = await new Promise<ClientChannel>((done, fail) =>
-    client.exec(command, (error, made) => (error ? fail(error) : done(made))),
-  );
+export function runAt(client: Client, command: string, most: number, hear: (part: Buffer) => unknown) {
   const parts: Buffer[] = [];
   let size = 0;
   let code: number | null = null;
@@ -182,13 +183,18 @@ export async function runAt(client: Client, command: string, most: number, hear:
     if (size < most) parts.push(part.subarray(0, most - size));
     size += part.length;
   };
-  channel.on("data", listen);
-  channel.stderr.on("data", listen);
-  channel.on("exit", (ended: number | null) => {
-    code = ended;
-  });
-  // Nobody types here, so a program that waits for somebody ends.
-  channel.end();
-  await new Promise((done) => channel.once("close", done));
-  return { output: Buffer.concat(parts).toString(), code, more: size > most };
+  return new Promise<{ output: string; code: number | null; more: boolean }>((done, fail) =>
+    client.exec(command, (error, channel) => {
+      if (error) return fail(error);
+      // At once: a short command may have ended in the same packet that says it began.
+      channel.on("exit", (ended: number | null) => {
+        code = ended;
+      });
+      channel.on("data", listen);
+      channel.stderr.on("data", listen);
+      channel.once("close", () => done({ output: Buffer.concat(parts).toString(), code, more: size > most }));
+      // Nobody types here, so a program that waits for somebody ends.
+      channel.end();
+    }),
+  );
 }
