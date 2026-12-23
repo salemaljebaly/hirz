@@ -86,7 +86,7 @@ function View({ of: one, onAsk }: { of: Details; onAsk: (ask: Ask) => void }) {
             </>
           )}
         </dd>
-        <dt className="text-muted">{t("owner")}</dt>
+        <dt className="text-muted">{t(one.via === "found" ? "foundBy" : "owner")}</dt>
         <dd>
           <bdi>{one.owner.name}</bdi>
         </dd>
@@ -146,6 +146,7 @@ function View({ of: one, onAsk }: { of: Details; onAsk: (ask: Ask) => void }) {
           </Button>
         )}
       </div>
+      {one.places.length > 0 && <Places of={one} />}
       {one.versions.length > 1 && (
         <section className="grid gap-2">
           <h3 className="font-semibold">{t("versions")}</h3>
@@ -168,6 +169,39 @@ function View({ of: one, onAsk }: { of: Details; onAsk: (ask: Ask) => void }) {
         </section>
       )}
     </div>
+  );
+}
+
+/** Where it was seen, and whether the newest is there already. */
+function Places({ of: one }: { of: Details }) {
+  const t = useTranslations("certificates");
+  const { ago, full } = useDates();
+  const seen = Map.groupBy(one.places, ({ place, serverName, version }) => `${place} ${serverName} ${version}`);
+  return (
+    <section className="grid gap-2">
+      <h3 className="font-semibold">{t("places")}</h3>
+      <ul className="divide-y divide-line rounded-lg border border-line">
+        {[...seen].map(([key, all]) => {
+          const { place, serverName, version } = all[0]!;
+          const last = all
+            .map(({ lastSeenAt }) => lastSeenAt)
+            .sort()
+            .at(-1)!;
+          return (
+            <li key={key} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5">
+              <Code className="break-all">{place}</Code>
+              {serverName && <Code className="break-all">{serverName}</Code>}
+              {one.version > version && <Badge tone="warn">{t("placeOld")}</Badge>}
+              <span className="text-[13px] text-muted">
+                <time dateTime={last} title={full(last)}>
+                  {t("seen", { when: ago(last) })}
+                </time>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 

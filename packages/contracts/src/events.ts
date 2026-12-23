@@ -61,6 +61,11 @@ export const eventData = {
     ...{ id, name: z.string(), version: z.number(), endsAt: when },
     days: z.number().describe("How many are left. 0 when it is over."),
   }),
+  "certificates.found": z.object({
+    search: z.object({ id, name: z.string() }),
+    names: z.array(z.string()).describe("The first twenty."),
+    count: z.number(),
+  }),
   "webhook.test": z.object({ webhook: z.string() }),
 } satisfies Record<string, z.ZodType>;
 export type EventKind = keyof typeof eventData;

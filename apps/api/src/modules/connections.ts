@@ -1,5 +1,6 @@
 import { type AnswerInput, type ConnectionKind, connectionSettings, contract } from "@hirz/contracts";
 import {
+  certificateSearches,
   connections,
   decoys,
   dynamicSecrets,
@@ -8,6 +9,7 @@ import {
   isDuplicate,
   leases,
   projects,
+  type Queries,
   rotations,
   syncs,
   type Transaction,
@@ -27,7 +29,7 @@ export type ConnectionRow = typeof connections.$inferSelect;
 /** Everything that goes to another service while a request waits gets this long. */
 export const patient = (tx: Transaction) => tx.execute(sql`set local idle_in_transaction_session_timeout = '3min'`);
 
-export async function serviceOf(services: Services, tx: Transaction, row: ConnectionRow): Promise<Service> {
+export async function serviceOf(services: Services, tx: Queries, row: ConnectionRow): Promise<Service> {
   const kind = row.kind as ConnectionKind;
   const hidden = await openHidden(services, tx, row.orgId, row);
   const settings = connectionSettings[kind].parse({ ...row.settings, ...hidden });
@@ -120,6 +122,7 @@ export function connectionsModule(api: Api) {
   const uses = async (tx: Transaction, id: string) => {
     const { rows } = await tx.execute<{ count: number }>(sql`select (
       (select count(*) from ${syncs} where connection_id = ${id}) + (select count(*) from ${rotations} where connection_id = ${id})
+      + (select count(*) from ${certificateSearches} where connection_id = ${id})
       + (select count(*) from ${dynamicSecrets} where connection_id = ${id}) + (select count(*) from ${decoys} where connection_id = ${id})
       + (select count(*) from ${leases} where connection_id = ${id} and state in ('issuing', 'active', 'ending')))::int as count`);
     return rows[0]!.count;

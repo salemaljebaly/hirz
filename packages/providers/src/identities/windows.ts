@@ -77,7 +77,21 @@ export function windowsConnection({ url, user, password, ca }: ConnectionSetting
       await post(`${transfer}/Delete`, "", id).catch(() => undefined);
     }
   }
-  return { run, check: () => run("[Environment]::MachineName + '\\' + [Environment]::UserName") };
+  /** What stands in the store of the computer. The keys are not asked for. */
+  async function certificates() {
+    const out = await run(
+      "Get-ChildItem Cert:\\LocalMachine -Recurse | Where-Object { $_.HasPrivateKey } | ForEach-Object { $_.PSParentPath.Split('\\')[-1] + '/' + $_.Thumbprint + ' ' + [Convert]::ToBase64String($_.RawData) }",
+    );
+    const found = out.split(/\r?\n/).flatMap((line) => {
+      const [, place, data] = /^(\S+) ([A-Za-z0-9+/=]+)$/.exec(line.trim()) ?? [];
+      const lines = data?.match(/.{1,64}/g)?.join("\n");
+      return place && lines
+        ? [{ place, pems: [`-----BEGIN CERTIFICATE-----\n${lines}\n-----END CERTIFICATE-----`] }]
+        : [];
+    });
+    return { found };
+  }
+  return { run, certificates, check: () => run("[Environment]::MachineName + '\\' + [Environment]::UserName") };
 }
 type Windows = ReturnType<typeof windowsConnection>;
 

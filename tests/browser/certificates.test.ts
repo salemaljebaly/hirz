@@ -1,10 +1,14 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { X509Certificate } from "node:crypto";
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { contract } from "@hirz/contracts";
+import { $ } from "bun";
 import type { Page } from "playwright-core";
+import { runSearch } from "../../apps/api/src/modules/certificates/search/run";
 import { accessibilityProblems, sidewaysScroll, type TestBrowser, testBrowser } from "../support/browser";
-import { join, owner } from "../support/server";
+import { join as invite, owner } from "../support/server";
 
 let hirz: TestBrowser;
 let me: Awaited<ReturnType<typeof owner>>;
@@ -123,7 +127,7 @@ test("the list, the authorities with what a computer has to trust, and the rules
 }, 90_000);
 
 test("somebody asks, somebody else reads what is asked for and says yes, and the certificate is there", async () => {
-  const adam = await join(hirz, me, "Adam");
+  const adam = await invite(hirz, me, "Adam");
   await me.call(contract.projects.grant, {
     ...at,
     body: {
@@ -208,6 +212,64 @@ test("a web server and a printer get their own access, shown once with what to w
   await fine(arabic, "programs-list-ar");
   await arabic.getByRole("button", { name: "إضافة برنامج" }).click();
   await fine(arabic, "programs-new-ar");
+}, 90_000);
+
+test("a search finds what a server shows, says where, and puts it into the list", async () => {
+  hirz.config.HIRZ_ALLOW_PRIVATE_TARGETS = true;
+  const folder = mkdtempSync(join(tmpdir(), "hirz-found-"));
+  const [key, cert] = [`${folder}/key.pem`, `${folder}/cert.pem`];
+  const days = ["-days", "20", "-subj", "/CN=old-shop.example", "-addext", "subjectAltName=DNS:old-shop.example"];
+  await $`openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes ${days} -keyout ${key} -out ${cert}`.quiet();
+  const shop = Bun.serve({ port: 0, tls: { key: Bun.file(key), cert: Bun.file(cert) }, fetch: () => new Response() });
+  const look = async () => {
+    const { items } = await me.call(contract.certificateSearches.list, at);
+    await Promise.all(items.map(({ id }) => runSearch(hirz.services, { id })));
+  };
+  const page = await hirz.open({ as: me, ...sharp });
+  await page.goto("/projects/shop/certificates?view=searches");
+  await page.getByText("Find certificates that nobody has written down").waitFor();
+  await fine(page, "searches-empty");
+  await page.getByRole("button", { name: "Find certificates" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Shop servers");
+  await page.getByLabel("Addresses").fill("two words of nothing!");
+  await page.getByRole("button", { name: "Look", exact: true }).click();
+  await page.getByText(/is not a name, an address/).waitFor();
+  await page.getByLabel("Addresses").fill(`127.0.0.1:${shop.port}\nlocalhost:1`);
+  await page.getByRole("button", { name: /Ports, several names/ }).click();
+  await fine(page, "searches-new");
+  await page.getByRole("button", { name: "Look", exact: true }).click();
+  await page.getByText("Looking", { exact: true }).waitFor();
+  await look();
+  await page.getByRole("button", { name: "1 certificate" }).waitFor();
+  await page.getByText("It is looking").waitFor({ state: "detached" });
+  await fine(page, "searches-list");
+  await page.getByRole("button", { name: "1 certificate" }).click();
+  await page.getByRole("button", { name: "old-shop.example" }).click();
+  await page.getByText("Where it is").waitFor();
+  await page.getByText(`127.0.0.1:${shop.port}`).waitFor();
+  await fine(page, "searches-details");
+
+  // A change keeps what the form shows, and a server that is off keeps its certificate.
+  const port = shop.port;
+  shop.stop(true);
+  const arabic = await hirz.open({
+    ...{ as: me, language: "ar", theme: "dark", viewport: { width: 390, height: 844 } },
+    ...sharp,
+  });
+  await arabic.goto("/projects/shop/certificates?view=searches");
+  await arabic.getByRole("button", { name: "تعديل Shop servers" }).click();
+  expect(await arabic.getByLabel("العناوين").inputValue()).toBe(`127.0.0.1:${port}\nlocalhost:1`);
+  await fine(arabic, "searches-edit-ar");
+  await arabic.getByRole("button", { name: "حفظ" }).click();
+  await arabic.getByRole("button", { name: "إعادة البحث في Shop servers" }).click();
+  await arabic.getByText("يبحث الآن").waitFor();
+  await look();
+  await arabic.getByText("يبحث الآن").waitFor({ state: "detached" });
+  await arabic.getByRole("button", { name: "شهادة واحدة" }).waitFor();
+  await fine(arabic, "searches-list-ar");
+  await arabic.getByRole("button", { name: "احذف Shop servers" }).click();
+  await arabic.getByRole("dialog").getByRole("button", { name: "إزالة" }).click();
+  await arabic.getByText("اعثر على الشهادات التي لم يسجلها أحد").waitFor();
 }, 90_000);
 
 test("renew and revoke, on a telephone, in the dark and in Arabic", async () => {

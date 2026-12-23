@@ -4,6 +4,7 @@ import { askOutsideFor } from "./modules/approvals";
 import { deliverAudit } from "./modules/audit/streams";
 import { billingDue, collect } from "./modules/billing/engine";
 import { dueCertificates } from "./modules/certificates/due";
+import { dueSearches, runSearch } from "./modules/certificates/search/run";
 import { cleanUp } from "./modules/cleanup";
 import { checkConnections } from "./modules/connections";
 import { checkDecoys } from "./modules/decoys/engine";
@@ -35,6 +36,8 @@ const handlers: { [N in JobName]?: Handler<N> } = {
   "decoys.check": checkDecoys,
   "keys.due": dueKeys,
   "certificates.due": dueCertificates,
+  "certificates.search": runSearch,
+  "certificates.searches": dueSearches,
   "gateways.watch": watchGateways,
   "webhooks.deliver": deliverWebhooks,
   "billing.due": billingDue,

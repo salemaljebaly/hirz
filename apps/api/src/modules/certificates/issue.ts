@@ -16,14 +16,16 @@ import {
   type CertificateSubject,
   certificateAuthorities,
   certificateOrders,
+  certificatePlaces,
   certificateProfiles,
+  certificateSearches,
   certificates,
   certificateVersions,
   isDuplicate,
   requests,
 } from "@hirz/db";
 import type { ProjectAction } from "@hirz/permissions";
-import { and, desc, eq, gt, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { refuse } from "../../core/access";
 import type { Context } from "../../core/context";
 import { notFound, Refusal } from "../../core/errors";
@@ -505,9 +507,27 @@ export async function detailsOf(
     .where(eq(certificateVersions.certificateId, id))
     .orderBy(desc(certificateVersions.version))
     .limit(100);
+  const places = await ctx.tx
+    .select({
+      row: certificatePlaces,
+      search: { id: certificateSearches.id, name: certificateSearches.name, kind: certificateSearches.kind },
+    })
+    .from(certificatePlaces)
+    .innerJoin(certificateSearches, eq(certificateSearches.id, certificatePlaces.searchId))
+    .where(eq(certificatePlaces.certificateId, id))
+    .orderBy(asc(certificatePlaces.version), asc(certificatePlaces.place))
+    .limit(200);
   return {
     ...summaryOf(one!),
     subject: one!.row.subject,
+    places: places.map(({ row, search }) => ({
+      place: row.place,
+      serverName: row.serverName || null,
+      search,
+      version: row.version,
+      firstSeenAt: row.firstSeenAt.toISOString(),
+      lastSeenAt: row.lastSeenAt.toISOString(),
+    })),
     versions: versions.map((version) => ({
       version: version.version,
       state: version.revokedAt

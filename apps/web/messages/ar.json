@@ -36,6 +36,7 @@
     "comma": "، ",
     "moreFor": "المزيد لـ {name}",
     "removeOne": "احذف {name}",
+    "editOne": "تعديل {name}",
     "copyOne": "انسخ {name}"
   },
   "errors": {
@@ -1261,6 +1262,10 @@
     "certificateProfiles_delete": "حُذفت قاعدة للشهادات",
     "certificateClients_create": "أُضيف برنامج يجلب الشهادات",
     "certificateClients_delete": "أُزيل برنامج يجلب الشهادات",
+    "certificateSearches_create": "أُضيف بحث عن الشهادات",
+    "certificateSearches_update": "تغير بحث عن الشهادات",
+    "certificateSearches_run": "جرى البحث عن شهادات",
+    "certificateSearches_delete": "أُزيل بحث عن الشهادات",
     "certificates_create": "صدرت شهادة",
     "certificates_import": "أُحضرت شهادة",
     "certificates_renew": "جُدّدت شهادة",
@@ -2288,6 +2293,7 @@
       "certificate_revoked": "أُبطلت شهادة",
       "certificate_failed": "تعذّر تجديد شهادة",
       "certificate_ending": "شهادة قربت تنتهي",
+      "certificates_found": "عُثر على شهادات",
       "authority_ending": "سلطة شهادات قربت تنتهي"
     },
     "lease_stuck": "تعذّر إنهاء بيانات دخول من {dynamic}",
@@ -2302,6 +2308,7 @@
     "certificate_revoked": "أُبطلت شهادة {name}",
     "certificate_failed": "تعذّر تجديد شهادة {name}",
     "certificate_ending": "شهادة {name} {days, plural, =0 {انتهت} one {تنتهي بعد يوم} two {تنتهي بعد يومين} few {تنتهي بعد # أيام} other {تنتهي بعد # يومًا}}",
+    "certificates_found": "{count, plural, one {عُثر على شهادة واحدة} two {عُثر على شهادتين} few {عُثر على # شهادات} other {عُثر على # شهادة}}",
     "authority_ending": "سلطة الشهادات {name} {days, plural, =0 {انتهت} one {تنتهي بعد يوم} two {تنتهي بعد يومين} few {تنتهي بعد # أيام} other {تنتهي بعد # يومًا}}"
   },
   "webhooks": {
@@ -2847,6 +2854,7 @@
     "from": "وقّعتها",
     "elsewhere": "جهة أخرى",
     "owner": "طلبها",
+    "foundBy": "عثر عليها",
     "problem": "تعذّر تجديدها: {problem}",
     "serial": "الرقم",
     "fingerprint": "البصمة",
@@ -3026,7 +3034,62 @@
       "user": "اسم المستخدم",
       "password": "كلمة المرور",
       "setting": "ما تكتبه في البرنامج"
-    }
+    },
+    "searches": {
+      "title": "البحث",
+      "text": "يرجع حرز إلى هذه الأماكن من وقت لآخر، ويسجل كل شهادة يراها فيها.",
+      "add": "البحث عن شهادات",
+      "empty": "اعثر على الشهادات التي لم يسجلها أحد",
+      "emptyText": "اختر شبكة أو عنقود Kubernetes أو خادمًا. كل شهادة هناك تدخل القائمة، ويصلك تنبيه قبل أن تنتهي.",
+      "kinds": {
+        "network": "شبكة",
+        "kubernetes": "Kubernetes",
+        "server": "خادم"
+      },
+      "kindHints": {
+        "network": "يسأل كل عنوان عما يعرضه للزوار.",
+        "kubernetes": "يقرأ أسرار TLS في العنقود.",
+        "server": "يقرأ ملفات الشهادات عبر SSH، أو مخزن الشهادات في جهاز Windows. المفاتيح الخاصة تبقى هناك."
+      },
+      "addText": "البحث لا يغير شيئًا هناك.",
+      "where": "أين",
+      "often": "يعيد البحث",
+      "every": "{hours, plural, =1 {كل ساعة} =24 {كل يوم} =168 {كل أسبوع} two {كل ساعتين} few {كل # ساعات} other {كل # ساعة}}",
+      "byHand": "عند الطلب فقط",
+      "busy": "يبحث الآن",
+      "looked": "آخر بحث {when}",
+      "neverLooked": "لم يبحث بعد",
+      "through": "عبر {name}",
+      "found": "{count, plural, one {شهادة واحدة} two {شهادتان} few {# شهادات} other {# شهادة}}",
+      "nothing": "{count, plural, =0 {لم يرد أحد هناك.} one {رد مكان واحد، دون شهادة.} two {رد مكانان، دون شهادة.} few {ردت # أماكن، دون شهادة.} other {رد # مكانًا، دون شهادة.}}",
+      "problem": "في المرة الأخيرة:",
+      "again": "إعادة البحث في {name}",
+      "look": "ابحث",
+      "save": "حفظ",
+      "started": "بدأ البحث",
+      "saved": "حُفظ",
+      "removeText": "يتوقف البحث. الشهادات التي لم يرها غيره تخرج من القائمة.",
+      "targets": "العناوين",
+      "targetsHint": "عنوان في كل سطر: www.example.com أو 10.0.0.5 أو 10.0.0.0/24، أو مع المنفذ مثل 10.0.0.5:9443.",
+      "names": "أسماء خلف عنوان واحد",
+      "namesHint": "للخوادم التي تعرض شهادة مختلفة لكل اسم.",
+      "ports": "المنافذ",
+      "portsHint": "إذا تركتها فارغة يُبحث في المنافذ المعتادة للمواقع والبريد والأدلة وقواعد البيانات.",
+      "namespaces": "مساحات الأسماء",
+      "namespacesHint": "إذا تركتها فارغة يُبحث فيها كلها.",
+      "everySecret": "البحث في كل الأسرار",
+      "everySecretHint": "حتى التي ليست من نوع TLS.",
+      "folders": "المجلدات",
+      "foldersHint": "إذا تركتها فارغة يُبحث في المجلدات المعتادة مثل /etc و/srv.",
+      "more": {
+        "network": "المنافذ، وأسماء خلف عنوان واحد",
+        "kubernetes": "مساحات الأسماء، وكل الأسرار",
+        "server": "المجلدات"
+      }
+    },
+    "places": "أين توجد",
+    "placeOld": "ما زالت القديمة",
+    "seen": "شوهدت {when}"
   },
   "gateways": {
     "title": "البوابات",

@@ -51,7 +51,7 @@ export async function tellEndings({ system, jobs }: Services) {
           extract(epoch from a.ends_at - now()) / 86400 as left) life
         cross join lateral (select ${step(
           sql`p.certificate_alerts`,
-          sql`case when a.renew_days is not null or a.via = any(${sql.param([...clientKinds])}::text[]) then 1 / 3.0 else 1 / 2.0 end`,
+          sql`case when a.renew_days is not null or a.via = any(${sql.param([...clientKinds, "found"])}::text[]) then 1 / 3.0 else 1 / 2.0 end`,
         )} as days) told
         where a.state = 'on' and a.ends_at < now() + interval '400 days' and coalesce(a.told_days, 100000) > told.days
           -- What renews itself is nobody's work until it goes wrong.

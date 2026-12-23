@@ -145,7 +145,20 @@ export const CertificateSummary = z.object({
   problem: z.string().nullable(),
   createdAt: when,
 });
-export const CertificateDetails = CertificateSummary.extend({ subject, versions: z.array(CertificateVersion) });
+/** Where a certificate was seen, on its own way there and not from what somebody wrote down. */
+export const CertificatePlace = z.object({
+  place: z.string().describe("A host with its port, a Secret with its namespace, or a file."),
+  serverName: z.string().nullable().describe("The name that was asked for, where a server has several."),
+  search: z.object({ id, name: z.string(), kind: z.string() }),
+  version: z.number().describe("Which version is there. An old one there means that the new one did not arrive."),
+  firstSeenAt: when,
+  lastSeenAt: when,
+});
+export const CertificateDetails = CertificateSummary.extend({
+  subject,
+  versions: z.array(CertificateVersion),
+  places: z.array(CertificatePlace),
+});
 /** When somebody has to allow it first, there is a request in place of the certificate. */
 const Issued = z.object({
   certificate: CertificateDetails.nullable(),
@@ -443,6 +456,98 @@ export const certificateClients = {
   }),
   delete: del(`${base}/certificate-clients/{client}`, {
     summary: "Cut a program off. Its certificates stay good until they end",
+    ...manage,
+    response: done,
+  }),
+};
+
+export const searchKinds = ["network", "kubernetes", "server"] as const;
+export type CertificateSearchKind = (typeof searchKinds)[number];
+/** Where servers usually keep them. */
+export const usualFolders = ["/etc", "/opt", "/srv", "/usr/local", "/var/lib", "/home", "/root"];
+const connection = id.describe("The connection that is used to look.");
+export const searchSettings = {
+  network: z.object({
+    targets: z
+      .array(z.string().trim().min(1).max(300))
+      .min(1)
+      .max(200)
+      .describe("Names, addresses, ranges such as 10.0.0.0/24 or 10.0.0.5-10.0.0.40. A port may stand behind a colon."),
+    ports: z.array(z.number().int().min(1).max(65535)).max(50).default([]).describe("Empty means the usual ones."),
+    names: z
+      .array(z.string().trim().min(1).max(253))
+      .max(200)
+      .default([])
+      .describe("Asked for at every address too, for servers with several names behind one address."),
+    gateway: id.nullable().default(null).describe("Look from inside a network of yours."),
+  }),
+  kubernetes: z.object({
+    connection,
+    namespaces: z.array(z.string().max(63)).max(500).default([]).describe("Empty means all."),
+    everySecret: z.boolean().default(false).describe("Look into Secrets of every type, and not only those for TLS."),
+  }),
+  server: z.object({
+    connection,
+    folders: z
+      .array(z.string().regex(/^\/[^\0\n]*$/, "Begins with a slash."))
+      .max(50)
+      .default([])
+      .describe("Empty means the usual ones. Not for Windows, which has a store."),
+  }),
+} satisfies Record<CertificateSearchKind, z.ZodType>;
+const everyHours = z
+  .number()
+  .int()
+  .min(1)
+  .max(720)
+  .nullable()
+  .describe("How often it looks again. Null means only when somebody says so.");
+export const CertificateSearch = z.object({
+  id,
+  name: z.string(),
+  kind: z.enum(searchKinds),
+  settings: z.record(z.string(), z.unknown()),
+  through: z.object({ kind: z.enum(["gateway", "connection"]), id, name: z.string() }).nullable(),
+  everyHours: everyHours,
+  busy: z.boolean(),
+  lastRunAt: when.nullable(),
+  nextRunAt: when.nullable(),
+  looked: z.number().describe("How many places answered the last time."),
+  found: z.number().describe("How many certificates there are now."),
+  problem: z.string().nullable(),
+  createdAt: when,
+});
+const search = `${base}/certificate-searches/{search}` as const;
+/** Finds certificates that nobody has written down. */
+export const certificateSearches = {
+  list: get(`${base}/certificate-searches`, {
+    summary: "Where this project looks for certificates",
+    ...see,
+    response: z.object({ items: z.array(CertificateSearch) }),
+  }),
+  create: post(`${base}/certificate-searches`, {
+    summary: "Look for certificates in a network, in a cluster or on a server",
+    ...manage,
+    status: 201,
+    body: z.object({
+      name: main(text(64)),
+      kind: main(z.enum(searchKinds)),
+      settings: main(z.record(z.string(), z.unknown())).describe(
+        "For a network its targets, ports, names and gateway. For the others the connection, and which namespaces or folders.",
+      ),
+      everyHours: everyHours.default(24),
+    }),
+    response: CertificateSearch,
+  }),
+  update: patch(search, {
+    summary: "Change a search",
+    ...manage,
+    body: z.object({ name: text(64), settings: z.record(z.string(), z.unknown()), everyHours }).partial(),
+    response: CertificateSearch,
+  }),
+  run: post(`${search}/run`, { summary: "Look again now", ...manage, agent: "write", response: CertificateSearch }),
+  delete: del(search, {
+    summary: "Stop looking, and forget what only this search has found",
     ...manage,
     response: done,
   }),

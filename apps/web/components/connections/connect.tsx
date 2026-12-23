@@ -95,7 +95,7 @@ export function ConnectService({
 }
 
 /** Straight to the service, or through a gateway inside its network. Whoever has no gateway is not asked. */
-function WayChoice({ value, onChange }: { value: string | null; onChange: (value: string | null) => void }) {
+export function WayChoice({ value, onChange }: { value: string | null; onChange: (value: string | null) => void }) {
   const t = useTranslations("connections");
   const { can } = useSession();
   const { data } = useApi(contract.gateways.list, {}, { enabled: can("gateways.read") });

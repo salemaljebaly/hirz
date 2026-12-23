@@ -10,3 +10,4 @@ export * from "./read";
 export { type Request, readRequest, writeRequest } from "./request";
 export * from "./revoked";
 export * from "./scep";
+export * from "./served";

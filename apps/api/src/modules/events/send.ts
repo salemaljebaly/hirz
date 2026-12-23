@@ -39,7 +39,7 @@ export function describe({ settings }: Pick<Services, "settings">, { event, lang
     ...Object.fromEntries(facts.map(([name, value]) => [name, String(value)])),
     who: about.requester ?? by.name,
     project: project.name,
-    count: String(changes.length + (about.more ?? 0)),
+    count: String(about.count ?? changes.length + (about.more ?? 0)),
     access: about.kind === "access" ? "yes" : "",
     certificate: about.kind === "certificate" ? "yes" : "",
     emergency: about.emergency ? "yes" : "",

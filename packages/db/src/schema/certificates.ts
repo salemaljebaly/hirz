@@ -14,7 +14,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { bytes, createdAt, id, time } from "./columns";
-import { connections } from "./delivery";
+import { connections, gateways } from "./delivery";
 import { type PolicyStep, projects } from "./projects";
 
 const inProject = (t: { orgId: AnyPgColumn; projectId: AnyPgColumn }) =>
@@ -295,6 +295,65 @@ export type NameProof = {
   problem?: string;
 };
 /** One wish of a client, from the first word to the certificate. */
+/** Where this project looks for certificates that nobody has written down. */
+export const certificateSearches = pgTable(
+  "certificate_searches",
+  {
+    id: id(),
+    orgId: uuid().notNull(),
+    projectId: uuid().notNull(),
+    name: text().notNull(),
+    kind: text().$type<"network" | "kubernetes" | "server">().notNull(),
+    settings: jsonb().$type<Record<string, unknown>>().notNull(),
+    gatewayId: uuid().references(() => gateways.id, { onDelete: "restrict" }),
+    connectionId: uuid().references(() => connections.id, { onDelete: "restrict" }),
+    everyHours: integer(),
+    nextRunAt: time(),
+    /** Somebody is looking until then. After that they were killed, and somebody else may begin. */
+    busyUntil: time(),
+    lastRunAt: time(),
+    looked: integer().notNull().default(0),
+    problem: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    inProject(t),
+    unique().on(t.projectId, t.name),
+    unique().on(t.orgId, t.id),
+    index().on(t.gatewayId),
+    index().on(t.connectionId),
+    index().on(t.nextRunAt).where(sql`next_run_at is not null`),
+  ],
+);
+/** Which version of a certificate is where. */
+export const certificatePlaces = pgTable(
+  "certificate_places",
+  {
+    id: id(),
+    orgId: uuid().notNull(),
+    searchId: uuid().notNull(),
+    certificateId: uuid().notNull(),
+    version: integer().notNull(),
+    place: text().notNull(),
+    /** The name that was asked for. Empty when none was. */
+    serverName: text().notNull().default(""),
+    firstSeenAt: time().notNull().defaultNow(),
+    lastSeenAt: time().notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.orgId, t.searchId],
+      foreignColumns: [certificateSearches.orgId, certificateSearches.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [t.certificateId, t.version],
+      foreignColumns: [certificateVersions.certificateId, certificateVersions.version],
+    }).onDelete("cascade"),
+    unique().on(t.searchId, t.place, t.serverName, t.certificateId, t.version),
+    index().on(t.certificateId, t.version),
+  ],
+);
+
 export const certificateOrders = pgTable(
   "certificate_orders",
   {

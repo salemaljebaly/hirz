@@ -63,6 +63,7 @@ import {
   taken,
 } from "./issue";
 import { publicRoutes } from "./public";
+import { searchRoutes } from "./search";
 
 type ShownAuthority = AnswerInput<typeof contract.authorities.list>["items"][number];
 type ShownProfile = AnswerInput<typeof contract.certificateProfiles.create>;
@@ -96,6 +97,7 @@ export function certificatesModule(api: Api) {
   estRoutes(api);
   scepRoutes(api);
   windowsRoutes(api);
+  searchRoutes(api);
 
   const showAuthorities = async (ctx: Context, only?: SQL): Promise<ShownAuthority[]> => {
     const own = eq(certificateAuthorities.projectId, ctx.project.row.id);

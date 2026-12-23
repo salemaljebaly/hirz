@@ -1,12 +1,13 @@
 "use client";
 import { contract } from "@hirz/contracts";
-import { BadgeCheck, Plus } from "lucide-react";
+import { BadgeCheck, Plus, Radar } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Suspense, useState } from "react";
 import { Authorities } from "@/components/certificates/authorities";
 import { NewCertificate } from "@/components/certificates/form";
 import { Inventory } from "@/components/certificates/inventory";
 import { Programs } from "@/components/certificates/programs";
+import { Searches } from "@/components/certificates/searches";
 import { Start } from "@/components/certificates/start";
 import { Button } from "@/components/ui/button";
 import { Empty, Page, Skeleton } from "@/components/ui/parts";
@@ -28,7 +29,7 @@ function Certificates() {
   const text = useErrorText();
   const project = useProject();
   const place = { project: project.slug };
-  const [view, setView] = useView<"certificates" | "programs" | "authorities">("certificates");
+  const [view, setView] = useView<"certificates" | "searches" | "programs" | "authorities">("certificates");
   const [open, setOpen] = useState<"start" | "new">();
   const [shown, setShown] = useState<string>();
   const close = () => setOpen(undefined);
@@ -39,7 +40,7 @@ function Certificates() {
   if (!data || !profiles.data || !any) return <Skeleton className="h-64 rounded-xl" />;
   const manage = project.can("certificates.manage");
   const issue = project.can("certificates.issue") && profiles.data.items.length > 0;
-  const nothing = !data.items.length && !any.items.length;
+  const nothing = !data.items.length && !any.items.length && view !== "searches";
   return (
     <Page
       title={t("title")}
@@ -58,9 +59,14 @@ function Certificates() {
           title={t("empty")}
           action={
             manage && (
-              <Button look="primary" onClick={() => setOpen("start")}>
-                {t("start")}
-              </Button>
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button look="primary" onClick={() => setOpen("start")}>
+                  {t("start")}
+                </Button>
+                <Button icon={<Radar className="size-4" />} onClick={() => setView("searches")}>
+                  {t("searches.add")}
+                </Button>
+              </div>
             )
           }
         >
@@ -73,12 +79,15 @@ function Certificates() {
           onChange={setView}
           tabs={[
             { value: "certificates", title: t("title") },
+            { value: "searches", title: t("searches.title") },
             ...(data.items.length > 0 ? [{ value: "programs" as const, title: t("programs.title") }] : []),
             { value: "authorities", title: t("authorities") },
           ]}
         >
           {view === "certificates" ? (
             <Inventory shown={shown} onShow={setShown} />
+          ) : view === "searches" ? (
+            <Searches onFound={() => setView("certificates")} />
           ) : view === "programs" ? (
             <Programs profiles={profiles.data.items} />
           ) : (

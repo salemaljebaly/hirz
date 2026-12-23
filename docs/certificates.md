@@ -87,6 +87,32 @@ Not every program asks. Browsers mostly do not. Short lives protect better than 
 
 The answers are at `/pki` and come over plain HTTP, because nobody can check a certificate to check a certificate. They are signed, so nobody can change them on the way. If other machines reach this server under another address, set `HIRZ_PKI_URL` before you make the first authority. The address stands in every certificate.
 
+## Find what is there already
+
+Most certificates that end by surprise were on nobody's list. Under **Certificates**, open **Find** and press **Find certificates**. Name one of these:
+
+| Where      | What is looked at                                                                     |
+| ---------- | ------------------------------------------------------------------------------------- |
+| Network    | What each address shows to its visitors: websites, mail, directories, databases       |
+| Kubernetes | The TLS Secrets of a cluster                                                          |
+| Server     | The certificate files on a Linux server, over SSH, or the store of a Windows computer |
+
+Each certificate joins the list once, however many places show it. Open it to see all of them. You hear before it ends, as for every other.
+
+- It looks again every day. A certificate that nobody shows any more leaves the list. A server that does not answer keeps its certificates for 30 days, because it may only be off.
+- A certificate that was made here is recognised. When a server still shows the one from before the renewal, its page says **Still the old one**.
+- Private keys stay where they are. Nothing is changed there.
+- Ranges of a private network, such as `10.0.0.0/24`, are looked at through a [gateway](gateways.md) in that network.
+
+From a script:
+
+```sh
+hirz call certificateSearches.create name=Office kind=network 'settings={"targets":["www.shop.internal:443"]}'
+hirz call certificateSearches.list
+```
+
+The service account for a cluster needs the right to `list` Secrets, and nothing more. The account on a server sees what it may read. When there are folders that it may not open, the search says so. Reading the store of Windows was not tried on a real computer yet.
+
 ## Before one ends
 
 People hear 30, 14, 7 and 1 days before a certificate ends, and once more when it has ended. The notice goes to its owner and to the administrators of the project, in the bell and by mail. Choose other days under **Authorities and rules**, at **Alerts**.

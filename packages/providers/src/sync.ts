@@ -117,8 +117,13 @@ export async function pages<T, N>(get: (next: N | undefined) => Promise<{ items:
 
 export type Choice = { value: string; label: string };
 /** A signed-in client of one service. `check` answers with the name the service knows us by. */
+/** Certificates that lie somewhere at another service, each place with what is in it. Never a private key. */
+export type Lying = { place: string; pems: string[] };
+export type Lyings = { found: Lying[]; problem?: string };
 export type Service = {
   check(): Promise<string>;
+  /** Every certificate that is there, for those kinds that may have some. */
+  certificates?(where: { namespaces?: string[]; everySecret?: boolean; folders?: string[] }): Promise<Lyings>;
   /** Settings that nobody typed and that the check found out, such as the host key of a server. */
   learned?(): Record<string, unknown>;
 };
@@ -132,3 +137,6 @@ export type Syncing<S extends Service, K extends SyncKind> = {
 export const syncing = <S extends Service, K extends SyncKind>(_kind: K, how: Syncing<S, K>): Syncing<S, K> => how;
 export const named = (names: (string | undefined | null)[]): Choice[] =>
   names.filter((name) => !!name).map((name) => ({ value: name!, label: name! }));
+/** Every certificate in a text, and nothing else that is in it. */
+export const pemsOf = (text: string) =>
+  text.match(/-----BEGIN (?:TRUSTED |X509 )?CERTIFICATE-----[^-]+-----END (?:TRUSTED |X509 )?CERTIFICATE-----/g) ?? [];

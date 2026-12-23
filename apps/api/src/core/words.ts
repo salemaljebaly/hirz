@@ -95,6 +95,8 @@ export const words: Record<Language, Words> = {
       "certificate.revoked": ({ name, project }) => `The certificate for ${name} in ${project} was revoked`,
       "certificate.failed": ({ name, project, problem }) =>
         `The certificate for ${name} in ${project} could not be renewed: ${problem}`,
+      "certificates.found": ({ count: n, project }) =>
+        n === "1" ? `A certificate was found for ${project}` : `${n} certificates were found for ${project}`,
       "certificate.ending": (data) => ends.en(data),
       "authority.ending": (data) => ends.en({ ...data, kind: "authority" }),
       "webhook.test": ({ project }) => `This is a test. Events of ${project} arrive here`,
@@ -163,6 +165,8 @@ export const words: Record<Language, Words> = {
       "certificate.revoked": ({ name, project }) => `أُبطلت شهادة ${x(name)} في ${x(project)}`,
       "certificate.failed": ({ name, project, problem }) =>
         `تعذّر تجديد شهادة ${x(name)} في ${x(project)}: ${x(problem)}`,
+      "certificates.found": ({ count: n, project }) =>
+        `وجدنا ${count(n!, "شهادة واحدة", "شهادتين", "شهادات", "شهادة")} لمشروع ${x(project)}`,
       "certificate.ending": (data) => ends.ar(data),
       "authority.ending": (data) => ends.ar({ ...data, kind: "authority" }),
       "webhook.test": ({ project }) => `هذه تجربة. أحداث ${x(project)} تصل إلى هنا`,

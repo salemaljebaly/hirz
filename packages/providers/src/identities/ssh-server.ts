@@ -1,12 +1,30 @@
 import { createHash } from "node:crypto";
-import type { ConnectionSettings } from "@hirz/contracts";
+import { type ConnectionSettings, usualFolders } from "@hirz/contracts";
 import { Client } from "ssh2";
 import { rotating } from "../credentials";
 import { fromDriver, type Reach } from "../databases/sql";
 import { type Fetch, ProviderError } from "../http";
-import { named } from "../sync";
+import { type Lying, named, pemsOf } from "../sync";
 
 const title = "The server";
+/** What a system trusts from the start. That is a list of others, and nothing that this server shows. */
+const trusted = [
+  "/etc/ssl/certs/java",
+  "/etc/ssl/certs/ca-certificates.crt",
+  "/etc/pki/ca-trust",
+  // Every old one is still in there. Those that count are looked at below.
+  "/etc/letsencrypt/archive",
+  "/etc/ca-certificates",
+  "/usr/share/ca-certificates",
+  "/usr/local/share/ca-certificates",
+  "'*/overlay2'",
+  "'*/io.containerd.*'",
+  "'*/node_modules'",
+  "'*/site-packages'",
+  "'*/dist-packages'",
+];
+const quoted = (path: string) => `'${path.replaceAll("'", "'\\''")}'`;
+const pemFrom = (base64: string) => `-----BEGIN CERTIFICATE-----\n${base64.trim()}\n-----END CERTIFICATE-----`;
 type Login = { username: string } & ({ password: string } | { privateKey: string });
 export function sshConnection(settings: ConnectionSettings<"ssh">, _send: Fetch, reach: Reach) {
   let shown = settings.hostKey;
@@ -65,6 +83,40 @@ export function sshConnection(settings: ConnectionSettings<"ssh">, _send: Fetch,
   return {
     as: <T>(work: (run: (command: string, input?: string) => Promise<string>) => Promise<T>) =>
       open(own, (client) => work((command, input) => run(client, command, input))),
+    /** Only what stands between the lines of a certificate leaves the server. A private key beside it does not. */
+    async certificates({ folders = [] }: { folders?: string[] }) {
+      const places = (folders.length ? folders : usualFolders).map(quoted).join(" ");
+      const names = (all: string[]) => all.map((name) => `-iname '*.${name}'`).join(" -o ");
+      const left = trusted.map((path) => `-path ${path}`).join(" -o ");
+      const find = (kinds: string[]) =>
+        `find ${places} \\( ${left} \\) -prune -o -type f -size -1024k \\( ${names(kinds)} \\) `;
+      const show = `-exec awk '
+          FNR == 1 { print "@@ " FILENAME }
+          /-----BEGIN ([A-Z0-9]+ )?CERTIFICATE-----/ { on = 1 }
+          on { print }
+          /-----END ([A-Z0-9]+ )?CERTIFICATE-----/ { on = 0 }' {} + 2>/dev/null`;
+      const script = [
+        `find -L /etc/letsencrypt/live -name cert.pem ${show}`,
+        `${find(["pem", "crt", "cer", "cert", "chain", "bundle", "combined"])}${show}`,
+        // Those without letters begin with the byte 0x30.
+        `${find(["der", "crt", "cer"])}-exec sh -c 'for one; do
+          [ "$(head -c 1 "$one" | od -An -tx1 | tr -d " ")" = 30 ] || continue
+          echo "@= $one"; base64 < "$one"; done' sh {} + 2>/dev/null`,
+        `for one in ${places}; do [ ! -d "$one" ] || find "$one" -maxdepth 6 ! -readable -type d 2>/dev/null; done | head -n 1 | sed 's/^/@! /'`,
+      ].join("\n");
+      const said = await this.as((run) => run(`${script}\ntrue`));
+      const found: Lying[] = [];
+      let hidden = false;
+      for (const piece of said.split(/^@(?=[=@!] )/m)) {
+        const [head = "", ...lines] = piece.split("\n");
+        const place = head.slice(2);
+        const body = lines.join("\n");
+        if (head.startsWith("!")) hidden = true;
+        const pems = head.startsWith("=") ? [pemFrom(body)] : pemsOf(body);
+        if (place && pems.length) found.push({ place, pems });
+      }
+      return { found, ...(hidden && { problem: `${settings.user} may not look into every folder.` }) };
+    },
     signIn: (username: string, password: string) => open({ username, password }, async () => undefined),
     check: () => open(own, async (client) => (await run(client, "id -un")).trim()),
     /** The host key that it showed the first time holds from then on. */

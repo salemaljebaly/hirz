@@ -217,6 +217,7 @@ test("no route, import, CLI command or agent writes to a protected path without 
     ),
     ...["create", "update", "delete"].map((name) => `certificateProfiles.${name}`),
     ...["create", "delete"].map((name) => `certificateClients.${name}`),
+    ...["create", "update", "run", "delete"].map((name) => `certificateSearches.${name}`),
     ...["create", "import", "renew", "update", "revoke", "files", "delete"].map((name) => `certificates.${name}`),
     ...[
       "encrypt",
