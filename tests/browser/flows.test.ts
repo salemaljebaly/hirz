@@ -173,6 +173,36 @@ test("every page in the menu is reached by keyboard alone", async () => {
   await page.context().close();
 }, 60_000);
 
+test("the note about the last thing does not lie over the button of the next one", async () => {
+  const me = await owner(hirz, "Notes");
+  await me.call(contract.projects.create, { body: { name: "Shop" } });
+  // On a low screen every form reaches the bottom.
+  const page = await hirz.open({ as: me, viewport: { width: 1280, height: 320 } });
+  await page.goto("/projects/shop");
+  const add = page.getByRole("button", { name: "Add secrets" }).first();
+  await add.click();
+  await page.getByRole("dialog").getByLabel("Name", { exact: true }).first().fill("KEY");
+  await page.getByRole("dialog").getByLabel("Value").first().fill("one");
+  await page.getByRole("button", { name: "Add 1 secret" }).click();
+  const note = page.getByText("1 secret saved");
+  await note.waitFor();
+  await add.click();
+  for (const name of ["Add", "Cancel"]) {
+    const button = page.getByRole("dialog").getByRole("button", { name, exact: true });
+    await button.waitFor();
+    await page.waitForTimeout(300);
+    expect(
+      await button.evaluate((one) => {
+        const { x, y, width, height } = one.getBoundingClientRect();
+        return one.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+      }),
+    ).toBe(true);
+  }
+  expect(await note.isVisible()).toBe(true);
+  noProblems();
+  await page.context().close();
+}, 60_000);
+
 test("a shared secret travels by link: the server never has the key, and the second visitor finds nothing", async () => {
   const me = await owner(hirz, "Share");
   const page = await hirz.open({ as: me });

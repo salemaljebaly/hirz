@@ -76,7 +76,7 @@ test("an authority from one form, a certificate from one name, and its files, re
   const [one] = (await me.call(certificates.list, { ...at, query: {} })).items;
   expect(one).toMatchObject({ names: ["api.shop.internal", "www.shop.internal"], state: "good" });
   await page.getByRole("button", { name: "Download" }).click();
-  await page.getByText("nginx, Caddy, Apache").waitFor();
+  await page.getByRole("combobox").filter({ hasText: "nginx, Caddy, Apache" }).waitFor();
   await fine(page, "certificates-download");
   const files = await saved(
     page,
