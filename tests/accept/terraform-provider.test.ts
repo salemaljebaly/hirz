@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { contract } from "@hirz/contracts";
+import { samples } from "../support/guide";
 import { program, terraformProvider } from "../support/programs";
 import { scratch } from "../support/scratch";
 import { owner, refused, type TestServer, testServer } from "../support/server";
@@ -232,3 +233,11 @@ test("a machine signs in with the token of its platform, and a server without en
   const open = await run(["plan"], { ...by, HIRZ_URL: "http://hirz.example" }, [1]);
   expect(open.problems.replaceAll(/\s+/g, " ")).toContain("is not encrypted");
 }, 30_000);
+
+test("the configuration in the guide, as it stands there", async () => {
+  const { run } = await workspace("tofu", { "main.tf": samples("docs/terraform.md", "hcl").join("\n") });
+  const password = `from-the-guide-${crypto.randomUUID()}`;
+  await run(["apply", "-auto-approve"], { TF_VAR_password: password });
+  expect((await read("shop", "prod", "PASSWORD")).value).toBe(password);
+  await run(["destroy", "-auto-approve"], { TF_VAR_password: password });
+}, 60_000);

@@ -4,7 +4,7 @@ Nothing changes where your secrets are now. You see a report first, and nothing 
 
 In the dashboard: **Projects**, then **Move here**. On the command line:
 
-```bash
+```sh
 hirz migrate . --name Shop          # what would happen
 hirz migrate . --name Shop --yes    # do it
 ```
@@ -34,7 +34,7 @@ The report names everything that has no equal here, so nothing disappears quietl
 
 ## Only some of it
 
-```bash
+```sh
 hirz migrate --from doppler --connection old --set project=shop --only prd=prod --yes
 hirz migrate . --project shop --replace --yes
 ```

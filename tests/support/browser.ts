@@ -22,6 +22,7 @@ async function buildIfOld() {
     "apps/web/{app,components,lib,messages,public}/**",
     "apps/web/*.{ts,json}",
     "packages/{contracts,permissions,formats,config}/src/**",
+    "docs/**/*.md",
   ];
   let seen = 0;
   for (const pattern of sources) {
@@ -118,16 +119,19 @@ export type TestBrowser = Awaited<ReturnType<typeof testBrowser>>;
 
 /** What axe finds and a person with a screen reader or weak sight would hit, and sentences with an empty blank. */
 export async function accessibilityProblems(page: Page) {
-  const blanks = await page.evaluate(() =>
-    [
+  const blanks = await page.evaluate(() => {
+    // A sample may say {NAME} itself.
+    const samples = [...document.querySelectorAll("code")].map((e) => e.textContent).join("\n");
+    return [
       // biome-ignore lint/performance/useDomNodeTextContent: only what a person sees, not the scripts
       document.body.innerText,
       ...[...document.querySelectorAll("[aria-label]")].map((e) => e.getAttribute("aria-label")),
     ]
       .join("\n")
-      .match(/\{[a-z]\w*\}/gi),
-  );
-  if (blanks) return blanks.map((blank) => `not filled in: ${blank}`);
+      .match(/\{[a-z]\w*\}/gi)
+      ?.filter((blank) => !samples.includes(blank));
+  });
+  if (blanks?.length) return blanks.map((blank) => `not filled in: ${blank}`);
   await page.evaluate(axe.source);
   const { violations } = await page.evaluate(() =>
     (window as unknown as { axe: typeof axe }).axe.run(document, { resultTypes: ["violations"] }),

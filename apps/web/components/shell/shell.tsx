@@ -3,6 +3,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import { contract } from "@hirz/contracts";
 import {
   ArrowLeft,
+  BookOpen,
   Check,
   ChevronsUpDown,
   LogOut,
@@ -68,6 +69,7 @@ function OrganizationSwitcher() {
 
 function PersonMenu() {
   const t = useTranslations("shell");
+  const docs = useTranslations("docs");
   const { actor, administrator } = useSession();
   const signOut = async () => {
     await auth.signOut();
@@ -100,6 +102,9 @@ function PersonMenu() {
           {t("server")}
         </MenuLink>
       )}
+      <MenuLink link={<Link href={"/docs" as "/"} />} icon={<BookOpen />}>
+        {docs("title")}
+      </MenuLink>
       <MenuSeparator />
       <PreferenceItems />
       <MenuSeparator />

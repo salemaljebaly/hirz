@@ -10,8 +10,8 @@ A build signs in with the token that its platform gives to every job. Nothing is
 
 The same from the command line:
 
-```bash
-hirz call machines.create --body '{"name":"Deploy pipeline"}'
+```sh
+hirz call machines.create name="Deploy pipeline"
 ```
 
 | Platform  | Address of the platform                       | Subject, as an example                            |
@@ -49,7 +49,7 @@ These three run `hirz run`, which searches what the program prints and shows val
 
 ## Any other platform
 
-```bash
+```sh
 export HIRZ_URL=https://hirz.example.com HIRZ_SIGN_IN=oidc HIRZ_MACHINE=<id> HIRZ_ID_TOKEN=<token of the job>
 curl -fsSL "$HIRZ_URL/install.sh" | sh
 hirz run --project shop --environment prod --need DB_URL -- ./deploy.sh

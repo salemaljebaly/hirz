@@ -1,0 +1,229 @@
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { contract, ErrorBody } from "@hirz/contracts";
+import { runRotation } from "../../apps/api/src/modules/rotations/engine";
+import { until } from "../support/cli";
+import { ask, customer } from "../support/customer";
+import { downloads } from "../support/downloads";
+import { runGuide, samples } from "../support/guide";
+import { scratch } from "../support/scratch";
+import { doppler } from "../support/services/doppler";
+import { type SyncBench, syncBench } from "../support/syncs";
+
+/**
+ * The pages about everyday work, run as somebody reads them: in one folder, one
+ * after the other. Pages about servers, clusters, agents and libraries run
+ * where those are tested, and `bun run docs` says whether any sample was left out.
+ */
+let bench: SyncBench;
+let shop: Awaited<ReturnType<typeof customer>>;
+let program: Awaited<ReturnType<typeof downloads>>;
+let token = "";
+const folder = scratch("hirz-reader");
+type Setting = NonNullable<Parameters<typeof runGuide>[1]>;
+/** The reader is signed in and stands in a folder that is linked to the project. */
+const read = (page: string, more: Setting = {}) => runGuide(page, { folder, ...more });
+const saidBy = (steps: Awaited<ReturnType<typeof runGuide>>, part: string) =>
+  steps.find(({ step }) => step.includes(part))!.said;
+
+beforeAll(async () => {
+  [bench, shop, program] = await Promise.all([syncBench(), customer(), downloads()]);
+  token = (await bench.boss.call(contract.tokens.create, { body: { name: "Laptop", days: 1 } })).token;
+  await bench.put("/", { API_KEY: "a key" });
+}, 120_000);
+afterAll(async () => {
+  program?.stop();
+  await bench?.server.stop();
+  await shop?.drop();
+});
+
+/** Says yes in the dashboard to each command line that asks. */
+function approver() {
+  const seen = new Set<string>();
+  return (said: string) => {
+    for (const [, code] of said.matchAll(/Code\s+(\S+)/g)) {
+      if (seen.has(code!)) continue;
+      seen.add(code!);
+      void (async () => {
+        const { id } = await bench.boss.call(contract.devices.find, { code: code! });
+        await bench.boss.call(contract.devices.approve, { device: id, body: { days: 7 } });
+      })();
+    }
+  };
+}
+
+test("start here: the program is installed, somebody signs in, and an app gets its secrets", async () => {
+  const setting = { replace: { ...program.replace() }, hear: approver() };
+  const installed = await read("docs/README.md", { ...setting, part: "2. Install the command line" });
+  expect(installed[0]!.said).toContain("hirz is in ");
+  const here = { "https://hirz.example.com": bench.server.url };
+  const steps = await read("docs/README.md", {
+    replace: here,
+    hear: approver(),
+    part: "3. Start your app with the secrets",
+    programs: {
+      npm: 'echo "npm $* with $API_KEY"',
+      hirz: `exec ${folder}/.hirz/bin/hirz "$@"`,
+    },
+  });
+  expect(steps[0]!.said).toContain("npm start with a key");
+  expect(JSON.parse(readFileSync(join(folder, ".hirz.json"), "utf8"))).toMatchObject({ project: "shop" });
+  const again = await read("docs/command-line.md", { ...setting, replace: { ...setting.replace, ...here } });
+  expect(again[0]!.said).toContain("Signed in as Boss");
+}, 60_000);
+
+test("work with secrets", async () => {
+  await bench.boss.call(contract.secrets.write, {
+    project: bench.project,
+    body: { environment: "staging", path: "/shared", secrets: [{ name: "API_URL", value: "https://api" }] },
+  });
+  writeFileSync(join(folder, ".env"), "MAIL_FROM=shop@example.com\n");
+  const steps = await read("docs/secrets.md");
+  expect(saidBy(steps, "LOG_LEVEL")).toContain("debug");
+  expect(JSON.parse(readFileSync(join(folder, "secrets.json"), "utf8"))).toMatchObject({
+    DB_PASSWORD: "a long password",
+    MAIL_FROM: "shop@example.com",
+  });
+  const query = { environment: "dev", reveal: true, resolve: true };
+  // The page ends by going back to the first change, when there was only one secret.
+  const { items } = await bench.boss.call(contract.secrets.list, { project: bench.project, query });
+  expect(items.map(({ name }) => name)).toEqual(["API_KEY"]);
+}, 60_000);
+
+test("the audit log and the API", async () => {
+  await bench.put("/", { API_KEY: "a key", LAST: "1" });
+  expect((await read("docs/audit.md"))[0]!.said).toContain("Boss");
+  const env = { HIRZ_URL: bench.server.url, HIRZ_TOKEN: token };
+  const steps = await read("docs/api.md", { env });
+  const [first, second] = saidBy(steps, "reveal=true")
+    .trim()
+    .split(/(?<=\})(?=\{)/);
+  expect(JSON.parse(first!).items[0].slug).toBe("shop");
+  expect(JSON.parse(second!).items).toContainEqual(expect.objectContaining({ name: "API_KEY", value: "a key" }));
+  const { items } = await bench.boss.call(contract.projects.list);
+  expect(items.map(({ slug }) => slug).sort()).toEqual(["billing", "orders", "shop", "warehouse"]);
+  // The same key a second time makes nothing new.
+  await read("docs/api.md", { env, part: "Try again without doing it twice" });
+  expect((await bench.boss.call(contract.projects.list)).items).toHaveLength(4);
+  for (const text of samples("docs/api.md", "json"))
+    expect(ErrorBody.safeParse(JSON.parse(text)).error).toBeUndefined();
+}, 60_000);
+
+describe("with a database", () => {
+  let connection: string;
+  beforeAll(async () => {
+    const body = { kind: "postgresql" as const, name: "Orders", settings: shop.settings };
+    connection = (await bench.boss.call(contract.connections.create, { body })).id;
+  });
+  const project = "shop";
+
+  test("rotations", async () => {
+    const { boss } = bench;
+    await bench.put("/db", { X: "1" });
+    const accounts = ["a", "b"].map((one) => `${one}_${shop.database}`);
+    await ask(shop.url, ...accounts.map((one) => `create role ${one} login`));
+    const shared = { name: "Orders", environment: "dev", path: "/db" };
+    const { id } = await boss.call(contract.rotations.create, {
+      project,
+      body: { ...shared, kind: "postgres-credentials", connection, settings: { accounts } },
+    });
+    try {
+      await runRotation(bench.server.services, { id });
+      await read("docs/rotations.md", { replace: { "<id>": id } });
+      await runRotation(bench.server.services, { id });
+      const now = await boss.call(contract.rotations.get, { project, rotation: id });
+      expect(now).toMatchObject({ problem: null, count: 2 });
+    } finally {
+      await boss.call(contract.rotations.delete, { project, rotation: id });
+      await ask(shop.url, ...accounts.map((one) => `drop role ${one}`));
+    }
+  }, 60_000);
+
+  test("dynamic secrets", async () => {
+    const shared = { environment: "dev", usual: 60, longest: 3600 };
+    await bench.boss.call(contract.dynamic.create, {
+      project,
+      body: { ...shared, name: "orders", kind: "postgresql", connection, settings: {} },
+    });
+    await bench.boss.call(contract.dynamic.create, {
+      project,
+      body: { ...shared, name: "servers", kind: "ssh", settings: { users: ["deploy"] } },
+    });
+    const steps = await read("docs/dynamic-secrets.md", {
+      programs: {
+        npm: 'echo "npm $* as $DATABASE_URL"',
+        ssh: 'grep -q "PRIVATE KEY" ./id && grep -q cert-v01 ./id-cert.pub && echo "ssh $*"',
+      },
+    });
+    expect(saidBy(steps, "orders")).toMatch(/npm run migrate as postgres(ql)?:\/\/hirz_/);
+    expect(saidBy(steps, "servers")).toContain("deploy@web-1");
+    expect(existsSync(join(folder, "id"))).toBe(false);
+  }, 60_000);
+
+  test("gateways, and a relay of one's own", async () => {
+    const { token: gateway } = await bench.boss.call(contract.gateways.create, { body: { name: "Office" } });
+    const online = () =>
+      until(async () => {
+        const { items } = await bench.boss.call(contract.gateways.list);
+        return items[0]!.instances.some((one) => one.online);
+      });
+    await read("docs/gateways.md", {
+      replace: {
+        "https://secrets.example.com": bench.server.url,
+        "hzg_…": gateway,
+        "db.internal:5432": `${shop.host}:${shop.port}`,
+        "hirz/cli": "hirz-cli-image",
+        "4100": "0",
+      },
+      forever: ["gateway", "relay"],
+      programs: { docker: 'echo "docker $*"' },
+      look: online,
+    });
+  }, 60_000);
+});
+
+test("files that keep themselves up to date", async () => {
+  const etc = join(folder, "etc");
+  mkdirSync(etc, { recursive: true });
+  const write = (path: string, secrets: { name: string; value: string }[]) =>
+    bench.boss.call(contract.secrets.write, { project: "shop", body: { environment: "prod", path, secrets } });
+  await write("/", [{ name: "PORT", value: "80" }]);
+  await write("/db", [
+    { name: "HOST", value: "db" },
+    { name: "PASSWORD", value: 'a "quoted" one' },
+  ]);
+  const page = { replace: { "/etc/shop": etc }, forever: ["agent"] };
+  await read("docs/agent.md", {
+    ...page,
+    programs: { systemctl: `echo "$*" >> ${etc}/reloads` },
+    look: async () => {
+      expect(readFileSync(join(etc, "app.env"), "utf8")).toContain("PORT=");
+      expect(readFileSync(join(etc, "database.conf"), "utf8")).toBe('host = db\npassword = "a \\"quoted\\" one"\n');
+      await until(() => existsSync(join(etc, "reloads")));
+      expect(readFileSync(join(etc, "reloads"), "utf8")).toBe("reload shop\n");
+    },
+  });
+}, 60_000);
+
+test("move here", async () => {
+  const stand = doppler({
+    environments: [{ id: "prd", name: "Production" }],
+    configs: [{ name: "prd", environment: "prd", root: true, secrets: { FROM_DOPPLER: { raw: "yes" } } }],
+  });
+  Object.assign(bench.road.routes, stand.routes);
+  const { id } = await bench.connect(stand);
+  await bench.boss.call(contract.connections.update, { connection: id, body: { name: "old" } });
+  const old = scratch("hirz-old");
+  writeFileSync(join(old, ".env"), "FROM_FILE=yes\n");
+  const env = { HIRZ_URL: bench.server.url, HIRZ_TOKEN: token };
+  const steps = await runGuide("docs/migrate/README.md", {
+    folder: old,
+    env,
+    // The first part has just made a project with this name.
+    replace: { "--name Shop": "--name Old", "--project shop": "--project old" },
+  });
+  expect(steps).toHaveLength(2);
+  const { items } = await bench.boss.call(contract.secrets.list, { project: "old", query: { environment: "dev" } });
+  expect(items.map(({ name }) => name)).toEqual(["FROM_FILE"]);
+}, 60_000);

@@ -5,6 +5,7 @@ import { contract } from "@hirz/contracts";
 import { $ } from "bun";
 import { parse, parseAllDocuments } from "yaml";
 import { network } from "../support/clouds";
+import { runGuide, samples } from "../support/guide";
 import { program } from "../support/programs";
 import { scratch } from "../support/scratch";
 import { owner, type TestServer, testServer } from "../support/server";
@@ -71,6 +72,7 @@ beforeAll(async () => {
     project,
     body: { environment: "dev", secrets: Object.entries(values).map(([name, value]) => ({ name, value })) },
   });
+  laptop = (await boss.call(contract.tokens.create, { body: { name: "Laptop", days: 1 } })).token;
   trust = (from) =>
     boss.call(contract.machines.setMethod, {
       machine,
@@ -78,6 +80,7 @@ beforeAll(async () => {
       body: { settings: { issuer: issuers[from], audiences: [server.url], subjects: ["main"] } },
     });
 }, 90_000);
+let laptop = "";
 let trust: (from: Platform) => Promise<unknown>;
 afterAll(async () => {
   await platform.stop(true);
@@ -127,6 +130,39 @@ async function workflow(steps: object[]) {
   ]);
   return { log: out + problems, code, folder };
 }
+test("the workflow in the guide, with the names of this server in it", async () => {
+  await trust("github");
+  const [text] = samples("docs/ci.md", "yaml");
+  const guide = parse(
+    text!
+      .replace("https://hirz.example.com", server.url)
+      .replace("0198c6a2-0000-7000-8000-000000000000", machine)
+      .replace("environment: prod", "environment: dev")
+      .replace("DB_URL,API_KEY", "PASSWORD,KEY")
+      .replace("./ci/github", "./hirz")
+      .replace("./deploy.sh", `echo "it is $PASSWORD"`),
+  );
+  expect(guide.permissions).toMatchObject({ "id-token": "write" });
+  const { log, code } = await workflow(guide.steps.filter(({ uses }: { uses?: string }) => uses !== checkout.uses));
+  expect({ code, log: code ? log : "" }).toEqual({ code: 0, log: "" });
+  expect(log).toContain("it is ***");
+  hides(log);
+}, 60_000);
+
+test("the commands in the guide, for any other platform", async () => {
+  await trust("jenkins");
+  await runGuide("docs/ci.md", {
+    replace: {
+      "https://hirz.example.com": server.url,
+      "<id>": machine,
+      "<token of the job>": await token("jenkins"),
+      '"$HIRZ_URL/install.sh"': installer,
+      "--environment prod --need DB_URL -- ./deploy.sh": `--environment dev --need PASSWORD -- ${show}`,
+    },
+    env: { HIRZ_URL: server.url, HIRZ_TOKEN: laptop, HIRZ_DOWNLOADS: `http://localhost:${platform.port}`, CI: "true" },
+  }).then((steps) => proves({ log: steps.at(-1)!.said, code: 0 }));
+}, 60_000);
+
 const step = (more: object = {}) => ({
   uses: "./hirz",
   id: "hirz",

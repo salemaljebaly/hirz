@@ -69,7 +69,8 @@ Give the container no other network and no socket of Docker. Either one is a way
 
 The internet, and no private network. For a database beside the server, write this into the `.env` file of the server:
 
-```bash
+```sh
+# .env
 HIRZ_PROXY_ALLOW=internet,db.internal:5432
 ```
 

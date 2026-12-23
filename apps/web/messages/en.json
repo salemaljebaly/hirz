@@ -210,7 +210,8 @@
       "not_allowed": "This code does not work for this address.",
       "BLOCKED": "This account is blocked on this server.",
       "EMAIL_NOT_VERIFIED": "Your address is not confirmed yet. We sent you the link once more.",
-      "SETUP_CODE_NEEDED": "This server is new. Open the link that its installation showed."
+      "SETUP_CODE_NEEDED": "This server is new. Open the link that its installation showed.",
+      "MAIL_NOT_ENOUGH": "You came in through your email, so a code sent there proves nothing more. Use your app or a recovery code."
     },
     "organization": {
       "title": "Sign in with your organisation",
@@ -3012,6 +3013,42 @@
       "open": "A payment of {price} is on its way.",
       "unknown": "We do not know yet if the payment of {price} went through. We are asking Stripe. It is never taken twice.",
       "failed": "The payment of {price} did not work. Enter another card, or we try this one again in a few days."
+    }
+  },
+  "docs": {
+    "title": "Documentation",
+    "dashboard": "Dashboard",
+    "search": "Search the documentation",
+    "nothing": "Nothing matches.",
+    "type": "Type a word.",
+    "onPage": "On this page",
+    "beside": "The pages before and after",
+    "before": "Before",
+    "next": "Next",
+    "field": "Field",
+    "type_": "Type",
+    "about": "About",
+    "needed": "needed",
+    "inPath": "In the address.",
+    "right": "Right",
+    "forAgents": "Agents",
+    "parameters": "Parameters",
+    "body": "Body",
+    "answer": "Answer",
+    "agent": {
+      "read": "may read it",
+      "write": "may do it",
+      "confirm": "may do it after a person agreed",
+      "never": "may not do it"
+    },
+    "groups": {
+      "start": "Start",
+      "use": "Bring secrets to programs",
+      "agents": "Agents",
+      "keys": "Keys that change",
+      "people": "People",
+      "run": "Run it yourself",
+      "more": "More"
     }
   }
 }

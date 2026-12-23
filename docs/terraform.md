@@ -48,7 +48,7 @@ The provider is not in a registry yet. Build it with `go build` in [terraform](.
 
 Pulumi uses the same provider:
 
-```bash
+```sh
 pulumi package add terraform-provider ./terraform-provider-hirz
 ```
 

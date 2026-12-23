@@ -86,6 +86,7 @@ test("docs/agents/kubernetes.md", async () => {
   const { said } = steps.at(-1)!;
   expect(said).toContain("/v1/orders");
   expect(said).toContain("*".repeat(key.length));
-  expect(said.trimEnd()).toEndWith("closed");
+  expect(said).toMatch(/^closed$/m);
+  expect(said).not.toContain("OPEN");
   for (const step of steps) expect(step.said).not.toContain(key);
 }, 200_000);

@@ -22,7 +22,7 @@ files:
     run: systemctl reload shop
 ```
 
-```bash
+```sh
 hirz agent agent.yaml
 ```
 

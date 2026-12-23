@@ -32,13 +32,13 @@ docker run --rm --network agents \
 
 ## As a program
 
-```bash
+```sh
 hirz proxy --port 4180 --folder /var/lib/hirz-proxy --allow internet
 ```
 
 An agent on your computer can use it too, instead of one that `hirz with` starts for itself:
 
-```bash
+```sh
 hirz with helper --proxy http://proxy.internal:4180 -- my-agent
 ```
 

@@ -93,6 +93,17 @@ test("every route that returns secrets covers them, and --reveal uncovers", asyn
   expect((await own.run([...invite, "--reveal"])).out).toContain("/invitation#");
   // And a program cannot make itself more tokens.
   expect((await own.run(["call", "tokens.create", "--body", '{"name":"CI","days":1}'])).code).toBe(4);
+  // A field goes where the route wants it, and what is not text is read as JSON.
+  const made = await own.json(["call", "projects.create", "name=42"]);
+  expect(made).toMatchObject({ name: "42" });
+  const changed = await own.json([
+    "call",
+    "projects.update",
+    "project=42",
+    "deletionProtected=true",
+    "keepVersions=20",
+  ]);
+  expect(changed).toMatchObject({ deletionProtected: true, keepVersions: 20 });
   // A script takes one field.
   expect(
     (await own.run(["call", "secrets.get", "name=API_KEY", "environment=dev", "--reveal", "--get", "value"])).out,

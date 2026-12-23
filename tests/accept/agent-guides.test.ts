@@ -6,6 +6,7 @@ import { $ } from "bun";
 import { type AgentBench, agentBench } from "../support/agents";
 import { type Composed, composed } from "../support/composed";
 import { container } from "../support/container";
+import { downloads } from "../support/downloads";
 import { agentProgram, runGuide } from "../support/guide";
 import { scratch } from "../support/scratch";
 import type { Client } from "../support/server";
@@ -51,6 +52,29 @@ describe("on your own computer", () => {
     expect(said("sessions --all")).toContain("shop/helper");
     expect(said("sessions --all")).toMatch(/Stopped \d+\./);
   }, 60_000);
+
+  test("docs/agents/proxy.md, as a program", async () => {
+    const { server, api, boss, key, folder } = bench;
+    const trust = join(folder, "shop.pem");
+    writeFileSync(trust, api.trust);
+    const proof = await boss.call(contract.proxies.create, { body: { name: "Beside the agents" } });
+    const port = String(20_000 + Math.floor(Math.random() * 20_000));
+    const steps = await runGuide("docs/agents/proxy.md", {
+      part: "As a program",
+      replace: {
+        "--port 4180 --folder /var/lib/hirz-proxy --allow internet": `--port ${port} --folder ${scratch("hirz-proxy")} --allow ${api.here}`,
+        "proxy.internal:4180": `localhost:${port}`,
+      },
+      env: {
+        ...{ HIRZ_URL: server.url, HIRZ_TOKEN: await laptop(boss), HIRZ_PROXY_TOKEN: proof.token },
+        ...{ HIRZ_PROJECT: "shop", NODE_EXTRA_CA_CERTS: trust },
+      },
+      forever: ["proxy"],
+      // The API stands on this machine, where an agent would go without the proxy.
+      programs: { "my-agent": `export NO_PROXY= no_proxy=\n${agentProgram(`https://${api.here}`)}` },
+    });
+    proves(steps, key, 1);
+  }, 60_000);
 });
 
 describe("in containers", () => {
@@ -63,26 +87,16 @@ describe("in containers", () => {
     writeFileSync(join(folder, "my-agent"), `#!/bin/sh\n${agentProgram("https://shop.test:8443")}\n`);
     chmodSync(join(folder, "my-agent"), 0o755);
     writeFileSync(join(folder, "Dockerfile"), "FROM node:26\nCOPY my-agent /usr/local/bin/\n");
-    const flags = ["--minify", "--external", "cpu-features", "--external", "*.node"];
-    await Promise.all([
-      $`docker build -q -t ${image} ${folder}`.quiet(),
-      $`bun build --compile ${flags} --outfile ${folder}/hirz-linux-x64 apps/cli/src/main.ts`.cwd(root).quiet(),
-    ]);
-    writeFileSync(join(folder, "SHA256SUMS"), await $`sha256sum hirz-linux-x64`.cwd(folder).text());
-    writeFileSync(join(folder, "install.sh"), readFileSync(join(root, "apps/web/public/install.sh")));
-    const downloads = Bun.serve({
-      port: 0,
-      fetch: ({ url }) => new Response(Bun.file(join(folder, new URL(url).pathname))),
-    });
+    const [program] = await Promise.all([downloads(), $`docker build -q -t ${image} ${folder}`.quiet()]);
     const outside = (await $`docker network inspect bridge -f ${"{{(index .IPAM.Config 0).Gateway}}"}`.text()).trim();
-    return { image, folder, downloads, from: `http://${outside}:${downloads.port}` };
+    return { image, folder, program, outside };
   }
   beforeAll(async () => {
     stack = await composed();
     own = await runtime();
   }, 600_000);
   afterAll(async () => {
-    own?.downloads.stop(true);
+    own?.program.stop();
     await stack?.stop();
     if (own) await $`docker rmi -f ${own.image} ${own.image}-hirz`.quiet().nothrow();
   }, 60_000);
@@ -95,7 +109,7 @@ describe("in containers", () => {
         "my-agent-image": `${own.image}-hirz`,
         "my-image": own.image,
         hirz_agents: `${stack.name}_agents`,
-        "https://hirz.example.com/install.sh | ": `${own.from}/install.sh | HIRZ_DOWNLOADS=${own.from} `,
+        ...own.program.replace(own.outside),
       },
       env: await env(),
     });
@@ -155,6 +169,7 @@ describe("in containers", () => {
     const proxy = `hirz-proxy-${stack.port}`;
     try {
       const steps = await runGuide("docs/agents/proxy.md", {
+        without: "As a program",
         replace: {
           "gateway_mode_ipv4=isolated agents": `gateway_mode_ipv4=isolated ${network}`,
           "--network agents": `--network ${network}`,

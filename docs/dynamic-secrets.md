@@ -29,7 +29,7 @@ Some credentials cannot be taken back by anybody: a session of an AWS role, a to
 
 Hirz signs a certificate instead of making a user. Put the key that the dashboard shows on every server and name it in `sshd_config`:
 
-```
+```text
 TrustedUserCAKeys /etc/ssh/hirz-ca.pub
 ```
 

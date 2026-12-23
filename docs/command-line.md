@@ -1,0 +1,402 @@
+# The command line
+
+`hirz` starts your programs with their secrets and does everything that the dashboard does.
+
+## Install it
+
+Your own server hands the installer out:
+
+```sh
+curl -fsSL https://hirz.example.com/install.sh | sh
+hirz login --server https://hirz.example.com
+```
+
+The program goes to `~/.hirz/bin`. `HIRZ_BIN` names another folder and `HIRZ_VERSION` a certain version. There are programs for Linux and macOS, on Intel and ARM.
+
+`hirz login` opens the browser, where you say yes. On a machine without one, `hirz login --no-browser` prints the address. The token is kept in the keychain of the system, or in a file that only you can read when there is none.
+
+## Where it looks
+
+What you type wins over a variable, a variable over the file `.hirz.json` that `hirz link` wrote, and that one over the last sign-in.
+
+A folder can come from anybody, so its file does not decide where a token goes. With `HIRZ_TOKEN`, or when a machine signs in, set `HIRZ_URL` too.
+
+| Variable           | Instead of      |
+| ------------------ | --------------- |
+| `HIRZ_URL`         | `--server`      |
+| `HIRZ_TOKEN`       | `hirz login`    |
+| `HIRZ_PROJECT`     | `--project`     |
+| `HIRZ_ENVIRONMENT` | `--environment` |
+| `HIRZ_PATH`        | `--path`        |
+
+In a build or on a server a [machine](access.md#machines) signs in, and no token is stored.
+
+## In scripts
+
+`--json` answers with JSON, also when something fails. The program ends with 0 when it was done. Every other number means the same in every version:
+
+| Number | What happened                                              |
+| ------ | ---------------------------------------------------------- |
+| 1      | It was not done                                            |
+| 2      | The command was not written right                          |
+| 3      | Nobody is signed in                                        |
+| 4      | You may not do this                                        |
+| 5      | It does not exist                                          |
+| 6      | Somebody changed it at the same time, or it exists already |
+| 7      | The server cannot be reached, or is busy                   |
+
+`hirz run` ends with the number of the program that it started.
+
+## When the server is down
+
+`hirz run` keeps the last values in an encrypted file and uses them for a day, with a warning. `--offline-hours 0` keeps nothing.
+
+## Every command
+
+These work with all of them:
+
+| Option                    | What it does                             |
+| ------------------------- | ---------------------------------------- |
+| `--json`                  | Answer with JSON                         |
+| `--reveal`                | Show values. Without it they are covered |
+| `--server <…>`            | The address of the server                |
+| `--project <…>`, `-p`     | The project                              |
+| `--environment <…>`, `-e` | The environment                          |
+| `--path <…>`              | The folder                               |
+| `--help`, `-h`            | Show this help                           |
+
+### hirz login
+
+Sign in through the dashboard.
+
+`hirz login`
+
+| Option          | What it does                     |
+| --------------- | -------------------------------- |
+| `--no-browser`  | Only print the address           |
+| `--token-stdin` | Read a token from standard input |
+
+For example `hirz login --server https://secrets.example.com`.
+
+### hirz logout
+
+Sign out and end the token.
+
+`hirz logout`
+
+### hirz whoami
+
+Show who you are and where.
+
+`hirz whoami`
+
+### hirz projects
+
+List projects.
+
+`hirz projects`
+
+### hirz link
+
+Say which project this folder belongs to.
+
+`hirz link <project>`
+
+For example `hirz link web-shop --environment dev`.
+
+### hirz list
+
+List secrets.
+
+`hirz list`
+
+| Option              | What it does           |
+| ------------------- | ---------------------- |
+| `--recursive`, `-r` | Folders inside as well |
+
+### hirz get
+
+Read one secret. In a pipe or with --reveal the value is printed.
+
+`hirz get <name>`
+
+| Option          | What it does     |
+| --------------- | ---------------- |
+| `--version <…>` | An older version |
+
+For example `hirz get DATABASE_URL --reveal`, `hirz get API_KEY --reveal | pbcopy`.
+
+### hirz set
+
+Write secrets. Without a value it is read from standard input.
+
+`hirz set <name>[=<value>] …`
+
+| Option                | What it does             |
+| --------------------- | ------------------------ |
+| `--message <…>`, `-m` | Why                      |
+| `--personal`          | Only for yourself        |
+| `--comment <…>`       | A note, stored encrypted |
+
+For example `hirz set API_KEY < key.txt`, `hirz set DEBUG=1 LOG_LEVEL=debug -m 'More logs'`.
+
+### hirz delete
+
+Delete secrets.
+
+`hirz delete <name> …`
+
+| Option                | What it does        |
+| --------------------- | ------------------- |
+| `--message <…>`, `-m` | Why                 |
+| `--personal`          | Only your own value |
+
+### hirz run
+
+Start a program with the secrets as environment variables. No file is written.
+
+`hirz run -- <program> [arguments]`
+
+| Option                 | What it does                                                                     |
+| ---------------------- | -------------------------------------------------------------------------------- |
+| `--watch`, `-w`        | Start it again when a secret changes                                             |
+| `--every <…>`          | With --watch: look for changes this often, in seconds (10)                       |
+| `--offline-hours <…>`  | When the server is down, use the last values for this long (24). 0 keeps nothing |
+| `--need <…>`           | End with an error when one of these is missing or empty: A,B                     |
+| `--mask`               | Hide the values in what the program prints. In a CI job this is always so        |
+| `--no-mask`            | Do not hide them, also not in a CI job                                           |
+| `--keep-own`           | Variables that are set already win over the secrets                              |
+| `--allow-loader-names` | Also pass names like PATH and NODE_OPTIONS                                       |
+
+For example `hirz run -- npm start`, `hirz run --watch -e staging -- bun dev`, `hirz run --need DB_URL,API_KEY -- ./deploy.sh`.
+
+### hirz lease
+
+Get a credential of your own for a short time. It ends together with the program.
+
+`hirz lease <dynamic secret> -- <program> [arguments]`
+
+| Option       | What it does                                                                   |
+| ------------ | ------------------------------------------------------------------------------ |
+| `--for <…>`  | How long: 15m, 2h, 1d. While the program runs it is made longer when it can be |
+| `--as <…>`   | The variable for a part of it: url=DATABASE_URL                                |
+| `--file <…>` | Write a part to a file that is deleted at the end: privateKey=./id             |
+| `--mask`     | Hide the values in what the program prints. In a CI job this is always so      |
+| `--no-mask`  | Do not hide them, also not in a CI job                                         |
+
+For example `hirz lease orders --as url=DATABASE_URL -- npm run migrate`, `hirz lease servers --file privateKey=./id --file certificate=./id-cert.pub -- ssh -i ./id deploy@web-1`, `hirz lease orders --for 15m --reveal`.
+
+### hirz agent
+
+Keep files with secrets up to date, and tell programs when they change.
+
+`hirz agent <config.yaml>`
+
+| Option                | What it does                                                      |
+| --------------------- | ----------------------------------------------------------------- |
+| `--once`              | Write the files, run what follows, and end                        |
+| `--offline-hours <…>` | When the server is down at the start, use values of this age (24) |
+
+For example `hirz agent /etc/hirz/agent.yaml`, `HIRZ_SIGN_IN=kubernetes HIRZ_MACHINE=<id> hirz agent agent.yaml --once`.
+
+### hirz with
+
+Start an agent that can use the credentials of a bundle and never sees them.
+
+`hirz with <bundle> -- <program> [arguments]`
+
+| Option         | What it does                                                           |
+| -------------- | ---------------------------------------------------------------------- |
+| `--name <…>`   | What it is called in the dashboard. The name of the program by default |
+| `--task <…>`   | What it is for. Whoever approves something sees it                     |
+| `--for <…>`    | How long at most: 30m, 8h. It ends together with the program anyway    |
+| `--only <…>`   | Fewer services than the bundle has: shop-api,orders                    |
+| `--skills <…>` | Write the shared skills into this folder, such as .agents/skills       |
+| `--proxy <…>`  | Use a proxy that runs somewhere else: http://proxy.internal:4180       |
+| `--allow <…>`  | Where the proxy may go, besides the internet: localhost:5432           |
+
+For example `hirz with helper -- my-agent`, `hirz with helper --task "Answer ticket 7" --for 1h -- my-agent --print "Go"`, `hirz with helper --allow localhost:5432 -- my-agent`.
+
+### hirz start
+
+Begin a session for an agent that runs somewhere else, such as in a container.
+
+`hirz start <bundle>`
+
+| Option       | What it does                                                           |
+| ------------ | ---------------------------------------------------------------------- |
+| `--name <…>` | What it is called in the dashboard. The name of the program by default |
+| `--task <…>` | What it is for. Whoever approves something sees it                     |
+| `--for <…>`  | How long at most: 30m, 8h. It ends together with the program anyway    |
+| `--only <…>` | Fewer services than the bundle has: shop-api,orders                    |
+
+For example `HIRZ_AGENT_TOKEN=$(hirz start helper --for 1h --reveal)`, `hirz start helper --json --reveal`.
+
+### hirz inside
+
+Start a program in a session that somebody else began, for containers and sandboxes.
+
+`hirz inside -- <program> [arguments]`
+
+| Option         | What it does                                                           |
+| -------------- | ---------------------------------------------------------------------- |
+| `--skills <…>` | Write the shared skills into this folder, such as .agents/skills       |
+| `--child`      | Give it a session of its own, with no more than this one has           |
+| `--name <…>`   | What it is called in the dashboard. The name of the program by default |
+| `--task <…>`   | What it is for. Whoever approves something sees it                     |
+| `--for <…>`    | How long at most: 30m, 8h. It ends together with the program anyway    |
+| `--only <…>`   | Fewer services than the bundle has: shop-api,orders                    |
+
+For example `HIRZ_AGENT_PROXY=http://proxy:4180 HIRZ_AGENT_TOKEN=hzn_… hirz inside -- my-agent`, `hirz inside --child --only shop-api -- helper`.
+
+### hirz sessions
+
+List agents that run, and what they asked for.
+
+`hirz sessions [session]`
+
+| Option      | What it does                                      |
+| ----------- | ------------------------------------------------- |
+| `--all`     | Also those that are over                          |
+| `--bundles` | List the bundles that you may start an agent with |
+
+For example `hirz sessions`, `hirz sessions 0199…`, `hirz sessions --bundles`.
+
+### hirz stop
+
+Stop agents. Open connections are cut within two seconds.
+
+`hirz stop <session…>`
+
+| Option  | What it does                                                         |
+| ------- | -------------------------------------------------------------------- |
+| `--all` | Every agent that you may stop, or with --project all of that project |
+
+For example `hirz stop 0199…`, `hirz stop --all`.
+
+### hirz import
+
+Write the secrets of a file. Shows the differences first.
+
+`hirz import <file | ->`
+
+| Option                | What it does                                       |
+| --------------------- | -------------------------------------------------- |
+| `--format <…>`, `-f`  | One of env, json, yaml, csv                        |
+| `--yes`, `-y`         | Do it. Without this you only see what would change |
+| `--message <…>`, `-m` | Why                                                |
+
+For example `hirz import .env`, `hirz import .env --yes`.
+
+### hirz migrate
+
+Move everything over from .env files or another tool. Shows what would happen first.
+
+`hirz migrate [<folder | file>]`
+
+| Option             | What it does                                                                                                                     |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `--from <…>`       | One of infisical, hashicorp-vault, doppler, aws-secrets-manager, aws-parameter-store, gcp-secret-manager, azure-key-vault, files |
+| `--connection <…>` | The name or id of the connection to read with                                                                                    |
+| `--set <…>`        | What to read: project=…, mount=…, path=…                                                                                         |
+| `--name <…>`       | The name of the new project. For one that exists use --project                                                                   |
+| `--only <…>`       | Only this environment, and what it is called here: production=prod                                                               |
+| `--replace`        | Also change secrets that are here with another value                                                                             |
+| `--yes`, `-y`      | Do it. Without this you only see what would happen                                                                               |
+
+For example `hirz migrate . --name Shop`, `hirz migrate . --project shop --yes`, `hirz migrate --from hashicorp-vault --connection vault --set mount=secret --set layout=first-folder`.
+
+### hirz export
+
+Print every secret as a file.
+
+`hirz export`
+
+| Option               | What it does                         |
+| -------------------- | ------------------------------------ |
+| `--format <…>`, `-f` | One of env, json, yaml, csv          |
+| `--raw`              | Leave references as they are written |
+
+For example `hirz export --format json --reveal > secrets.json`.
+
+### hirz history
+
+Show who changed what.
+
+`hirz history`
+
+| Option        | What it does                |
+| ------------- | --------------------------- |
+| `--limit <…>` | How many, 20 when not given |
+
+### hirz rollback
+
+Bring the environment back to how it was after a commit.
+
+`hirz rollback <number>`
+
+| Option        | What it does                                       |
+| ------------- | -------------------------------------------------- |
+| `--yes`, `-y` | Do it. Without this you only see what would change |
+
+### hirz types
+
+Print TypeScript types for the names.
+
+`hirz types`
+
+For example `hirz types > hirz.d.ts`.
+
+### hirz gateway
+
+Let the server reach what is inside this network. No port is opened.
+
+`hirz gateway`
+
+| Option        | What it does                                                                                         |
+| ------------- | ---------------------------------------------------------------------------------------------------- |
+| `--name <…>`  | What this one is called in the dashboard. The name of the machine by default                         |
+| `--allow <…>` | Where it may go: db.internal:5432, *.internal, 10.0.0.0/8:5432. Anywhere but this machine by default |
+
+For example `HIRZ_GATEWAY_TOKEN=hzg_… hirz gateway`, `hirz gateway --allow db.internal:5432 --allow 10.1.0.0/16`.
+
+### hirz relay
+
+Run a relay of your own between a server and its gateways. It cannot read what passes.
+
+`hirz relay`
+
+| Option       | What it does            |
+| ------------ | ----------------------- |
+| `--port <…>` | Where it listens (4100) |
+
+For example `HIRZ_RELAY_SECRET=… hirz relay --port 4100`.
+
+### hirz proxy
+
+Run a proxy for agents. It puts the credentials in, so agents never have them.
+
+`hirz proxy`
+
+| Option          | What it does                                                                                 |
+| --------------- | -------------------------------------------------------------------------------------------- |
+| `--port <…>`    | Where it listens (4180)                                                                      |
+| `--folder <…>`  | Where it keeps its certificate, so agents trust it after a new start                         |
+| `--address <…>` | How agents reach it, for the list in the dashboard                                           |
+| `--allow <…>`   | Where it may go: internet, *.internal, 10.0.0.0/8:5432. Anywhere but this machine by default |
+
+For example `HIRZ_PROXY_TOKEN=hzx_… hirz proxy`, `hirz proxy --folder /var/lib/hirz-proxy --allow '*.internal'`.
+
+### hirz call
+
+Use any route of the API by its name. Without a name it lists them.
+
+`hirz call [<route>] [<field>=<value> …]`
+
+| Option       | What it does                                     |
+| ------------ | ------------------------------------------------ |
+| `--body <…>` | The body as JSON, or - for standard input        |
+| `--about`    | Show the fields of the route                     |
+| `--get <…>`  | Print only this field of the answer, for scripts |
+
+For example `hirz call`, `hirz call projects.grant --about`, `hirz call projects.create name=Shop`, `hirz call projects.create --body '{"name":"Shop"}'`.

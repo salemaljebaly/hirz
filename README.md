@@ -9,22 +9,26 @@ Secrets for people, machines and agents. Open source, all of it.
 
 ## Start
 
-```bash
-git clone <this repository> hirz && cd hirz
+```sh
+git clone https://github.com/salemaljebaly/hirz && cd hirz
 docker compose up -d --wait
 ```
 
-Open <http://localhost:3000>. To put it on a server with a domain, to back it up and to update it, read [docs/self-hosting.md](docs/self-hosting.md). For many machines there is a [Helm chart](docs/deploy/kubernetes.md).
+Open <http://localhost:3000>. The dashboard has the whole documentation at `/docs`, and [here it is as files](docs/README.md). To put Hirz where others can reach it, take [one command for a server](docs/deploy/server.md), [a button for AWS, Google Cloud or Azure](docs/deploy/clouds.md) or [the Helm chart](docs/deploy/kubernetes.md).
 
 ## Use it in an app
 
-```bash
-hirz login --server http://localhost:3000
-hirz link my-project --environment dev
+```sh
+curl -fsSL https://hirz.example.com/install.sh | sh
+```
+
+```sh
+hirz login --server https://hirz.example.com
+hirz link shop --environment dev
 hirz run -- npm start
 ```
 
-The secrets reach the app as environment variables. No file is written. There are also [libraries for eight languages](sdks) and a tool server for agents at `/mcp`.
+The secrets reach the app as environment variables. No file is written. There are also [libraries for eight languages](docs/libraries.md) and a tool server for agents at `/mcp`.
 
 ## Go on
 
@@ -40,16 +44,15 @@ The secrets reach the app as environment variables. No file is written. There ar
 
 ## Work on it
 
-You need Bun and a PostgreSQL to test with.
+You need [Bun](https://bun.sh) and a PostgreSQL to test with:
 
-```bash
+```sh
 bun install
-docker run -d -p 54329:5432 -e POSTGRES_PASSWORD=postgres postgres:19
-bun run dev         # everything, on http://localhost:3000
-bun run verify      # guards, contract, lint, types and unit tests
-bun test tests      # the real server, browser, command line and containers
-bun tests/evals/run.ts --agent 'my-agent --print "$TASK"'   # an agent and one hundred tasks
+docker run -d --name hirz-pg -p 54329:5432 -e POSTGRES_PASSWORD=postgres postgres:19
+bun run verify
 ```
+
+`bun run dev` starts everything on <http://localhost:3000>. `bun run verify` checks the guards, the contract, the types and the unit tests. `bun test tests` runs the real server, the browser, the command line and the containers.
 
 The rules for changes are in [AGENTS.md](AGENTS.md), and the reasons behind them in [docs/decisions](docs/decisions/README.md).
 

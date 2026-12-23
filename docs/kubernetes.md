@@ -13,8 +13,8 @@ There are four ways to bring secrets into a cluster. All of them sign in with th
 
 ## Install
 
-```bash
-helm install hirz-operator deploy/kubernetes/operator --namespace hirz --create-namespace \
+```sh
+helm install hirz-operator https://github.com/salemaljebaly/hirz/releases/latest/download/hirz-operator-chart.tgz --namespace hirz --create-namespace \
   --set url=https://hirz.example.com
 ```
 

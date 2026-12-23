@@ -4,7 +4,7 @@
 try (Hirz hirz = Hirz.fromEnvironment()) {
   hirz.get("DATABASE_URL");
   hirz.set(Map.of("API_KEY", key), "New key");
-  hirz.onChange(names -> log.info("Changed: " + names));
+  hirz.onChange(names -> System.out.println("Changed: " + names));
 }
 ```
 

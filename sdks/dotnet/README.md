@@ -4,7 +4,7 @@
 using var hirz = new HirzClient();
 await hirz.GetAsync("DATABASE_URL");
 await hirz.SetAsync(new Dictionary<string, string> { ["API_KEY"] = key }, "New key");
-hirz.OnChange(names => logger.LogInformation("Changed: {Names}", names));
+hirz.OnChange(names => Console.WriteLine($"Changed: {string.Join(", ", names)}"));
 ```
 
 Everything not passed comes from `HIRZ_URL`, `HIRZ_TOKEN`, `HIRZ_PROJECT`, `HIRZ_ENVIRONMENT` and `HIRZ_PATH`.

@@ -1,0 +1,28 @@
+/** The pages of the documentation in the order they are read. The words for the groups are in the messages. */
+export const pages = {
+  start: ["", "concepts", "secrets", "command-line"],
+  use: ["libraries", "ci", "kubernetes", "terraform", "agent", "syncs"],
+  agents: [
+    "agents",
+    "agents/containers",
+    "agents/dev-containers",
+    "agents/kubernetes",
+    "agents/other-machines",
+    "agents/proxy",
+  ],
+  keys: ["rotations", "dynamic-secrets", "decoys", "gateways"],
+  people: ["access", "single-sign-on", "audit"],
+  run: ["self-hosting", "deploy/server", "deploy/clouds", "deploy/kubernetes", "releases", "migrate"],
+  more: ["api", "security-review", "decisions"],
+} as const;
+
+export const inOrder = Object.values(pages).flat() as string[];
+export const hrefOf = (slug: string) => (slug ? `/docs/${slug}` : "/docs");
+export const repository = "https://github.com/salemaljebaly/hirz";
+
+/** The name of a heading in an address, the same one that GitHub makes. */
+export const anchorOf = (title: string) =>
+  title
+    .toLowerCase()
+    .replace(/[^\w\s-]/g, "")
+    .replaceAll(" ", "-");
