@@ -191,41 +191,6 @@ test("two workers at the same moment write once, and a change during a run is no
   expect((await bench.get(id)).state).toBe("in-step");
 });
 
-test("the worker runs it after a change, and looks again when it is time", async () => {
-  await fresh();
-  const { server, road } = bench;
-  const path = await bench.folder({ API_KEY: "one" });
-  const { id } = await bench.prepare("github", github, path);
-  await bench.start(id);
-  await work(server.services);
-  await bench.put(path, { API_KEY: "by the worker" });
-  const until = async (value: string) => {
-    for (let i = 0; github.there.values.API_KEY !== value && i < 100; i++) await Bun.sleep(100);
-    expect(github.there.values.API_KEY).toBe(value);
-  };
-  await until("by the worker");
-  await Bun.sleep(300);
-
-  github.there.set("API_KEY", "by hand");
-  await dueSyncs(server.services);
-  await Bun.sleep(1500);
-  expect(github.there.values.API_KEY).toBe("by hand");
-  await bench.execute(sql`update syncs set checked_at = now() - interval '61 minutes'`);
-  await dueSyncs(server.services);
-  await until("by the worker");
-
-  // After trouble the next try comes by itself.
-  await Bun.sleep(300);
-  road.trouble = "down";
-  await bench.put(path, { API_KEY: "after the outage" });
-  await Bun.sleep(2500);
-  expect((await bench.get(id)).state).toBe("down");
-  road.trouble = "none";
-  await bench.execute(sql`update syncs set next_try_at = now() - interval '1 second'`);
-  await dueSyncs(server.services);
-  await until("after the outage");
-}, 40_000);
-
 test("what a protected folder gets from another service waits for approval", async () => {
   await fresh();
   const { boss, project } = bench;
@@ -314,3 +279,39 @@ test("people hear once that a sync stopped and that its connection is broken, an
   const { rows } = await bench.execute(sql`select next_try_at <= now() as due from syncs where id = ${id}`);
   expect(rows[0]!.due).toBe(true);
 });
+
+// The last one: from here on a worker takes jobs beside the tests.
+test("the worker runs it after a change, and looks again when it is time", async () => {
+  await fresh();
+  const { server, road } = bench;
+  const path = await bench.folder({ API_KEY: "one" });
+  const { id } = await bench.prepare("github", github, path);
+  await bench.start(id);
+  await work(server.services);
+  await bench.put(path, { API_KEY: "by the worker" });
+  const until = async (value: string) => {
+    for (let i = 0; github.there.values.API_KEY !== value && i < 100; i++) await Bun.sleep(100);
+    expect(github.there.values.API_KEY).toBe(value);
+  };
+  await until("by the worker");
+  await Bun.sleep(300);
+
+  github.there.set("API_KEY", "by hand");
+  await dueSyncs(server.services);
+  await Bun.sleep(1500);
+  expect(github.there.values.API_KEY).toBe("by hand");
+  await bench.execute(sql`update syncs set checked_at = now() - interval '61 minutes'`);
+  await dueSyncs(server.services);
+  await until("by the worker");
+
+  // After trouble the next try comes by itself.
+  await Bun.sleep(300);
+  road.trouble = "down";
+  await bench.put(path, { API_KEY: "after the outage" });
+  await Bun.sleep(2500);
+  expect((await bench.get(id)).state).toBe("down");
+  road.trouble = "none";
+  await bench.execute(sql`update syncs set next_try_at = now() - interval '1 second'`);
+  await dueSyncs(server.services);
+  await until("after the outage");
+}, 40_000);

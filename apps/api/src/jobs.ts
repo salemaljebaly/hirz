@@ -61,7 +61,7 @@ export async function work(services: Services) {
       async (jobs: { id: string; data: unknown }[]) => {
         for (const job of jobs) {
           try {
-            await services.telemetry.span(name, () => handler(services, job.data as never), {
+            await services.telemetry.span(name, () => handler(services, (job.data ?? {}) as never), {
               metric: "hirz_job_seconds",
               labels: { job: name },
             });

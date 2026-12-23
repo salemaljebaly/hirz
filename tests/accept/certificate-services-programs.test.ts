@@ -26,7 +26,8 @@ let root: string;
 /** Somebody who writes every record into DNS that a certificate asks for. */
 let writes = true;
 const seen = new Set<string>();
-let writer: ReturnType<typeof setInterval>;
+let stopping = false;
+let writer: Promise<void> | undefined;
 const all = async () => (await boss.call(certificates.list, { ...at, query: {} })).items;
 beforeAll(async () => {
   [{ server, boss }, dns] = await Promise.all([certificateServer(), dnsServer()]);
@@ -50,7 +51,7 @@ beforeAll(async () => {
       ...{ maxDays: 90, steps: [{ approvers: [], needed: 1 }] },
     },
   });
-  writer = setInterval(async () => {
+  const write = async () => {
     if (!writes) return;
     for (const { id, state, version } of await all().catch(() => [])) {
       if (state !== "ordering" && version > 1) continue;
@@ -63,10 +64,14 @@ beforeAll(async () => {
       // As with the button in the dashboard.
       if (records.length) await boss.call(certificates.renew, { ...at, certificate: id, body: {} });
     }
-  }, 400);
+  };
+  writer = (async () => {
+    for (; !stopping; await Bun.sleep(400)) await write();
+  })();
 }, 90_000);
 afterAll(async () => {
-  clearInterval(writer);
+  stopping = true;
+  await writer;
   await worker?.stop();
   await others?.stop();
   dns?.stop();

@@ -2,8 +2,10 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { contract } from "@hirz/contracts";
 import { inOrganization } from "@hirz/db";
 import { sql } from "drizzle-orm";
-import { Jobs } from "../../apps/api/src/core/jobs";
+import { Jobs, queues } from "../../apps/api/src/core/jobs";
 import { makeLog } from "../../apps/api/src/core/log";
+import { work } from "../../apps/api/src/jobs";
+import { start } from "../../apps/api/src/services";
 import { owner, type TestServer, testServer } from "../support/server";
 
 let server: TestServer;
@@ -93,3 +95,23 @@ test("a job that always fails lands in the dead letters, is shown, and can be tr
   expect(await failed()).toEqual([]);
   await jobs.stop();
 }, 90_000);
+
+test("everything the clock starts runs through, although the clock brings nothing along", async () => {
+  const said: string[] = [];
+  const services = await start(server.config, { worker: true, mail: async () => {}, log: (line) => said.push(line) });
+  await work(services);
+  const sent = new Map<string, string>();
+  for (const [name, { schedule }] of Object.entries(queues))
+    if (schedule) sent.set((await services.jobs.boss.send(name))!, name);
+  expect(sent.size).toBeGreaterThan(10);
+  const states = async () =>
+    (
+      await server.database.system.execute<{ id: string; state: string }>(
+        sql`select id, state from jobs.job where id = any(${sql.param([...sent.keys()])}::uuid[])`,
+      )
+    ).rows;
+  await until(async () => (await states()).every(({ state }) => !["created", "active"].includes(state)), 40);
+  await services.stop();
+  expect((await states()).filter(({ state }) => state !== "completed").map(({ id }) => sent.get(id))).toEqual([]);
+  expect(said.filter((line) => line.includes("A job failed"))).toEqual([]);
+}, 60_000);
