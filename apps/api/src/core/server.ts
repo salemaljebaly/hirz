@@ -12,7 +12,7 @@ import {
   toOpenApi,
 } from "@hirz/contracts";
 import { sha256 } from "@hirz/crypto";
-import { idempotencyKeys, inOrganization, serverEvents, type Transaction, violated } from "@hirz/db";
+import { idempotencyKeys, inOrganization, serverEvents, type Transaction, violated, willPass } from "@hirz/db";
 import type { Action } from "@hirz/permissions";
 import { ProviderError } from "@hirz/providers";
 import { callerAddress, inNetworks } from "@hirz/tunnel/network";
@@ -405,7 +405,8 @@ export class Api {
   #failure(c: Http<Vars>, error: unknown) {
     const requestId = c.get("info")?.id ?? crypto.randomUUID();
     const refusal = asRefusal(error);
-    if (!refusal) this.services.log.error("A request failed", { requestId, path: routePath(c), error });
+    if (!refusal || refusal.code === "unavailable")
+      this.services.log.error("A request failed", { requestId, path: routePath(c), error });
     for (const [name, value] of Object.entries(refusal?.headers ?? {})) c.header(name, value);
     const body = refusal
       ? {
@@ -440,6 +441,10 @@ function asRefusal(error: unknown): Refusal | undefined {
   if (error instanceof Refusal) return error;
   if (error instanceof ProviderError)
     return new Refusal("provider_failed", error.message, { provider: error.provider, code: error.code });
+  if (willPass(error))
+    return new Refusal("unavailable", "The database is busy or away for a moment. Try again.", undefined, {
+      "retry-after": "1",
+    });
   const broken = violated(error);
   if (broken?.code === "23505") return new Refusal("already_exists", "This already exists.");
   if (broken?.code === "23503" || broken?.code === "23001")

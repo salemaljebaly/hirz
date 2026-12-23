@@ -1,0 +1,209 @@
+{{- if not .Values.database.external.secret }}
+{{- $name := printf "%s-database" (include "hirz.name" .) }}
+{{- $keys := include "hirz.keys" . }}
+{{- $many := gt (int .Values.database.replicas) 1 }}
+# PostgreSQL looked after by Patroni (https://patroni.readthedocs.io). Its members agree through the
+# Kubernetes API on who writes. When that one is gone, the member that has every confirmed write takes over.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}
+  labels: {{- include "hirz.labels" . | nindent 4 }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $name }}
+  labels: {{- include "hirz.labels" . | nindent 4 }}
+rules:
+  - { apiGroups: [""], resources: [configmaps], verbs: [create, list, watch] }
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [{{ $name }}-config, {{ $name }}-leader, {{ $name }}-failover, {{ $name }}-sync, {{ $name }}-failsafe]
+    verbs: [get, patch, update, delete]
+  - { apiGroups: [""], resources: [pods], verbs: [get, list, patch, update, watch] }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $name }}
+  labels: {{- include "hirz.labels" . | nindent 4 }}
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: {{ $name }} }
+subjects:
+  - { kind: ServiceAccount, name: {{ $name }}, namespace: {{ .Release.Namespace }} }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}-settings
+  labels: {{- include "hirz.labels" . | nindent 4 }}
+data:
+  patroni.yml: |
+    scope: {{ $name }}
+    kubernetes:
+      use_endpoints: false
+      labels: { app.kubernetes.io/name: hirz, app.kubernetes.io/component: database }
+      scope_label: hirz.dev/database
+      role_label: hirz.dev/role
+      leader_label_value: primary
+      standby_leader_label_value: primary
+    bootstrap:
+      dcs:
+        ttl: 20
+        loop_wait: 5
+        retry_timeout: 5
+        maximum_lag_on_failover: 1048576
+        # A write is confirmed when a second member has it on its disk. Only such a member can take over.
+        synchronous_mode: {{ $many }}
+        # When the Kubernetes API is away, the members go on as long as they see each other.
+        failsafe_mode: true
+        postgresql: { use_pg_rewind: true, use_slots: true }
+      initdb:
+        - encoding: UTF8
+        - locale-provider: builtin
+        - builtin-locale: C.UTF-8
+        - data-checksums
+      post_bootstrap: /usr/local/bin/post-init
+    postgresql:
+      listen: "*:5432"
+      data_dir: /data/postgresql
+      bin_dir: /usr/local/bin
+      pgpass: /tmp/pgpass
+      basebackup: [{ checkpoint: fast }]
+      parameters:
+        unix_socket_directories: /tmp
+        {{- range $key, $value := .Values.database.parameters }}
+        {{ $key }}: {{ $value | quote }}
+        {{- end }}
+      pg_hba:
+        - local all all scram-sha-256
+        - host all all all scram-sha-256
+        - host replication standby all scram-sha-256
+    restapi: { listen: "*:8008" }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels: {{- include "hirz.labels" . | nindent 4 }}
+spec:
+  selector:
+    hirz.dev/database: {{ $name }}
+    hirz.dev/role: primary
+  ports: [{ name: postgresql, port: 5432, targetPort: postgresql }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}-members
+  labels: {{- include "hirz.labels" . | nindent 4 }}
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector: { hirz.dev/database: {{ $name }} }
+  ports: [{ name: postgresql, port: 5432, targetPort: postgresql }]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $name }}
+  labels: {{- include "hirz.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.database.replicas }}
+  serviceName: {{ $name }}-members
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels:
+      {{- include "hirz.pods" . | nindent 6 }}
+      app.kubernetes.io/component: database
+  template:
+    metadata:
+      labels:
+        {{- include "hirz.pods" . | nindent 8 }}
+        app.kubernetes.io/component: database
+        hirz.dev/database: {{ $name }}
+      annotations:
+        hirz.dev/settings: {{ toJson .Values.database.parameters | sha256sum }}
+    spec:
+      serviceAccountName: {{ $name }}
+      enableServiceLinks: false
+      # It writes everything down and hands over before it goes.
+      terminationGracePeriodSeconds: 120
+      # 70 is the user of PostgreSQL in its image.
+      securityContext: {{- include "hirz.user" 70 | nindent 8 }}
+      {{- include "hirz.places" (dict "root" . "part" "database") | nindent 6 }}
+      containers:
+        - name: database
+          {{- include "hirz.image" (dict "root" . "name" "database") | nindent 10 }}
+          env:
+            - { name: PATRONI_NAME, valueFrom: { fieldRef: { fieldPath: metadata.name } } }
+            - { name: PATRONI_KUBERNETES_NAMESPACE, valueFrom: { fieldRef: { fieldPath: metadata.namespace } } }
+            - { name: PATRONI_KUBERNETES_POD_IP, valueFrom: { fieldRef: { fieldPath: status.podIP } } }
+            - { name: PATRONI_POSTGRESQL_CONNECT_ADDRESS, value: "$(PATRONI_KUBERNETES_POD_IP):5432" }
+            - { name: PATRONI_RESTAPI_CONNECT_ADDRESS, value: "$(PATRONI_KUBERNETES_POD_IP):8008" }
+            - { name: PATRONI_SUPERUSER_USERNAME, value: postgres }
+            - { name: PATRONI_REPLICATION_USERNAME, value: standby }
+            - { name: PATRONI_RESTAPI_USERNAME, value: hirz }
+            {{- range $variable, $key := dict "PATRONI_SUPERUSER_PASSWORD" "database-admin-password" "PATRONI_REPLICATION_PASSWORD" "database-standby-password" "PATRONI_RESTAPI_PASSWORD" "database-standby-password" "HIRZ_DATABASE_PASSWORD" "database-password" }}
+            - { name: {{ $variable }}, valueFrom: { secretKeyRef: { name: {{ $keys }}, key: {{ $key }} } } }
+            {{- end }}
+          ports:
+            - { name: postgresql, containerPort: 5432 }
+            - { name: patroni, containerPort: 8008 }
+          startupProbe: { httpGet: { path: /liveness, port: patroni }, periodSeconds: 5, failureThreshold: 120 }
+          readinessProbe: { httpGet: { path: /readiness, port: patroni }, periodSeconds: 5, timeoutSeconds: 4 }
+          livenessProbe: { httpGet: { path: /liveness, port: patroni }, periodSeconds: 10, timeoutSeconds: 5, failureThreshold: 6 }
+          resources: {{- toYaml .Values.database.resources | nindent 12 }}
+          securityContext: {{- include "hirz.locked" . | nindent 12 }}
+          volumeMounts:
+            - { name: data, mountPath: /data }
+            - { name: settings, mountPath: /etc/patroni }
+            - { name: tmp, mountPath: /tmp }
+            - { name: shared, mountPath: /dev/shm }
+      volumes:
+        - name: settings
+          configMap: { name: {{ $name }}-settings }
+        - name: tmp
+          emptyDir: {}
+        - name: shared
+          emptyDir: { medium: Memory }
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec:
+        accessModes: [ReadWriteOnce]
+        {{- with .Values.database.storageClass }}
+        storageClassName: {{ . }}
+        {{- end }}
+        resources: { requests: { storage: {{ .Values.database.size }} } }
+{{- if $many }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ $name }}
+  labels: {{- include "hirz.labels" . | nindent 4 }}
+spec:
+  maxUnavailable: 1
+  selector: { matchLabels: { hirz.dev/database: {{ $name }} } }
+{{- end }}
+{{- if .Values.networkPolicy }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}
+  labels: {{- include "hirz.labels" . | nindent 4 }}
+spec:
+  podSelector: { matchLabels: { hirz.dev/database: {{ $name }} } }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {{- include "hirz.pods" . | nindent 14 }}
+            matchExpressions:
+              - { key: app.kubernetes.io/component, operator: In, values: [api, worker, tools] }
+      ports: [{ port: postgresql }]
+    - from:
+        - podSelector: { matchLabels: { hirz.dev/database: {{ $name }} } }
+{{- end }}
+{{- end }}

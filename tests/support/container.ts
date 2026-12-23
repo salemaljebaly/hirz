@@ -17,7 +17,8 @@ export async function container(
       .quiet()
       .text()
   ).trim();
-  const stop = () => $`docker rm -fv ${id}`.quiet().nothrow();
+  // Awaited here: a command of the shell starts only when somebody asks for its end.
+  const stop = async () => void (await $`docker rm -fv ${id}`.quiet().nothrow());
   try {
     const address = (await $`docker port ${id} ${options.port}`.quiet().text()).trim().split("\n")[0]!;
     const ready = options.ready ?? ((at: string) => fetch(`http://${at}/`).then(() => true));

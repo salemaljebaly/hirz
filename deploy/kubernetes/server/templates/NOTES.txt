@@ -1,0 +1,9 @@
+Hirz {{ .Chart.AppVersion }} is on its way to {{ .Values.url }}. The first account made there runs the server.
+
+  kubectl rollout status deployment/{{ include "hirz.name" . }}-api -n {{ .Release.Namespace }}
+
+{{ if and (not .Values.keys.existingSecret) (not .Values.settings.HIRZ_ROOT_KEY_SERVICE) -}}
+Save the root key somewhere else now. Without it no backup can be read:
+
+  kubectl get secret {{ include "hirz.keys" . }} -n {{ .Release.Namespace }} -o go-template='{{ "{{index .data \"root-key\" | base64decode}}" }}'
+{{- end }}

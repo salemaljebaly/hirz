@@ -1,0 +1,42 @@
+{{- if .Values.backup.enabled }}
+{{- $name := include "hirz.name" . }}
+{{- $database := include "hirz.database" . | fromYaml }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $name }}-backups
+  labels: {{- include "hirz.labels" . | nindent 4 }}
+  annotations:
+    # A removal of the release does not take the backups with it.
+    helm.sh/resource-policy: keep
+spec:
+  accessModes: [ReadWriteOnce]
+  {{- with .Values.backup.storageClass }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources: { requests: { storage: {{ .Values.backup.size }} } }
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ $name }}-backup
+  labels: {{- include "hirz.labels" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.backup.schedule | quote }}
+  concurrencyPolicy: Forbid
+  suspend: {{ not (empty .Values.backup.restore) }}
+  jobTemplate:
+    spec:
+      template: {{- include "hirz.tools" (dict "root" . "database" $database "command" (list "backup")) | nindent 8 }}
+{{- with .Values.backup.restore }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $name }}-restore-{{ sha256sum . | trunc 8 }}
+  labels: {{- include "hirz.labels" $ | nindent 4 }}
+spec:
+  backoffLimit: 2
+  template: {{- include "hirz.tools" (dict "root" $ "database" $database "command" (list "restore" .)) | nindent 4 }}
+{{- end }}
+{{- end }}

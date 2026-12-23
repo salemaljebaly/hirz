@@ -1,3 +1,4 @@
+import { patience } from "@hirz/db";
 import { Client } from "pg";
 import type { Services } from "../../core/context";
 import { eventsChannel } from "../../core/events";
@@ -20,7 +21,7 @@ export class Live {
       connectionString: this.services.settings.DATABASE_URL,
       options: "-c role=hirz_system",
       application_name: "hirz-live",
-      keepAlive: true,
+      ...patience,
     });
     const lost = () => {
       if (this.#client !== client) return;

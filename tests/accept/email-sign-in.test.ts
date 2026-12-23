@@ -132,3 +132,25 @@ test("a server for invited people lets in the first person, and then only who is
     await closed.stop();
   }
 }, 30_000);
+
+test("a new server that is open to the internet belongs to whoever has the link of its installation", async () => {
+  const code = "the-code-that-the-installation-showed";
+  const fresh = await testServer({ HIRZ_SETUP_CODE: code });
+  try {
+    const signUp = (email: string, given?: string) =>
+      fresh.client().fetch("/api/auth/sign-up/email", {
+        method: "POST",
+        body: { email, name: "N", password },
+        headers: given ? { "x-hirz-setup-code": given } : {},
+      });
+    for (const given of [undefined, "", "the-code-that-somebody-guessed"]) {
+      const refused = await signUp("stranger@example.com", given);
+      expect([refused.status, (await refused.json()).code]).toEqual([403, "SETUP_CODE_NEEDED"]);
+    }
+    expect((await signUp("boss@example.com", code)).ok).toBe(true);
+    // Now it is a server like any other, and the code opens nothing more.
+    expect((await signUp("colleague@example.com")).ok).toBe(true);
+  } finally {
+    await fresh.stop();
+  }
+}, 30_000);

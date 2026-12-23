@@ -1,16 +1,17 @@
+import { timingSafeEqual } from "node:crypto";
 import "reflect-metadata";
 import { passkey } from "@better-auth/passkey";
 import type { Settings } from "@hirz/config";
 import { languages } from "@hirz/contracts";
 import { sha256 } from "@hirz/crypto";
-import { type Database, domains } from "@hirz/db";
+import { type Database, domains, patience, type Step } from "@hirz/db";
 import { type BetterAuthOptions, type BetterAuthPlugin, betterAuth } from "better-auth";
 import { APIError, createAuthEndpoint, createAuthMiddleware } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
 import { getMigrations } from "better-auth/db/migration";
 import { twoFactor } from "better-auth/plugins";
 import { and, eq, isNotNull, sql } from "drizzle-orm";
-import { type Client, Pool } from "pg";
+import { Pool } from "pg";
 import { z } from "zod";
 import { Refusal } from "./errors";
 import { clearLimit, limit } from "./limits";
@@ -199,13 +200,22 @@ function options(settings: Settings, pool: Pool, system: Database, send: SendMai
       user: {
         create: {
           after: async (user) => void (await firstRunsServer(system, user.id)),
-          before: async (user) => {
-            if (settings.HIRZ_SIGN_UP === "open") return;
+          before: async (user, context) => {
+            const { HIRZ_SETUP_CODE: code, HIRZ_SIGN_UP: way } = settings;
+            if (way === "open" && !code) return;
+            const { rows } = await system.execute<{ first: boolean; invited: boolean }>(sql`
+              select not exists (select from auth."user") as first, exists (
+                select from invitations where email = ${user.email.toLowerCase()} and accepted_at is null and expires_at > now()) as invited`);
             // The first person sets the server up. After that an invitation is needed.
-            const { rows } = await system.execute<{ welcome: boolean }>(sql`
-              select not exists (select from auth."user") or exists (
-                select from invitations where email = ${user.email.toLowerCase()} and accepted_at is null and expires_at > now()) as welcome`);
-            if (!rows[0]?.welcome)
+            if (rows[0]?.first) {
+              const given = context?.headers?.get("x-hirz-setup-code") ?? "";
+              if (!code || timingSafeEqual(Buffer.from(sha256(given)), Buffer.from(sha256(code)))) return;
+              throw new APIError("FORBIDDEN", {
+                message: "This server is new. Open the link that its installation showed.",
+                code: "SETUP_CODE_NEEDED",
+              });
+            }
+            if (way !== "open" && !rows[0]?.invited)
               throw new APIError("FORBIDDEN", {
                 message: "You need an invitation to sign up here.",
                 code: "INVITATION_NEEDED",
@@ -259,6 +269,7 @@ export function makeAuth(settings: Settings, system: Database, send: SendMail, l
   const pool = new Pool({
     connectionString: settings.DATABASE_URL,
     max: settings.DATABASE_POOL,
+    ...patience,
     options: "-c role=hirz_system -c search_path=auth -c statement_timeout=30000",
   });
   pool.on("error", () => {});
@@ -278,20 +289,22 @@ export function makeAuth(settings: Settings, system: Database, send: SendMail, l
 export type Auth = ReturnType<typeof makeAuth>;
 
 /** Creates and updates the sign-in tables. Runs inside the migration lock. */
-export const migrateAuth = (settings: Settings, system: Database) => async (client: Client) => {
-  await client.query("create schema if not exists auth");
-  const pool = new Pool({
-    connectionString: settings.DATABASE_URL,
-    max: 2,
-    options: "-c search_path=auth",
-  });
-  try {
-    const plan = await getMigrations(options(settings, pool, system, async () => {}));
-    await plan.runMigrations();
-  } finally {
-    await pool.end();
-  }
-  await client.query(`
+export const migrateAuth =
+  (settings: Settings, system: Database): Step =>
+  async (client) => {
+    await client.query("create schema if not exists auth");
+    const pool = new Pool({
+      connectionString: settings.DATABASE_URL,
+      max: 2,
+      options: "-c search_path=auth",
+    });
+    try {
+      const plan = await getMigrations(options(settings, pool, system, async () => {}));
+      await plan.runMigrations();
+    } finally {
+      await pool.end();
+    }
+    return `
     grant usage on schema auth to hirz_system, hirz_app;
     grant select, insert, update, delete on all tables in schema auth to hirz_system;
     revoke all on all tables in schema auth from hirz_app;
@@ -302,5 +315,5 @@ export const migrateAuth = (settings: Settings, system: Database) => async (clie
     create policy system on auth."user" to hirz_system using (true) with check (true);
     create policy colleagues on auth."user" for select to hirz_app
       using (exists (select from public.members m where m.user_id = "user".id::text));
-  `);
-};
+  `;
+  };

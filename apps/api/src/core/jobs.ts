@@ -1,6 +1,5 @@
-import type { Queries } from "@hirz/db";
+import { patience, type Queries, type Step } from "@hirz/db";
 import { sql } from "drizzle-orm";
-import type { Client } from "pg";
 import { PgBoss } from "pg-boss";
 import type { Log } from "./log";
 
@@ -65,6 +64,7 @@ export class Jobs {
   constructor(url: string, log: Log, options: { worker: boolean; watchSeconds?: number }) {
     const watch = options.watchSeconds ?? 15;
     this.boss = new PgBoss({
+      ...patience,
       connectionString: url,
       schema: jobsSchema,
       max: options.worker ? 6 : 2,
@@ -106,38 +106,40 @@ function bind(text: string, values: unknown[]) {
   return sql.join(parts.map((part, i) => (i % 2 ? sql.param(values[Number(part) - 1]) : sql.raw(part))));
 }
 
-export const migrateJobs = (url: string) => async (client: Client) => {
-  const boss = new PgBoss({
-    connectionString: url,
-    schema: jobsSchema,
-    supervise: false,
-    schedule: false,
-    max: 2,
-  });
-  boss.on("error", () => {});
-  await boss.start();
-  try {
-    await boss.createQueue(deadLetter, { retryLimit: 0, retentionSeconds: 90 * 24 * 3600 });
-    for (const [name, queue] of Object.entries(queues)) {
-      const settings = {
-        retryLimit: queue.retries ?? 3,
-        retryDelay: 5,
-        retryBackoff: true,
-        expireInSeconds: queue.seconds ?? 300,
-        heartbeatSeconds: 10,
-        deadLetter,
-      };
-      await boss.createQueue(name, settings);
-      await boss.updateQueue(name, settings);
-      if (queue.schedule) await boss.schedule(name, queue.schedule);
+export const migrateJobs =
+  (url: string): Step =>
+  async () => {
+    const boss = new PgBoss({
+      connectionString: url,
+      schema: jobsSchema,
+      supervise: false,
+      schedule: false,
+      max: 2,
+    });
+    boss.on("error", () => {});
+    await boss.start();
+    try {
+      await boss.createQueue(deadLetter, { retryLimit: 0, retentionSeconds: 90 * 24 * 3600 });
+      for (const [name, queue] of Object.entries(queues)) {
+        const settings = {
+          retryLimit: queue.retries ?? 3,
+          retryDelay: 5,
+          retryBackoff: true,
+          expireInSeconds: queue.seconds ?? 300,
+          heartbeatSeconds: 10,
+          deadLetter,
+        };
+        await boss.createQueue(name, settings);
+        await boss.updateQueue(name, settings);
+        if (queue.schedule) await boss.schedule(name, queue.schedule);
+      }
+    } finally {
+      await boss.stop({ graceful: false });
     }
-  } finally {
-    await boss.stop({ graceful: false });
-  }
-  await client.query(`
+    return `
     grant usage on schema ${jobsSchema} to hirz_app, hirz_system;
     grant select, insert on all tables in schema ${jobsSchema} to hirz_app;
     grant all on all tables in schema ${jobsSchema} to hirz_system;
     grant execute on all functions in schema ${jobsSchema} to hirz_app, hirz_system;
-  `);
-};
+  `;
+  };

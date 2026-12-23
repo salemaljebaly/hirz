@@ -9,6 +9,9 @@ type Setting = {
   env?: Record<string, string>;
   /** Programs that the reader has. */
   programs?: Record<string, string>;
+  /** Only what stands below this heading, and in which folder, to go on where another part ended. */
+  part?: string;
+  folder?: string;
 };
 
 /**
@@ -16,18 +19,23 @@ type Setting = {
  * with the name of a file becomes that file, and every other `sh` block runs, one
  * after the other. Blocks of other languages, such as `bash`, are only shown.
  */
-export async function runGuide(page: string, { replace = {}, env = {}, programs = {} }: Setting) {
-  const folder = scratch("hirz-guide");
+export async function runGuide(
+  page: string,
+  { replace = {}, env = {}, programs = {}, part, folder = scratch("hirz-guide") }: Setting,
+) {
   const bin = join(folder, "bin");
-  mkdirSync(bin);
+  mkdirSync(bin, { recursive: true });
   const all = { hirz: `exec ${process.execPath} ${root}/apps/cli/src/main.ts "$@"`, ...programs };
   for (const [name, text] of Object.entries(all)) {
     writeFileSync(join(bin, name), `#!/bin/sh\n${text}\n`);
     chmodSync(join(bin, name), 0o755);
   }
+  const whole = readFileSync(join(root, page), "utf8");
+  const source = part ? whole.split(/^(?=## )/m).find((text) => text.startsWith(`## ${part}\n`)) : whole;
+  if (!source) throw new Error(`${page} has no part ${part}.`);
   const lost = new Set(Object.keys(replace));
   const steps: string[] = [];
-  for (const [, language, block] of readFileSync(join(root, page), "utf8").matchAll(/^```(\w+)\n([\s\S]*?)^```$/gm)) {
+  for (const [, language, block] of source.matchAll(/^```(\w+)\n([\s\S]*?)^```$/gm)) {
     let text = block!;
     for (const [from, to] of Object.entries(replace)) {
       if (text.includes(from)) lost.delete(from);

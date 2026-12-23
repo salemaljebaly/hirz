@@ -1,0 +1,7 @@
+apiVersion: v2
+name: hirz
+description: A secrets manager for people, machines and agents, with a database that survives the loss of any one pod
+type: application
+version: 0.0.0
+appVersion: "0.0.0"
+kubeVersion: ">=1.29.0-0"

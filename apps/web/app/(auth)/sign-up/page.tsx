@@ -23,7 +23,12 @@ export default function SignUpPage() {
       description={t("signUp.description")}
       action={t("signUp.action")}
       onSubmit={async ({ name = "", email = "", password = "" }) => {
-        const result = await auth.signUp.email({ name, email, password, callbackURL: continueTo(null) });
+        // The installation puts it behind the #, where no log on the way sees it.
+        const code = new URLSearchParams(location.hash.slice(1)).get("setup");
+        const result = await auth.signUp.email(
+          { name, email, password, callbackURL: continueTo(null) },
+          code ? { headers: { "x-hirz-setup-code": code } } : undefined,
+        );
         if (result.error) return result;
         // Without a session the address has to be confirmed first.
         if (!result.data.token) return setSentTo(email);

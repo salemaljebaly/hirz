@@ -1,6 +1,7 @@
 # The images from one file: `server` (the API and the worker), `web` (the
-# dashboard), `tools` (first keys, backup and restore), `cli` (the command line
-# and its agent) and `operator` (for Kubernetes).
+# dashboard), `tools` (first keys, backup and restore), `database` (PostgreSQL
+# with members that take over from each other), `cli` (the command line and its
+# agent) and `operator` (for Kubernetes).
 #
 #   docker build --target server .
 #
@@ -24,7 +25,7 @@ COPY . .
 # The parts of ssh2 in C only make it faster, and it goes on without them. No
 # `--splitting`: it changes the order in which modules start.
 FROM source AS server-build
-RUN bun build apps/api/src/server.ts apps/api/src/worker.ts apps/api/src/administrators.ts --external cpu-features --external '*.node' --target bun --minify-syntax --sourcemap=linked --outdir /out/server \
+RUN bun build apps/api/src/server.ts apps/api/src/worker.ts apps/api/src/administrators.ts apps/api/src/cluster-keys.ts apps/api/src/machine.ts --external cpu-features --external '*.node' --target bun --minify-syntax --sourcemap=linked --outdir /out/server \
   && cp -r packages/db/migrations /out/migrations
 
 FROM source AS web-build
@@ -56,6 +57,27 @@ CMD ["node", "apps/web/server.js"]
 FROM postgres:19-alpine AS tools
 COPY deploy/tools/ /usr/local/bin/
 ENTRYPOINT []
+
+# Patroni is written in Python. It comes with its libraries from an image of the same Alpine.
+FROM python:3.14-alpine AS patroni
+COPY deploy/database/requirements.txt /
+RUN --mount=type=secret,id=ca sh -c '[ ! -f /run/secrets/ca ] || export PIP_CERT=/run/secrets/ca; \
+  pip install --no-cache-dir --no-compile --require-hashes -r /requirements.txt' \
+  && cd /usr/local/lib/python3.14 \
+  && rm -rf test idlelib tkinter turtledemo ensurepip lib2to3 config-3.14* site-packages/pip* \
+  && find . -name __pycache__ -prune -exec rm -rf {} +
+
+FROM postgres:19-alpine AS database
+COPY --from=patroni /usr/local/lib/python3.14 /usr/local/lib/python3.14
+COPY --from=patroni /usr/local/lib/libpython3.14.so.1.0 /usr/local/lib/
+COPY --from=patroni /usr/local/bin/python3.14 /usr/local/bin/patroni /usr/local/bin/patronictl /usr/local/bin/
+COPY deploy/database/post-init deploy/database/member /usr/local/bin/
+RUN ln -s python3.14 /usr/local/bin/python3 && ln -s python3.14 /usr/local/bin/python && python3 -c 'import patroni, psycopg, ssl, ctypes'
+ENV PYTHONDONTWRITEBYTECODE=1 PATRONICTL_CONFIG_FILE=/etc/patroni/patroni.yml
+USER postgres
+EXPOSE 5432 8008
+ENTRYPOINT []
+CMD ["member"]
 
 FROM source AS programs-build
 RUN bun build apps/cli/src/main.ts --external cpu-features --external '*.node' --target bun --minify-syntax --outfile /out/cli.js \

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Kubernetes opens a volume to the group when it hands it to a pod, and PostgreSQL then refuses to start.
+[ ! -d /data/postgresql ] || chmod 700 /data/postgresql
+exec patroni /etc/patroni/patroni.yml

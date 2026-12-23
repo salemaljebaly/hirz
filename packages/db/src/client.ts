@@ -14,10 +14,17 @@ export type Database = NodePgDatabase<typeof schema> & { $client: Pool };
 export type Transaction = NodePgTransaction<typeof schema, any>;
 export type Queries = Database | Transaction;
 
+/**
+ * A machine that dies says no goodbye, and a question to it would wait for a
+ * quarter of an hour. These are longer than the database itself lets one run.
+ */
+export const patience = { keepAlive: true, connectionTimeoutMillis: 10_000, query_timeout: 40_000 };
+
 export function connect(url: string, role: DatabaseRole, max = 10): Database {
   const pool = new Pool({
     connectionString: url,
     max,
+    ...patience,
     // The owner connects, then gives its rights up before the first query.
     options: `-c role=hirz_${role} -c statement_timeout=30000 -c idle_in_transaction_session_timeout=30000`,
     application_name: `hirz-${role}`,
@@ -74,6 +81,22 @@ export function violated(error: unknown): { code: string; constraint: string } |
     if (typeof at.code === "string" && /^[0-9A-Z]{5}$/.test(at.code))
       return { code: at.code, constraint: at.constraint ?? "" };
   }
+}
+/**
+ * The database is away, starts, or another member takes over; or two requests
+ * waited for each other and this one gave way. A moment later it works.
+ */
+export function willPass(error: unknown): boolean {
+  if (/^(08|57P|25006|40001|40P01|53300|55P03)/.test(violated(error)?.code ?? "")) return true;
+  for (let at: any = error; at; at = at.cause)
+    if (
+      ["ECONNREFUSED", "ECONNRESET", "EPIPE", "ETIMEDOUT", "EHOSTUNREACH", "ENOTFOUND", "EAI_AGAIN"].includes(
+        at.code,
+      ) ||
+      /^(Connection terminated|timeout exceeded when trying to connect|Query read timeout)/.test(at.message)
+    )
+      return true;
+  return false;
 }
 export const isDuplicate = (error: unknown) => violated(error)?.code === "23505";
 

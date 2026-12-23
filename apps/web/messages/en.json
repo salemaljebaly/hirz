@@ -209,7 +209,8 @@
       "unreachable": "The server cannot be reached. Check your connection.",
       "not_allowed": "This code does not work for this address.",
       "BLOCKED": "This account is blocked on this server.",
-      "EMAIL_NOT_VERIFIED": "Your address is not confirmed yet. We sent you the link once more."
+      "EMAIL_NOT_VERIFIED": "Your address is not confirmed yet. We sent you the link once more.",
+      "SETUP_CODE_NEEDED": "This server is new. Open the link that its installation showed."
     },
     "organization": {
       "title": "Sign in with your organisation",

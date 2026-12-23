@@ -1,0 +1,8 @@
+#!/bin/sh
+# Runs once, on the first member of a new database. The server gets a user that may make
+# roles and databases, for a backup that is put back beside the one in use, and nothing more.
+set -eu
+psql -X -q -v ON_ERROR_STOP=1 -v password="$HIRZ_DATABASE_PASSWORD" "$1" <<'SQL'
+create role hirz login createrole createdb password :'password';
+create database hirz owner hirz;
+SQL

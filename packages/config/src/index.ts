@@ -41,6 +41,8 @@ const Settings = z.object({
   /** How many proxies of yours stand in front. Forwarding headers beyond them are ignored. */
   HIRZ_TRUSTED_PROXIES: z.coerce.number().int().min(0).max(5).default(0),
   HIRZ_SIGN_UP: z.enum(["open", "invited"]).default("open"),
+  /** The first account runs the server. With this, it is made only by who has the code: the installation shows it in a link. */
+  HIRZ_SETUP_CODE: z.string().min(16, "has to be 16 characters or more").optional(),
   HIRZ_ALLOW_PRIVATE_TARGETS: yes.default(false),
   /** Domains that need no DNS record to be verified, for names that only exist in your own network. */
   HIRZ_OWN_DOMAINS: list,

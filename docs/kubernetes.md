@@ -1,5 +1,7 @@
 # Kubernetes
 
+This is about bringing secrets into a cluster. To run Hirz itself there, read [Run it in a cluster](deploy/kubernetes.md).
+
 There are four ways to bring secrets into a cluster. All of them sign in with the service account of the pod or the namespace, so no token of Hirz is stored in the cluster.
 
 | You want                                                 | Use                         |
@@ -12,7 +14,7 @@ There are four ways to bring secrets into a cluster. All of them sign in with th
 ## Install
 
 ```bash
-helm install hirz deploy/kubernetes/operator --namespace hirz --create-namespace \
+helm install hirz-operator deploy/kubernetes/operator --namespace hirz --create-namespace \
   --set url=https://hirz.example.com
 ```
 

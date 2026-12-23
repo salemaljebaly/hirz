@@ -1,0 +1,121 @@
+{{- $name := include "hirz.name" . }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}-web
+  labels: {{- include "hirz.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.web.replicas }}
+  strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  selector:
+    matchLabels: {{- include "hirz.pods" . | nindent 6 }}
+      app.kubernetes.io/component: web
+  template:
+    metadata:
+      labels: {{- include "hirz.pods" . | nindent 8 }}
+        app.kubernetes.io/component: web
+    spec:
+      automountServiceAccountToken: false
+      # Kubernetes would set HIRZ_PORT to the address of a Service, and the server reads it as its own.
+      enableServiceLinks: false
+      securityContext: {{- include "hirz.user" 1000 | nindent 8 }}
+      {{- include "hirz.places" (dict "root" . "part" "web") | nindent 6 }}
+      containers:
+        - name: web
+          {{- include "hirz.image" (dict "root" . "name" "web") | nindent 10 }}
+          env:
+            - { name: HIRZ_API_URL, value: "http://{{ $name }}-api:4000" }
+          ports: [{ name: http, containerPort: 3000 }]
+          startupProbe: { httpGet: { path: /sign-in, port: http }, periodSeconds: 2, failureThreshold: 60 }
+          readinessProbe: { httpGet: { path: /sign-in, port: http }, periodSeconds: 5, timeoutSeconds: 3 }
+          livenessProbe: { httpGet: { path: /sign-in, port: http }, periodSeconds: 20, timeoutSeconds: 5 }
+          lifecycle: { preStop: { sleep: { seconds: 5 } } }
+          resources: {{- toYaml .Values.web.resources | nindent 12 }}
+          securityContext: {{- include "hirz.locked" . | nindent 12 }}
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            - { name: tmp, mountPath: /app/apps/web/.next/cache, subPath: cache }
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels: {{- include "hirz.labels" . | nindent 4 }}
+  {{- with .Values.web.service.annotations }}
+  annotations: {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ .Values.web.service.type }}
+  selector: {{- include "hirz.pods" . | nindent 4 }}
+    app.kubernetes.io/component: web
+  ports:
+    - name: http
+      port: {{ .Values.web.service.port }}
+      targetPort: http
+      {{- with .Values.web.service.nodePort }}
+      nodePort: {{ . }}
+      {{- end }}
+{{- range $part, $replicas := dict "api" .Values.api.replicas "worker" .Values.worker.replicas "web" .Values.web.replicas }}
+{{- if gt (int $replicas) 1 }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ $name }}-{{ $part }}
+  labels: {{- include "hirz.labels" $ | nindent 4 }}
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels: {{- include "hirz.pods" $ | nindent 6 }}
+      app.kubernetes.io/component: {{ $part }}
+{{- end }}
+{{- end }}
+{{- $host := (urlParse .Values.url).hostname }}
+{{- if .Values.ingress.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ $name }}
+  labels: {{- include "hirz.labels" . | nindent 4 }}
+  {{- with .Values.ingress.annotations }}
+  annotations: {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with .Values.ingress.className }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- with .Values.ingress.tlsSecret }}
+  tls: [{ hosts: [{{ $host }}], secretName: {{ . }} }]
+  {{- end }}
+  rules:
+    - host: {{ $host }}
+      http:
+        paths:
+          # Gateways hold web sockets open here. It has to go straight to the API.
+          - path: /v1/relay/
+            pathType: Prefix
+            backend: { service: { name: {{ $name }}-api, port: { name: http } } }
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: {{ $name }}, port: { name: http } } }
+{{- end }}
+{{- with .Values.gateway.parentRefs }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ $name }}
+  labels: {{- include "hirz.labels" $ | nindent 4 }}
+spec:
+  parentRefs: {{- toYaml . | nindent 4 }}
+  hostnames: [{{ $host }}]
+  rules:
+    - matches: [{ path: { type: PathPrefix, value: /v1/relay } }]
+      backendRefs: [{ name: {{ $name }}-api, port: 4000 }]
+    - matches: [{ path: { type: PathPrefix, value: / } }]
+      backendRefs: [{ name: {{ $name }}, port: {{ $.Values.web.service.port }} }]
+{{- end }}

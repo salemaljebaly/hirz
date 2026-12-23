@@ -1,0 +1,83 @@
+# The address in the browser, such as https://secrets.example.com. The only value that has to be set.
+url: ""
+
+# hirz/server, hirz/web, hirz/tools and hirz/database come from here. Without a tag it is the version of this chart.
+image:
+  repository: hirz
+  tag: ""
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# Settings of the server, by name: HIRZ_SIGN_UP, MAIL_FROM, OTEL_EXPORTER_OTLP_ENDPOINT, …
+settings: {}
+# A Secret that you make, with settings nobody should read here: SMTP_URL, HIRZ_METRICS_TOKEN, …
+settingsSecret: ""
+# How many proxies stand between the internet and the dashboard. An ingress is one.
+trustedProxies: 1
+
+# The first install makes the root key and the passwords, in the Secret <release>-keys. It stays when
+# the release is removed, because without it no backup can be read. Name one here to bring your own.
+keys:
+  existingSecret: ""
+
+api:
+  replicas: 2
+  resources:
+    requests: { cpu: 100m, memory: 192Mi }
+    limits: { memory: 768Mi }
+worker:
+  replicas: 2
+  resources:
+    requests: { cpu: 50m, memory: 192Mi }
+    limits: { memory: 768Mi }
+web:
+  replicas: 2
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 512Mi }
+  service: { type: ClusterIP, port: 3000, nodePort: null, annotations: {} }
+
+database:
+  # Three members: one writes, and a second one has every write before it is confirmed.
+  # One is enough for a trial. It loses nothing either, but nobody can write while it starts again.
+  replicas: 3
+  size: 10Gi
+  storageClass: ""
+  resources:
+    requests: { cpu: 100m, memory: 512Mi }
+    limits: { memory: 1Gi }
+  # Settings of PostgreSQL.
+  parameters:
+    shared_buffers: 128MB
+    max_connections: 200
+  # A PostgreSQL 18 or newer of your own, instead of the one here: a Secret that has the address in the key `url`.
+  # Its user owns the database and may make roles.
+  external:
+    secret: ""
+    key: url
+
+backup:
+  # Every night, into a volume of its own. Copy it out of the cluster too.
+  enabled: true
+  schedule: "15 2 * * *"
+  keep: 14
+  size: 10Gi
+  storageClass: ""
+  # The name of a file there. As long as it is set, the server is stopped and that backup is put back.
+  restore: ""
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  # The Secret with the certificate of the address.
+  tlsSecret: ""
+# The same with the Gateway API: the gateways the route belongs to.
+gateway:
+  parentRefs: []
+
+# Only the parts of this release that need the database reach it.
+networkPolicy: true
+
+nodeSelector: {}
+tolerations: []

@@ -1,0 +1,101 @@
+{{- $name := include "hirz.name" . }}
+{{- $stopped := not (empty .Values.backup.restore) }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}
+  labels: {{- include "hirz.labels" . | nindent 4 }}
+data:
+  HIRZ_URL: {{ required "Set url to the address in the browser, such as https://secrets.example.com." .Values.url | quote }}
+  HIRZ_TRUSTED_PROXIES: {{ .Values.trustedProxies | quote }}
+  {{- range $key, $value := .Values.settings }}
+  {{ $key }}: {{ $value | quote }}
+  {{- end }}
+{{- range $part := list "api" "worker" }}
+{{- $values := get $.Values $part }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}-{{ $part }}
+  labels: {{- include "hirz.labels" $ | nindent 4 }}
+spec:
+  replicas: {{ ternary 0 $values.replicas $stopped }}
+  # A new version has to answer before an old one goes.
+  strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  selector:
+    matchLabels: {{- include "hirz.pods" $ | nindent 6 }}
+      app.kubernetes.io/component: {{ $part }}
+  template:
+    metadata:
+      labels: {{- include "hirz.pods" $ | nindent 8 }}
+        app.kubernetes.io/component: {{ $part }}
+      annotations:
+        hirz.dev/settings: {{ toJson (list $.Values.url $.Values.trustedProxies $.Values.settings) | sha256sum }}
+    spec:
+      automountServiceAccountToken: false
+      # Kubernetes would set HIRZ_PORT to the address of a Service, and the server reads it as its own.
+      enableServiceLinks: false
+      # Running jobs get twenty seconds.
+      terminationGracePeriodSeconds: 40
+      securityContext: {{- include "hirz.user" 1000 | nindent 8 }}
+      {{- include "hirz.places" (dict "root" $ "part" $part) | nindent 6 }}
+      containers:
+        - name: {{ $part }}
+          {{- include "hirz.image" (dict "root" $ "name" "server") | nindent 10 }}
+          command: [bun, server/{{ ternary "server" "worker" (eq $part "api") }}.js]
+          envFrom:
+            - configMapRef: { name: {{ $name }} }
+            {{- with $.Values.settingsSecret }}
+            - secretRef: { name: {{ . }} }
+            {{- end }}
+          env:
+            - { name: DATABASE_URL_FILE, value: /keys/url }
+            {{- if not (or $.Values.settings.HIRZ_ROOT_KEY_SERVICE $.Values.settings.HIRZ_ROOT_KEY_FILE) }}
+            - { name: HIRZ_ROOT_KEY_FILE, value: /keys/root-key }
+            {{- end }}
+            - { name: HIRZ_SESSION_SECRET_FILE, value: /keys/session-secret }
+            - { name: HIRZ_PROXY_SECRET_FILE, value: /keys/proxy-secret }
+          {{- if eq $part "api" }}
+          ports: [{ name: http, containerPort: 4000 }]
+          startupProbe: { httpGet: { path: /ready, port: http }, periodSeconds: 2, failureThreshold: 150 }
+          readinessProbe: { httpGet: { path: /ready, port: http }, periodSeconds: 5, timeoutSeconds: 3 }
+          livenessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 10, timeoutSeconds: 5 }
+          # Requests still arrive for a moment after the address was taken away.
+          lifecycle: { preStop: { sleep: { seconds: 5 } } }
+          {{- end }}
+          resources: {{- toYaml $values.resources | nindent 12 }}
+          securityContext: {{- include "hirz.locked" $ | nindent 12 }}
+          volumeMounts:
+            - { name: keys, mountPath: /keys, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: keys
+          projected:
+            defaultMode: 0440
+            sources:
+              - secret:
+                  name: {{ include "hirz.keys" $ }}
+                  items:
+                    {{- if not (or $.Values.settings.HIRZ_ROOT_KEY_SERVICE $.Values.settings.HIRZ_ROOT_KEY_FILE) }}
+                    - { key: root-key, path: root-key }
+                    {{- end }}
+                    - { key: session-secret, path: session-secret }
+                    - { key: proxy-secret, path: proxy-secret }
+              {{- $database := include "hirz.database" $ | fromYaml }}
+              - secret:
+                  name: {{ $database.name }}
+                  items: [{ key: {{ $database.key }}, path: url }]
+{{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}-api
+  labels: {{- include "hirz.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "hirz.pods" . | nindent 4 }}
+    app.kubernetes.io/component: api
+  ports: [{ name: http, port: 4000, targetPort: http }]

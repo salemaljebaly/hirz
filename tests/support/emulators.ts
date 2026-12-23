@@ -60,12 +60,14 @@ member: uid=sami,ou=users,dc=example,dc=org
 
 const kubernetesImage = "rancher/k3s:v1.35.2-k3s1";
 const sans = "--tls-san=localhost,127.0.0.1";
-const withoutExtras = "--disable=traefik,servicelb,metrics-server,local-storage";
+const withoutExtras = "--disable=traefik,servicelb,metrics-server";
 /** The image that answers questions for names. It is there only when a test brings it. */
 export const nameServer = "rancher/mirrored-coredns-coredns:1.14.1";
+/** The ones that make volumes on the disk of the node. */
+export const provisioner = ["rancher/local-path-provisioner:v0.0.34", "rancher/mirrored-library-busybox:1.37.0"];
 // A machine for tests is often nearly full. Pods that are thrown out for that would look like a mistake of ours.
 const littleSpace = "--kubelet-arg=eviction-hard=nodefs.available<500Mi,imagefs.available<500Mi";
-async function k3s(args: string[], command: string[], names = false) {
+async function k3s(args: string[], command: string[], images: string[] = []) {
   const server = await container(kubernetesImage, {
     port: 6443,
     args: ["--privileged", "--entrypoint", "sh", ...args],
@@ -74,7 +76,9 @@ async function k3s(args: string[], command: string[], names = false) {
       "-c",
       'mount --make-rshared / && exec k3s server "$@"',
       "k3s",
-      withoutExtras + (names ? "" : ",coredns"),
+      withoutExtras +
+        (images.includes(nameServer) ? "" : ",coredns") +
+        (images.includes(provisioner[0]!) ? "" : ",local-storage"),
       littleSpace,
       sans,
       ...command,
@@ -124,8 +128,8 @@ export async function clusterWithNode(images: string[], args: string[] = []) {
   const node = ["fail-cgroupv1=false", "cgroups-per-qos=false", "enforce-node-allocatable="];
   const made = await k3s(
     ["--cgroupns=host", ...mounts, ...args],
-    ["--snapshotter=native", ...node.map((setting) => `--kubelet-arg=${setting}`)],
-    images.includes(nameServer),
+    ["--snapshotter=overlayfs", ...node.map((setting) => `--kubelet-arg=${setting}`)],
+    images,
   );
   await made.kubectl("wait", "--for=create", "node", "--all", "--timeout=60s").catch(() => {});
   await made.kubectl("wait", "--for=condition=Ready", "node", "--all", "--timeout=90s");

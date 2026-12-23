@@ -14,7 +14,7 @@ git clone <this repository> hirz && cd hirz
 docker compose up -d --wait
 ```
 
-Open <http://localhost:3000>. To put it on a server with a domain, to back it up and to update it, read [docs/self-hosting.md](docs/self-hosting.md).
+Open <http://localhost:3000>. To put it on a server with a domain, to back it up and to update it, read [docs/self-hosting.md](docs/self-hosting.md). For many machines there is a [Helm chart](docs/deploy/kubernetes.md).
 
 ## Use it in an app
 
@@ -34,7 +34,7 @@ The secrets reach the app as environment variables. No file is written. There ar
 - [Agents](docs/agents.md) that use a credential and never see it
 - [Gateways](docs/gateways.md) into private networks
 - [Builds](docs/ci.md): GitHub, GitLab, Bitbucket, Jenkins
-- [Kubernetes](docs/kubernetes.md)
+- [Kubernetes](docs/kubernetes.md): secrets for your pods
 - [Terraform, OpenTofu and Pulumi](docs/terraform.md)
 - [Files that keep themselves up to date](docs/agent.md)
 
