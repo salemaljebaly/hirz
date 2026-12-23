@@ -29,6 +29,7 @@ import { inNetworks } from "@hirz/tunnel/network";
 import { and, eq, gt, inArray, isNull, lte, notInArray, or, sql } from "drizzle-orm";
 import type { Actor, Context, ProjectContext } from "./context";
 import { notFound, Refusal } from "./errors";
+import { notBlocked } from "./server-people";
 
 const isUuid = (text: string) => /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(text);
 
@@ -108,7 +109,8 @@ export async function personById(system: Queries, id: string) {
     email: string;
     secondFactor: boolean;
   }>(
-    sql`select id::text, name, email, coalesce("twoFactorEnabled", false) as "secondFactor" from auth."user" where id::text = ${id}`,
+    sql`select id::text, name, email, coalesce("twoFactorEnabled", false) as "secondFactor" from auth."user"
+      where id::text = ${id} and ${notBlocked(sql`${id}`)}`,
   );
   return rows[0];
 }
@@ -134,7 +136,18 @@ export type Standing = {
 };
 
 /** Membership is read on every request, so taking it away works at once. */
-export async function standing(tx: Transaction, actor: Actor): Promise<Standing | undefined> {
+export function needOpen({ state, stateReason }: Pick<Standing["org"], "state" | "stateReason">) {
+  if (state === "open") return;
+  const why = state === "closed" ? "Its owner closed it." : (stateReason ?? "");
+  throw new Refusal("organization_stopped", `Nobody gets into this organisation at the moment. ${why}`.trim(), {
+    state,
+  });
+}
+export async function standing(
+  tx: Transaction,
+  actor: Actor,
+  options: { stopped?: boolean } = {},
+): Promise<Standing | undefined> {
   const { kind, id } = actor.principal;
   const [org] = await tx.select().from(organizations);
   if (!org) return;
@@ -155,6 +168,8 @@ export async function standing(tx: Transaction, actor: Actor): Promise<Standing 
           )[0]
         : undefined;
   if (!row) return;
+  // Told to members only. To others it does not exist.
+  if (!options.stopped) needOpen(org);
   if ("name" in row && actor.kind === "machine") actor.name = row.name as string;
   const mine = await tx
     .select({ id: groups.id, role: groups.role })

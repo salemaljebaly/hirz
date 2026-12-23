@@ -22,6 +22,7 @@ import type { Context } from "../../core/context";
 import { done, notFound, Refusal } from "../../core/errors";
 import { limit } from "../../core/limits";
 import { type Api, open } from "../../core/server";
+import { notBlocked } from "../../core/server-people";
 import { hintOf } from "../tokens";
 import { askOnce } from "./asks";
 import { actorOf, openSession, placeOf, revisionOf } from "./open";
@@ -66,6 +67,7 @@ export function brokerModule(api: Api) {
   async function sessionOf(token: string, prover?: Prover): Promise<SessionRow> {
     const { rows } = await system.execute<{ id: string }>(sql`
       select s.id::text from agent_sessions s join tokens t on t.id = s.id
+      join organizations o on o.id = s.org_id and o.state = 'open'
       where t.hash = ${hashToken(token)} and t.kind = 'session' and ${alive} and ${prover ? within(prover) : sql`true`}`);
     if (!rows[0]) throw new Refusal("not_signed_in", "This session is not known, or it has ended.");
     const [row] = await system
@@ -103,9 +105,10 @@ export function brokerModule(api: Api) {
       const { rows } = await system.execute<{ id: string; revision: number }>(sql`
         select s.id::text, b.revision from agent_sessions s join tokens t on t.id = s.id
         join agent_bundles b on b.id = s.bundle_id join projects p on p.id = s.project_id
+        join organizations o on o.id = s.org_id and o.state = 'open'
         where ${inArray(sql`s.id`, body.sessions)} and ${within(prover)} and ${alive} and p.deleted_at is null
           and case t.principal_kind
-            when 'user' then exists (select from members m where m.org_id = s.org_id and m.user_id = t.principal_id and m.suspended_at is null)
+            when 'user' then exists (select from members m where m.org_id = s.org_id and m.user_id = t.principal_id and m.suspended_at is null and ${notBlocked(sql`m.user_id`)})
             else exists (select from machines m where m.id::text = t.principal_id and m.disabled_at is null) end`);
       return { sessions: rows.map((row) => ({ id: row.id, revision: revisionOf(row) })) };
     }),

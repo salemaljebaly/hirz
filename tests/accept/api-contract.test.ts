@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
+import { version } from "@hirz/config";
 import { type AnyContract, contract, toOpenApi } from "@hirz/contracts";
 import { organizationActions, projectActions } from "@hirz/permissions";
 import { type TestServer, testServer } from "../support/server";
@@ -14,7 +15,7 @@ const routes = Object.entries(contract as AnyContract).flatMap(([group, list]) =
 
 test("the generated file is the contract of this commit", async () => {
   const file = await Bun.file(`${import.meta.dir}/../../packages/contracts/openapi.json`).json();
-  expect(file).toEqual(JSON.parse(JSON.stringify(toOpenApi(contract, "0.0.0"))));
+  expect(file).toEqual(JSON.parse(JSON.stringify(toOpenApi(contract, version))));
 });
 
 test("every route of the contract is served, and nothing else is", () => {
@@ -22,7 +23,7 @@ test("every route of the contract is served, and nothing else is", () => {
 });
 
 test("every route declares its permission, and it exists", () => {
-  const known = ["public", "signed-in", ...Object.keys(organizationActions), ...Object.keys(projectActions)];
+  const known = ["public", "signed-in", "server", ...Object.keys(organizationActions), ...Object.keys(projectActions)];
   for (const { id, route } of routes) expect({ id, known: known.includes(route.access) }).toEqual({ id, known: true });
 });
 

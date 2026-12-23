@@ -7,6 +7,7 @@ import { asSystem } from "../../core/as-system";
 import type { Context, Services } from "../../core/context";
 import { Refusal } from "../../core/errors";
 import { openHidden } from "../../core/hidden";
+import { notBlocked } from "../../core/server-people";
 import { type ConnectionRow, reasonOf, serviceOf } from "../connections";
 import { adminsOf, inform } from "../notices";
 
@@ -165,10 +166,11 @@ const waits = (row: LeaseRow): Next => ({
  */
 const orphan = sql`(
   ${leases.dynamicId} is null
+  or exists (select from organizations o where o.id = ${leases.orgId} and o.state = 'closed')
   or exists (select from projects p where p.id = ${leases.projectId} and p.deleted_at is not null)
   or case ${leases.principalKind}
     when 'user' then not exists (select from members m where m.org_id = ${leases.orgId}
-      and m.user_id = ${leases.principalId} and m.suspended_at is null)
+      and m.user_id = ${leases.principalId} and m.suspended_at is null and ${notBlocked(sql`m.user_id`)})
     else not exists (select from machines m where m.id::text = ${leases.principalId} and m.disabled_at is null)
   end
   or (${leases.tokenId} is not null and not exists (

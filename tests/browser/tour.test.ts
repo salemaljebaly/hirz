@@ -373,6 +373,10 @@ const pages: Record<string, string> = {
   account: "/account",
   device: "/device",
   connect: "/connect?",
+  server: "/server",
+  "server-organizations": "/server/organizations",
+  "server-people": "/server/people",
+  "server-log": "/server/log",
 };
 const outside: Record<string, string> = {
   "sign-in": "/sign-in",

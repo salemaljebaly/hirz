@@ -6,7 +6,8 @@ import { z } from "zod";
  * tools for agents are all made from these objects, so they cannot disagree.
  */
 export type Method = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
-export type Access = "public" | "signed-in" | Action;
+/** `server` is for the people who run this server, whatever organisation they are in. */
+export type Access = "public" | "signed-in" | "server" | Action;
 type Shape = z.ZodRawShape;
 
 export type RouteOptions<Q extends Shape, B extends z.ZodType, R extends z.ZodType> = {

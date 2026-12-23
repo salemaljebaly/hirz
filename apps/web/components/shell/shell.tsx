@@ -1,7 +1,18 @@
 "use client";
 import { Dialog } from "@base-ui/react/dialog";
 import { contract } from "@hirz/contracts";
-import { ArrowLeft, Check, ChevronsUpDown, LogOut, Menu as MenuIcon, Plus, Search, UserRound, X } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  ChevronsUpDown,
+  LogOut,
+  Menu as MenuIcon,
+  Plus,
+  Search,
+  ServerCog,
+  UserRound,
+  X,
+} from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
@@ -57,7 +68,7 @@ function OrganizationSwitcher() {
 
 function PersonMenu() {
   const t = useTranslations("shell");
-  const { actor } = useSession();
+  const { actor, administrator } = useSession();
   const signOut = async () => {
     await auth.signOut();
     startAt("/sign-in");
@@ -84,6 +95,11 @@ function PersonMenu() {
       <MenuLink link={<Link href="/account" />} icon={<UserRound />}>
         {t("account")}
       </MenuLink>
+      {administrator && (
+        <MenuLink link={<Link href="/server" />} icon={<ServerCog />}>
+          {t("server")}
+        </MenuLink>
+      )}
       <MenuSeparator />
       <PreferenceItems />
       <MenuSeparator />

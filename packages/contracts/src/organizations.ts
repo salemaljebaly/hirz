@@ -9,7 +9,7 @@ export const RuleSchema = z.object({
   names: z.array(z.string().max(200)).max(50).optional(),
   tags: z.array(z.string().max(60)).max(50).optional(),
 });
-const timeZone = z.string().refine((zone) => {
+export const timeZone = z.string().refine((zone) => {
   try {
     new Intl.DateTimeFormat("en", { timeZone: zone });
     return true;
@@ -47,6 +47,10 @@ export const Session = z.object({
   /** What the role allows, so a screen can hide what would be refused. */
   actions: z.array(z.string()),
   needsSecondFactor: z.boolean(),
+  /** Runs this server. */
+  administrator: z.boolean(),
+  /** The organisation that was chosen, when nobody gets in at the moment. */
+  stopped: z.object({ name: z.string(), state: z.enum(["suspended", "closed"]) }).nullable(),
 });
 export const Member = z.object({
   id,
@@ -105,6 +109,10 @@ export const organizations = {
           slug: z.string(),
           role: z.string(),
           parentId: id.nullable(),
+          state: z.enum(["open", "suspended", "closed"]),
+          reason: z.string().nullable(),
+          /** When a closed one is deleted for good. */
+          deletedAt: when.nullable(),
         }),
       ),
     }),
@@ -153,6 +161,19 @@ export const organizations = {
       })
       .partial(),
     response: Organization,
+  }),
+  close: post("/v1/organization/close", {
+    summary: "Close the current organisation. It is deleted after 30 days",
+    access: "organization.delete",
+    agent: "never",
+    body: z.object({ name: z.string().describe("The name of the organisation, to be sure.") }),
+    response: done,
+  }),
+  reopen: post("/v1/organizations/{organization}/reopen", {
+    summary: "Open an organisation again that its owner closed",
+    access: "signed-in",
+    agent: "never",
+    response: done,
   }),
   members: get("/v1/members", {
     summary: "Members",

@@ -1,4 +1,5 @@
 /** Writes the files that are made from the schemas, or with `--check` fails when one is not up to date. */
+import { version } from "@hirz/config";
 import { contract, toOpenApi } from "@hirz/contracts";
 import { stringify } from "yaml";
 import { definitions } from "../apps/operator/src/schema";
@@ -15,7 +16,7 @@ async function action() {
   return outputs[0]!.text();
 }
 const files: Record<string, string> = {
-  "packages/contracts/openapi.json": `${JSON.stringify(toOpenApi(contract, "0.0.0"), null, 2)}\n`,
+  "packages/contracts/openapi.json": `${JSON.stringify(toOpenApi(contract, version), null, 2)}\n`,
   "ci/github/dist/index.js": await action(),
   ...Object.fromEntries(
     definitions().map((one) => [

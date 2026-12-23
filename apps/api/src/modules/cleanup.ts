@@ -13,6 +13,9 @@ const steps: Record<string, ReturnType<typeof sql>> = {
   "old invitations": sql`delete from invitations where accepted_at is null and expires_at < now() - interval '30 days'`,
   "requests nobody answered": sql`update requests set status = 'expired', closed_at = now() where status = 'open' and expires_at < now()`,
   "rotations nobody approved": sql`delete from rotations r using requests q where q.id = r.request_id and q.status not in ('open', 'merged')`,
+  // What was made at other services has to be taken away first.
+  "organisations closed 30 days ago": sql`delete from organizations o where o.state = 'closed' and o.state_since < now() - interval '30 days'
+    and not exists (select from leases l where l.org_id = o.id and l.state <> 'ended' and l.expires_at > now() - interval '30 days')`,
   "projects deleted 30 days ago": sql`delete from projects where deleted_at < now() - interval '30 days'`,
   "ended tokens": sql`delete from tokens t where coalesce(revoked_at, expires_at) < now() - interval '90 days'
     and not exists (select from leases l where l.token_id = t.id and l.state <> 'ended')`,

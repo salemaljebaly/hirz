@@ -44,5 +44,7 @@ begin
   -- What happened stays. Retention is a job of the system role.
   revoke update, delete on public.audit_events from hirz_app;
   revoke update on public.audit_events from hirz_system;
-  revoke insert, delete on public.organizations from hirz_app;
+  -- Whether an organisation is open is not for the organisation itself to say.
+  revoke insert, update, delete on public.organizations from hirz_app;
+  grant update (name, slug, time_zone, settings) on public.organizations to hirz_app;
 end $$;

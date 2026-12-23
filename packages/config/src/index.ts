@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
 import { z } from "zod";
 
+/** Of the whole product: every program, image and package carries the same one. */
+export { version } from "../../../package.json";
+
 /**
  * Every setting of the servers, read once at start. A missing or wrong one
  * stops the start with a sentence that says what to do.
@@ -72,11 +75,14 @@ export class WrongSettings extends Error {
 }
 
 /** Any setting can come from a file, the way container platforms hand over secrets. */
+export const setting = (name: string, source: Record<string, string | undefined> = process.env) => {
+  const file = name === "HIRZ_ROOT_KEY_FILE" ? undefined : source[`${name}_FILE`];
+  return file ? readFileSync(file, "utf8").trim() : source[name];
+};
 export function readSettings(source: Record<string, string | undefined> = process.env): Settings {
   const values: Record<string, string> = {};
   for (const name of Object.keys(Settings.shape)) {
-    const file = name === "HIRZ_ROOT_KEY_FILE" ? undefined : source[`${name}_FILE`];
-    const value = file ? readFileSync(file, "utf8").trim() : source[name];
+    const value = setting(name, source);
     if (value) values[name] = value;
   }
   const result = Settings.safeParse(values);

@@ -73,7 +73,7 @@ export const machineMethods = pgTable(
     orgId: uuid().notNull(),
     machineId: uuid().notNull(),
     kind: text().$type<MachineMethod>().notNull(),
-    templateId: uuid().references(() => machineTemplates.id, { onDelete: "restrict" }),
+    templateId: uuid().references(() => machineTemplates.id),
     settings: jsonb().$type<Record<string, unknown>>().notNull().default({}),
     sealed: bytes(),
     networks: text().array().notNull().default(sql`'{}'::text[]`),

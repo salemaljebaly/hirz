@@ -21,3 +21,19 @@ export function useDates() {
       }),
   };
 }
+
+export function useNumbers() {
+  const format = useFormatter();
+  return {
+    count: (value: number) => format.number(value, { numberingSystem: "latn" }),
+    size: (bytes: number) => {
+      const step = Math.min(3, Math.floor(Math.log(Math.max(1, bytes)) / Math.log(1024)));
+      return format.number(bytes / 1024 ** step, {
+        style: "unit",
+        unit: (["byte", "kilobyte", "megabyte", "gigabyte"] as const)[step]!,
+        maximumFractionDigits: 1,
+        numberingSystem: "latn",
+      });
+    },
+  };
+}

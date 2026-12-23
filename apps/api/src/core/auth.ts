@@ -16,6 +16,7 @@ import { Refusal } from "./errors";
 import { clearLimit, limit } from "./limits";
 import type { Log } from "./log";
 import type { SendMail } from "./mail";
+import { firstRunsServer, notBlocked } from "./server-people";
 import { wordsFor } from "./words";
 
 /** The caller's address, worked out by us. The browser cannot set it: it is overwritten on every request. */
@@ -163,6 +164,9 @@ function options(settings: Settings, pool: Pool, system: Database, send: SendMai
         create: {
           before: async (session) => {
             // Whatever way was taken, password, passkey or another service, it ends here.
+            const { rows: free } = await system.execute(sql`select 1 where ${notBlocked(sql`${session.userId}`)}`);
+            if (!free.length)
+              throw new APIError("FORBIDDEN", { message: "This account is blocked on this server.", code: "BLOCKED" });
             if (!session.via) {
               const person = await system.execute<{ email: string }>(
                 sql`select email from auth."user" where id::text = ${session.userId}`,
@@ -174,14 +178,16 @@ function options(settings: Settings, pool: Pool, system: Database, send: SendMai
             const { rows } = await system.execute<{ id: string }>(sql`
               select m.org_id as id from members m
               left join auth."session" s on s."organizationId" = m.org_id::text and s."userId"::text = m.user_id
+              join organizations o on o.id = m.org_id
               where m.user_id = ${session.userId} and m.suspended_at is null
-              order by s."updatedAt" desc nulls last, m.created_at limit 1`);
+              order by o.state = 'open' desc, s."updatedAt" desc nulls last, m.created_at limit 1`);
             return { data: { ...session, organizationId: rows[0]?.id ?? null } };
           },
         },
       },
       user: {
         create: {
+          after: async (user) => void (await firstRunsServer(system, user.id)),
           before: async (user) => {
             if (settings.HIRZ_SIGN_UP === "open") return;
             // The first person sets the server up. After that an invitation is needed.

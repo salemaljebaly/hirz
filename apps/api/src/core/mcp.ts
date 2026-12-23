@@ -1,3 +1,4 @@
+import { version } from "@hirz/config";
 import { cover } from "@hirz/contracts";
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
@@ -101,7 +102,7 @@ export function mcp(api: Api) {
         return answer({ error: { code, message, details, next } }, true);
       }
     };
-    const it = new McpServer({ name: "hirz", title: "Hirz", version: "0.0.0" }, { instructions: guide });
+    const it = new McpServer({ name: "hirz", title: "Hirz", version }, { instructions: guide });
     const input = z.record(z.string(), z.unknown()).default({}).describe("The fields hirz_find shows for it.");
     it.registerTool(
       "hirz_find",

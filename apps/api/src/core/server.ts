@@ -1,5 +1,7 @@
 import { createHmac } from "node:crypto";
+import { version } from "@hirz/config";
 import {
+  type Access,
   type Answer,
   type AnswerInput,
   type Body,
@@ -10,7 +12,8 @@ import {
   toOpenApi,
 } from "@hirz/contracts";
 import { sha256 } from "@hirz/crypto";
-import { idempotencyKeys, inOrganization, type Transaction, violated } from "@hirz/db";
+import { idempotencyKeys, inOrganization, serverEvents, type Transaction, violated } from "@hirz/db";
+import type { Action } from "@hirz/permissions";
 import { ProviderError } from "@hirz/providers";
 import { callerAddress, inNetworks } from "@hirz/tunnel/network";
 import { sql } from "drizzle-orm";
@@ -34,6 +37,7 @@ import { addressHeader } from "./auth";
 import type { Actor, Context, Services } from "./context";
 import { Refusal } from "./errors";
 import { byActor, type Pending, storeEvents } from "./events";
+import { needServer } from "./server-people";
 
 type Input<R extends Route> = { params: Params<R>; query: Query<R>; body: Body<R> };
 export type Handler<R extends Route> = (ctx: Context, input: Input<R>) => Promise<AnswerInput<R>>;
@@ -46,6 +50,9 @@ export type OpenContext = Omit<
   orgId: string | null;
 };
 export type OpenHandler<R extends Route> = (ctx: OpenContext, input: Input<R>) => Promise<AnswerInput<R>>;
+
+const needsRight = (access: Access): access is Action =>
+  access !== "public" && access !== "signed-in" && access !== "server";
 
 type Entry = {
   id: string;
@@ -216,6 +223,7 @@ export class Api {
     const { services } = this;
     const { info, headers } = raw;
     if (!caller && route.access !== "public") throw new Refusal("not_signed_in", "Sign in first.");
+    if (route.access === "server") await needServer(services.system, caller!.actor, route.method !== "GET");
     const input = {
       params: raw.params,
       query: parse(z.object(route.query ?? {}), raw.query, "query"),
@@ -240,10 +248,22 @@ export class Api {
       for (const work of after) await work();
       return route.response.parse(answer);
     };
-    if (entry.open)
-      return finish(
-        await entry.handler({ ...base, actor: caller?.actor ?? null, orgId: caller?.orgId ?? null }, input),
+    if (entry.open) {
+      const answer = await entry.handler(
+        { ...base, actor: caller?.actor ?? null, orgId: caller?.orgId ?? null },
+        input,
       );
+      if (route.access === "server" && !route.quiet)
+        await services.system.insert(serverEvents).values({
+          actorId: caller!.actor.id,
+          actorName: caller!.actor.name,
+          action: entry.id,
+          target: notes.target,
+          details: notes.details,
+          ip: info.ip,
+        });
+      return finish(answer);
+    }
 
     const { actor, orgId } = caller!;
     if (!orgId) throw new Refusal("not_allowed", "Choose an organisation first.", { choose: "organization" });
@@ -290,8 +310,8 @@ export class Api {
           });
           Object.defineProperty(ctx, "project", { value: project });
           notes.projectId = project.row.id;
-          if (access !== "public" && access !== "signed-in") project.need(access);
-        } else if (access !== "public" && access !== "signed-in") ctx.need(access);
+          if (needsRight(access)) project.need(access);
+        } else if (needsRight(access)) ctx.need(access);
         const work = async () => {
           const result = await entry.handler(ctx, input);
           if (!route.quiet || (route.quiet === "names-only" && (input.query as { reveal?: boolean }).reveal))
@@ -401,7 +421,7 @@ export class Api {
     return c.json({ error: body }, (refusal?.status ?? 500) as 500);
   }
 
-  openApi = () => toOpenApi(contract, "0.0.0");
+  openApi = () => toOpenApi(contract, version);
 }
 
 function parse(schema: z.ZodType, value: unknown, where: string) {

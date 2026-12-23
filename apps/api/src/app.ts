@@ -26,6 +26,7 @@ import { organizationsModule } from "./modules/organizations";
 import { projectsModule } from "./modules/projects";
 import { rotationsModule } from "./modules/rotations";
 import { secretsModule } from "./modules/secrets";
+import { serverModule } from "./modules/server";
 import { sharesModule } from "./modules/shares";
 import { signInModule } from "./modules/sign-in";
 import { syncsModule } from "./modules/syncs";
@@ -93,5 +94,6 @@ export function createApi(services: Services): Api {
   migrationsModule(api);
   eventsModule(api);
   noticesModule(api);
+  serverModule(api);
   return api;
 }

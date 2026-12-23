@@ -24,15 +24,24 @@ export type OrganizationSettings = {
   sharing?: { maxDays: number; external: boolean };
 };
 
-export const organizations = pgTable("organizations", {
-  id: id(),
-  parentId: uuid().references((): AnyPgColumn => organizations.id, { onDelete: "restrict" }),
-  name: text().notNull(),
-  slug: text().notNull().unique(),
-  timeZone: text().notNull().default("UTC"),
-  settings: jsonb().$type<OrganizationSettings>().notNull().default({}),
-  createdAt: createdAt(),
-});
+export type OrganizationState = "open" | "suspended" | "closed";
+export const organizations = pgTable(
+  "organizations",
+  {
+    id: id(),
+    parentId: uuid().references((): AnyPgColumn => organizations.id, { onDelete: "restrict" }),
+    name: text().notNull(),
+    slug: text().notNull().unique(),
+    timeZone: text().notNull().default("UTC"),
+    settings: jsonb().$type<OrganizationSettings>().notNull().default({}),
+    /** `suspended` by whoever runs the server, `closed` by its owner. A closed one is deleted after thirty days. */
+    state: text().$type<OrganizationState>().notNull().default("open"),
+    stateReason: text(),
+    stateSince: time(),
+    createdAt: createdAt(),
+  },
+  (t) => [check("organizations_state", sql`${t.state} in ('open','suspended','closed')`)],
+);
 
 const org = () =>
   uuid()

@@ -15,6 +15,7 @@ import { and, eq, inArray, isNotNull, isNull, lt, lte, or, sql } from "drizzle-o
 import { asSystem } from "../../core/as-system";
 import type { Context, Services } from "../../core/context";
 import { Refusal } from "../../core/errors";
+import { inUse } from "../../core/server-people";
 import { reasonOf, serviceOf } from "../connections";
 import { adminsOf, inform } from "../notices";
 import { change } from "../secrets/change";
@@ -41,7 +42,7 @@ export const openHeld = async ({ keys }: Services, tx: Queries, { id, orgId, sea
 const minutes = (count: number) => new Date(Date.now() + count * 60_000);
 const free = or(isNull(rotations.busyUntil), lt(rotations.busyUntil, sql`now()`));
 const rested = or(isNull(rotations.nextTryAt), lte(rotations.nextTryAt, sql`now()`));
-const projectIsThere = sql`exists (select from projects p where p.id = ${rotations.projectId} and p.deleted_at is null)`;
+const projectIsThere = sql`exists (select from projects p where p.id = ${rotations.projectId} and p.deleted_at is null and ${inUse(sql`p.org_id`)})`;
 const hasWork = or(
   // What was replaced ends on time, also when nothing else happens here any more.
   lte(rotations.oldEndsAt, sql`now()`),

@@ -12,6 +12,7 @@ import { migrations } from "./migrations";
 import { agents, devices, jobs, organizations, tokens } from "./organizations";
 import { folders, projects, rules, secrets, shares } from "./projects";
 import { rotations } from "./rotations";
+import { server } from "./server";
 import { directories, oauthApps, signIn } from "./sign-in";
 import { syncs } from "./syncs";
 import { groups, templates } from "./teams";
@@ -33,6 +34,7 @@ export * from "./organizations";
 export * from "./projects";
 export * from "./rotations";
 export * from "./route";
+export * from "./server";
 export * from "./sign-in";
 export * from "./syncs";
 export * from "./teams";
@@ -77,6 +79,7 @@ export const contract = {
   webhooks,
   events,
   notices,
+  server,
 };
 export type Contract = typeof contract;
 export * from "./client";

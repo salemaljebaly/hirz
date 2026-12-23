@@ -38,7 +38,13 @@ async function find(ctx: Visit, id: string): Promise<Row> {
     ? await ctx.services.system
         .select()
         .from(shares)
-        .where(and(eq(shares.id, id), live))
+        .where(
+          and(
+            eq(shares.id, id),
+            live,
+            sql`exists (select from organizations o where o.id = ${shares.orgId} and o.state = 'open')`,
+          ),
+        )
     : [];
   if (!row) throw notFound("This link has ended, or it");
   return row;

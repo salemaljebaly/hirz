@@ -23,6 +23,28 @@ Mail needs `SMTP_URL` and `MAIL_FROM` in the same file. Without them, links for 
 
 When you put another proxy in front instead of the `https` profile, it must write the address of the caller into `X-Forwarded-For`. Set `HIRZ_TRUSTED_PROXIES` to the number of proxies between the internet and the API: the door counts as one. A number that is too high lets callers invent their address.
 
+## Who runs the server
+
+The first account made on a new server runs it. Such a person opens "Manage the server" from the menu with their name, and can:
+
+- see every organisation, with how many members, projects and secrets it has
+- make an organisation for somebody else, whose owner comes in by invitation
+- suspend an organisation, so nobody gets in and its tokens stop, until it is opened again
+- close an organisation, which deletes it after 30 days
+- block a person, sign them out, or let them run the server too
+
+They cannot read a secret, the name of a secret or the name of a project, and cannot let themselves into an organisation. What they do to an organisation stands in its own audit log. Every change asks for a second factor.
+
+When nobody who runs the server can sign in, use its command line:
+
+```bash
+docker compose exec api bun server/administrators.js add you@example.com
+docker compose exec api bun server/administrators.js list
+docker compose exec api bun server/administrators.js remove old@example.com
+```
+
+`HIRZ_SIGN_UP=invited` lets nobody make an account without an invitation. The first account is the exception.
+
 ## The root key
 
 The first start makes a root key. Every secret is sealed under it. Whoever has a backup and the root key can read everything; whoever has only one of them can read nothing. So keep it in another place:

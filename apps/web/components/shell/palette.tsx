@@ -2,7 +2,18 @@
 import { Autocomplete } from "@base-ui/react/autocomplete";
 import { Dialog } from "@base-ui/react/dialog";
 import { contract } from "@hirz/contracts";
-import { Boxes, CornerDownLeft, KeyRound, Languages, Moon, Plus, Search, Sun, UserRound } from "lucide-react";
+import {
+  Boxes,
+  CornerDownLeft,
+  KeyRound,
+  Languages,
+  Moon,
+  Plus,
+  Search,
+  ServerCog,
+  Sun,
+  UserRound,
+} from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useDeferredValue, useEffect, useMemo, useState } from "react";
@@ -58,7 +69,7 @@ function Contents({ close }: { close: () => void }) {
   const t = useTranslations("palette");
   const nav = useTranslations("nav");
   const router = useRouter();
-  const { can } = useSession();
+  const { can, administrator } = useSession();
   const { project: slug } = useParams<{ project?: string }>();
   const [text, setText] = useState("");
   const wanted = text.trim();
@@ -133,6 +144,17 @@ function Contents({ close }: { close: () => void }) {
             icon: <UserRound />,
             run: go("/account"),
           },
+          ...(administrator
+            ? [
+                {
+                  id: "server",
+                  title: t("server"),
+                  words: "server administration",
+                  icon: <ServerCog />,
+                  run: go("/server"),
+                },
+              ]
+            : []),
         ].filter(matches),
       },
       {
@@ -193,6 +215,7 @@ function Contents({ close }: { close: () => void }) {
     projectPages,
     setTheme,
     setLanguage,
+    administrator,
   ]);
 
   return (

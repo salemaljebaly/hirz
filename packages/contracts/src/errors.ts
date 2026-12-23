@@ -6,6 +6,7 @@ export const errorCodes = {
   not_signed_in: 401,
   second_factor_needed: 403,
   not_allowed: 403,
+  organization_stopped: 403,
   approval_needed: 403,
   confirmation_needed: 409,
   network_not_allowed: 403,

@@ -117,3 +117,17 @@ test("the setting ends with the transaction and does not reach the next user of 
     expect((await db.app.execute(sql`select current_org() as org`)).rows[0]!.org).toBeNull();
   }
 });
+
+test("every tenant table goes with its organisation, and none holds another back", async () => {
+  const { rows } = await db.system.execute<{ name: string }>(sql`
+    with recursive gone as (
+      select 'public.organizations'::regclass::oid as id
+      union select k.conrelid from pg_constraint k join gone on k.confrelid = gone.id where k.contype = 'f' and k.confdeltype = 'c'
+    ) select c.relname as name from gone join pg_class c on c.oid = gone.id`);
+  const gone = new Set(rows.map((row) => row.name));
+  expect(tables.filter((table) => !gone.has(table))).toEqual([]);
+  // `restrict` is checked at once, before what points there is deleted too.
+  const { rows: holding } = await db.system.execute(sql`select conname from pg_constraint
+    where contype = 'f' and confdeltype = 'r' and confrelid <> 'public.organizations'::regclass`);
+  expect(holding).toEqual([]);
+});

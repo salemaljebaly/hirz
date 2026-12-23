@@ -60,7 +60,8 @@
     "provider_unknown": "The other service did not answer, so the result is not known.",
     "unavailable": "Not available right now. Try again soon.",
     "unreachable": "The server cannot be reached. Check your connection.",
-    "confirmation_needed": "This asks for a second yes. Try again."
+    "confirmation_needed": "This asks for a second yes. Try again.",
+    "organization_stopped": "Nobody gets into this organisation at the moment."
   },
   "shell": {
     "organizations": "Organisations",
@@ -78,7 +79,8 @@
       "light": "Light",
       "dark": "Dark",
       "system": "Like the system"
-    }
+    },
+    "server": "Manage the server"
   },
   "nav": {
     "projects": "Projects",
@@ -113,7 +115,8 @@
     "account": "Your account",
     "newProject": "New project",
     "light": "Switch to light",
-    "dark": "Switch to dark"
+    "dark": "Switch to dark",
+    "server": "Manage the server"
   },
   "auth": {
     "email": "Email",
@@ -185,7 +188,10 @@
       "name": "Name",
       "hint": "The name of your company or team. You can change it later.",
       "action": "Continue",
-      "yours": "Or continue in"
+      "yours": "Or continue in",
+      "reopen": "Open it again",
+      "closed": "{name} is closed and will be deleted on {date}.",
+      "suspended": "Nobody gets into {name} at the moment. {reason}"
     },
     "problems": {
       "INVALID_EMAIL_OR_PASSWORD": "The email or the password is not right.",
@@ -199,7 +205,8 @@
       "INVITATION_NEEDED": "You need an invitation to sign up here.",
       "other": "This did not work. Try again.",
       "unreachable": "The server cannot be reached. Check your connection.",
-      "not_allowed": "This code does not work for this address."
+      "not_allowed": "This code does not work for this address.",
+      "BLOCKED": "This account is blocked on this server."
     },
     "organization": {
       "title": "Sign in with your organisation",
@@ -860,6 +867,11 @@
         "remove": "Disconnect {name}",
         "removeText": "People keep their access, and its groups become ordinary groups."
       }
+    },
+    "close": {
+      "title": "Close the organisation",
+      "text": "Nobody gets in any more and tokens stop working. After 30 days everything in it is deleted. Until then an owner can open it again.",
+      "sure": "Programs that read their secrets from here stop working at once. Credentials that were made for a short time end now."
     }
   },
   "account": {
@@ -1184,7 +1196,15 @@
     "proxies_delete": "Proxy for agents removed",
     "broker_open": "Agent got its access",
     "broker_child": "Agent started another one",
-    "broker_leave": "Agent finished"
+    "broker_leave": "Agent finished",
+    "organizations_close": "Closed the organisation",
+    "organizations_reopen": "Opened the organisation again",
+    "server_makeOrganization": "Made an organisation",
+    "server_suspendOrganization": "Suspended the organisation",
+    "server_closeOrganization": "Closed the organisation from the server",
+    "server_openOrganization": "Opened the organisation from the server",
+    "server_updatePerson": "Changed what a person may do on the server",
+    "server_signOutPerson": "Signed a person out everywhere"
   },
   "device": {
     "title": "Sign in a command line",
@@ -2803,5 +2823,91 @@
     "approvedBy": "{name} approved it.",
     "refusedBy": "{name} refused it.",
     "nobodyDecided": "Nobody decided in time."
+  },
+  "server": {
+    "title": "Server",
+    "back": "Back to your work",
+    "needsSecondFactor": "You need a second factor before you can change something here.",
+    "setUp": "Set it up",
+    "pages": {
+      "overview": "Overview",
+      "organizations": "Organisations",
+      "people": "People",
+      "log": "Log"
+    },
+    "overview": {
+      "title": "Overview",
+      "organizations": "Organisations",
+      "people": "People",
+      "projects": "Projects",
+      "secrets": "Secrets",
+      "machines": "Machines",
+      "version": "Version",
+      "signUp": "New accounts",
+      "open": "Everybody can sign up",
+      "invited": "By invitation only",
+      "database": "Database",
+      "work": "Background work",
+      "waiting": "{count, plural, =0 {nothing waits} one {# job waits} other {# jobs wait}}",
+      "failed": "{count, plural, =0 {none failed today} one {# failed today} other {# failed today}}",
+      "late": "{count, plural, one {# job has waited for more than five minutes.} other {# jobs have waited for more than five minutes.}} Check that the worker runs.",
+      "noMail": "This server cannot send mail, so invitations and password links reach nobody. Set SMTP_URL."
+    },
+    "organizations": {
+      "title": "Organisations",
+      "text": "You see how big each one is. What is in it stays theirs.",
+      "new": "New organisation",
+      "search": "Find an organisation",
+      "none": "No organisation matches.",
+      "states": {
+        "any": "Any status",
+        "open": "Open",
+        "suspended": "Suspended",
+        "closed": "Closed"
+      },
+      "since": "Since {date}",
+      "deletedOn": "Will be deleted on {date}",
+      "members": "Members",
+      "projects": "Projects",
+      "secrets": "Secrets",
+      "open": "Open again",
+      "suspend": "Suspend",
+      "suspendText": "Nobody gets into {name}, and its tokens stop working, until you open it again. Nothing is deleted.",
+      "reason": "Reason",
+      "reasonHint": "Its members see this.",
+      "close": "Close",
+      "closeText": "Nobody gets in any more. After 30 days everything in it is deleted. Until then you or its owner can open it again.",
+      "owner": "Email of the owner",
+      "ownerHint": "They come in by invitation. You do not become a member.",
+      "made": "{name} is ready",
+      "madeText": "Send this link to the owner. It works for seven days, for their address only.",
+      "copyLink": "Copy the link"
+    },
+    "people": {
+      "title": "People",
+      "text": "Everybody with an account on this server.",
+      "search": "Find by name or email",
+      "nobody": "Nobody matches.",
+      "administrator": "Runs the server",
+      "blocked": "Blocked",
+      "organizations": "Organisations",
+      "seen": "Last seen",
+      "letRun": "Let them run the server",
+      "letRunText": "{name} will be able to suspend organisations, block people and let others run the server.",
+      "takeAway": "No longer runs the server",
+      "signOut": "Sign out everywhere",
+      "block": "Block",
+      "blockText": "{name} is signed out everywhere, and their tokens stop working in every organisation.",
+      "unblock": "Unblock"
+    },
+    "log": {
+      "title": "Log",
+      "text": "What the people who run this server did. What concerns an organisation stands in its own audit log too.",
+      "none": "Nothing was done yet.",
+      "what": "What happened",
+      "who": "Who",
+      "from": "From",
+      "when": "When"
+    }
   }
 }

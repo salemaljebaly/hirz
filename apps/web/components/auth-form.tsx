@@ -15,6 +15,7 @@ const known = [
   "INVALID_BACKUP_CODE",
   "too_many_requests",
   "INVITATION_NEEDED",
+  "BLOCKED",
   "INVALID_PASSWORD",
 ] as const;
 

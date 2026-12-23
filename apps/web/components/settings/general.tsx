@@ -5,11 +5,13 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Copy } from "@/components/ui/copy";
+import { Confirm } from "@/components/ui/dialog";
 import { Field, Input, Textarea, Toggle } from "@/components/ui/field";
 import { Code, Setting } from "@/components/ui/parts";
 import { Select } from "@/components/ui/select";
 import { say } from "@/components/ui/toast";
 import { Advanced, MoreOptions, useAdvanced } from "@/lib/advanced";
+import { startAt } from "@/lib/after-sign-in";
 import { useApi, useChange } from "@/lib/api";
 import { useDates } from "@/lib/format";
 import { useSession } from "@/lib/session";
@@ -155,8 +157,40 @@ export function GeneralSettings() {
       </form>
       {can("organization.create-sub") && <SubOrganizations />}
       {can("audit.read") && <Failed />}
+      {can("organization.delete") && <Close />}
       <MoreOptions what={t("moreWhat")} />
     </>
+  );
+}
+
+function Close() {
+  const t = useTranslations("settings.close");
+  const { organization } = useSession();
+  const [asked, setAsked] = useState(false);
+  const close = useChange(contract.organizations.close, { onDone: () => startAt("/welcome") });
+  return (
+    <Setting
+      title={t("title")}
+      description={t("text")}
+      footer={
+        <Button look="danger" size="sm" onClick={() => setAsked(true)}>
+          {t("title")}
+        </Button>
+      }
+    >
+      {asked && (
+        <Confirm
+          open
+          onClose={() => setAsked(false)}
+          title={t("title")}
+          description={t("sure")}
+          action={t("title")}
+          type={organization.name}
+          busy={close.isPending}
+          onConfirm={() => close.mutate({ body: { name: organization.name } })}
+        />
+      )}
+    </Setting>
   );
 }
 

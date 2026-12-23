@@ -16,6 +16,7 @@ import { and, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { asSystem } from "../../core/as-system";
 import type { Context, Services } from "../../core/context";
 import { notFound, Refusal } from "../../core/errors";
+import { inUse } from "../../core/server-people";
 import { connectionFor, reasonOf, serviceOf } from "../connections";
 import { adminsOf, inform } from "../notices";
 import type { Environment } from "../secrets/places";
@@ -359,7 +360,7 @@ async function remember(
   });
 }
 
-const free = or(isNull(syncs.busyUntil), lt(syncs.busyUntil, sql`now()`));
+const free = and(or(isNull(syncs.busyUntil), lt(syncs.busyUntil, sql`now()`)), inUse(sql`${syncs.orgId}`));
 /** Runs one sync until nothing that it reads has changed in the meantime. */
 export async function runSync(services: Services, { id, check = false }: { id: string; check?: boolean }) {
   const { system } = services;

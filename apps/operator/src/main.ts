@@ -1,6 +1,7 @@
 import { environment } from "@hirz/config";
 import { isOpen } from "@hirz/contracts";
 import { z } from "zod";
+import { version } from "../../../package.json";
 import { ownCertificate } from "./certificate";
 import { controller } from "./controller";
 import { serveProvider } from "./csi";
@@ -30,7 +31,7 @@ const Settings = z.object({
   HIRZ_HOOK: z.string().default("hirz-operator"),
   POD_NAMESPACE: z.string().default("hirz"),
   HIRZ_SOCKET: z.string().default("/provider/hirz.sock"),
-  HIRZ_VERSION: z.string().default("0.0.0"),
+  HIRZ_VERSION: z.string().default(version),
 });
 const log = (text: string) => console.log(`${new Date().toISOString()} ${text}`);
 
