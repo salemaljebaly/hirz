@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, Fragment, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Copy } from "@/components/ui/copy";
-import { Confirm, Dialog, DialogActions } from "@/components/ui/dialog";
+import { Confirm, Dialog, DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input, Textarea, Toggle } from "@/components/ui/field";
 import { Badge, Code, Notice, Skeleton } from "@/components/ui/parts";
 import { Select } from "@/components/ui/select";
@@ -51,7 +51,7 @@ export function CertificateDetails({ id, onClose }: { id: string; onClose: () =>
       <StopDelivery of={ask.stop} onClose={back} />
     );
   return (
-    <Dialog open wide onClose={onClose} title={<bdi className="break-all">{data?.name ?? "…"}</bdi>}>
+    <Drawer open wide onClose={onClose} title={<bdi className="break-all">{data?.name ?? "…"}</bdi>}>
       {error && !data ? (
         <Notice tone="bad">{text(error)}</Notice>
       ) : data ? (
@@ -59,7 +59,7 @@ export function CertificateDetails({ id, onClose }: { id: string; onClose: () =>
       ) : (
         <Skeleton className="h-64 rounded-lg" />
       )}
-    </Dialog>
+    </Drawer>
   );
 }
 

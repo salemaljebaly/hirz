@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CopyBlock } from "@/components/ui/copy";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { DialogActions, Drawer } from "@/components/ui/dialog";
 import { DurationSelect, useLasts } from "@/components/ui/duration";
 import { Field } from "@/components/ui/field";
 import { Notice } from "@/components/ui/parts";
@@ -36,7 +36,7 @@ export function GetLease({ secret, onClose }: { secret: DynamicSecret; onClose: 
   };
   if (leased)
     return (
-      <Dialog
+      <Drawer
         open
         wide
         onClose={onClose}
@@ -57,10 +57,10 @@ export function GetLease({ secret, onClose }: { secret: DynamicSecret; onClose: 
             </Button>
           </div>
         </div>
-      </Dialog>
+      </Drawer>
     );
   return (
-    <Dialog open onClose={onClose} title={t("getTitle", { name: secret.name })} description={t("getText")}>
+    <Drawer open onClose={onClose} title={t("getTitle", { name: secret.name })} description={t("getText")}>
       <form
         className="grid gap-4"
         onSubmit={(event) => {
@@ -83,7 +83,7 @@ export function GetLease({ secret, onClose }: { secret: DynamicSecret; onClose: 
           </Button>
         </DialogActions>
       </form>
-    </Dialog>
+    </Drawer>
   );
 }
 
@@ -91,12 +91,12 @@ export function GetLease({ secret, onClose }: { secret: DynamicSecret; onClose: 
 export function TrustKey({ publicKey, onClose }: { publicKey: string; onClose: () => void }) {
   const t = useTranslations("dynamic");
   return (
-    <Dialog open wide onClose={onClose} title={t("trust")} description={t("trustText")}>
+    <Drawer open wide onClose={onClose} title={t("trust")} description={t("trustText")}>
       <div className="grid gap-4">
         <CopyBlock value={publicKey} />
         <p className="text-muted">{t("trustThen")}</p>
         <CopyBlock value="TrustedUserCAKeys /etc/ssh/hirz-ca.pub" />
       </div>
-    </Dialog>
+    </Drawer>
   );
 }

@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useDeferredValue, useState } from "react";
 import { Streams } from "@/components/audit/streams";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Drawer } from "@/components/ui/dialog";
 import { Menu, MenuLink } from "@/components/ui/menu";
 import { Badge, Code, Empty, Page, type Tone } from "@/components/ui/parts";
 import { Select } from "@/components/ui/select";
@@ -193,7 +193,7 @@ function Events() {
         ]}
       />
       {open && (
-        <Dialog
+        <Drawer
           open
           wide
           onClose={() => setOpen(undefined)}
@@ -227,7 +227,7 @@ function Events() {
               {JSON.stringify(open.details, null, 2)}
             </pre>
           )}
-        </Dialog>
+        </Drawer>
       )}
     </>
   );

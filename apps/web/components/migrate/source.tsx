@@ -149,7 +149,7 @@ export function MoveFrom({
           <SourcePicker key={connection} {...{ kind, field }} connection={connection!} onChange={set} {...rest} />
         )}
       />
-      <div className="grid gap-4 border-t border-line pt-5 sm:grid-cols-2">
+      <div className="fields border-t border-line pt-5">
         <Field label={t("into")}>
           <Select
             label={t("into")}

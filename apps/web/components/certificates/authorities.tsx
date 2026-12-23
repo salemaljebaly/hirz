@@ -19,7 +19,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button, IconButton } from "@/components/ui/button";
 import { CopyBlock } from "@/components/ui/copy";
-import { Confirm, Dialog, DialogActions } from "@/components/ui/dialog";
+import { Confirm, Dialog, DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Toggle } from "@/components/ui/field";
 import { Menu, MenuItem, MenuSeparator } from "@/components/ui/menu";
 import { Badge, Code, Empty, Skeleton } from "@/components/ui/parts";
@@ -331,7 +331,7 @@ function Trust({ of: one, onClose }: { of: Authority; onClose: () => void }) {
     windows: `Import-Certificate -FilePath ${file} -CertStoreLocation Cert:\\LocalMachine\\Root`,
   };
   return (
-    <Dialog open wide onClose={onClose} title={t("trust")} description={t("trustText")}>
+    <Drawer open wide onClose={onClose} title={t("trust")} description={t("trustText")}>
       {!now ? (
         <Skeleton className="h-40 rounded-lg" />
       ) : (
@@ -362,7 +362,7 @@ function Trust({ of: one, onClose }: { of: Authority; onClose: () => void }) {
           </div>
         </div>
       )}
-    </Dialog>
+    </Drawer>
   );
 }
 const rootOf = ({ certificate, chain }: Answer<typeof contract.authorities.get>["versions"][number]) =>

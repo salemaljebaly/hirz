@@ -4,7 +4,7 @@ import { PencilLine } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
 import { say } from "@/components/ui/toast";
 import { fieldProblem, useChange } from "@/lib/api";
@@ -54,7 +54,7 @@ function EditAlerts({ onClose }: { onClose: () => void }) {
   };
   const problem = wrong ? t("badDays") : fieldProblem(update.error, "certificateAlerts");
   return (
-    <Dialog open onClose={onClose} title={t("title")}>
+    <Drawer open onClose={onClose} title={t("title")}>
       <form onSubmit={submit} className="grid gap-4">
         <Field label={t("days")} hint={t("daysHint")} error={problem}>
           <Input value={given} onChange={(event) => setGiven(event.target.value)} dir="ltr" inputMode="numeric" />
@@ -65,6 +65,6 @@ function EditAlerts({ onClose }: { onClose: () => void }) {
           </Button>
         </DialogActions>
       </form>
-    </Dialog>
+    </Drawer>
   );
 }

@@ -9,7 +9,7 @@ import { useKindName } from "@/components/machines/kinds";
 import { SharedSettings } from "@/components/machines/shared-settings";
 import { AttributesField, readAttributes } from "@/components/ui/attributes";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
 import { Badge, Empty, Page } from "@/components/ui/parts";
 import { Select } from "@/components/ui/select";
@@ -144,7 +144,7 @@ function NewMachine({ onClose }: { onClose: () => void }) {
     create.mutate({ body: { name, role, attributes: readAttributes(attributes) } });
   };
   return (
-    <Dialog open onClose={onClose} title={t("new")} description={t("newText")}>
+    <Drawer open onClose={onClose} title={t("new")} description={t("newText")}>
       <form onSubmit={submit} className="grid gap-4">
         <Field label={common("name")}>
           <Input name="name" required maxLength={100} placeholder={t("namePlaceholder")} autoFocus />
@@ -166,6 +166,6 @@ function NewMachine({ onClose }: { onClose: () => void }) {
           </Button>
         </DialogActions>
       </form>
-    </Dialog>
+    </Drawer>
   );
 }

@@ -4,7 +4,7 @@ import { Download, Equal, EyeOff, Minus, PencilLine, Play, Plus } from "lucide-r
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Confirm, Dialog, DialogActions } from "@/components/ui/dialog";
+import { Confirm, DialogActions, Drawer } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/field";
 import { Badge, Notice, Skeleton, type Tone } from "@/components/ui/parts";
 import { say } from "@/components/ui/toast";
@@ -47,7 +47,7 @@ export function SyncPlan({ sync, onClose }: { sync: Sync; onClose: () => void })
   const writes = data ? data.counts.create + data.counts.update + data.counts.delete : 0;
   const unsure = data?.changes.some(({ reason }) => reason === "cannot-tell");
   return (
-    <Dialog open wide onClose={onClose} title={t("title", { name: title })} description={t("text")}>
+    <Drawer open wide onClose={onClose} title={t("title", { name: title })} description={t("text")}>
       <div className="grid gap-4">
         {!!(plan.error ?? start.error) && (
           <Notice
@@ -141,7 +141,7 @@ export function SyncPlan({ sync, onClose }: { sync: Sync; onClose: () => void })
       <span className="sr-only" role="status">
         {data ? common("done") : ""}
       </span>
-    </Dialog>
+    </Drawer>
   );
 }
 

@@ -58,7 +58,7 @@ export function OptionFields({
   return (
     <Advanced used={used}>
       <div className="grid gap-4 rounded-xl border border-line p-4">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="fields">
           {(["prefix", "suffix"] as const).map((name) => (
             <Field key={name} label={t(name)} hint={t(`${name}Hint`)}>
               <Input

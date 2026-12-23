@@ -6,7 +6,7 @@ import { useState } from "react";
 import { KindForm } from "@/components/kind-form";
 import { Button, IconButton } from "@/components/ui/button";
 import { CopyBlock } from "@/components/ui/copy";
-import { Confirm, Dialog } from "@/components/ui/dialog";
+import { Confirm, Dialog, Drawer } from "@/components/ui/dialog";
 import { Checkbox, Field, Input } from "@/components/ui/field";
 import { Menu, MenuItem, MenuSeparator } from "@/components/ui/menu";
 import { Badge, Empty, Notice, Skeleton } from "@/components/ui/parts";
@@ -175,7 +175,7 @@ function HookForm({
   const toggle = (list: string[], one: string) =>
     list.includes(one) ? list.filter((other) => other !== one) : [...list, one];
   return (
-    <Dialog open wide onClose={onClose} title={current?.name ?? t("new")} description={t("newText")}>
+    <Drawer open wide onClose={onClose} title={current?.name ?? t("new")} description={t("newText")}>
       <KindForm
         kinds={webhookSettings}
         kindName={(kind) => t(`names.${kind}`)}
@@ -249,7 +249,7 @@ function HookForm({
           </>
         )}
       </KindForm>
-    </Dialog>
+    </Drawer>
   );
 }
 
@@ -263,7 +263,7 @@ function Tries({ hook, onClose }: { hook: Hook; onClose: () => void }) {
   const { data } = useApi(contract.webhooks.tries, place, { refetchInterval: 5000 });
   const replay = useChange(contract.webhooks.replay, { onDone: () => say(t("replaying")) });
   return (
-    <Dialog open wide onClose={onClose} title={hook.name} description={t("triesText")}>
+    <Drawer open wide onClose={onClose} title={hook.name} description={t("triesText")}>
       {!data ? (
         <Skeleton className="h-32 rounded-lg" />
       ) : !data.items.length ? (
@@ -293,7 +293,7 @@ function Tries({ hook, onClose }: { hook: Hook; onClose: () => void }) {
           ))}
         </ul>
       )}
-    </Dialog>
+    </Drawer>
   );
 }
 

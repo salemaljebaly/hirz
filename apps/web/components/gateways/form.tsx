@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CopyBlock } from "@/components/ui/copy";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
 import { Code } from "@/components/ui/parts";
 import { useChange } from "@/lib/api";
@@ -24,7 +24,7 @@ export function GatewayForm({
   const create = useChange(contract.gateways.create, { onDone: (made) => onMade?.(made) });
   const update = useChange(contract.gateways.update, { onDone: onClose });
   return (
-    <Dialog open onClose={onClose} title={current ? t("rename") : t("new")} description={!current && t("newText")}>
+    <Drawer open onClose={onClose} title={current ? t("rename") : t("new")} description={!current && t("newText")}>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -41,7 +41,7 @@ export function GatewayForm({
           </Button>
         </DialogActions>
       </form>
-    </Dialog>
+    </Drawer>
   );
 }
 
@@ -51,7 +51,7 @@ export function StartGateway({ token, onClose }: { token: string; onClose: () =>
   const common = useTranslations("common");
   const settings = `-e HIRZ_URL=${location.origin} -e HIRZ_GATEWAY_TOKEN=${token}`;
   return (
-    <Dialog open wide onClose={onClose} title={t("start")} description={t("startText")}>
+    <Drawer open wide onClose={onClose} title={t("start")} description={t("startText")}>
       <div className="grid gap-4">
         <Field label={t("asProgram")}>
           <CopyBlock
@@ -70,6 +70,6 @@ export function StartGateway({ token, onClose }: { token: string; onClose: () =>
           </Button>
         </div>
       </div>
-    </Dialog>
+    </Drawer>
   );
 }

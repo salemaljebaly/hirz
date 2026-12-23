@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { WithConnection } from "@/components/connections/with-connection";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { DialogActions, Drawer } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/field";
 import { Badge, Notice, Skeleton } from "@/components/ui/parts";
 import { SearchBox } from "@/components/ui/table";
@@ -18,7 +18,7 @@ const most = 100;
 export function AddRepositories({ onClose }: { onClose: () => void }) {
   const t = useTranslations("leaks");
   return (
-    <Dialog open onClose={onClose} title={t("add")} description={t("addText")}>
+    <Drawer open onClose={onClose} title={t("add")} description={t("addText")}>
       <WithConnection title="GitHub, GitLab, Bitbucket" needed={repositoryKinds}>
         {({ connection, field, another }) => (
           <Choices key={connection} connection={connection} onClose={onClose}>
@@ -27,7 +27,7 @@ export function AddRepositories({ onClose }: { onClose: () => void }) {
           </Choices>
         )}
       </WithConnection>
-    </Dialog>
+    </Drawer>
   );
 }
 

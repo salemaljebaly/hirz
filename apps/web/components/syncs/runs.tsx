@@ -1,7 +1,7 @@
 "use client";
 import { contract } from "@hirz/contracts";
 import { useTranslations } from "next-intl";
-import { Dialog } from "@/components/ui/dialog";
+import { Drawer } from "@/components/ui/dialog";
 import { Badge, Skeleton } from "@/components/ui/parts";
 import { useApi } from "@/lib/api";
 import { useDates } from "@/lib/format";
@@ -18,7 +18,7 @@ export function SyncRuns({ sync, onClose }: { sync: Sync; onClose: () => void })
   const project = useProject();
   const { data } = useApi(contract.syncs.runs, { project: project.slug, sync: sync.id }, { refetchInterval: 5000 });
   return (
-    <Dialog open wide onClose={onClose} title={sync.name} description={t("runsText")}>
+    <Drawer open wide onClose={onClose} title={sync.name} description={t("runsText")}>
       {!data ? (
         <Skeleton className="h-32 rounded-lg" />
       ) : !data.items.length ? (
@@ -53,6 +53,6 @@ export function SyncRuns({ sync, onClose }: { sync: Sync; onClose: () => void })
           ))}
         </ul>
       )}
-    </Dialog>
+    </Drawer>
   );
 }

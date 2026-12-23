@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { Advanced, MoreOptions } from "@/lib/advanced";
@@ -61,7 +61,7 @@ export function AskForAccess({
     });
   };
   return (
-    <Dialog open onClose={onClose} title={t("ask")} description={t("askText")}>
+    <Drawer open onClose={onClose} title={t("ask")} description={t("askText")}>
       <form onSubmit={submit} className="grid gap-4">
         {!given && (
           <Field label={t("project")}>
@@ -77,7 +77,7 @@ export function AskForAccess({
             />
           </Field>
         )}
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="fields">
           <Field label={t("environment")}>
             <Select
               label={t("environment")}
@@ -114,7 +114,7 @@ export function AskForAccess({
           <Textarea name="reason" required minLength={3} maxLength={500} />
         </Field>
         <Advanced used={!!first && first.path !== "/"}>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="fields">
             <Field label={t("folder")} hint={t("folderHint")}>
               <Input name="path" defaultValue={first?.path ?? "/"} dir="ltr" className="font-mono text-[13px]" />
             </Field>
@@ -130,6 +130,6 @@ export function AskForAccess({
           </Button>
         </DialogActions>
       </form>
-    </Dialog>
+    </Drawer>
   );
 }

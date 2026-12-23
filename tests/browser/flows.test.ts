@@ -29,7 +29,8 @@ test("a new person signs up, names an organisation, makes a project and pastes a
   await page.evaluate(() =>
     navigator.clipboard.writeText("# db\nDATABASE_URL='postgres://x y'\nAPI_KEY=abc123\nMULTI=\"a\\nb\"\n"),
   );
-  await page.getByLabel("Name").first().focus();
+  // The page behind has a box to find something by name.
+  await page.getByRole("dialog").getByLabel("Name", { exact: true }).first().focus();
   await page.keyboard.press("Control+V");
   await page.getByRole("button", { name: "Add 3 secrets" }).click();
   await page.getByRole("rowheader", { name: "DATABASE_URL" }).waitFor();

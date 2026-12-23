@@ -16,7 +16,7 @@ import { type Principal, usePrincipals } from "@/components/people/principals";
 import { SourceField } from "@/components/source-field";
 import { Button } from "@/components/ui/button";
 import { CopyBlock } from "@/components/ui/copy";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { Gallery, type Tile } from "@/components/ui/gallery";
 import { Notice } from "@/components/ui/parts";
@@ -210,17 +210,17 @@ export function ServiceForm({ current, onClose }: { current?: AgentService; onCl
   const title = picked && (isTemplate(picked) ? agentServiceTemplates[picked].title : agentServiceKinds[picked].title);
   if (hookKey)
     return (
-      <Dialog open onClose={onClose} title={t("hookKey")} description={t("hookKeyText")}>
+      <Drawer open onClose={onClose} title={t("hookKey")} description={t("hookKeyText")}>
         <CopyBlock value={hookKey} />
         <div className="mt-6 flex justify-end">
           <Button look="primary" onClick={onClose}>
             {t("copied")}
           </Button>
         </div>
-      </Dialog>
+      </Drawer>
     );
   return (
-    <Dialog
+    <Drawer
       open
       wide
       onClose={onClose}
@@ -238,7 +238,7 @@ export function ServiceForm({ current, onClose }: { current?: AgentService; onCl
       ) : (
         <Gallery label={t("findService")} tiles={tiles} onPick={setPicked} />
       )}
-    </Dialog>
+    </Drawer>
   );
 }
 
@@ -313,7 +313,7 @@ function Details({
   return (
     <form onSubmit={submit} className="grid gap-4">
       {!!error && <Notice tone="bad">{text(error)}</Notice>}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="fields">
         <Field label={common("name")} hint={t("serviceNameHint")}>
           <Input
             value={name}
@@ -364,7 +364,7 @@ function Details({
         </>
       )}
       {!web && kind !== "ssh" && source("password", t("password"), kind !== "redis")}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="fields">
         {kind === "http" && (
           <Field label={t("may")}>
             <Select
@@ -404,7 +404,7 @@ function Details({
         />
       )}
       <Advanced used={!!draft.paths || !!draft.hook || !!draft.ca || draft.tls === "off"}>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="fields">
           {web && draft.type === "bearer" && typed("header", t("header"), { required: true })}
           {web && draft.type === "bearer" && typed("prefix", t("prefix"), { hint: t("prefixHint") })}
           {kind === "http" && typed("paths", t("paths"), { hint: t("pathsHint"), many: true })}

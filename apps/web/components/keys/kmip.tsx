@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 import { Button, IconButton } from "@/components/ui/button";
 import { CopyBlock } from "@/components/ui/copy";
-import { Confirm, Dialog, DialogActions } from "@/components/ui/dialog";
+import { Confirm, DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input, Textarea, Toggle } from "@/components/ui/field";
 import { Menu, MenuItem, MenuSeparator } from "@/components/ui/menu";
 import { Badge, Code, Notice } from "@/components/ui/parts";
@@ -153,7 +153,7 @@ function ClientForm({
     else create.mutate({ ...place, body: { name: String(form.get("name")), ...request } });
   };
   return (
-    <Dialog
+    <Drawer
       open
       onClose={onClose}
       title={client ? t("renewTitle", { name: client.name }) : t("new")}
@@ -184,7 +184,7 @@ function ClientForm({
           </Button>
         </DialogActions>
       </form>
-    </Dialog>
+    </Drawer>
   );
 }
 
@@ -197,7 +197,7 @@ function Files({ of: issued, onClose }: { of: Issued; onClose: () => void }) {
   const [own, authority] = [`${slug}.pem`, "hirz-kmip-authority.pem"];
   const [host = "", port = ""] = issued.address?.split(/:(?=\d+$)/) ?? [];
   return (
-    <Dialog open wide onClose={onClose} title={t("filesTitle", { name: issued.name })} description={t("filesText")}>
+    <Drawer open wide onClose={onClose} title={t("filesTitle", { name: issued.name })} description={t("filesText")}>
       <div className="grid gap-4">
         <div className="flex flex-wrap gap-2">
           <Button
@@ -229,7 +229,7 @@ function Files({ of: issued, onClose }: { of: Issued; onClose: () => void }) {
           <Button onClick={onClose}>{common("done")}</Button>
         </div>
       </div>
-    </Dialog>
+    </Drawer>
   );
 }
 

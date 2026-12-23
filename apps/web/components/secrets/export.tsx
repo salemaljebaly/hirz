@@ -4,7 +4,7 @@ import { type Format, formats, print } from "@hirz/formats";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { DialogActions, Drawer } from "@/components/ui/dialog";
 import { Checkbox, Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { complain } from "@/components/ui/toast";
@@ -48,7 +48,7 @@ export function ExportFile({ onClose }: { onClose: () => void }) {
     }
   };
   return (
-    <Dialog open onClose={onClose} title={t("title")} description={t("text")}>
+    <Drawer open onClose={onClose} title={t("title")} description={t("text")}>
       <div className="grid gap-4">
         <Field label={t("environment")}>
           <Select
@@ -73,6 +73,6 @@ export function ExportFile({ onClose }: { onClose: () => void }) {
           {t("action")}
         </Button>
       </DialogActions>
-    </Dialog>
+    </Drawer>
   );
 }

@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { ServicePicker } from "@/components/connections/service-picker";
 import { WithConnection } from "@/components/connections/with-connection";
-import { KindDialog } from "@/components/kind-dialog";
+import { KindDrawer } from "@/components/kind-drawer";
 import { PlaceFields, usePlace } from "@/components/place-fields";
 import { SettingsFields, useSettingsForm } from "@/components/settings-form";
 import { Button } from "@/components/ui/button";
@@ -29,7 +29,7 @@ export const usualTimes = [300, 900, 1800, hour, 4 * hour, 8 * hour, 24 * hour, 
 export function DynamicForm({ current = null, ...rest }: Props) {
   const t = useTranslations("dynamic");
   return (
-    <KindDialog
+    <KindDrawer
       kinds={dynamicKinds}
       current={current}
       titles={{
@@ -49,7 +49,7 @@ export function DynamicForm({ current = null, ...rest }: Props) {
           details({ connection: null })
         );
       }}
-    </KindDialog>
+    </KindDrawer>
   );
 }
 
@@ -95,7 +95,7 @@ function Details({
   return (
     <form onSubmit={submit} className="grid gap-4">
       {!!error && <Notice tone="bad">{text(error)}</Notice>}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="fields">
         <Field label={common("name")} hint={t("nameHint")}>
           <Input
             name="name"
@@ -128,7 +128,7 @@ function Details({
           ) : null
         }
       />
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="fields">
         <Field label={t("usual")} hint={t("usualHint")}>
           <DurationSelect
             label={t("usual")}

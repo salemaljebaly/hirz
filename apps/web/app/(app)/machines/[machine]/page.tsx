@@ -6,11 +6,11 @@ import { useParams, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 import { useKindName } from "@/components/machines/kinds";
-import { MethodDialog } from "@/components/machines/method";
+import { MethodDrawer } from "@/components/machines/method";
 import { AttributesField, readAttributes } from "@/components/ui/attributes";
 import { Button, IconButton } from "@/components/ui/button";
 import { Copy, CopyBlock } from "@/components/ui/copy";
-import { Confirm, Dialog, DialogActions } from "@/components/ui/dialog";
+import { Confirm, Dialog, DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input, Toggle } from "@/components/ui/field";
 import { Badge, Code, Empty, Notice, Page, Setting, Skeleton } from "@/components/ui/parts";
 import { Select } from "@/components/ui/select";
@@ -235,7 +235,7 @@ function Details({ machine }: { machine: Machine }) {
       )}
       <MoreOptions what={t("moreMachine")} />
       {method && (
-        <MethodDialog
+        <MethodDrawer
           machine={machine}
           method={machine.signIn.find((m) => m.kind === method) ?? null}
           onClose={() => setMethod(undefined)}
@@ -293,7 +293,7 @@ function Rights({ machine }: { machine: Machine }) {
           </Button>
         }
       >
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="fields">
           <Field label={t("role")} hint={t("roleHint")}>
             <Select
               label={t("role")}
@@ -336,13 +336,13 @@ function NewSecret({ machine, onClose }: { machine: Machine; onClose: () => void
       </Dialog>
     );
   return (
-    <Dialog open onClose={onClose} title={t("newSecret")}>
+    <Drawer open onClose={onClose} title={t("newSecret")}>
       <form onSubmit={submit} className="grid gap-4">
         <Field label={t("label")} optional={common("optional")}>
           <Input name="label" maxLength={100} />
         </Field>
         <Advanced>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="fields">
             <Field label={t("days")} optional={common("optional")}>
               <Input name="days" type="number" min={1} max={3650} dir="ltr" />
             </Field>
@@ -358,7 +358,7 @@ function NewSecret({ machine, onClose }: { machine: Machine; onClose: () => void
           </Button>
         </DialogActions>
       </form>
-    </Dialog>
+    </Drawer>
   );
 }
 
@@ -372,7 +372,7 @@ function NewToken({ machine, onClose }: { machine: Machine; onClose: () => void 
     create.mutate({ machine: machine.id, body: { name: given.name!, days: Number(given.days) } });
   };
   return (
-    <Dialog
+    <Drawer
       open
       wide={!!create.data}
       onClose={onClose}
@@ -402,6 +402,6 @@ function NewToken({ machine, onClose }: { machine: Machine; onClose: () => void 
           </DialogActions>
         </form>
       )}
-    </Dialog>
+    </Drawer>
   );
 }

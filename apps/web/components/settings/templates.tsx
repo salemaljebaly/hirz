@@ -4,7 +4,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 import { Button, IconButton } from "@/components/ui/button";
-import { Confirm, Dialog, DialogActions } from "@/components/ui/dialog";
+import { Confirm, DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
 import { Badge, Setting } from "@/components/ui/parts";
 import { RecordCard } from "@/components/ui/record";
@@ -83,7 +83,7 @@ function NewTemplate({ onClose }: { onClose: () => void }) {
     if (project) create.mutate({ body: { name: form.name!, description: form.description ?? "", project } });
   };
   return (
-    <Dialog open onClose={onClose} title={t("new")} description={t("newText")}>
+    <Drawer open onClose={onClose} title={t("new")} description={t("newText")}>
       <form onSubmit={submit} className="grid gap-4">
         <Field label={t("project")}>
           <Select
@@ -106,6 +106,6 @@ function NewTemplate({ onClose }: { onClose: () => void }) {
           </Button>
         </DialogActions>
       </form>
-    </Dialog>
+    </Drawer>
   );
 }

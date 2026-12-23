@@ -3,7 +3,7 @@ import { type AccountKind, type Answer, accountKinds, contract } from "@hirz/con
 import { useTranslations } from "next-intl";
 import { type FormEvent, useRef, useState } from "react";
 import { WayChoice } from "@/components/connections/connect";
-import { KindDialog } from "@/components/kind-dialog";
+import { KindDrawer } from "@/components/kind-drawer";
 import { PlaceFields, usePlace } from "@/components/place-fields";
 import { SettingsFields, useSettingsForm } from "@/components/settings-form";
 import { Button } from "@/components/ui/button";
@@ -24,7 +24,7 @@ type Props = { current?: Account; start?: AccountStart; onClose: () => void };
 export function AccountForm({ current, start, onClose }: Props) {
   const t = useTranslations("accounts");
   return (
-    <KindDialog
+    <KindDrawer
       kinds={accountKinds}
       current={current ?? start ?? null}
       titles={{
@@ -34,7 +34,7 @@ export function AccountForm({ current, start, onClose }: Props) {
       onClose={onClose}
     >
       {(kind) => <Details {...{ kind, onClose }} {...(current && { current })} {...(start && { start })} />}
-    </KindDialog>
+    </KindDrawer>
   );
 }
 
@@ -117,7 +117,7 @@ function Details({ kind, current, start, onClose }: Props & { kind: AccountKind 
   return (
     <form onSubmit={submit} className="grid gap-4">
       {!!error && <Notice tone="bad">{text(error)}</Notice>}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="fields">
         <Field label={common("name")} hint={t("nameHint")}>
           <Input
             name="name"

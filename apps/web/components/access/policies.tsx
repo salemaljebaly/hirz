@@ -4,7 +4,7 @@ import { Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 import { Button, IconButton } from "@/components/ui/button";
-import { Confirm, Dialog, DialogActions } from "@/components/ui/dialog";
+import { Confirm, DialogActions, Drawer } from "@/components/ui/dialog";
 import { Checkbox, Field, Input, Toggle } from "@/components/ui/field";
 import { Badge, Code, Empty } from "@/components/ui/parts";
 import { Select } from "@/components/ui/select";
@@ -103,7 +103,7 @@ export function Policies() {
             : []),
         ]}
       />
-      {open && <PolicyDialog policy={open === "new" ? null : open} onClose={() => setOpen(undefined)} />}
+      {open && <PolicyDrawer policy={open === "new" ? null : open} onClose={() => setOpen(undefined)} />}
       {deleting && (
         <Confirm
           open
@@ -121,7 +121,7 @@ export function Policies() {
 
 const autoKinds = ["none", "pagerduty", "jira", "servicenow", "webhook"] as const;
 
-function PolicyDialog({ policy, onClose }: { policy: Policy | null; onClose: () => void }) {
+function PolicyDrawer({ policy, onClose }: { policy: Policy | null; onClose: () => void }) {
   const t = useTranslations("policies");
   const common = useTranslations("common");
   const project = useProject();
@@ -166,10 +166,10 @@ function PolicyDialog({ policy, onClose }: { policy: Policy | null; onClose: () 
   };
   const everywhere = environments.includes("*");
   return (
-    <Dialog open wide onClose={onClose} title={policy?.name ?? t("new")} description={t("text")}>
+    <Drawer open wide onClose={onClose} title={policy?.name ?? t("new")} description={t("text")}>
       <form onSubmit={submit} className="grid gap-5">
         <fieldset disabled={!manage} className="contents">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="fields">
             <Field label={common("name")}>
               <Input name="name" defaultValue={policy?.name ?? t("usualName")} required maxLength={100} />
             </Field>
@@ -205,7 +205,7 @@ function PolicyDialog({ policy, onClose }: { policy: Policy | null; onClose: () 
           <Steps steps={steps} onChange={setSteps} />
           <Toggle label={t("glass")} hint={t("glassHint")} checked={breakGlass} onCheckedChange={setBreakGlass} />
           <Advanced used={!!policy?.auto || !!policy?.maxHours || (!!policy && policy.path !== "/**")}>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="fields">
               <Field label={t("path")} hint={t("pathHint")}>
                 <Input name="path" defaultValue={policy?.path ?? "/**"} dir="ltr" className="font-mono text-[13px]" />
               </Field>
@@ -231,7 +231,7 @@ function PolicyDialog({ policy, onClose }: { policy: Policy | null; onClose: () 
               />
             </Field>
             {auto !== "none" && (
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="fields">
                 {auto === "pagerduty" ? (
                   <Field label={t("schedule")}>
                     <Input
@@ -289,6 +289,6 @@ function PolicyDialog({ policy, onClose }: { policy: Policy | null; onClose: () 
           )}
         </DialogActions>
       </form>
-    </Dialog>
+    </Drawer>
   );
 }

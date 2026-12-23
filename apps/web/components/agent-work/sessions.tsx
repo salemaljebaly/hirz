@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useDeferredValue, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Confirm, Dialog } from "@/components/ui/dialog";
+import { Confirm, Drawer } from "@/components/ui/dialog";
 import { Badge, Code, Empty, type Tone } from "@/components/ui/parts";
 import { Select } from "@/components/ui/select";
 import { SearchBox, Table } from "@/components/ui/table";
@@ -182,7 +182,7 @@ function Requests({ session, onClose }: { session: Session; onClose: () => void 
   const { data: now } = useApi(contract.agentSessions.get, { session: session.id });
   const { services, expiresAt, endedAt, endedBy } = now ?? session;
   return (
-    <Dialog
+    <Drawer
       open
       wide
       onClose={onClose}
@@ -251,6 +251,6 @@ function Requests({ session, onClose }: { session: Session; onClose: () => void 
           ]}
         />
       </div>
-    </Dialog>
+    </Drawer>
   );
 }

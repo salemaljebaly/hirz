@@ -158,3 +158,43 @@ export async function accessibilityProblems(page: Page) {
 }
 export const sidewaysScroll = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+/** A window over the page. The short notes in the corner have the same role, and a type. */
+export const windows = "[role=dialog]:not([data-type]), [role=alertdialog]:not([data-type])";
+
+/** What is out of order in the form or the question that is open: seen by eye at once, and by no other test. */
+export const formProblems = (page: Page) =>
+  page.evaluate((windows) => {
+    const open = [...document.querySelectorAll<HTMLElement>(windows)].at(-1);
+    if (!open) return ["it is not open"];
+    const found: string[] = [];
+    const seen = (e: Element) => e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().height > 0;
+    const nameOf = (e: Element) =>
+      (e.closest(".field")?.querySelector("label")?.textContent || e.getAttribute("aria-label") || e.textContent || "?")
+        .trim()
+        .slice(0, 40);
+    const fields = [...open.querySelectorAll(".field")].filter(seen).map((field) => {
+      const control = field.querySelector("input:not([type=hidden], [aria-hidden=true]), textarea, [role=combobox]");
+      return { field, top: (control ?? field).getBoundingClientRect().top, box: field.getBoundingClientRect() };
+    });
+    for (const [i, one] of fields.entries())
+      for (const other of fields.slice(i + 1)) {
+        if (one.field.contains(other.field) || one.field.parentElement !== other.field.parentElement) continue;
+        const beside = one.box.right <= other.box.left + 1 || other.box.right <= one.box.left + 1;
+        if (beside && one.box.top < other.box.bottom && other.box.top < one.box.bottom)
+          if (Math.abs(one.top - other.top) > 1)
+            found.push(`not on one line: ${nameOf(one.field)} | ${nameOf(other.field)}`);
+      }
+    const edge = open.getBoundingClientRect();
+    for (const e of open.querySelectorAll("button, input, textarea, label, p, h2, [role=combobox]")) {
+      if (!seen(e) || e.closest("pre, code, table, [aria-hidden=true], .sr-only")) continue;
+      const box = e.getBoundingClientRect();
+      if (box.width > 2 && (box.right > edge.right + 1 || box.left < edge.left - 1))
+        found.push(`outside: ${nameOf(e)}`);
+      if (e.tagName === "BUTTON" && e.scrollWidth > e.clientWidth + 1 && !e.querySelector(".truncate"))
+        found.push(`cut off: ${nameOf(e)}`);
+    }
+    if (document.activeElement?.matches("[data-close]")) found.push("one starts at the button that closes it");
+    if (!open.contains(document.activeElement)) found.push("one starts outside of it");
+    return [...new Set(found)];
+  }, windows);

@@ -3,7 +3,7 @@ import { type Answer, contract } from "@hirz/contracts";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { DialogActions, Drawer } from "@/components/ui/dialog";
 import { Checkbox, Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { say } from "@/components/ui/toast";
@@ -31,7 +31,7 @@ export function Replicate({ onClose }: { onClose: () => void }) {
   const send = (apply: boolean) =>
     run.mutate({ project: project.slug, body: { from, path: place.path, to, overwrite, apply } });
   return (
-    <Dialog open wide onClose={onClose} title={t("title")} description={t("text")}>
+    <Drawer open wide onClose={onClose} title={t("title")} description={t("text")}>
       {plan ? (
         <>
           <Changes changes={plan.changes} />
@@ -77,6 +77,6 @@ export function Replicate({ onClose }: { onClose: () => void }) {
           </DialogActions>
         </>
       )}
-    </Dialog>
+    </Drawer>
   );
 }

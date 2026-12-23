@@ -72,7 +72,7 @@ export function RulesEditor({
               ))}
             </div>
             {placed && (
-              <div className="grid gap-3 border-t border-line pt-3 sm:grid-cols-2">
+              <div className="fields border-t border-line pt-3">
                 {(["environments", "paths", "names", "tags"] as const).map((key) => (
                   <Field key={key} label={t(`only.${key}`)}>
                     <Input

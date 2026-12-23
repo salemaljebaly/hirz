@@ -4,7 +4,7 @@ import { Plus, Trash2, UserMinus, UsersRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 import { Button, IconButton } from "@/components/ui/button";
-import { Confirm, Dialog, DialogActions } from "@/components/ui/dialog";
+import { Confirm, DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
 import { Badge, Empty, Notice } from "@/components/ui/parts";
 import { Select } from "@/components/ui/select";
@@ -97,7 +97,7 @@ export function Groups() {
         ]}
       />
       {making && <NewGroup onClose={() => setMaking(false)} onMade={setOpen} />}
-      {group && <GroupDialog key={group.id} group={group} onClose={() => setOpen(undefined)} />}
+      {group && <GroupDrawer key={group.id} group={group} onClose={() => setOpen(undefined)} />}
       {deleting && (
         <Confirm
           open
@@ -147,7 +147,7 @@ function NewGroup({ onClose, onMade }: { onClose: () => void; onMade: (id: strin
     create.mutate({ body: { name: String(new FormData(event.currentTarget).get("name")), role } });
   };
   return (
-    <Dialog open onClose={onClose} title={t("new")} description={t("emptyText")}>
+    <Drawer open onClose={onClose} title={t("new")} description={t("emptyText")}>
       <form onSubmit={submit} className="grid gap-4">
         <Field label={common("name")}>
           <Input name="name" required maxLength={100} autoFocus />
@@ -161,11 +161,11 @@ function NewGroup({ onClose, onMade }: { onClose: () => void; onMade: (id: strin
           </Button>
         </DialogActions>
       </form>
-    </Dialog>
+    </Drawer>
   );
 }
 
-function GroupDialog({ group, onClose }: { group: Group; onClose: () => void }) {
+function GroupDrawer({ group, onClose }: { group: Group; onClose: () => void }) {
   const t = useTranslations("groups");
   const common = useTranslations("common");
   const text = useErrorText();
@@ -179,7 +179,7 @@ function GroupDialog({ group, onClose }: { group: Group; onClose: () => void }) 
   const remove = useChange(contract.groups.remove);
   const update = useChange(contract.groups.update);
   return (
-    <Dialog open wide onClose={onClose} title={group.name}>
+    <Drawer open wide onClose={onClose} title={group.name}>
       <div className="grid gap-4">
         {group.managedBy && <Notice>{t("managedText")}</Notice>}
         {can("groups.manage") && (
@@ -247,6 +247,6 @@ function GroupDialog({ group, onClose }: { group: Group; onClose: () => void }) 
           ]}
         />
       </div>
-    </Dialog>
+    </Drawer>
   );
 }

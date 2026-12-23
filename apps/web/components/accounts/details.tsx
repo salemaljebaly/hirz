@@ -3,7 +3,7 @@ import { contract } from "@hirz/contracts";
 import { OctagonX } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Drawer } from "@/components/ui/dialog";
 import { Badge, Notice, Skeleton, type Tone } from "@/components/ui/parts";
 import { useApi, useChange, useErrorText } from "@/lib/api";
 import { useDates, useNumbers } from "@/lib/format";
@@ -30,7 +30,7 @@ export function SessionDetails({ id, onClose }: { id: string; onClose: () => voi
   });
   const end = useChange(contract.accountSessions.end);
   return (
-    <Dialog
+    <Drawer
       open
       wide
       onClose={onClose}
@@ -108,6 +108,6 @@ export function SessionDetails({ id, onClose }: { id: string; onClose: () => voi
           )}
         </div>
       )}
-    </Dialog>
+    </Drawer>
   );
 }

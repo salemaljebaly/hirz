@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 import { SettingsFields, useSettingsForm } from "@/components/settings-form";
 import { Button, IconButton } from "@/components/ui/button";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
 import { Empty, Notice } from "@/components/ui/parts";
 import { Table } from "@/components/ui/table";
@@ -79,17 +79,17 @@ export function SharedSettings() {
           },
         ]}
       />
-      {open && <TemplateDialog template={open === "new" ? null : open} onClose={() => setOpen(undefined)} />}
+      {open && <TemplateDrawer template={open === "new" ? null : open} onClose={() => setOpen(undefined)} />}
     </>
   );
 }
 
-function TemplateDialog({ template, onClose }: { template: Template | null; onClose: () => void }) {
+function TemplateDrawer({ template, onClose }: { template: Template | null; onClose: () => void }) {
   const t = useTranslations("machines.shared");
   const machines = useTranslations("machines");
   const [kind, setKind] = useState<MachineKind>(template?.kind ?? "kubernetes");
   return (
-    <Dialog open wide onClose={onClose} title={template?.name ?? t("new")} description={t("text")}>
+    <Drawer open wide onClose={onClose} title={template?.name ?? t("new")} description={t("text")}>
       <div className="grid gap-4">
         {!template && (
           <Field label={machines("kind")}>
@@ -98,7 +98,7 @@ function TemplateDialog({ template, onClose }: { template: Template | null; onCl
         )}
         <TemplateForm key={kind} kind={kind} template={template} onClose={onClose} />
       </div>
-    </Dialog>
+    </Drawer>
   );
 }
 

@@ -2,7 +2,7 @@
 import { contract } from "@hirz/contracts";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Drawer } from "@/components/ui/dialog";
 import { Badge, Skeleton } from "@/components/ui/parts";
 import { useApi, useChange } from "@/lib/api";
 import { useDates } from "@/lib/format";
@@ -17,7 +17,7 @@ export function KeyVersions({ of: key, onClose }: { of: Key; onClose: () => void
   const { data } = useApi(contract.keys.get, place, { refetchInterval: 5000 });
   const change = useChange(contract.keys.version);
   return (
-    <Dialog open wide onClose={onClose} title={key.name} description={t("versionsText")}>
+    <Drawer open wide onClose={onClose} title={key.name} description={t("versionsText")}>
       {!data ? (
         <Skeleton className="h-32 rounded-lg" />
       ) : (
@@ -54,6 +54,6 @@ export function KeyVersions({ of: key, onClose }: { of: Key; onClose: () => void
           ))}
         </ul>
       )}
-    </Dialog>
+    </Drawer>
   );
 }

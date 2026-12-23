@@ -6,7 +6,7 @@ import { useState } from "react";
 import { RightsFields, usualRights } from "@/components/agents/rights";
 import { Button, IconButton } from "@/components/ui/button";
 import { CopyBlock } from "@/components/ui/copy";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
 import { Badge, Empty } from "@/components/ui/parts";
 import { Table } from "@/components/ui/table";
@@ -110,7 +110,7 @@ function Connect({ open, onClose }: { open: boolean; onClose: () => void }) {
     setRights(usualRights);
   };
   return (
-    <Dialog
+    <Drawer
       open={open}
       onClose={close}
       title={create.data ? t("ready") : t("connect")}
@@ -164,6 +164,6 @@ function Connect({ open, onClose }: { open: boolean; onClose: () => void }) {
           )}
         </div>
       )}
-    </Dialog>
+    </Drawer>
   );
 }

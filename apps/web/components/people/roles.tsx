@@ -4,7 +4,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 import { Button, IconButton } from "@/components/ui/button";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
 import { Badge, Empty } from "@/components/ui/parts";
 import { Select } from "@/components/ui/select";
@@ -81,12 +81,12 @@ export function Roles() {
           },
         ]}
       />
-      {open && <RoleDialog role={open === "new" ? null : open} onClose={() => setOpen(undefined)} />}
+      {open && <RoleDrawer role={open === "new" ? null : open} onClose={() => setOpen(undefined)} />}
     </>
   );
 }
 
-function RoleDialog({ role, onClose }: { role: Role | null; onClose: () => void }) {
+function RoleDrawer({ role, onClose }: { role: Role | null; onClose: () => void }) {
   const t = useTranslations("roles");
   const common = useTranslations("common");
   const roleName = useRoleName();
@@ -112,7 +112,7 @@ function RoleDialog({ role, onClose }: { role: Role | null; onClose: () => void 
     create.mutate({ body: { scope, slug, name, description, rules: wanted } });
   };
   return (
-    <Dialog
+    <Drawer
       open
       wide
       onClose={onClose}
@@ -121,7 +121,7 @@ function RoleDialog({ role, onClose }: { role: Role | null; onClose: () => void 
     >
       <form onSubmit={submit} className="grid gap-4">
         {!role?.builtIn && (
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="fields">
             <Field label={common("name")}>
               <Input name="name" defaultValue={role?.name} required maxLength={100} />
             </Field>
@@ -159,6 +159,6 @@ function RoleDialog({ role, onClose }: { role: Role | null; onClose: () => void 
           )}
         </DialogActions>
       </form>
-    </Dialog>
+    </Drawer>
   );
 }

@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useDeferredValue, useState } from "react";
 import { useConnections, WithConnection } from "@/components/connections/with-connection";
 import { Button, IconButton } from "@/components/ui/button";
-import { Confirm, Dialog, DialogActions } from "@/components/ui/dialog";
+import { Confirm, DialogActions, Drawer } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/field";
 import { Badge, Empty, Skeleton, type Tone } from "@/components/ui/parts";
 import { RecordCard } from "@/components/ui/record";
@@ -242,7 +242,7 @@ function NewSearch({ onClose, onDone }: { onClose: () => void; onDone: (id: stri
     },
   });
   return (
-    <Dialog open wide onClose={onClose} title={t("newSearch")} description={t("newSearchText")}>
+    <Drawer open wide onClose={onClose} title={t("newSearch")} description={t("newSearchText")}>
       <WithConnection title={t("placeToSearch")} needed={[...accountSearchKinds]}>
         {({ connection, field, another }) => (
           <form
@@ -263,6 +263,6 @@ function NewSearch({ onClose, onDone }: { onClose: () => void; onDone: (id: stri
           </form>
         )}
       </WithConnection>
-    </Dialog>
+    </Drawer>
   );
 }

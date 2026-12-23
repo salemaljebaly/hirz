@@ -5,7 +5,7 @@ import { FileUp, Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ClipboardEvent, type DragEvent, type FormEvent, useRef, useState } from "react";
 import { Button, IconButton } from "@/components/ui/button";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { DialogActions, Drawer } from "@/components/ui/dialog";
 import { Checkbox, Input, Textarea } from "@/components/ui/field";
 import { Badge, Notice } from "@/components/ui/parts";
 import { complain, say } from "@/components/ui/toast";
@@ -133,7 +133,7 @@ export function AddSecrets({
     }
   };
   return (
-    <Dialog
+    <Drawer
       open
       wide
       onClose={onClose}
@@ -247,6 +247,6 @@ export function AddSecrets({
           </Button>
         </DialogActions>
       </form>
-    </Dialog>
+    </Drawer>
   );
 }

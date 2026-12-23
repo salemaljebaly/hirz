@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CopyBlock } from "@/components/ui/copy";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { Notice, Skeleton } from "@/components/ui/parts";
 import { Tabs } from "@/components/ui/tabs";
@@ -42,7 +42,7 @@ export function TryKey({ of: key, onClose }: { of: Key; onClose: () => void }) {
   const can = Object.entries(works[key.use]).flatMap(([work, action]) => (project.can(action) ? [work as Work] : []));
   const [work, setWork] = useState(can[0]!);
   return (
-    <Dialog open wide onClose={onClose} title={key.name} description={keyFacts(key.kind).title}>
+    <Drawer open wide onClose={onClose} title={key.name} description={keyFacts(key.kind).title}>
       <Tabs
         label={t("try")}
         tabs={can.map((value) => ({ value, title: t(`works.${value}`) }))}
@@ -51,7 +51,7 @@ export function TryKey({ of: key, onClose }: { of: Key; onClose: () => void }) {
       >
         <TryForm key={work} of={key} work={work} onClose={onClose} />
       </Tabs>
-    </Dialog>
+    </Drawer>
   );
 }
 function TryForm({ of: key, work, onClose }: { of: Key; work: Work; onClose: () => void }) {
@@ -143,9 +143,9 @@ export function PublicKey({ of: key, onClose }: { of: Key; onClose: () => void }
   const project = useProject();
   const { data } = useApi(contract.keys.publicKey, { project: project.slug, key: key.id });
   return (
-    <Dialog open wide onClose={onClose} title={t("publicKey")} description={t("publicText")}>
+    <Drawer open wide onClose={onClose} title={t("publicKey")} description={t("publicText")}>
       {data ? <CopyBlock value={data.pem} /> : <Skeleton className="h-32 rounded-lg" />}
-    </Dialog>
+    </Drawer>
   );
 }
 
@@ -156,7 +156,7 @@ export function ExportKey({ of: key, onClose }: { of: Key; onClose: () => void }
   const project = useProject();
   const { mutate, data, error, isPending } = useChange(contract.keys.export, { quiet: true });
   return (
-    <Dialog open wide onClose={onClose} title={t("export")} description={t("exportText")}>
+    <Drawer open wide onClose={onClose} title={t("export")} description={t("exportText")}>
       <div className="grid gap-3">
         {!!error && <Notice tone="bad">{text(error)}</Notice>}
         {data && <CopyBlock value={data.material} />}
@@ -172,6 +172,6 @@ export function ExportKey({ of: key, onClose }: { of: Key; onClose: () => void }
           </Button>
         </DialogActions>
       )}
-    </Dialog>
+    </Drawer>
   );
 }

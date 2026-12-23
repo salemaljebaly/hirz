@@ -7,7 +7,7 @@ import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "rea
 import { WayChoice } from "@/components/connections/connect";
 import { WithConnection } from "@/components/connections/with-connection";
 import { Button, IconButton } from "@/components/ui/button";
-import { Confirm, Dialog, DialogActions } from "@/components/ui/dialog";
+import { Confirm, DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input, Textarea, Toggle } from "@/components/ui/field";
 import { Badge, Empty, Notice, Skeleton } from "@/components/ui/parts";
 import { RecordCard } from "@/components/ui/record";
@@ -247,7 +247,7 @@ function SearchForm({ current, onClose }: { current?: Search; onClose: () => voi
     </form>
   );
   return (
-    <Dialog
+    <Drawer
       open
       onClose={onClose}
       title={current ? common("editOne", { name: current.name }) : t("add")}
@@ -306,6 +306,6 @@ function SearchForm({ current, onClose }: { current?: Search; onClose: () => voi
           </WithConnection>
         )}
       </div>
-    </Dialog>
+    </Drawer>
   );
 }

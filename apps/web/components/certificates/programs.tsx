@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 import { Button, IconButton } from "@/components/ui/button";
 import { CopyBlock } from "@/components/ui/copy";
-import { Confirm, Dialog, DialogActions } from "@/components/ui/dialog";
+import { Confirm, DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input, Toggle } from "@/components/ui/field";
 import { Badge, Code, Empty, Notice, Skeleton } from "@/components/ui/parts";
 import { RecordCard } from "@/components/ui/record";
@@ -144,7 +144,7 @@ function AddProgram({ profiles, onClose }: { profiles: Profile[]; onClose: () =>
   };
   if (made) return <Ready of={made} profile={chosen} onClose={onClose} />;
   return (
-    <Dialog open onClose={onClose} title={t("add")} description={t("addText")}>
+    <Drawer open onClose={onClose} title={t("add")} description={t("addText")}>
       <form onSubmit={submit} className="grid gap-4">
         {!!create.error && <Notice tone="bad">{text(create.error)}</Notice>}
         <Field label={common("name")} hint={t("nameHint")}>
@@ -189,7 +189,7 @@ function AddProgram({ profiles, onClose }: { profiles: Profile[]; onClose: () =>
           </Button>
         </DialogActions>
       </form>
-    </Dialog>
+    </Drawer>
   );
 }
 
@@ -202,13 +202,13 @@ function Ready({ of: made, profile, onClose }: { of: Made; profile: Profile; onC
   const domain = profile.permitted.find((one) => !/[@/]/.test(one))?.replace(/^[.*]+/, "") ?? "shop.internal";
   const facts = { ...made, name: `app.${domain}` };
   return (
-    <Dialog open wide onClose={onClose} title={t("ready", { name: made.name })} description={t("readyText")}>
+    <Drawer open wide onClose={onClose} title={t("ready", { name: made.name })} description={t("readyText")}>
       <div className="grid gap-4">
         <Field label={t("address")}>
           <CopyBlock value={made.address} />
         </Field>
         {!made.open && (
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="fields">
             {made.kind !== "scep" && (
               <Field label={t(made.kind === "acme" ? "keyId" : "user")}>
                 <CopyBlock value={made.user} />
@@ -233,6 +233,6 @@ function Ready({ of: made, profile, onClose }: { of: Made; profile: Profile; onC
           <Button onClick={onClose}>{common("done")}</Button>
         </div>
       </div>
-    </Dialog>
+    </Drawer>
   );
 }

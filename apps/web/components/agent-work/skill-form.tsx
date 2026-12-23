@@ -3,7 +3,7 @@ import { type Answer, contract } from "@hirz/contracts";
 import { useTranslations } from "next-intl";
 import type { FormEvent } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { useChange } from "@/lib/api";
 import { useProject } from "@/lib/project";
@@ -29,7 +29,7 @@ export function SkillForm({ current, onClose }: { current?: Skill; onClose: () =
     else create.mutate({ project: project.slug, body });
   };
   return (
-    <Dialog open wide onClose={onClose} title={current?.name ?? t("newSkill")} description={t("skillText")}>
+    <Drawer open wide onClose={onClose} title={current?.name ?? t("newSkill")} description={t("skillText")}>
       <form onSubmit={submit} className="grid gap-4">
         <Field label={common("name")}>
           <Input
@@ -54,6 +54,6 @@ export function SkillForm({ current, onClose }: { current?: Skill; onClose: () =
           </Button>
         </DialogActions>
       </form>
-    </Dialog>
+    </Drawer>
   );
 }

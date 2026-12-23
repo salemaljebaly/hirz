@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 import { Button, IconButton } from "@/components/ui/button";
 import { CopyBlock } from "@/components/ui/copy";
-import { Confirm, Dialog, DialogActions } from "@/components/ui/dialog";
+import { Confirm, DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
 import { Menu, MenuItem, MenuSeparator } from "@/components/ui/menu";
 import { Badge, Code } from "@/components/ui/parts";
@@ -81,7 +81,7 @@ export function Proxies() {
         )}
       </Records>
       {open?.what === "new" && (
-        <Dialog open onClose={close} title={t("newProxy")} description={t("newProxyText")}>
+        <Drawer open onClose={close} title={t("newProxy")} description={t("newProxyText")}>
           <form
             onSubmit={(event: FormEvent<HTMLFormElement>) => {
               event.preventDefault();
@@ -97,10 +97,10 @@ export function Proxies() {
               </Button>
             </DialogActions>
           </form>
-        </Dialog>
+        </Drawer>
       )}
       {open?.what === "start" && (
-        <Dialog open wide onClose={close} title={t("startProxy")} description={t("startProxyText")}>
+        <Drawer open wide onClose={close} title={t("startProxy")} description={t("startProxyText")}>
           <CopyBlock
             value={`docker run -d --restart unless-stopped --name hirz-proxy -p 4180:4180 \\\n  -v hirz-proxy:/data -e ${settings(open.token)} \\\n  hirz/cli proxy --folder /data`}
           />
@@ -110,7 +110,7 @@ export function Proxies() {
               {common("done")}
             </Button>
           </div>
-        </Dialog>
+        </Drawer>
       )}
       {open?.what === "token" && (
         <Confirm

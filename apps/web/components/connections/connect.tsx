@@ -10,7 +10,7 @@ import {
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { KindForm } from "@/components/kind-form";
-import { Dialog } from "@/components/ui/dialog";
+import { Drawer } from "@/components/ui/dialog";
 import { Checkbox, Field } from "@/components/ui/field";
 import { Gallery } from "@/components/ui/gallery";
 import { Select } from "@/components/ui/select";
@@ -50,20 +50,20 @@ export function ConnectService({
   const update = useChange(contract.connections.update, { onDone: done, quiet: true });
   if (!kind)
     return (
-      <Dialog open wide onClose={onClose} title={t("new")} description={t("chooseText")}>
+      <Drawer open wide onClose={onClose} title={t("new")} description={t("chooseText")}>
         <Gallery
           label={t("find")}
           tiles={kinds.map((key) => ({ key, title: connectionTitles[key] }))}
           onPick={setKind}
         />
-      </Dialog>
+      </Drawer>
     );
   const one = { [kind]: connectionSettings[kind] } as Record<
     ConnectionKind,
     (typeof connectionSettings)[ConnectionKind]
   >;
   return (
-    <Dialog
+    <Drawer
       open
       wide
       onClose={onClose}
@@ -90,7 +90,7 @@ export function ConnectService({
           <ProjectChoice value={projects} onChange={setProjects} />
         </Advanced>
       </KindForm>
-    </Dialog>
+    </Drawer>
   );
 }
 
