@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { $ } from "bun";
@@ -33,6 +33,13 @@ export const zigbuild = (args: string[], env: Record<string, string | undefined>
     .env(env)
     .quiet();
 
+/** A Windows module says when it was linked. The linker cannot leave that out, so it is taken out here. */
+function timeless(file: string): Buffer {
+  const bytes = readFileSync(file);
+  if (file.endsWith(".dll")) bytes.writeUInt32LE(0, bytes.readUInt32LE(0x3c) + 8);
+  return bytes;
+}
+
 export async function buildNative(target: NativeTarget, { here = false } = {}): Promise<string[]> {
   const [triple, crates] = targets[target];
   const names = Object.keys(crates).flatMap((name) => ["-p", name]);
@@ -41,18 +48,21 @@ export async function buildNative(target: NativeTarget, { here = false } = {}): 
   // Where the sources lay would otherwise be written into the module.
   const places = { [join(root, "native")]: "hirz", [process.env.CARGO_HOME ?? join(homedir(), ".cargo")]: "cargo" };
   const nowhere = Object.entries(places).map(([from, to]) => `--remap-path-prefix=${from}=${to}`);
-  const env = { ...process.env, CARGO_ENCODED_RUSTFLAGS: [...musl, ...nowhere].join("\x1f") };
+  // On a Mac the linker writes down where the module and its parts lay, also when all of that is taken off later.
+  const mac = triple.endsWith("darwin") ? ["-Clink-arg=-Wl,-install_name,@rpath/hirz", "-Clink-arg=-Wl,-S"] : [];
+  const env = { ...process.env, CARGO_ENCODED_RUSTFLAGS: [...musl, ...mac, ...nowhere].join("\x1f") };
   const args = ["--release", "--locked", ...names];
   if (here) await $`cargo build ${args} --target ${triple}`.cwd(join(root, "native")).env(env).quiet();
   else {
-    await $`rustup target add ${triple}`.quiet();
+    // In the folder, because the compiler is chosen by a file there.
+    await $`rustup target add ${triple}`.cwd(join(root, "native")).quiet();
     const zig = triple.endsWith("linux-gnu") ? `${triple}.${glibc}` : triple;
     await zigbuild([...args, "--target", zig], env);
   }
   const folder = join(root, "native/dist", target.replace("windows", "win32"));
   mkdirSync(folder, { recursive: true });
   return Object.values(crates).map((file) => {
-    copyFileSync(join(root, "native/target", triple, "release", file), join(folder, file));
+    writeFileSync(join(folder, file), timeless(join(root, "native/target", triple, "release", file)));
     return join(folder, file);
   });
 }
