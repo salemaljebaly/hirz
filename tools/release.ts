@@ -7,7 +7,8 @@
  *   bun run release                                      only builds
  *   bun run release --push ghcr.io/salemaljebaly/hirz    sends the images there too
  */
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { version as current } from "@hirz/config";
 import { $ } from "bun";
@@ -113,6 +114,9 @@ async function images(out: string, commit: Commit, to?: string): Promise<Digests
     ...(ca ? ["--secret", `id=ca,src=${ca}`] : []),
   ];
   const digests: Digests = {};
+  // The files as the commit has them, and as old as it is. Otherwise an image keeps when each one was written here.
+  const source = mkdtempSync(join(tmpdir(), "hirz-source-"));
+  await $`git archive ${commit.id} | tar -xf - -C ${source}`.cwd(root).quiet();
   for (const target of targets) {
     const about = join(out, `${target}.about.json`);
     const kept = to
@@ -123,10 +127,11 @@ async function images(out: string, commit: Commit, to?: string): Promise<Digests
       ...["--provenance=false", "--sbom=false", "--output", `${kept},rewrite-timestamp=true`],
       ...["--platform", (process.env.HIRZ_PLATFORMS ?? platforms.join(",")).trim()],
     ];
-    await $`docker buildx build --target ${target} ${world} ${same} --metadata-file ${about} .`.cwd(root).quiet();
+    await $`docker buildx build --target ${target} ${world} ${same} --metadata-file ${about} .`.cwd(source).quiet();
     digests[target] = (await Bun.file(about).json())["containerimage.digest"];
     rmSync(about);
   }
+  rmSync(source, { recursive: true, force: true });
   return digests;
 }
 
