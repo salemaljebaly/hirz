@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
+import { refresh } from "@/lib/api";
 import { auth } from "@/lib/auth";
 import { AuthForm } from "./auth-form";
 import { Button } from "./ui/button";
@@ -33,7 +34,7 @@ export function SetUpSecondFactor({ onDone }: { onDone: () => void }) {
         <Button
           look="primary"
           onClick={async () => {
-            await queries.invalidateQueries();
+            await refresh(queries);
             onDone();
           }}
         >

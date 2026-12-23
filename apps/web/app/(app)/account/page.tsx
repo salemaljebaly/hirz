@@ -14,7 +14,7 @@ import { Field, Input } from "@/components/ui/field";
 import { Badge, Code, Page, Setting } from "@/components/ui/parts";
 import { Select } from "@/components/ui/select";
 import { complain, say } from "@/components/ui/toast";
-import { useApi, useChange } from "@/lib/api";
+import { refresh, useApi, useChange } from "@/lib/api";
 import { auth } from "@/lib/auth";
 import { useDates } from "@/lib/format";
 import { useSession } from "@/lib/session";
@@ -48,7 +48,7 @@ function Profile() {
     });
     if (error) return complain(t("failed"));
     say(common("saved"));
-    await queries.invalidateQueries();
+    await refresh(queries);
   };
   return (
     <form onSubmit={submit}>
@@ -147,7 +147,7 @@ function SecondFactor() {
           onSubmit={async ({ password = "" }) => {
             const result = await auth.twoFactor.disable({ password });
             if (result.error) return result;
-            await queries.invalidateQueries();
+            await refresh(queries);
             close();
           }}
         >
