@@ -16,6 +16,9 @@ Before the first release all code that a stranger, a member or an agent can reac
 | Databases and services   | A name that becomes part of a statement or a command                                   |
 | The proxy for agents     | A value that the agent gets to see, and a request that nobody checked                  |
 | The command line         | A folder, a server or a name that somebody else made                                   |
+| Keys and certificates    | Signing without the yes that is needed, and a certificate for a name of somebody else  |
+| Leaks                    | A repository or a call that fills the memory, and a finding that gives the secret away |
+| Recorded sessions        | A session of somebody else, a command that nobody checked, and a credential on its way |
 | Installing and updating  | Files that another user of the machine can change, and files that are not ours         |
 | Dependencies             | Known holes, licences, and what has not been published for three days                  |
 
@@ -38,7 +41,10 @@ Nothing of this was ever in a release. Every fix has a test that failed before i
 | Medium | Set up a rotation that writes secrets one may not write, or change where it gets them while somebody is approving |
 | Medium | Approve access that one does not have                                                                             |
 | Medium | Hide a second request inside the first one, or use a web socket to an MCP server, where the proxy did not look    |
+| Medium | Let an agent work through a session of its person, where the rules keep agents out                                |
 | Medium | Fill the memory of the server with values that refer to each other, or with a very large request                  |
+| Low    | Join a session from a network that the organisation does not allow, with a token that belongs to it               |
+| Low    | Get the certificate, without its key, that another device asked for                                               |
 | Low    | Learn from a comparison that two values are the same                                                              |
 | Low    | Change part of a statement for MySQL or ClickHouse with the name of an account                                    |
 | Low    | Add a line to an exported file with a comment, or give orders to a terminal with a name                           |
