@@ -313,7 +313,7 @@ describe("what has to be proven", () => {
       const { body } = await client.post(order.authorizations[0]);
       const answer = await client.post(body.challenges[0].url, {});
       expect(answer.body.error.detail).toBe(
-        "web.shop.internal is inside a private network. Whoever runs this server can allow it.",
+        "web.shop.internal is inside a private network. Reach it through a gateway, or whoever runs this server allows it with HIRZ_ALLOW_PRIVATE_TARGETS.",
       );
     } finally {
       server.config.HIRZ_ALLOW_PRIVATE_TARGETS = true;

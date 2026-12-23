@@ -8,6 +8,8 @@ People sign in to servers, databases and clouds with passwords that too many kno
 2. Fill in the address, the user name and the password. The password becomes a secret in the same folder.
 3. Choose **Try and add**. Hirz signs in once. Nothing is stored when that fails.
 
+A server in a private network is reached through a [gateway](gateways.md). If you run Hirz yourself, in that same network, set `HIRZ_ALLOW_PRIVATE_TARGETS=true` instead.
+
 People who may start sessions at that place in the project see **Connect**. Others who see the names of secrets there see that the account exists, and can ask for access.
 
 ## Connect in the browser

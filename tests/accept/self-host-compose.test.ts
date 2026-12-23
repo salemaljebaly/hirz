@@ -5,8 +5,9 @@ import { contract } from "@hirz/contracts";
 import { $ } from "bun";
 import { until } from "../support/cli";
 import { runGuide } from "../support/guide";
+import { desktop } from "../support/office";
 import { scratch } from "../support/scratch";
-import { Client } from "../support/server";
+import { Client, refused } from "../support/server";
 
 const root = join(import.meta.dir, "../..");
 const folder = scratch("hirz-host");
@@ -16,17 +17,15 @@ const project = `hirz-test-${port}`;
 const env = { ...process.env, HIRZ_WEB_PORT: String(port), HIRZ_BACKUPS: backups, COMPOSE_PROGRESS: "quiet" };
 
 // A machine that reaches the internet through a proxy needs it while the images are built.
-const files = ["-f", join(root, "compose.yaml")];
 const proxy = process.env.HTTPS_PROXY;
-if (proxy) {
-  const build = { build: { network: "host", args: { HTTPS_PROXY: proxy } } };
-  writeFileSync(
-    join(folder, "proxy.json"),
-    JSON.stringify({ services: { api: build, worker: build, web: build, proxy: build } }),
-  );
-  files.push("-f", join(folder, "proxy.json"));
-  if (process.env.NODE_EXTRA_CA_CERTS) Object.assign(env, { HIRZ_BUILD_CA: process.env.NODE_EXTRA_CA_CERTS });
-}
+const build = proxy ? { build: { network: "host", args: { HTTPS_PROXY: proxy } } } : {};
+const api = { ...build, environment: { HIRZ_ALLOW_PRIVATE_TARGETS: "true" } };
+writeFileSync(
+  join(folder, "here.json"),
+  JSON.stringify({ services: { api, worker: build, web: build, proxy: build } }),
+);
+const files = ["-f", join(root, "compose.yaml"), "-f", join(folder, "here.json")];
+if (process.env.NODE_EXTRA_CA_CERTS) Object.assign(env, { HIRZ_BUILD_CA: process.env.NODE_EXTRA_CA_CERTS });
 mkdirSync(backups);
 writeFileSync(join(folder, ".env"), "");
 /** One part of the guide, on the installation of this test and with images made from these sources. */
@@ -148,6 +147,32 @@ test("a backup that cannot be read is refused, and the database in use stays as 
   expect(page.status).toBe(200);
   expect(existsSync(join(backups, "broken.dump"))).toBe(true);
 }, 60_000);
+
+test("the image opens the screen of a Windows server", async () => {
+  const there = await desktop("administrator");
+  try {
+    await $`docker network connect --alias office ${project}_default ${there.id}`.quiet();
+    const boss = new Client(url, url);
+    await boss.signUp("Omar");
+    await boss.call(contract.organizations.create, { body: { name: "Office" } });
+    await boss.call(contract.projects.create, { body: { name: "Office" } });
+    const add = async (name: string, value: string) => {
+      const secret = `${name}_PASSWORD`;
+      await boss.call(contract.secrets.write, {
+        project: "office",
+        body: { ...place, secrets: [{ name: secret, value }] },
+      });
+      const password = { environment: "dev", path: "/", secret };
+      const settings = { host: "office", port: 3389, username: there.name, password };
+      const body = { ...place, name: name.toLowerCase(), kind: "windows" as const, settings };
+      return boss.call(contract.accounts.create, { project: "office", body });
+    };
+    expect((await refused(add("WRONG", "not this one"))).message).toContain("cannot sign in");
+    expect(await add("RIGHT", there.password)).toMatchObject({ kind: "windows", health: "works" });
+  } finally {
+    await there.stop();
+  }
+}, 180_000);
 
 test("an update, the proxy for agents and a domain, as the guide says it", async () => {
   await follow("Update", { "git pull": "true" });

@@ -18,7 +18,10 @@ export async function outsideAddresses(host: string, settings: Settings, find: L
     throw new Refusal("provider_failed", `${host} has no address.`);
   }
   if (!settings.HIRZ_ALLOW_PRIVATE_TARGETS && (!found.length || found.some(isInside)))
-    throw new Refusal("not_allowed", `${host} is inside a private network. Whoever runs this server can allow it.`);
+    throw new Refusal(
+      "not_allowed",
+      `${host} is inside a private network. Reach it through a gateway, or whoever runs this server allows it with HIRZ_ALLOW_PRIVATE_TARGETS.`,
+    );
   return found;
 }
 

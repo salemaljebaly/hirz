@@ -46,7 +46,7 @@ FROM bun AS server
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=server-build /out ./
-COPY LICENSE ./
+COPY LICENSE THIRD_PARTY_NOTICES.md packages/screen/NOTICES.txt ./
 USER bun
 EXPOSE 4000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=60s --start-interval=1s \
