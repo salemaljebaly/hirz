@@ -91,11 +91,15 @@ export function aws(options: {
 }) {
   const { region, service, send = fetch } = options;
   // Users and roles are the same in every region, so their service has one address.
-  const everywhere = service === "iam" && !/^(cn|us-gov)-/.test(region);
+  const everywhere = ["iam", "route53"].includes(service) && !/^(cn|us-gov)-/.test(region);
   const host = everywhere ? service : `${service === "memorydb" ? "memory-db" : service}.${region}`;
   const base = options.endpoint ?? `https://${host}.amazonaws.com`;
   const signed = async (path: string, init: RequestInit) => {
-    const signer = new AwsClient({ ...(await options.keys()), region, service, retries: 0 });
+    const signer = new AwsClient({
+      ...(await options.keys()),
+      // An address for every region is signed as if it were in the first one.
+      ...{ region: everywhere ? "us-east-1" : region, service, retries: 0 },
+    });
     return send(await signer.sign(base + path, init), { signal: soon() });
   };
   return {
@@ -108,6 +112,13 @@ export function aws(options: {
           headers: { "content-type": `application/x-amz-json-${version}`, "x-amz-target": target },
           body: JSON.stringify(body),
         }),
+      ),
+    /** Services that have a path for everything and speak XML: Route 53. */
+    xml: (method: string, path: string, body?: string) =>
+      ask(
+        "AWS",
+        () => signed(path, { method, ...(body && { headers: { "content-type": "application/xml" }, body }) }),
+        (response) => response.text(),
       ),
     /** Services that take a form and answer with XML: IAM, STS, RDS, ElastiCache. */
     form: (action: string, version: string, fields: Record<string, string>) =>

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { del, done, get, id, main, name, patch, pem, post, secret, when } from "./route";
+import { del, done, get, id, main, name, ownMade, patch, pem, post, secret, when } from "./route";
 
 const text = z.string().trim().min(1).max(500);
 const token = secret(z.string().trim().min(1).max(5000));
@@ -31,6 +31,17 @@ const hosts = z
   )
   .min(1)
   .max(20);
+
+/** What an ACME account is: a key that was made here, and where the authority keeps it. */
+const acmeAccount = {
+  accountKey: ownMade(secret(z.string().max(5000).optional())),
+  account: ownMade(z.string().max(1000).optional()),
+};
+const terms = z
+  .boolean()
+  .refine((yes) => yes, "Without this it signs nothing.")
+  .describe("Whether you accept the terms of this authority.");
+const contact = main(z.email().optional());
 
 /** What each service needs to let us in. */
 export const connectionSettings = {
@@ -313,6 +324,51 @@ export const connectionSettings = {
     key: token.describe("A key that may write API keys."),
     account: text.optional().describe("Only for a connected account."),
   }),
+  "lets-encrypt": z.object({
+    terms,
+    staging: z
+      .boolean()
+      .default(false)
+      .describe("For trying out. Nobody trusts these certificates, and there is hardly a limit."),
+    ...acmeAccount,
+  }),
+  acme: z.object({
+    directory: z.url().describe("The address of its directory, such as https://ca.example.com/acme/directory"),
+    email: contact.describe("Where the authority writes when something is wrong."),
+    keyId: main(text.optional()).describe("Only when the authority lets nobody in without one."),
+    macKey: main(token.optional()).describe("The secret that belongs to the key id."),
+    terms,
+    ca: main(ownCa.ca),
+    ...acmeAccount,
+  }),
+  zerossl: z.object({
+    apiKey: token.describe("From the page Developer at ZeroSSL."),
+    terms,
+    ...acmeAccount,
+  }),
+  godaddy: z.object({
+    key: text,
+    keySecret: token,
+    customer: text.describe("Your customer number."),
+    terms,
+    ...acmeAccount,
+  }),
+  digicert: z.object({
+    apiKey: token.describe("An API key of CertCentral."),
+    url: z
+      .enum(["https://www.digicert.com", "https://certcentral.digicert.eu"])
+      .default("https://www.digicert.com")
+      .describe("Where your account is: in the USA or in Europe."),
+  }),
+  sectigo: z.object({
+    clientId: text,
+    clientSecret: token.describe("An API client of Sectigo Certificate Manager."),
+    instance: z.enum(["enterprise", "hard", "eu"]).default("enterprise"),
+  }),
+  venafi: z.object({
+    apiKey: token,
+    url: address("https://api.venafi.cloud").describe("https://api.venafi.eu for accounts in Europe."),
+  }),
 } satisfies Record<string, z.ZodType>;
 
 export type ConnectionKind = keyof typeof connectionSettings;
@@ -411,6 +467,13 @@ export const connectionTitles: Record<ConnectionKind, string> = {
   "openai-admin": "OpenAI",
   salesforce: "Salesforce",
   stripe: "Stripe",
+  "lets-encrypt": "Let's Encrypt",
+  acme: "ACME",
+  zerossl: "ZeroSSL",
+  godaddy: "GoDaddy",
+  digicert: "DigiCert",
+  sectigo: "Sectigo",
+  venafi: "CyberArk Certificate Manager",
 };
 const kind = z.enum(connectionKinds);
 const settings = z.record(z.string().max(60), z.unknown());

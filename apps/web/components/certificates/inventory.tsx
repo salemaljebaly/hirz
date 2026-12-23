@@ -14,7 +14,7 @@ import { CertificateDetails } from "./details";
 import { BringCertificate } from "./form";
 import { type Certificate, StateBadge } from "./parts";
 
-const states = ["good", "ending", "ended", "revoked"] as const;
+const states = ["good", "ending", "ended", "revoked", "ordering", "failed"] as const;
 
 export function Inventory({ shown, onShow }: { shown: string | undefined; onShow: (id?: string) => void }) {
   const t = useTranslations("certificates");

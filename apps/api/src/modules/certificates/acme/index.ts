@@ -6,7 +6,7 @@ import type { Context as Http } from "hono";
 import type { JWK } from "jose";
 import { limit } from "../../../core/limits";
 import type { Api, Vars } from "../../../core/server";
-import { fulfil, lastOf, type OrderRow, tellProblem, used, type Visit, visiting } from "../clients";
+import { fulfil, lastOf, type OrderRow, outcomeOf, tellProblem, used, type Visit, visiting } from "../clients";
 import { authorityFor, chainParts, planOf, renewalAt, revoke } from "../issue";
 import { malformed, missing, Problem, problemOf, typeOf as problemType, unauthorized } from "./problem";
 import { prove, type Way, waysFor } from "./prove";
@@ -355,6 +355,11 @@ export function acmeRoutes({ http, services }: Api) {
       .where(and(eq(certificateOrders.accountId, account!.id), sql`${certificateOrders.id}::text = ${id}`));
     const [order] = await (lock ? query.for("update") : query);
     if (!order) throw missing("The order");
+    if (order.state === "done") {
+      const now = await outcomeOf(visit, order);
+      if (now.state === "waiting") return { ...order, state: "waiting" as const };
+      return now.state === "done" ? order : { ...order, state: "failed" as const, problem: now.problem };
+    }
     if (order.state !== "waiting") return order;
     const [request] = await visit.ctx.tx
       .select({ status: requests.status })
@@ -477,7 +482,11 @@ export function acmeRoutes({ http, services }: Api) {
     } catch (error) {
       throw problemOf(error, "badCSR") ?? error;
     }
-    return { place: `${base(visit.client.id)}/order/${order.id}`, body: await showOrder(message, next) };
+    const [id] = rest;
+    return {
+      place: `${base(visit.client.id)}/order/${order.id}`,
+      body: await showOrder(message, next.state === "done" ? await orderOf(message, [id!]) : next),
+    };
   }
   async function download(message: Message & { account: Account }, rest: string[]): Promise<Reply> {
     const order = await orderOf(message, rest);

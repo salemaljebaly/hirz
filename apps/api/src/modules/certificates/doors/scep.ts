@@ -26,7 +26,7 @@ import {
   type Visit,
   visiting,
 } from "../clients";
-import { authorityFor, newReceiver, renewalAt } from "../issue";
+import { authorityHere, newReceiver, renewalAt } from "../issue";
 import { authoritiesOf, callerOf, sentenceOf, slowly } from "./shared";
 
 /** What this server can do. Clients take the best that they know, too. */
@@ -35,7 +35,7 @@ const receiverPlace = (client: string) => ({ ...clientPlace(client), part: "rece
 
 /** The key that messages of this client are locked to. It follows its authority, and changes long before it ends. */
 async function receiverOf({ ctx, client, profile }: Visit) {
-  const authority = await authorityFor(ctx, profile);
+  const authority = await authorityHere(ctx, profile);
   const now = { authority: authority.row.id, keyVersion: authority.version.keyVersion };
   const { receiver: last, receiverSealed } = client;
   const good =

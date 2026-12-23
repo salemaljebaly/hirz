@@ -96,7 +96,7 @@ export const words: Record<Language, Words> = {
       "certificate.renewed": ({ name, project }) => `The certificate for ${name} in ${project} was renewed`,
       "certificate.revoked": ({ name, project }) => `The certificate for ${name} in ${project} was revoked`,
       "certificate.failed": ({ name, project, problem }) =>
-        `The certificate for ${name} in ${project} could not be renewed: ${problem}`,
+        `No new certificate came for ${name} in ${project}: ${problem}`,
       "certificates.found": ({ count: n, project }) =>
         n === "1" ? `A certificate was found for ${project}` : `${n} certificates were found for ${project}`,
       "certificate.ending": (data) => ends.en(data),
@@ -166,7 +166,7 @@ export const words: Record<Language, Words> = {
       "certificate.renewed": ({ name, project }) => `جُدّدت شهادة ${x(name)} في ${x(project)}`,
       "certificate.revoked": ({ name, project }) => `أُبطلت شهادة ${x(name)} في ${x(project)}`,
       "certificate.failed": ({ name, project, problem }) =>
-        `تعذّر تجديد شهادة ${x(name)} في ${x(project)}: ${x(problem)}`,
+        `لم تصل شهادة جديدة لـ ${x(name)} في ${x(project)}: ${x(problem)}`,
       "certificates.found": ({ count: n, project }) =>
         `وجدنا ${count(n!, "شهادة واحدة", "شهادتين", "شهادات", "شهادة")} لمشروع ${x(project)}`,
       "certificate.ending": (data) => ends.ar(data),

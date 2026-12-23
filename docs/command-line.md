@@ -207,11 +207,12 @@ Get certificates for servers and programs, renew them and take them back.
 
 `hirz cert <list | get | renew | revoke> [<name>…]`
 
-| Option         | What it does                                                                 |
-| -------------- | ---------------------------------------------------------------------------- |
-| `--out <…>`    | For get: the folder for the files                                            |
-| `--rule <…>`   | For get: the rule, when the project has several                              |
-| `--reason <…>` | For get: what those read who say yes. For revoke: why, such as keyCompromise |
+| Option         | What it does                                                                     |
+| -------------- | -------------------------------------------------------------------------------- |
+| `--out <…>`    | For get: the folder for the files                                                |
+| `--wait <…>`   | For get and renew: the seconds that another authority may take. 300 is the usual |
+| `--rule <…>`   | For get: the rule, when the project has several                                  |
+| `--reason <…>` | For get: what those read who say yes. For revoke: why, such as keyCompromise     |
 
 For example `hirz cert get api.shop.internal www.shop.internal --out /etc/nginx/tls`, `hirz cert list`, `hirz cert renew api.shop.internal`, `hirz cert revoke api.shop.internal --reason keyCompromise`.
 

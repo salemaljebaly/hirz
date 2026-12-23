@@ -88,6 +88,7 @@ export type Ready = {
 export async function readyAuthority(ctx: Inside, row: AuthorityRow): Promise<Ready> {
   const no = (why: string) => new Refusal("conflict", `The authority ${row.name} ${why}`, { authority: row.id });
   if (row.state === "off") throw no("is turned off.");
+  if (row.kind === "service") throw no("belongs to somebody else, and only signs certificates that are ordered there.");
   const version = await versionOf(ctx.tx, row.id, row.version);
   if (!version?.certificate) throw no("still waits for its certificate.");
   if (version.revokedAt) throw no("was revoked. Renew it first.");

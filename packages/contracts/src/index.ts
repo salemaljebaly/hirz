@@ -31,6 +31,7 @@ export * from "./agent-work";
 export * from "./approvals";
 export * from "./audit";
 export * from "./billing";
+export * from "./certificate-services";
 export * from "./certificates";
 export * from "./connections";
 export * from "./decoys";

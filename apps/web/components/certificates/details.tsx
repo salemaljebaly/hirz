@@ -1,8 +1,8 @@
 "use client";
 import { type Answer, clientKinds, contract, revokeReasons } from "@hirz/contracts";
-import { Ban, Download, RefreshCw, Trash2 } from "lucide-react";
+import { Ban, Clock, Download, RefreshCw, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, Fragment, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Copy } from "@/components/ui/copy";
 import { Confirm, Dialog, DialogActions } from "@/components/ui/dialog";
@@ -21,17 +21,26 @@ import { fileOf, StateBadge } from "./parts";
 type Details = Answer<typeof contract.certificates.get>;
 /** These came through a program, which asks for the next one by itself. */
 const enrolled = new Set<string>(clientKinds);
-type Ask = "files" | "renew" | "revoke" | "remove";
+type Ask = "files" | "renew" | "revoke" | "cancel" | "remove";
+const currentOf = (one: Details) => one.versions.find(({ version }) => version === one.version);
+/** The newest one, while it is not here yet or never came. */
+const orderOf = ({ versions: [last] }: Details) =>
+  last && ["ordering", "failed"].includes(last.state) ? last : undefined;
 
 export function CertificateDetails({ id, onClose }: { id: string; onClose: () => void }) {
   const text = useErrorText();
   const project = useProject();
-  const { data, error } = useApi(contract.certificates.get, { project: project.slug, certificate: id });
+  const { data, error } = useApi(
+    contract.certificates.get,
+    { project: project.slug, certificate: id },
+    { refetchInterval: (now) => (now && orderOf(now)?.state === "ordering" ? 3000 : false) },
+  );
   const [ask, setAsk] = useState<Ask>();
   const back = () => setAsk(undefined);
   if (data && ask === "files") return <Files of={data} onClose={back} />;
   if (data && ask === "renew") return <Renew of={data} onClose={back} />;
   if (data && ask === "revoke") return <Revoke of={data} onClose={back} />;
+  if (data && ask === "cancel") return <Cancel of={data} onClose={back} onDone={onClose} />;
   if (data && ask === "remove") return <Remove of={data} onClose={back} onDone={onClose} />;
   return (
     <Dialog open wide onClose={onClose} title={<bdi className="break-all">{data?.name ?? "…"}</bdi>}>
@@ -52,12 +61,18 @@ function View({ of: one, onAsk }: { of: Details; onAsk: (ask: Ask) => void }) {
   const { ago, full } = useDates();
   const project = useProject();
   const update = useChange(contract.certificates.update);
-  const now = one.versions[0];
+  const look = useChange(contract.certificates.renew, { onDone: () => say(t("order.looking")) });
+  const now = currentOf(one);
+  const order = orderOf(one);
   const issue = project.can("certificates.issue");
   const ours = !!one.authority;
   return (
     <div className="grid gap-5">
-      {one.problem && <Notice tone="warn">{t("problem", { problem: apart(one.problem) })}</Notice>}
+      {order ? (
+        <Order of={order} by={one.authority?.name ?? one.name} />
+      ) : (
+        one.problem && <Notice tone="warn">{t("problem", { problem: apart(one.problem) })}</Notice>
+      )}
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2.5">
         <dt className="text-muted">{t("state")}</dt>
         <dd className="flex flex-wrap items-center gap-2">
@@ -112,7 +127,7 @@ function View({ of: one, onAsk }: { of: Details; onAsk: (ask: Ask) => void }) {
           )}
         </Advanced>
       </dl>
-      {ours && one.hasKey && issue && one.state !== "revoked" && (
+      {ours && one.hasKey && issue && !["revoked", "ordering"].includes(one.state) && (
         <Toggle
           label={t("renews")}
           hint={one.nextTryAt ? t("renewsWhen", { when: ago(one.nextTryAt) }) : t("renewsNot")}
@@ -130,9 +145,23 @@ function View({ of: one, onAsk }: { of: Details; onAsk: (ask: Ask) => void }) {
             {t("download")}
           </Button>
         )}
-        {ours && issue && (
+        {ours && issue && order?.state !== "ordering" && (
           <Button icon={<RefreshCw className="size-4" />} onClick={() => onAsk("renew")}>
-            {t("renew")}
+            {t(order?.state === "failed" ? "tryAgain" : "renew")}
+          </Button>
+        )}
+        {issue && !!order?.records.length && (
+          <Button
+            look="primary"
+            busy={look.isPending}
+            onClick={() => look.mutate({ project: project.slug, certificate: one.id, body: {} })}
+          >
+            {t("order.look")}
+          </Button>
+        )}
+        {issue && one.state === "ordering" && (
+          <Button icon={<Ban className="size-4" />} onClick={() => onAsk("cancel")}>
+            {t("cancelOrder")}
           </Button>
         )}
         {ours && issue && (one.state === "good" || one.state === "ending") && (
@@ -140,7 +169,7 @@ function View({ of: one, onAsk }: { of: Details; onAsk: (ask: Ask) => void }) {
             {t("revoke")}
           </Button>
         )}
-        {project.can("certificates.manage") && (!ours || one.state === "ended") && (
+        {project.can("certificates.manage") && (!ours || ["ended", "failed", "revoked"].includes(one.state)) && (
           <Button icon={<Trash2 className="size-4" />} onClick={() => onAsk("remove")}>
             {common("remove")}
           </Button>
@@ -155,7 +184,9 @@ function View({ of: one, onAsk }: { of: Details; onAsk: (ask: Ask) => void }) {
               <li key={version.version} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5">
                 <span className="font-medium">{t("version", { version: version.version })}</span>
                 {version.state !== "on" && (
-                  <Badge tone={version.state === "revoked" ? "bad" : "neutral"}>{t(`states.${version.state}`)}</Badge>
+                  <Badge tone={version.state === "revoked" || version.state === "failed" ? "bad" : "neutral"}>
+                    {t(`states.${version.state}`)}
+                  </Badge>
                 )}
                 <span className="text-[13px] text-muted">
                   <time dateTime={version.createdAt} title={full(version.createdAt)}>
@@ -169,6 +200,60 @@ function View({ of: one, onAsk }: { of: Details; onAsk: (ask: Ask) => void }) {
         </section>
       )}
     </div>
+  );
+}
+
+/** One that an authority of others still has to sign: what it waits for, and why it did not come. */
+function Order({ of: order, by }: { of: Details["versions"][number]; by: string }) {
+  const t = useTranslations("certificates.order");
+  if (order.state === "failed")
+    return (
+      <Notice tone="bad">
+        {t("failed", { name: apart(by) })}
+        {order.problem && ` ${order.problem}`}
+      </Notice>
+    );
+  return (
+    <section className="grid gap-3 rounded-lg border border-line p-4" aria-live="polite">
+      <div className="grid gap-1">
+        <h3 className="flex items-center gap-2 font-semibold">
+          <Clock className="size-4 text-muted" aria-hidden />
+          {t(order.records.length ? "records" : "waiting", { name: apart(by) })}
+        </h3>
+        <p className="text-muted">{t(order.records.length ? "recordsText" : "waitingText", { name: apart(by) })}</p>
+      </div>
+      {order.records.map(({ name, type, value }) => (
+        <dl key={`${name} ${value}`} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-1">
+          {Object.entries({ type, name, value }).map(([field, text]) => (
+            <Fragment key={field}>
+              <dt className="text-muted">{t(field as "type")}</dt>
+              <dd className="flex items-center gap-1">
+                <Code className="break-all">{text}</Code>
+                {field !== "type" && <Copy value={text} />}
+              </dd>
+            </Fragment>
+          ))}
+        </dl>
+      ))}
+      {order.problem && <Notice tone="warn">{order.problem}</Notice>}
+    </section>
+  );
+}
+
+function Cancel({ of: one, onClose, onDone }: { of: Details; onClose: () => void; onDone: () => void }) {
+  const t = useTranslations("certificates");
+  const project = useProject();
+  const revoke = useChange(contract.certificates.revoke, { onDone });
+  return (
+    <Confirm
+      open
+      onClose={onClose}
+      title={t("cancelTitle", { name: one.name })}
+      description={t("cancelText")}
+      action={t("cancelOrder")}
+      busy={revoke.isPending}
+      onConfirm={() => revoke.mutate({ project: project.slug, certificate: one.id, body: {} })}
+    />
   );
 }
 
@@ -213,7 +298,7 @@ function Files({ of: one, onClose }: { of: Details; onClose: () => void }) {
   const mayKey = one.hasKey && project.can("certificates.keys");
   const [form, setForm] = useState<(typeof forms)[number]>("pem");
   const name = fileOf(one.name);
-  const now = one.versions[0]!;
+  const now = currentOf(one)!;
   const files = useChange(contract.certificates.files, {
     onDone: ({ certificate, chain, key, pfx }) => {
       if (pfx) saveBytes(`${name}.pfx`, Uint8Array.fromBase64(pfx));
@@ -276,8 +361,8 @@ function Renew({ of: one, onClose }: { of: Details; onClose: () => void }) {
   const text = useErrorText();
   const renew = useChange(contract.certificates.renew, {
     quiet: true,
-    onDone: () => {
-      say(t("renewed"));
+    onDone: ({ certificate }) => {
+      say(t(certificate && orderOf(certificate) ? "ordered" : "renewed"));
       onClose();
     },
   });

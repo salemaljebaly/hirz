@@ -7,15 +7,10 @@ import { Refusal } from "../../core/errors";
 import { tellEndings } from "./alerts";
 import { certifyAuthority, DAY, listDays, readyAuthority, versionOf, writeList } from "./authorities";
 import { eventOf, renew } from "./issue";
+import { dueOrders, nextTry } from "./orders";
 
 const who = { id: "certificates", name: "Certificates" };
 const MINUTE = 60_000;
-/** Later and later, and never so late that the time runs out in between. */
-export function nextTry(failures: number, endsAt: Date | null) {
-  const wait = Math.min(5 * MINUTE * 2 ** Math.min(failures, 7), 6 * 60 * MINUTE);
-  const left = endsAt ? Math.max(endsAt.getTime() - Date.now(), 0) / 4 : wait;
-  return new Date(Date.now() + Math.max(MINUTE, Math.min(wait, left || wait)));
-}
 const problemOf = (services: Services, error: unknown, about: Record<string, string>) => {
   if (error instanceof Refusal) return error.message;
   services.log.error("A certificate could not be renewed. It is tried again", { ...about, error });
@@ -108,6 +103,9 @@ export async function dueCertificates(services: Services) {
     .orderBy(certificates.nextTryAt)
     .limit(1000);
   for (const place of all) await renewCertificate(services, place);
+
+  // Those that were ordered just now are on their way already.
+  await dueOrders(services);
 
   // Half of the time that a list is good for is left when the next one comes.
   const soon = new Date(Date.now() + (listDays * DAY) / 2);

@@ -4,8 +4,10 @@ import type { Services } from "../../../core/context";
 import { Refusal } from "../../../core/errors";
 import { limit } from "../../../core/limits";
 import type { Vars } from "../../../core/server";
+import { pemsIn } from "../authorities";
 import type { Visit } from "../clients";
 import { authorityFor } from "../issue";
+import { chainOf } from "../orders";
 
 export const callerOf = (c: Http<Vars>, action?: string) => ({
   ip: c.get("info").ip,
@@ -25,6 +27,11 @@ export const sentenceOf = (error: unknown) =>
   error instanceof BadRequest || error instanceof Refusal ? error.message : undefined;
 /** Itself first, then everybody above it. */
 export async function authoritiesOf(visit: Visit) {
-  const { version, above } = await authorityFor(visit.ctx, visit.profile);
-  return { version, all: above.map(({ pem }) => pem) };
+  const authority = await authorityFor(visit.ctx, visit.profile);
+  if (!("facts" in authority)) return { all: authority.above.map(({ pem }) => pem) };
+  // It tells who stands above it only together with a certificate.
+  const all = pemsIn(await chainOf(visit.ctx.tx, authority.row.id));
+  if (!all.length)
+    throw new Refusal("conflict", `Who stands above ${authority.row.name} is known once it has signed something.`);
+  return { all };
 }

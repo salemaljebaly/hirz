@@ -5,9 +5,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { contract } from "@hirz/contracts";
 import { $ } from "bun";
+import { sql } from "drizzle-orm";
 import type { Page } from "playwright-core";
+import { runOrder } from "../../apps/api/src/modules/certificates/orders";
 import { runSearch } from "../../apps/api/src/modules/certificates/search/run";
 import { accessibilityProblems, sidewaysScroll, type TestBrowser, testBrowser } from "../support/browser";
+import { dnsServer } from "../support/dns";
+import { pebble } from "../support/pebble";
 import { join as invite, owner } from "../support/server";
 
 let hirz: TestBrowser;
@@ -270,6 +274,73 @@ test("a search finds what a server shows, says where, and puts it into the list"
   await arabic.getByRole("button", { name: "احذف Shop servers" }).click();
   await arabic.getByRole("dialog").getByRole("button", { name: "إزالة" }).click();
   await arabic.getByText("اعثر على الشهادات التي لم يسجلها أحد").waitFor();
+}, 90_000);
+
+test("an authority of others: connected once, a record written by hand, and the certificate comes by itself", async () => {
+  Object.assign(hirz.config, { HIRZ_ALLOW_PRIVATE_TARGETS: true });
+  const names = await dnsServer();
+  hirz.config.HIRZ_NAME_SERVERS = [names.address];
+  const others = await pebble(mkdtempSync(join(tmpdir(), "hirz-others-")), "127.0.0.1", names.address);
+  try {
+    const page = await hirz.open({ as: me, ...sharp });
+    await page.goto("/projects/shop/certificates?view=authorities");
+    await page.getByRole("button", { name: /Use Let's Encrypt/ }).click();
+    await page.getByRole("button", { name: "DigiCert" }).waitFor();
+    await fine(page, "services-gallery");
+    await page.getByRole("button", { name: "ACME" }).click();
+    await page.getByRole("button", { name: "Connect ACME" }).click();
+    const connect = page.getByRole("dialog").last();
+    await connect.getByLabel("Address of its directory").fill(others.directory);
+    await connect.getByLabel("Certificate authority").fill(others.ca);
+    await connect.getByRole("switch", { name: "I accept its terms" }).click();
+    await fine(page, "services-connect");
+    await connect.getByRole("button", { name: "Try and connect" }).click();
+    await page.getByText(/^It works/).waitFor();
+    await page.getByLabel("Name", { exact: true }).fill("Test authority");
+    await page.getByText("Each certificate shows what to write").waitFor();
+    await fine(page, "services-new");
+    await page.getByRole("button", { name: "Use it" }).click();
+    await page.getByText(/over .*ACME/).waitFor();
+    await fine(page, "services-list");
+
+    await page.getByRole("button", { name: "New certificate" }).click();
+    await page.getByRole("combobox", { name: "Rule" }).click();
+    await page.getByRole("option", { name: "acme" }).click();
+    await page.getByLabel("Names").fill("www.shop.example");
+    await page.getByRole("button", { name: "Make it" }).click();
+    await page.getByText(/Test authority.* is signing it/).waitFor();
+    const { items } = await me.call(certificates.list, { ...at, query: { search: "www.shop.example" } });
+    const go = async () => {
+      await hirz.services.system.execute(sql`update certificate_versions set try_at = now() where try_at is not null`);
+      await runOrder(hirz.services, { id: items[0]!.id, version: 1 });
+    };
+    await go();
+    await page.getByText("Write this into DNS").waitFor();
+    await fine(page, "services-records");
+    const { versions } = await me.call(certificates.get, { ...at, certificate: items[0]!.id });
+    for (const { name, type, value } of versions[0]!.records) names.set(name, type, [value]);
+    await go();
+    await page.getByRole("button", { name: "Download" }).waitFor();
+    await fine(page, "services-details");
+
+    const arabic = await hirz.open({
+      ...{ as: me, language: "ar", theme: "dark", viewport: { width: 390, height: 844 } },
+      ...sharp,
+    });
+    await arabic.goto("/projects/shop/certificates?view=authorities");
+    await arabic.getByRole("button", { name: /المزيد.*Test authority|Test authority.*المزيد/ }).click();
+    await arabic.getByRole("menuitem", { name: "تعديل" }).click();
+    await arabic.getByText("أكتبه بنفسي").waitFor();
+    await fine(arabic, "services-edit-ar");
+    await arabic.getByRole("button", { name: "حفظ" }).click();
+    await arabic.getByRole("button", { name: "حفظ" }).waitFor({ state: "detached" });
+    await arabic.getByRole("button", { name: /استعمال Let's Encrypt/ }).click();
+    await fine(arabic, "services-gallery-ar");
+  } finally {
+    await others.stop();
+    names.stop();
+    hirz.config.HIRZ_NAME_SERVERS = [];
+  }
 }, 90_000);
 
 test("renew and revoke, on a telephone, in the dark and in Arabic", async () => {

@@ -93,7 +93,7 @@ export function windowsConnection({ url, user, password, ca }: ConnectionSetting
   }
   return { run, certificates, check: () => run("[Environment]::MachineName + '\\' + [Environment]::UserName") };
 }
-type Windows = ReturnType<typeof windowsConnection>;
+export type Windows = ReturnType<typeof windowsConnection>;
 
 const read = "$n=[Console]::In.ReadLine();$p=[Console]::In.ReadLine();";
 export const windowsRotation = rotating<Windows, "windows-local-account">("windows-local-account", {

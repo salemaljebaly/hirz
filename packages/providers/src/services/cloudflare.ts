@@ -7,6 +7,8 @@ export function cloudflareConnection({ token, account }: ConnectionSettings<"clo
   const base = `/accounts/${part(account)}`;
   return {
     account,
+    /** Names do not belong to an account, so their addresses stand apart. */
+    zones: api,
     /** Whether another token of the account works. */
     verify: (other: string) =>
       rest("Cloudflare", "https://api.cloudflare.com/client/v4", bearer(other), send)("GET", `${base}/tokens/verify`),

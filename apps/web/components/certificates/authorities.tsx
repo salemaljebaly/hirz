@@ -1,10 +1,11 @@
 "use client";
-import { type Answer, contract } from "@hirz/contracts";
+import { type Answer, certificateServiceFacts, contract } from "@hirz/contracts";
 import {
   Ban,
   Download,
   Ellipsis,
   FileUp,
+  Globe,
   Landmark,
   ListChecks,
   PencilLine,
@@ -35,21 +36,24 @@ import { Alerts } from "./alerts";
 import { BringAuthority, InstallCertificate, NewAuthority } from "./authority-form";
 import { type Authority, fileOf, type Profile } from "./parts";
 import { ProfileForm } from "./profile-form";
+import { ServiceAuthority } from "./service-form";
 
-type AuthorityAsk = "trust" | "renew" | "off" | "revoke" | "remove" | "install";
+type AuthorityAsk = "service" | "trust" | "renew" | "off" | "revoke" | "remove" | "install";
 type Open =
   | { what: AuthorityAsk; authority: Authority }
   | { what: "edit" | "forget"; profile: Profile }
-  | { what: "authority" | "bring" | "profile" };
+  | { what: "authority" | "bring" | "other" | "profile" };
 
 export function Authorities({
   authorities,
   profiles,
   onStart,
+  onConnect,
 }: {
   authorities: Authority[];
   profiles: Profile[];
   onStart: () => void;
+  onConnect: () => void;
 }) {
   const t = useTranslations("certificates");
   const project = useProject();
@@ -66,9 +70,14 @@ export function Authorities({
         title={t("noAuthority")}
         action={
           manage && (
-            <Button look="primary" onClick={onStart}>
-              {t("start")}
-            </Button>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button look="primary" onClick={onStart}>
+                {t("start")}
+              </Button>
+              <Button icon={<Globe className="size-4" />} onClick={onConnect}>
+                {t("services.add")}
+              </Button>
+            </div>
           )
         }
       >
@@ -82,17 +91,21 @@ export function Authorities({
           <AuthorityCard key={one.id} of={one} manage={manage} onOpen={(what) => setOpen({ what, authority: one })} />
         ))}
         {manage && (
-          <Advanced otherwise={<MoreOptions what={t("moreAuthorities")} />}>
-            <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Button icon={<Globe className="size-4" />} onClick={() => setOpen({ what: "other" })}>
+              {t("services.add")}
+            </Button>
+            <Advanced>
               <Button icon={<Plus className="size-4" />} onClick={() => setOpen({ what: "authority" })}>
                 {t("newAuthority")}
               </Button>
               <Button icon={<FileUp className="size-4" />} onClick={() => setOpen({ what: "bring" })}>
                 {t("bringAuthority")}
               </Button>
-            </div>
-          </Advanced>
+            </Advanced>
+          </div>
         )}
+        <MoreOptions what={t("moreAuthorities")} />
       </div>
       <section className="grid gap-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -113,6 +126,7 @@ export function Authorities({
       <Alerts />
       {open && "authority" in open && (
         <>
+          {open.what === "service" && <ServiceAuthority current={open.authority} onClose={close} />}
           {open.what === "trust" && <Trust of={open.authority} onClose={close} />}
           {open.what === "renew" && <Renew of={open.authority} onClose={close} />}
           {open.what === "install" && <InstallCertificate of={open.authority} onClose={close} />}
@@ -122,6 +136,7 @@ export function Authorities({
         </>
       )}
       {open?.what === "authority" && <NewAuthority authorities={authorities} onClose={close} />}
+      {open?.what === "other" && <ServiceAuthority onClose={close} />}
       {open?.what === "bring" && <BringAuthority onClose={close} />}
       {open?.what === "profile" && <ProfileForm authorities={authorities} onClose={close} />}
       {open?.what === "edit" && <ProfileForm current={open.profile} authorities={authorities} onClose={close} />}
@@ -154,7 +169,7 @@ function AuthorityCard({
       }
       badges={
         <>
-          <Badge>{t(`kinds.${one.kind}`)}</Badge>
+          <Badge>{one.service ? certificateServiceFacts(one.service.kind).title : t(`kinds.${one.kind}`)}</Badge>
           {one.state !== "on" && <Badge tone="warn">{t(`authorityStates.${one.state}`)}</Badge>}
         </>
       }
@@ -163,6 +178,8 @@ function AuthorityCard({
           {one.parent && `${t("signedBy", { name: apart(one.parent.name) })} · `}
           {one.kind !== "root" && `${t("signed", { count: one.certificates })} · `}
           {one.endsAt && t("endsWhen", { when: ago(one.endsAt) })}
+          {one.service && t("services.over", { name: apart(one.service.connection.name) })}
+          {one.service?.dns && ` · ${t("services.dnsOver", { name: apart(one.service.dns.name) })}`}
           {one.nextRenewalAt && ` · ${t("renewsItself")}`}
         </>
       }
@@ -173,7 +190,7 @@ function AuthorityCard({
               {t("install")}
             </Button>
           )}
-          {one.state !== "waiting" && (
+          {one.state !== "waiting" && !one.service && (
             <Button size="sm" icon={<ShieldCheck className="size-3.5" />} onClick={() => onOpen("trust")}>
               {t("trust")}
             </Button>
@@ -184,7 +201,12 @@ function AuthorityCard({
                 <IconButton label={common("moreFor", { name: one.name })} icon={<Ellipsis className="size-4" />} />
               }
             >
-              {one.state !== "waiting" && one.kind !== "service" && (
+              {one.service && (
+                <MenuItem icon={<PencilLine />} onSelect={() => onOpen("service")}>
+                  {common("edit")}
+                </MenuItem>
+              )}
+              {one.state !== "waiting" && !one.service && (
                 <MenuItem icon={<RefreshCw />} onSelect={() => onOpen("renew")}>
                   {t("renew")}
                 </MenuItem>

@@ -11,19 +11,31 @@ import {
   type Reason,
   type Seen,
 } from "@hirz/certificates";
-import { type AnswerInput, contract } from "@hirz/contracts";
+import {
+  type AnswerInput,
+  type CertificateServiceKind,
+  type ConnectionKind,
+  certificateServiceFacts,
+  certificateServices,
+  contract,
+  dnsConnections,
+} from "@hirz/contracts";
 import {
   authorityVersions,
   certificateAuthorities,
   certificateProfiles,
   certificates,
   certificateVersions,
+  connections,
 } from "@hirz/db";
+import { certificateChoices } from "@hirz/providers/services";
 import { and, asc, desc, eq, exists, gt, ilike, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import type { Context } from "../../core/context";
 import { done, notFound, Refusal } from "../../core/errors";
+import { readSettingsOf } from "../../core/hidden";
 import type { Api } from "../../core/server";
 import { checkSteps } from "../approvals";
+import { connectionFor, patient, serviceOf, toRefusal } from "../connections";
 import { keyFor, keyNamed, placeOf as keyPlace, requestWith } from "../keys/signing";
 import { acmeRoutes } from "./acme";
 import {
@@ -102,6 +114,10 @@ export function certificatesModule(api: Api) {
   windowsRoutes(api);
   searchRoutes(api);
 
+  const connectionNames = async (ctx: Context) =>
+    new Map(
+      (await ctx.tx.select({ id: connections.id, name: connections.name }).from(connections)).map((c) => [c.id, c]),
+    );
   const showAuthorities = async (ctx: Context, only?: SQL): Promise<ShownAuthority[]> => {
     const own = eq(certificateAuthorities.projectId, ctx.project.row.id);
     const rows = await ctx.tx
@@ -129,12 +145,13 @@ export function certificatesModule(api: Api) {
       .from(certificateVersions)
       .where(and(isNull(certificateVersions.revokedAt), gt(certificateVersions.endsAt, new Date())))
       .groupBy(certificateVersions.authorityId);
+    const over = rows.some(({ row }) => row.kind === "service") ? await connectionNames(ctx) : undefined;
     return rows.map(({ row, version }) => ({
       id: row.id,
       name: row.name,
       kind: row.kind,
       parent: row.parentId ? { id: row.parentId, name: names.get(row.parentId)! } : null,
-      state: row.state === "off" ? "off" : row.version === 0 ? "waiting" : "on",
+      state: row.state === "off" ? "off" : row.version === 0 && row.kind !== "service" ? "waiting" : "on",
       subject: row.subject,
       keyKind: row.keyKind as Kind,
       days: row.days,
@@ -144,8 +161,15 @@ export function certificatesModule(api: Api) {
       version: row.version,
       endsAt: version?.endsAt?.toISOString() ?? null,
       nextRenewalAt: row.nextRenewalAt?.toISOString() ?? null,
-      connectionId: row.connectionId,
-      settings: row.settings,
+      service:
+        row.kind === "service"
+          ? {
+              kind: row.service as CertificateServiceKind,
+              connection: over!.get(row.connectionId!)!,
+              settings: row.settings,
+              dns: over!.get(row.dnsConnectionId ?? "") ?? null,
+            }
+          : null,
       problem: row.problem,
       certificates: counts.find((one) => one.id === row.id)?.n ?? 0,
       createdAt: row.createdAt.toISOString(),
@@ -179,7 +203,8 @@ export function certificatesModule(api: Api) {
     };
   };
   type NewAuthority = Pick<AuthorityRow, "name" | "kind" | "keyKind" | "days" | "pathLength" | "subject"> &
-    Limits & { parentId?: string };
+    Limits &
+    Partial<Pick<AuthorityRow, "parentId" | "service" | "connectionId" | "settings" | "dnsConnectionId">>;
   const insertAuthority = async (ctx: Context, values: NewAuthority) => {
     const [row] = await ctx.tx
       .insert(certificateAuthorities)
@@ -188,6 +213,26 @@ export function certificatesModule(api: Api) {
       .catch(taken("an authority", values.name));
     ctx.note({ target: values.name, kind: values.kind });
     return row!;
+  };
+  /** Whether an authority of others can be asked like this. */
+  const readService = async (
+    ctx: Context,
+    kind: CertificateServiceKind,
+    wish: { connection: string; settings: Record<string, unknown>; dns: string | null },
+  ) => {
+    const facts = certificateServiceFacts(kind);
+    const connection = await connectionFor(ctx, wish.connection);
+    if (!facts.connection.includes(connection.kind as ConnectionKind))
+      throw wrong("connection", `${facts.title} needs a connection of the kind ${facts.connection.join(" or ")}.`);
+    const dns = wish.dns === null ? null : await connectionFor(ctx, wish.dns);
+    if (dns && !facts.dns) throw wrong("dns", `${facts.title} does not look into DNS.`);
+    if (dns && !dnsConnections.some((one) => one === dns.kind))
+      throw wrong("dns", `Records can be written over connections of the kinds ${dnsConnections.join(", ")}.`);
+    return {
+      connectionId: connection.id,
+      settings: readSettingsOf(certificateServices[kind].settings, wish.settings) as Record<string, unknown>,
+      dnsConnectionId: dns?.id ?? null,
+    };
   };
   const makeAuthority = async (ctx: Context, values: NewAuthority) =>
     certifyAuthority(ctx, await insertAuthority(ctx, values), { newKey: true });
@@ -213,6 +258,41 @@ export function certificatesModule(api: Api) {
         authority: await oneAuthority(ctx, authority.id),
         profile: showProfile(await addProfile(ctx, authority, defaults), authority),
       };
+    },
+    connect: async (ctx, { body: { name, service: kind, profile: rule, ...wish } }) => {
+      const facts = certificateServiceFacts(kind);
+      const authority = await insertAuthority(ctx, {
+        ...{ name, kind: "service", service: kind, subject: {}, permitted: [], excluded: [] },
+        ...{ keyKind: facts.keyKinds[0]!, days: facts.maxDays, pathLength: null },
+        ...(await readService(ctx, kind, wish)),
+      });
+      ctx.note({ service: kind, connection: wish.connection });
+      const profile =
+        rule === null
+          ? undefined
+          : await addProfile(
+              ctx,
+              authority,
+              contract.certificateProfiles.create.body!.parse({
+                ...{ name: rule ?? (await freeProfile(ctx, kind)), authority: authority.id },
+                ...{
+                  keyKinds: facts.keyKinds,
+                  usages: facts.usages.filter((one) => ["server", "client"].includes(one)),
+                },
+                ...{ days: Math.min(90, facts.maxDays), maxDays: facts.maxDays, wildcards: facts.wildcards },
+              }),
+            );
+      return {
+        authority: await oneAuthority(ctx, authority.id),
+        profile: profile ? showProfile(profile, authority) : null,
+      };
+    },
+    choices: async (ctx, { params, body: { kind, field, settings } }) => {
+      const connection = await connectionFor(ctx, params.connection);
+      if (!certificateServiceFacts(kind).connection.includes(connection.kind as ConnectionKind)) return { items: [] };
+      await patient(ctx.tx);
+      const from = await serviceOf(ctx.services, ctx.tx, connection).catch(toRefusal);
+      return { items: await certificateChoices(kind, from, field, settings).catch(toRefusal) };
     },
     create: async (ctx, { body }) => {
       const permitted = cleanLimits("permitted", body.permitted);
@@ -305,19 +385,39 @@ export function certificatesModule(api: Api) {
     },
     renew: async (ctx, { params, body }) => {
       const row = await authorityOf(ctx, params.authority, true);
+      if (row.kind === "service")
+        throw new Refusal("conflict", `${row.name} belongs to somebody else, so there is nothing to renew here.`);
       const next = await certifyAuthority(ctx, row, body);
       ctx.note({ target: row.name, version: next.version, newKey: body.newKey });
       return fullAuthority(ctx, row.id);
     },
-    update: async (ctx, { params, body }) => {
+    update: async (ctx, { params, body: { connection, settings, dns, ...body } }) => {
       const row = await authorityOf(ctx, params.authority, true);
-      if (Object.keys(body).length)
+      const changes = connection !== undefined || settings !== undefined || dns !== undefined;
+      if (changes && row.kind !== "service")
+        throw wrong("connection", `${row.name} signs here, so it needs no connection and no settings.`);
+      const set = {
+        ...body,
+        ...(changes &&
+          (await readService(ctx, row.service as CertificateServiceKind, {
+            connection: connection ?? row.connectionId!,
+            settings: settings ?? row.settings,
+            dns: dns === undefined ? row.dnsConnectionId : dns,
+          }))),
+      };
+      if (changes)
+        // What waits may go on with the new ones.
+        await ctx.tx
+          .update(certificateVersions)
+          .set({ tryAt: sql`now()` })
+          .where(and(eq(certificateVersions.authorityId, row.id), sql`${certificateVersions.tryAt} is not null`));
+      if (Object.keys(set).length)
         await ctx.tx
           .update(certificateAuthorities)
-          .set(body)
+          .set(set)
           .where(eq(certificateAuthorities.id, row.id))
           .catch(taken("an authority", body.name ?? row.name));
-      ctx.note({ target: row.name, ...body });
+      ctx.note({ target: row.name, ...body, ...(changes && { connection, settings, dns }) });
       return fullAuthority(ctx, row.id);
     },
     revoke: async (ctx, { params, body }) => {
@@ -359,6 +459,8 @@ export function certificatesModule(api: Api) {
         .where(eq(certificateProfiles.authorityId, row.id));
       if (profiles.length) throw inUse(`is used by the profile ${profiles.map(({ name }) => name).join(", ")}.`);
       if (await goodOnes(ctx.tx, [row.id])) throw inUse("has signed certificates that are still good.");
+      const busy = and(eq(certificateVersions.authorityId, row.id), sql`${certificateVersions.tryAt} is not null`);
+      if (await ctx.tx.$count(certificateVersions, busy)) throw inUse("still has an order or a revocation on its way.");
       const revoked = await ctx.tx.$count(
         authorityVersions,
         and(
@@ -377,10 +479,37 @@ export function certificatesModule(api: Api) {
     authority: { id, name },
     createdAt: row.createdAt.toISOString(),
   });
-  type Limited = Pick<ProfileRow, "name" | "permitted" | "excluded" | "days" | "maxDays" | "steps">;
+  /** A name for a rule that nobody has yet: the one of the service, and then with a number. */
+  const freeProfile = async (ctx: Context, name: string) => {
+    const rows = await ctx.tx
+      .select({ name: certificateProfiles.name })
+      .from(certificateProfiles)
+      .where(eq(certificateProfiles.projectId, ctx.project.row.id));
+    const all = new Set(rows.map((row) => row.name));
+    let free = name;
+    for (let i = 2; all.has(free); i++) free = `${name}-${i}`;
+    return free;
+  };
+  type Limited = Pick<
+    ProfileRow,
+    "keyKinds" | "usages" | "name" | "permitted" | "excluded" | "days" | "maxDays" | "steps"
+  >;
   const checkProfile = async (ctx: Context, authority: AuthorityRow, profile: Limited) => {
     if (profile.days > profile.maxDays) throw wrong("days", "This is more than the most that the profile allows.");
     await checkSteps(ctx, profile.steps);
+    if (authority.kind === "service") {
+      const facts = certificateServiceFacts(authority.service!);
+      const only = (field: "keyKinds" | "usages") => {
+        const others = profile[field].filter((one) => !facts[field].includes(one));
+        if (others.length)
+          throw wrong(field, `${facts.title} does not sign ${others.join(", ")}, only ${facts[field].join(", ")}.`);
+      };
+      only("keyKinds");
+      only("usages");
+      if (profile.maxDays > facts.maxDays)
+        throw wrong("maxDays", `${facts.title} signs for ${facts.maxDays} days at most.`);
+      return;
+    }
     if (authority.version === 0) return;
     const { above } = await readyAuthority(ctx, authority);
     const against = above.find((one) => profile.permitted.length && one.authority && !narrower(profile, one.authority));
@@ -532,8 +661,8 @@ export function certificatesModule(api: Api) {
       const own = key === undefined ? undefined : await ownRequest(ctx, key, wish);
       const made = await issue(ctx, profile, { ...wish, ...own, via: "api" }, { reason });
       return {
-        certificate: made.certificate ? await detailsOf(ctx, made.certificate.id) : null,
-        request: made.request ?? null,
+        certificate: "certificate" in made ? await detailsOf(ctx, made.certificate.id) : null,
+        request: "request" in made ? made.request : null,
       };
     },
     import: async (ctx, { body }) => {
@@ -584,7 +713,7 @@ export function certificatesModule(api: Api) {
     },
     renew: async (ctx, { params, body }) => {
       const { row } = await certificateOf(ctx, params.certificate, "certificates.issue", true);
-      return { certificate: await detailsOf(ctx, (await renew(ctx, row, body)).id), request: null };
+      return { certificate: await detailsOf(ctx, (await renew(ctx, row, body)).certificate.id), request: null };
     },
     update: async (ctx, { params, body: { renewDays } }) => {
       const { row } = await certificateOf(ctx, params.certificate, "certificates.issue", true);
@@ -635,8 +764,19 @@ export function certificatesModule(api: Api) {
           eq(certificateVersions.certificateId, row.id),
           sql`${certificateVersions.authorityId} is not null`,
           gt(certificateVersions.endsAt, new Date()),
+          // What another one has signed and taken back again, they tell about themselves.
+          sql`(${certificateVersions.keyVersion} is not null or ${certificateVersions.revokedAt} is null)`,
         ),
       );
+      const open = and(
+        eq(certificateVersions.certificateId, row.id),
+        sql`${certificateVersions.tryAt} is not null and (${certificateVersions.certificate} is null or ${certificateVersions.revokedAt} is not null)`,
+      );
+      if (await ctx.tx.$count(certificateVersions, open))
+        throw new Refusal(
+          "in_use",
+          "The authority still has to hear something about it. Revoke it, and try again after a while.",
+        );
       if (still)
         throw new Refusal(
           "in_use",

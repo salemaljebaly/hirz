@@ -12,6 +12,7 @@ const routes = {
   sync: contract.syncs.choices,
   rotation: contract.rotations.choices,
   dynamic: contract.dynamic.choices,
+  certificate: contract.authorities.choices,
 };
 
 /** A field whose values the other service lists. They may depend on what is filled in already, such as the owner of a repository. */

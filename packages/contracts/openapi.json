@@ -27550,7 +27550,14 @@
                               "okta",
                               "openai-admin",
                               "salesforce",
-                              "stripe"
+                              "stripe",
+                              "lets-encrypt",
+                              "acme",
+                              "zerossl",
+                              "godaddy",
+                              "digicert",
+                              "sectigo",
+                              "venafi"
                             ]
                           },
                           "name": {
@@ -27804,7 +27811,14 @@
                       "okta",
                       "openai-admin",
                       "salesforce",
-                      "stripe"
+                      "stripe",
+                      "lets-encrypt",
+                      "acme",
+                      "zerossl",
+                      "godaddy",
+                      "digicert",
+                      "sectigo",
+                      "venafi"
                     ]
                   },
                   "name": {
@@ -27969,7 +27983,14 @@
                         "okta",
                         "openai-admin",
                         "salesforce",
-                        "stripe"
+                        "stripe",
+                        "lets-encrypt",
+                        "acme",
+                        "zerossl",
+                        "godaddy",
+                        "digicert",
+                        "sectigo",
+                        "venafi"
                       ]
                     },
                     "name": {
@@ -28290,7 +28311,14 @@
                         "okta",
                         "openai-admin",
                         "salesforce",
-                        "stripe"
+                        "stripe",
+                        "lets-encrypt",
+                        "acme",
+                        "zerossl",
+                        "godaddy",
+                        "digicert",
+                        "sectigo",
+                        "venafi"
                       ]
                     },
                     "name": {
@@ -28606,7 +28634,14 @@
                         "okta",
                         "openai-admin",
                         "salesforce",
-                        "stripe"
+                        "stripe",
+                        "lets-encrypt",
+                        "acme",
+                        "zerossl",
+                        "godaddy",
+                        "digicert",
+                        "sectigo",
+                        "venafi"
                       ]
                     },
                     "name": {
@@ -28876,7 +28911,14 @@
                               "okta",
                               "openai-admin",
                               "salesforce",
-                              "stripe"
+                              "stripe",
+                              "lets-encrypt",
+                              "acme",
+                              "zerossl",
+                              "godaddy",
+                              "digicert",
+                              "sectigo",
+                              "venafi"
                             ]
                           },
                           "name": {
@@ -42095,24 +42137,92 @@
                               }
                             ]
                           },
-                          "connectionId": {
+                          "service": {
                             "anyOf": [
                               {
-                                "type": "string",
-                                "format": "uuid",
-                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "lets-encrypt",
+                                      "zerossl",
+                                      "acme",
+                                      "digicert",
+                                      "sectigo",
+                                      "godaddy",
+                                      "venafi",
+                                      "aws-acm",
+                                      "aws-pca",
+                                      "gcp-cas",
+                                      "adcs"
+                                    ]
+                                  },
+                                  "connection": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "name"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "settings": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {}
+                                  },
+                                  "dns": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": {
+                                            "type": "string",
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                          },
+                                          "name": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "id",
+                                          "name"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "The connection that writes the records into DNS."
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "connection",
+                                  "settings",
+                                  "dns"
+                                ],
+                                "additionalProperties": false
                               },
                               {
                                 "type": "null"
                               }
-                            ]
-                          },
-                          "settings": {
-                            "type": "object",
-                            "propertyNames": {
-                              "type": "string"
-                            },
-                            "additionalProperties": {}
+                            ],
+                            "description": "Only for `service`: whom it asks, and how."
                           },
                           "problem": {
                             "type": [
@@ -42145,8 +42255,7 @@
                           "version",
                           "endsAt",
                           "nextRenewalAt",
-                          "connectionId",
-                          "settings",
+                          "service",
                           "problem",
                           "certificates",
                           "createdAt"
@@ -42466,24 +42575,92 @@
                         }
                       ]
                     },
-                    "connectionId": {
+                    "service": {
                       "anyOf": [
                         {
-                          "type": "string",
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "lets-encrypt",
+                                "zerossl",
+                                "acme",
+                                "digicert",
+                                "sectigo",
+                                "godaddy",
+                                "venafi",
+                                "aws-acm",
+                                "aws-pca",
+                                "gcp-cas",
+                                "adcs"
+                              ]
+                            },
+                            "connection": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "settings": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {}
+                            },
+                            "dns": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "name"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "The connection that writes the records into DNS."
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "connection",
+                            "settings",
+                            "dns"
+                          ],
+                          "additionalProperties": false
                         },
                         {
                           "type": "null"
                         }
-                      ]
-                    },
-                    "settings": {
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {}
+                      ],
+                      "description": "Only for `service`: whom it asks, and how."
                     },
                     "problem": {
                       "type": [
@@ -42635,8 +42812,7 @@
                     "version",
                     "endsAt",
                     "nextRenewalAt",
-                    "connectionId",
-                    "settings",
+                    "service",
                     "problem",
                     "certificates",
                     "createdAt",
@@ -42839,24 +43015,92 @@
                         }
                       ]
                     },
-                    "connectionId": {
+                    "service": {
                       "anyOf": [
                         {
-                          "type": "string",
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "lets-encrypt",
+                                "zerossl",
+                                "acme",
+                                "digicert",
+                                "sectigo",
+                                "godaddy",
+                                "venafi",
+                                "aws-acm",
+                                "aws-pca",
+                                "gcp-cas",
+                                "adcs"
+                              ]
+                            },
+                            "connection": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "settings": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {}
+                            },
+                            "dns": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "name"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "The connection that writes the records into DNS."
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "connection",
+                            "settings",
+                            "dns"
+                          ],
+                          "additionalProperties": false
                         },
                         {
                           "type": "null"
                         }
-                      ]
-                    },
-                    "settings": {
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {}
+                      ],
+                      "description": "Only for `service`: whom it asks, and how."
                     },
                     "problem": {
                       "type": [
@@ -43008,8 +43252,7 @@
                     "version",
                     "endsAt",
                     "nextRenewalAt",
-                    "connectionId",
-                    "settings",
+                    "service",
                     "problem",
                     "certificates",
                     "createdAt",
@@ -43075,6 +43318,31 @@
                     "enum": [
                       "on",
                       "off"
+                    ]
+                  },
+                  "connection": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "settings": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "maxLength": 60
+                    },
+                    "additionalProperties": {}
+                  },
+                  "dns": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      {
+                        "type": "null"
+                      }
                     ]
                   }
                 }
@@ -43234,24 +43502,92 @@
                         }
                       ]
                     },
-                    "connectionId": {
+                    "service": {
                       "anyOf": [
                         {
-                          "type": "string",
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "lets-encrypt",
+                                "zerossl",
+                                "acme",
+                                "digicert",
+                                "sectigo",
+                                "godaddy",
+                                "venafi",
+                                "aws-acm",
+                                "aws-pca",
+                                "gcp-cas",
+                                "adcs"
+                              ]
+                            },
+                            "connection": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "settings": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {}
+                            },
+                            "dns": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "name"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "The connection that writes the records into DNS."
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "connection",
+                            "settings",
+                            "dns"
+                          ],
+                          "additionalProperties": false
                         },
                         {
                           "type": "null"
                         }
-                      ]
-                    },
-                    "settings": {
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {}
+                      ],
+                      "description": "Only for `service`: whom it asks, and how."
                     },
                     "problem": {
                       "type": [
@@ -43403,8 +43739,7 @@
                     "version",
                     "endsAt",
                     "nextRenewalAt",
-                    "connectionId",
-                    "settings",
+                    "service",
                     "problem",
                     "certificates",
                     "createdAt",
@@ -43695,24 +44030,92 @@
                             }
                           ]
                         },
-                        "connectionId": {
+                        "service": {
                           "anyOf": [
                             {
-                              "type": "string",
-                              "format": "uuid",
-                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "lets-encrypt",
+                                    "zerossl",
+                                    "acme",
+                                    "digicert",
+                                    "sectigo",
+                                    "godaddy",
+                                    "venafi",
+                                    "aws-acm",
+                                    "aws-pca",
+                                    "gcp-cas",
+                                    "adcs"
+                                  ]
+                                },
+                                "connection": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "name"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "settings": {
+                                  "type": "object",
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "additionalProperties": {}
+                                },
+                                "dns": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                        },
+                                        "name": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "name"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The connection that writes the records into DNS."
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "connection",
+                                "settings",
+                                "dns"
+                              ],
+                              "additionalProperties": false
                             },
                             {
                               "type": "null"
                             }
-                          ]
-                        },
-                        "settings": {
-                          "type": "object",
-                          "propertyNames": {
-                            "type": "string"
-                          },
-                          "additionalProperties": {}
+                          ],
+                          "description": "Only for `service`: whom it asks, and how."
                         },
                         "problem": {
                           "type": [
@@ -43745,8 +44148,7 @@
                         "version",
                         "endsAt",
                         "nextRenewalAt",
-                        "connectionId",
-                        "settings",
+                        "service",
                         "problem",
                         "certificates",
                         "createdAt"
@@ -43900,24 +44302,92 @@
                             }
                           ]
                         },
-                        "connectionId": {
+                        "service": {
                           "anyOf": [
                             {
-                              "type": "string",
-                              "format": "uuid",
-                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "lets-encrypt",
+                                    "zerossl",
+                                    "acme",
+                                    "digicert",
+                                    "sectigo",
+                                    "godaddy",
+                                    "venafi",
+                                    "aws-acm",
+                                    "aws-pca",
+                                    "gcp-cas",
+                                    "adcs"
+                                  ]
+                                },
+                                "connection": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "name"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "settings": {
+                                  "type": "object",
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "additionalProperties": {}
+                                },
+                                "dns": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                        },
+                                        "name": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "name"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The connection that writes the records into DNS."
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "connection",
+                                "settings",
+                                "dns"
+                              ],
+                              "additionalProperties": false
                             },
                             {
                               "type": "null"
                             }
-                          ]
-                        },
-                        "settings": {
-                          "type": "object",
-                          "propertyNames": {
-                            "type": "string"
-                          },
-                          "additionalProperties": {}
+                          ],
+                          "description": "Only for `service`: whom it asks, and how."
                         },
                         "problem": {
                           "type": [
@@ -43950,8 +44420,7 @@
                         "version",
                         "endsAt",
                         "nextRenewalAt",
-                        "connectionId",
-                        "settings",
+                        "service",
                         "problem",
                         "certificates",
                         "createdAt"
@@ -44118,6 +44587,694 @@
                     "root",
                     "authority",
                     "profile"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/certificate-authorities/connect": {
+      "post": {
+        "operationId": "authorities.connect",
+        "tags": [
+          "authorities"
+        ],
+        "summary": "Get certificates from an authority of others, such as Let's Encrypt",
+        "x-permission": "certificates.manage",
+        "x-agent": "confirm",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "x-main": true
+                  },
+                  "service": {
+                    "type": "string",
+                    "enum": [
+                      "lets-encrypt",
+                      "zerossl",
+                      "acme",
+                      "digicert",
+                      "sectigo",
+                      "godaddy",
+                      "venafi",
+                      "aws-acm",
+                      "aws-pca",
+                      "gcp-cas",
+                      "adcs"
+                    ],
+                    "x-main": true
+                  },
+                  "connection": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "x-main": true
+                  },
+                  "settings": {
+                    "default": {},
+                    "x-main": true,
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "maxLength": 60
+                    },
+                    "additionalProperties": {}
+                  },
+                  "dns": {
+                    "default": null,
+                    "x-main": true,
+                    "description": "The connection to where the names are kept. Empty means that somebody writes the records by hand.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "profile": {
+                    "description": "The rule that is made with it. Its usual name is the one of the service, and `null` makes none.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "service",
+                  "connection"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "authority": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "root",
+                            "intermediate",
+                            "outside",
+                            "service"
+                          ]
+                        },
+                        "parent": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "on",
+                            "off",
+                            "waiting"
+                          ]
+                        },
+                        "subject": {
+                          "type": "object",
+                          "properties": {
+                            "commonName": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            },
+                            "organization": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            },
+                            "unit": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            },
+                            "locality": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 128
+                            },
+                            "state": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 128
+                            },
+                            "country": {
+                              "type": "string",
+                              "pattern": "^[A-Z]{2}$"
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "keyKind": {
+                          "type": "string",
+                          "enum": [
+                            "ecdsa-p256",
+                            "ecdsa-p384",
+                            "rsa-2048",
+                            "rsa-3072",
+                            "rsa-4096",
+                            "ed25519"
+                          ]
+                        },
+                        "days": {
+                          "type": "number"
+                        },
+                        "pathLength": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "permitted": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "excluded": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "version": {
+                          "type": "number"
+                        },
+                        "endsAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "nextRenewalAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "service": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "lets-encrypt",
+                                    "zerossl",
+                                    "acme",
+                                    "digicert",
+                                    "sectigo",
+                                    "godaddy",
+                                    "venafi",
+                                    "aws-acm",
+                                    "aws-pca",
+                                    "gcp-cas",
+                                    "adcs"
+                                  ]
+                                },
+                                "connection": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "name"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "settings": {
+                                  "type": "object",
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "additionalProperties": {}
+                                },
+                                "dns": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                        },
+                                        "name": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "name"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The connection that writes the records into DNS."
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "connection",
+                                "settings",
+                                "dns"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Only for `service`: whom it asks, and how."
+                        },
+                        "problem": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "certificates": {
+                          "type": "number",
+                          "description": "How many good ones it has signed."
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "kind",
+                        "parent",
+                        "state",
+                        "subject",
+                        "keyKind",
+                        "days",
+                        "pathLength",
+                        "permitted",
+                        "excluded",
+                        "version",
+                        "endsAt",
+                        "nextRenewalAt",
+                        "service",
+                        "problem",
+                        "certificates",
+                        "createdAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "profile": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "name": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                            },
+                            "description": {
+                              "type": "string"
+                            },
+                            "authority": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "permitted": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "excluded": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "wildcards": {
+                              "type": "boolean"
+                            },
+                            "keyKinds": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "ecdsa-p256",
+                                  "ecdsa-p384",
+                                  "rsa-2048",
+                                  "rsa-3072",
+                                  "rsa-4096",
+                                  "ed25519"
+                                ]
+                              }
+                            },
+                            "usages": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "server",
+                                  "client",
+                                  "code",
+                                  "email",
+                                  "time"
+                                ]
+                              }
+                            },
+                            "days": {
+                              "type": "number"
+                            },
+                            "maxDays": {
+                              "type": "number"
+                            },
+                            "renewDays": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "steps": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "approvers": {
+                                    "maxItems": 50,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "user",
+                                            "group"
+                                          ]
+                                        },
+                                        "id": {
+                                          "type": "string",
+                                          "maxLength": 100
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "id"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "description": "Empty means every administrator of the project."
+                                  },
+                                  "needed": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 20
+                                  }
+                                },
+                                "required": [
+                                  "approvers",
+                                  "needed"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name",
+                            "description",
+                            "authority",
+                            "permitted",
+                            "excluded",
+                            "wildcards",
+                            "keyKinds",
+                            "usages",
+                            "days",
+                            "maxDays",
+                            "renewDays",
+                            "steps",
+                            "createdAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "authority",
+                    "profile"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/connections/{connection}/certificate-choices": {
+      "post": {
+        "operationId": "authorities.choices",
+        "tags": [
+          "authorities"
+        ],
+        "summary": "What an authority of others has to choose from, for one field of its settings",
+        "x-permission": "certificates.manage",
+        "x-agent": "read",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "connection",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "lets-encrypt",
+                      "zerossl",
+                      "acme",
+                      "digicert",
+                      "sectigo",
+                      "godaddy",
+                      "venafi",
+                      "aws-acm",
+                      "aws-pca",
+                      "gcp-cas",
+                      "adcs"
+                    ]
+                  },
+                  "field": {
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "settings": {
+                    "default": {},
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "maxLength": 60
+                    },
+                    "additionalProperties": {}
+                  }
+                },
+                "required": [
+                  "kind",
+                  "field"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "label"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
                   ],
                   "additionalProperties": false
                 }
@@ -44348,24 +45505,92 @@
                         }
                       ]
                     },
-                    "connectionId": {
+                    "service": {
                       "anyOf": [
                         {
-                          "type": "string",
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "lets-encrypt",
+                                "zerossl",
+                                "acme",
+                                "digicert",
+                                "sectigo",
+                                "godaddy",
+                                "venafi",
+                                "aws-acm",
+                                "aws-pca",
+                                "gcp-cas",
+                                "adcs"
+                              ]
+                            },
+                            "connection": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "settings": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {}
+                            },
+                            "dns": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "name"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "The connection that writes the records into DNS."
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "connection",
+                            "settings",
+                            "dns"
+                          ],
+                          "additionalProperties": false
                         },
                         {
                           "type": "null"
                         }
-                      ]
-                    },
-                    "settings": {
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {}
+                      ],
+                      "description": "Only for `service`: whom it asks, and how."
                     },
                     "problem": {
                       "type": [
@@ -44517,8 +45742,7 @@
                     "version",
                     "endsAt",
                     "nextRenewalAt",
-                    "connectionId",
-                    "settings",
+                    "service",
                     "problem",
                     "certificates",
                     "createdAt",
@@ -44744,24 +45968,92 @@
                         }
                       ]
                     },
-                    "connectionId": {
+                    "service": {
                       "anyOf": [
                         {
-                          "type": "string",
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "lets-encrypt",
+                                "zerossl",
+                                "acme",
+                                "digicert",
+                                "sectigo",
+                                "godaddy",
+                                "venafi",
+                                "aws-acm",
+                                "aws-pca",
+                                "gcp-cas",
+                                "adcs"
+                              ]
+                            },
+                            "connection": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "settings": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {}
+                            },
+                            "dns": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "name"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "The connection that writes the records into DNS."
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "connection",
+                            "settings",
+                            "dns"
+                          ],
+                          "additionalProperties": false
                         },
                         {
                           "type": "null"
                         }
-                      ]
-                    },
-                    "settings": {
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {}
+                      ],
+                      "description": "Only for `service`: whom it asks, and how."
                     },
                     "problem": {
                       "type": [
@@ -44913,8 +46205,7 @@
                     "version",
                     "endsAt",
                     "nextRenewalAt",
-                    "connectionId",
-                    "settings",
+                    "service",
                     "problem",
                     "certificates",
                     "createdAt",
@@ -45139,24 +46430,92 @@
                         }
                       ]
                     },
-                    "connectionId": {
+                    "service": {
                       "anyOf": [
                         {
-                          "type": "string",
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "lets-encrypt",
+                                "zerossl",
+                                "acme",
+                                "digicert",
+                                "sectigo",
+                                "godaddy",
+                                "venafi",
+                                "aws-acm",
+                                "aws-pca",
+                                "gcp-cas",
+                                "adcs"
+                              ]
+                            },
+                            "connection": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "settings": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {}
+                            },
+                            "dns": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "name"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "The connection that writes the records into DNS."
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "connection",
+                            "settings",
+                            "dns"
+                          ],
+                          "additionalProperties": false
                         },
                         {
                           "type": "null"
                         }
-                      ]
-                    },
-                    "settings": {
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {}
+                      ],
+                      "description": "Only for `service`: whom it asks, and how."
                     },
                     "problem": {
                       "type": [
@@ -45308,8 +46667,7 @@
                     "version",
                     "endsAt",
                     "nextRenewalAt",
-                    "connectionId",
-                    "settings",
+                    "service",
                     "problem",
                     "certificates",
                     "createdAt",
@@ -45544,24 +46902,92 @@
                         }
                       ]
                     },
-                    "connectionId": {
+                    "service": {
                       "anyOf": [
                         {
-                          "type": "string",
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "lets-encrypt",
+                                "zerossl",
+                                "acme",
+                                "digicert",
+                                "sectigo",
+                                "godaddy",
+                                "venafi",
+                                "aws-acm",
+                                "aws-pca",
+                                "gcp-cas",
+                                "adcs"
+                              ]
+                            },
+                            "connection": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "settings": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {}
+                            },
+                            "dns": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "name"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "The connection that writes the records into DNS."
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "connection",
+                            "settings",
+                            "dns"
+                          ],
+                          "additionalProperties": false
                         },
                         {
                           "type": "null"
                         }
-                      ]
-                    },
-                    "settings": {
-                      "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
-                      "additionalProperties": {}
+                      ],
+                      "description": "Only for `service`: whom it asks, and how."
                     },
                     "problem": {
                       "type": [
@@ -45713,8 +47139,7 @@
                     "version",
                     "endsAt",
                     "nextRenewalAt",
-                    "connectionId",
-                    "settings",
+                    "service",
                     "problem",
                     "certificates",
                     "createdAt",
@@ -48764,6 +50189,40 @@
                                       "failed"
                                     ]
                                   },
+                                  "records": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "name": {
+                                          "type": "string"
+                                        },
+                                        "type": {
+                                          "type": "string",
+                                          "enum": [
+                                            "TXT",
+                                            "CNAME"
+                                          ]
+                                        },
+                                        "value": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "name",
+                                        "type",
+                                        "value"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "description": "What the authority wants to see in DNS before it signs. Somebody has to write it there."
+                                  },
+                                  "problem": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
                                   "certificate": {
                                     "type": [
                                       "string",
@@ -48837,6 +50296,8 @@
                                 "required": [
                                   "version",
                                   "state",
+                                  "records",
+                                  "problem",
                                   "certificate",
                                   "chain",
                                   "serial",
@@ -49269,6 +50730,40 @@
                               "failed"
                             ]
                           },
+                          "records": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "type": {
+                                  "type": "string",
+                                  "enum": [
+                                    "TXT",
+                                    "CNAME"
+                                  ]
+                                },
+                                "value": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "type",
+                                "value"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "description": "What the authority wants to see in DNS before it signs. Somebody has to write it there."
+                          },
+                          "problem": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "certificate": {
                             "type": [
                               "string",
@@ -49342,6 +50837,8 @@
                         "required": [
                           "version",
                           "state",
+                          "records",
+                          "problem",
                           "certificate",
                           "chain",
                           "serial",
@@ -49774,6 +51271,40 @@
                               "failed"
                             ]
                           },
+                          "records": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "type": {
+                                  "type": "string",
+                                  "enum": [
+                                    "TXT",
+                                    "CNAME"
+                                  ]
+                                },
+                                "value": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "type",
+                                "value"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "description": "What the authority wants to see in DNS before it signs. Somebody has to write it there."
+                          },
+                          "problem": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "certificate": {
                             "type": [
                               "string",
@@ -49847,6 +51378,8 @@
                         "required": [
                           "version",
                           "state",
+                          "records",
+                          "problem",
                           "certificate",
                           "chain",
                           "serial",
@@ -50344,6 +51877,40 @@
                               "failed"
                             ]
                           },
+                          "records": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "type": {
+                                  "type": "string",
+                                  "enum": [
+                                    "TXT",
+                                    "CNAME"
+                                  ]
+                                },
+                                "value": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "type",
+                                "value"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "description": "What the authority wants to see in DNS before it signs. Somebody has to write it there."
+                          },
+                          "problem": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "certificate": {
                             "type": [
                               "string",
@@ -50417,6 +51984,8 @@
                         "required": [
                           "version",
                           "state",
+                          "records",
+                          "problem",
                           "certificate",
                           "chain",
                           "serial",
@@ -50853,6 +52422,40 @@
                                       "failed"
                                     ]
                                   },
+                                  "records": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "name": {
+                                          "type": "string"
+                                        },
+                                        "type": {
+                                          "type": "string",
+                                          "enum": [
+                                            "TXT",
+                                            "CNAME"
+                                          ]
+                                        },
+                                        "value": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "name",
+                                        "type",
+                                        "value"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "description": "What the authority wants to see in DNS before it signs. Somebody has to write it there."
+                                  },
+                                  "problem": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
                                   "certificate": {
                                     "type": [
                                       "string",
@@ -50926,6 +52529,8 @@
                                 "required": [
                                   "version",
                                   "state",
+                                  "records",
+                                  "problem",
                                   "certificate",
                                   "chain",
                                   "serial",
@@ -51388,6 +52993,40 @@
                               "failed"
                             ]
                           },
+                          "records": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "type": {
+                                  "type": "string",
+                                  "enum": [
+                                    "TXT",
+                                    "CNAME"
+                                  ]
+                                },
+                                "value": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "type",
+                                "value"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "description": "What the authority wants to see in DNS before it signs. Somebody has to write it there."
+                          },
+                          "problem": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "certificate": {
                             "type": [
                               "string",
@@ -51461,6 +53100,8 @@
                         "required": [
                           "version",
                           "state",
+                          "records",
+                          "problem",
                           "certificate",
                           "chain",
                           "serial",

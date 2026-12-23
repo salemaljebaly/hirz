@@ -51,6 +51,7 @@ const readCode = (answer: any, status: number): string => {
     answer?.error?.status ??
     answer?.error?.code ??
     answer?.error ??
+    answer?.errors?.[0]?.code ??
     status;
   return typeof code === "object" ? String(status) : String(code).split("#").at(-1)!.slice(0, 100);
 };

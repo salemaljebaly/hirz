@@ -46,7 +46,8 @@ function kindOf(type: z.ZodType): Kind {
 /** The form for a settings schema is read from the schema, so a new kind of service needs no form of its own. */
 export function fieldsOf(type: z.ZodType): SettingsField[] {
   const { shape } = type as z.ZodObject;
-  return Object.entries(shape).map(([name, given]) => {
+  const shown = Object.entries(shape).filter(([, field]) => !marked(field as z.ZodType, "x-own"));
+  return shown.map(([name, given]) => {
     const field = given as z.ZodType;
     const empty = field.safeParse(undefined);
     return {

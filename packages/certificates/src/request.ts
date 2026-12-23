@@ -124,11 +124,18 @@ function requestIn(given: string | Uint8Array): Request {
 }
 
 /** Asks somebody else to sign for a key of ours. `authority` asks to become one. */
-export function writeRequest(key: string, subject: Subject, wanted: { names?: string[]; authority?: boolean }): string {
+export function writeRequest(
+  key: string,
+  subject: Subject,
+  wanted: { names?: string[]; usages?: readonly Usage[]; authority?: boolean },
+): string {
   const signer = new Signer(key);
-  const { names = [], authority } = wanted;
+  const { names = [], usages: purposes = [], authority } = wanted;
   const extensions = [
     ...(names.length ? [extension(id_ce_subjectAltName, new SubjectAlternativeName(names.map(generalName)))] : []),
+    ...(purposes.length
+      ? [extension(id_ce_extKeyUsage, new ExtendedKeyUsage(purposes.map((one) => usages[one])))]
+      : []),
     ...(authority ? [extension(id_ce_basicConstraints, new BasicConstraints({ cA: true }), true)] : []),
   ];
   const content = new CertificationRequestInfo({

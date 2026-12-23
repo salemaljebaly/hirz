@@ -214,7 +214,7 @@ test("no route, import, CLI command or agent writes to a protected path without 
     ...["askToSign", "endPermit", "certificateRequest"].map((name) => `keys.${name}`),
     ...["create", "renew", "delete"].map((name) => `kmip.${name}`),
     // Neither do authorities and certificates. Who has to say yes to one is a rule of its own (certificate-policies).
-    ...["start", "create", "import", "install", "renew", "update", "revoke", "delete"].map(
+    ...["start", "create", "import", "connect", "choices", "install", "renew", "update", "revoke", "delete"].map(
       (name) => `authorities.${name}`,
     ),
     ...["create", "update", "delete"].map((name) => `certificateProfiles.${name}`),

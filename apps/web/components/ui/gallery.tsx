@@ -44,7 +44,7 @@ export function Gallery<K extends string>({
             <button
               type="button"
               onClick={() => onPick(key)}
-              className="flex w-full items-center gap-3 rounded-xl border border-line bg-surface p-3 text-start transition-colors hover:border-line-strong hover:bg-hover"
+              className="flex h-full w-full items-center gap-3 rounded-xl border border-line bg-surface p-3 text-start transition-colors hover:border-line-strong hover:bg-hover"
             >
               {icon ? (
                 <span
@@ -57,7 +57,7 @@ export function Gallery<K extends string>({
                 <Letters of={title} />
               )}
               <span className="grid min-w-0">
-                <span className="truncate font-medium">{title}</span>
+                <span className="line-clamp-2 font-medium">{title}</span>
                 {hint && <span className="truncate text-[13px] text-muted">{hint}</span>}
               </span>
             </button>

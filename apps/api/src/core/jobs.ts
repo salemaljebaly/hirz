@@ -27,6 +27,8 @@ export type JobData = {
   "decoys.check": Record<string, never>;
   "keys.due": Record<string, never>;
   "certificates.due": Record<string, never>;
+  /** One order at an authority of others. */
+  "certificates.order": { id: string; version: number };
   /** One search. */
   "certificates.search": { id: string };
   "certificates.searches": Record<string, never>;
@@ -58,6 +60,8 @@ export const queues: Record<JobName, { schedule?: string; retries?: number; seco
   "decoys.check": { schedule: "* * * * *", retries: 0, seconds: 600 },
   "keys.due": { schedule: "* * * * *", retries: 0 },
   "certificates.due": { schedule: "* * * * *", retries: 0, seconds: 600 },
+  // It remembers itself when to go on.
+  "certificates.order": { retries: 0, seconds: 600, atOnce: 8 },
   // The search itself knows when it is due.
   "certificates.search": { retries: 0, seconds: 2400, atOnce: 2 },
   "certificates.searches": { schedule: "* * * * *", retries: 0 },

@@ -3,6 +3,7 @@ import {
   type CertificateUsage,
   certificateKeyNames,
   certificateKeys,
+  certificateServiceFacts,
   certificateUsages,
   contract,
 } from "@hirz/contracts";
@@ -37,6 +38,18 @@ export function ProfileForm({
   // Those that sign certificates come first, a root only when there is nobody else.
   const usable = authorities.toSorted((a, b) => Number(a.kind === "root") - Number(b.kind === "root"));
   const [authority, setAuthority] = useState(current?.authority.id ?? usable[0]!.id);
+  // An authority of others signs only what it knows.
+  const service = usable.find(({ id }) => id === authority)?.service;
+  const facts = service && certificateServiceFacts(service.kind);
+  const known = <T extends string>(all: readonly T[], here: readonly string[] | undefined) =>
+    here ? all.filter((one) => here.includes(one)) : [...all];
+  const allKeys = known(certificateKeyNames, facts?.keyKinds);
+  const allUsages = known(certificateUsages, facts?.usages);
+  const longest = facts?.maxDays ?? 3650;
+  const some = <T extends string>(chosen: T[], all: T[]) => {
+    const left = chosen.filter((one) => all.includes(one));
+    return left.length ? left : all.slice(0, 1);
+  };
   const [keyKinds, setKeyKinds] = useState(current?.keyKinds ?? [...certificateKeyNames]);
   const [usages, setUsages] = useState<CertificateUsage[]>(current?.usages ?? ["server", "client"]);
   const [wildcards, setWildcards] = useState(current?.wildcards ?? false);
@@ -56,10 +69,11 @@ export function ProfileForm({
     const days = Number(field("days"));
     const body = {
       ...{ name: field("name"), description: field("description"), authority },
-      ...{ wildcards, usages, keyKinds, steps, days },
+      ...{ usages: some(usages, allUsages), keyKinds: some(keyKinds, allKeys) },
+      ...{ wildcards, steps, days },
       permitted: linesOf(form.get("permitted")),
       excluded: form.has("excluded") ? linesOf(form.get("excluded")) : (current?.excluded ?? []),
-      maxDays: Math.max(days, Number(field("maxDays")) || (current?.maxDays ?? 398)),
+      maxDays: Math.max(days, Number(field("maxDays")) || Math.min(longest, current?.maxDays ?? 398)),
       renewDays: form.has("renewDays") ? Number(field("renewDays")) || null : current ? current.renewDays : 30,
     };
     const place = { project: project.slug };
@@ -100,8 +114,20 @@ export function ProfileForm({
               defaultValue={current?.permitted.join("\n") ?? ""}
             />
           </Field>
-          <Field label={t("days")} error={problem("days")}>
-            <Input name="days" type="number" min={1} max={3650} required defaultValue={current?.days ?? 90} dir="ltr" />
+          <Field
+            label={t("days")}
+            error={problem("days")}
+            {...(facts?.ownDays && { hint: t("services.ownDays", { name: facts.title }) })}
+          >
+            <Input
+              name="days"
+              type="number"
+              min={1}
+              max={longest}
+              required
+              defaultValue={current?.days ?? 90}
+              dir="ltr"
+            />
           </Field>
         </div>
         <Toggle
@@ -127,7 +153,15 @@ export function ProfileForm({
               <Input name="description" maxLength={500} defaultValue={current?.description ?? ""} />
             </Field>
             <Field label={t("maxDays")}>
-              <Input name="maxDays" type="number" min={1} max={3650} defaultValue={current?.maxDays ?? 398} dir="ltr" />
+              <Input
+                key={longest}
+                name="maxDays"
+                type="number"
+                min={1}
+                max={longest}
+                defaultValue={Math.min(longest, current?.maxDays ?? 398)}
+                dir="ltr"
+              />
             </Field>
             <Field label={t("renewDays")} hint={t("renewDaysHint")}>
               <Input
@@ -141,15 +175,15 @@ export function ProfileForm({
             </Field>
             <Choices
               legend={t("usedFor")}
-              all={certificateUsages}
-              value={usages}
+              all={allUsages}
+              value={some(usages, allUsages)}
               onChange={setUsages}
               label={(one) => t(`usages.${one}`)}
             />
             <Choices
               legend={t("keyKinds")}
-              all={certificateKeyNames}
-              value={keyKinds}
+              all={allKeys}
+              value={some(keyKinds, allKeys)}
               onChange={setKeyKinds}
               label={(one) => <bdi>{certificateKeys[one]}</bdi>}
             />

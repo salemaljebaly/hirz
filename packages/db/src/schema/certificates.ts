@@ -29,6 +29,12 @@ export type CertificateSubject = {
   state?: string | undefined;
   country?: string | undefined;
 };
+export type CertificateRecords = {
+  since: string;
+  list: { name: string; type: "TXT" | "CNAME"; value: string; keep?: boolean | undefined }[];
+  /** The connection that writes them. Without one a person does it. */
+  by?: string | undefined;
+};
 /** Somebody who signs certificates: one of our own, or a service that we ask. What it signs with is in its versions. */
 export const certificateAuthorities = pgTable(
   "certificate_authorities",
@@ -50,8 +56,12 @@ export const certificateAuthorities = pgTable(
     /** The newest one that signs. 0 while the first one waits for its certificate. */
     version: integer().notNull().default(0),
     nextRenewalAt: time(),
+    /** For `service`: which one it is, over which connection, and what has to be said with every order. */
+    service: text(),
     connectionId: uuid().references(() => connections.id),
     settings: jsonb().$type<Record<string, unknown>>().notNull().default({}),
+    /** Writes the records into DNS that it wants to see. Without one a person does it. */
+    dnsConnectionId: uuid().references(() => connections.id),
     /** For how many days of the end people were told last. */
     toldDays: integer(),
     problem: text(),
@@ -64,6 +74,7 @@ export const certificateAuthorities = pgTable(
     unique().on(t.orgId, t.id),
     index().on(t.parentId),
     index().on(t.connectionId),
+    index().on(t.dnsConnectionId),
     index().on(t.nextRenewalAt).where(sql`next_renewal_at is not null`),
   ],
 );
@@ -213,6 +224,19 @@ export const certificateVersions = pgTable(
     /** What a service was asked to sign, and what it calls the order. */
     request: text(),
     reference: jsonb().$type<Record<string, unknown>>(),
+    /** For how long it should be good, as the service was asked. */
+    days: integer(),
+    /** Set before the service is asked. Without a `reference` beside it nobody knows whether that arrived. */
+    askedAt: time(),
+    /** Somebody works on it until then. */
+    busyUntil: time(),
+    /** When there is something to do at the service again: to fetch it, to take it back, or to clean up. */
+    tryAt: time(),
+    tries: integer().notNull().default(0),
+    failedAt: time(),
+    problem: text(),
+    /** What the service wants to see in DNS. */
+    records: jsonb().$type<CertificateRecords>(),
     certificate: text(),
     chain: text().notNull().default(""),
     sealed: bytes(),
@@ -231,6 +255,7 @@ export const certificateVersions = pgTable(
     ),
     unique().on(t.authorityId, t.serial),
     index().on(t.orgId, t.fingerprint),
+    index().on(t.tryAt).where(sql`try_at is not null`),
     index().on(t.authorityId, t.keyVersion).where(sql`revoked_at is not null`),
   ],
 );

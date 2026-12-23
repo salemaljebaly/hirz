@@ -32,7 +32,20 @@ import type { Context } from "../../core/context";
 import { notFound, Refusal } from "../../core/errors";
 import { opened } from "../approvals";
 import { requestWith } from "../keys/signing";
-import { DAY, pemsIn, placesOf, type Ready, reading, readyAuthority, refusedBy, writeList, wrong } from "./authorities";
+import {
+  DAY,
+  factsOf,
+  pemsIn,
+  placesOf,
+  type Ready,
+  reading,
+  readyAuthority,
+  refusedBy,
+  writeList,
+  wrong,
+} from "./authorities";
+import { gotten } from "./clients";
+import { cancel, type Elsewhere, elsewhere, hurry, isOpen, lastVersion, place, revokeThere } from "./orders";
 
 export type ProfileRow = typeof certificateProfiles.$inferSelect;
 export type CertificateRow = typeof certificates.$inferSelect;
@@ -78,7 +91,8 @@ const few = (names: string[]) => names.slice(0, 5).join(", ") + (names.length > 
  * The one place that decides whether a certificate may be issued. Every door
  * comes through here, so none of them issues what the others refuse.
  */
-export function planOf(profile: ProfileRow, { above }: Pick<Ready, "above">, wish: Wish): Plan {
+export function planOf(profile: ProfileRow, authority: Ready | Elsewhere, wish: Wish): Plan {
+  const { above } = authority;
   const no = (field: string, problem: string) =>
     new Refusal("invalid_request", problem, {
       profile: profile.name,
@@ -130,6 +144,14 @@ export function planOf(profile: ProfileRow, { above }: Pick<Ready, "above">, wis
     throw no("commonName", `${asked} is no name that the limits of the profile ${profile.name} could allow.`);
   const refused = outside(checked, profile);
   if (refused.length) throw no("names", `The profile ${profile.name} issues nothing for ${few(refused)}.`);
+  if ("facts" in authority) {
+    const { title, names: types, ownKey } = authority.facts;
+    const others = names.filter((name) => !types.includes(typeOf(name)));
+    if (others.length) throw no("names", `${title} does not sign for names like ${few(others)}.`);
+    if (ownKey && request) throw no("request", `${title} makes the private key itself, so it takes no request.`);
+    if (free && types.join() === "dns")
+      throw no("commonName", `${title} takes only one of the names of the certificate as its common name.`);
+  }
   const by = refusedBy(above, checked);
   if (by) throw no("names", `${by.by} may not sign for ${few(by.names)}.`);
 
@@ -151,16 +173,22 @@ const ownerOf = ({ actor }: Context): Owner => ({
   ownerName: actor.name,
 });
 
-/** Signs, and writes it down as the next version of a certificate. */
+export type Made = {
+  certificate: CertificateRow;
+  /** The one that this is about. From an authority of others it comes later. */
+  version: number;
+};
+/** Signs, or orders it, and writes it down as the next version of a certificate. */
 async function sign(
   ctx: Context,
   row: CertificateRow,
-  authority: Ready,
+  authority: Ready | Elsewhere,
   plan: Plan,
   request: string | undefined,
   kms?: Wish["kms"],
-) {
-  const version = row.version + 1;
+): Promise<Made> {
+  if ("facts" in authority) return place(ctx, row, authority, plan, request, kms);
+  const version = ((await lastVersion(ctx.tx, row.id))?.version ?? 0) + 1;
   const { keyVersion } = authority.version;
   const [signer, pair] = await Promise.all([authority.open(), request ? undefined : newPair(plan.keyKind)]);
   const certificate = signer.sign({
@@ -171,15 +199,15 @@ async function sign(
     days: plan.days,
     places: placesOf(ctx.services, authority.row.id, keyVersion),
   });
-  const seen = readCertificate(certificate);
-  return addVersion(ctx, row, {
+  const added = {
     version,
-    seen,
+    seen: readCertificate(certificate),
     chain: authority.version.certificate + authority.version.chain,
     key: pair?.key,
     kms,
     authority: { id: authority.row.id, keyVersion },
-  });
+  };
+  return { certificate: await addVersion(ctx, row, added), version };
 }
 /** The key that takes the messages for an authority. It signs answers and opens questions, and no certificate comes from it. */
 export async function newReceiver(authority: Ready, name: string) {
@@ -197,31 +225,36 @@ type Added = {
 export async function addVersion(ctx: Context, row: CertificateRow, added: Added): Promise<CertificateRow> {
   const { version, seen, chain, key, kms, authority } = added;
   const facts = {
-    certificate: seen.pem,
+    ...factsOf(seen),
     chain,
-    serial: seen.serial,
-    fingerprint: seen.fingerprint,
-    startsAt: seen.from,
-    endsAt: seen.until,
     sealed: key ? (await ctx.project.keys()).seal(key, certificatePlace(row.id, version)) : null,
     authorityId: authority?.id ?? null,
     keyVersion: authority?.keyVersion ?? null,
     kmsVersion: kms?.version ?? null,
   };
   await ctx.tx.insert(certificateVersions).values({ certificateId: row.id, orgId: row.orgId, version, ...facts });
+  return useCertificate(ctx, row, seen, { version, hasKey: !!key, kms: kms?.id ?? null });
+}
+/** The one that counts from now on. */
+export async function useCertificate(
+  ctx: Pick<Context, "tx">,
+  row: CertificateRow,
+  seen: Seen,
+  { version, hasKey, kms }: { version: number; hasKey: boolean; kms: string | null },
+): Promise<CertificateRow> {
   const [next] = await ctx.tx
     .update(certificates)
     .set({
       version,
       state: "on",
-      hasKey: !!key,
-      kmsKeyId: kms?.id ?? null,
+      hasKey,
+      kmsKeyId: kms,
       problem: null,
       failures: 0,
       toldDays: null,
       startsAt: seen.from,
       endsAt: seen.until,
-      nextTryAt: key || kms ? renewalAt(seen, row.renewDays) : null,
+      nextTryAt: hasKey || kms ? renewalAt(seen, row.renewDays) : null,
     })
     .where(eq(certificates.id, row.id))
     .returning();
@@ -299,17 +332,23 @@ export async function issue(
       state: "ordering",
     })
     .returning();
-  const certificate = await sign(ctx, row!, authority, plan, wish.request, wish.kms);
-  ctx.note({ id: certificate.id });
-  ctx.emit("certificate.issued", eventOf(certificate));
-  return { certificate };
+  const made = await sign(ctx, row!, authority, plan, wish.request, wish.kms);
+  ctx.note({ id: row!.id });
+  if (made.certificate.version) ctx.emit("certificate.issued", eventOf(made.certificate));
+  return made;
 }
-export async function authorityFor(ctx: Context, profile: ProfileRow) {
+export async function authorityFor(ctx: Context, profile: ProfileRow): Promise<Ready | Elsewhere> {
   const [row] = await ctx.tx
     .select()
     .from(certificateAuthorities)
     .where(eq(certificateAuthorities.id, profile.authorityId));
-  return readyAuthority(ctx, row!);
+  return row!.kind === "service" ? elsewhere(row!) : readyAuthority(ctx, row!);
+}
+/** For work that needs an authority whose key is here. */
+export async function authorityHere(ctx: Context, profile: ProfileRow): Promise<Ready> {
+  const authority = await authorityFor(ctx, profile);
+  if (!("facts" in authority)) return authority;
+  throw new Refusal("conflict", `This needs an authority whose key is here, and ${authority.row.name} is not.`);
 }
 
 /** The same certificate again. What the profile does not allow any more is refused now, too. */
@@ -317,7 +356,12 @@ export async function renew(
   ctx: Context,
   row: CertificateRow,
   more: { request?: string | undefined; days?: number | undefined } = {},
-) {
+): Promise<Made> {
+  const last = await lastVersion(ctx.tx, row.id);
+  if (isOpen(last) && !more.request) {
+    await hurry(ctx, last!);
+    return { certificate: row, version: last!.version };
+  }
   const [profile] = row.profileId
     ? await ctx.tx.select().from(certificateProfiles).where(eq(certificateProfiles.id, row.profileId))
     : [];
@@ -328,7 +372,9 @@ export async function renew(
     );
   // A key for signing that got a new version gets the certificate for that one.
   const own = row.kmsKeyId && !more.request ? await requestWith(ctx, row.kmsKeyId, row.subject, row.names) : undefined;
-  const request = more.request ?? own?.request;
+  // What did not go well the last time is tried again with the same request.
+  const again = last?.failedAt && !last.sealed && !row.kmsKeyId ? (last.request ?? undefined) : undefined;
+  const request = more.request ?? own?.request ?? again;
   if (!row.hasKey && !request)
     throw wrong(
       "request",
@@ -348,12 +394,14 @@ export async function renew(
   });
   const next = await sign(ctx, row, authority, plan, request, own && { id: row.kmsKeyId!, version: own.version });
   ctx.note({ target: row.name, version: next.version });
-  ctx.emit("certificate.renewed", eventOf(next));
+  if (next.certificate.version === next.version) ctx.emit("certificate.renewed", eventOf(next.certificate));
   return next;
 }
 
 /** Nobody accepts these versions any more. The list says so before the answer goes out. */
 export async function revoke(ctx: Context, row: CertificateRow, reason: Reason, version?: number) {
+  const all = version === undefined;
+  const cancelled = all ? await cancel(ctx, row.id, reason) : [];
   const rows = await ctx.tx
     .update(certificateVersions)
     .set({ revokedAt: new Date(), reason })
@@ -367,16 +415,21 @@ export async function revoke(ctx: Context, row: CertificateRow, reason: Reason, 
       ),
     )
     .returning();
-  if (!rows.length)
+  if (!rows.length && !cancelled.length)
     throw new Refusal(
       "conflict",
       row.authorityId
         ? "There is no version of this certificate that is still good."
         : "This certificate is not from an authority here. Only the one who signed it can take it back.",
     );
-  const signers = new Map(rows.map((one) => [`${one.authorityId}/${one.keyVersion}`, one]));
+  await revokeThere(
+    ctx,
+    rows.filter(({ keyVersion }) => keyVersion === null),
+  );
+  const here = rows.filter(({ keyVersion }) => keyVersion !== null);
+  const signers = new Map(here.map((one) => [`${one.authorityId}/${one.keyVersion}`, one]));
   for (const { authorityId, keyVersion } of signers.values()) await writeList(ctx, authorityId!, keyVersion!);
-  const current = rows.some((one) => one.version === row.version);
+  const current = row.version ? rows.some((one) => one.version === row.version) : cancelled.length > 0;
   const [next] = current
     ? await ctx.tx
         .update(certificates)
@@ -384,7 +437,7 @@ export async function revoke(ctx: Context, row: CertificateRow, reason: Reason, 
         .where(eq(certificates.id, row.id))
         .returning()
     : [row];
-  ctx.note({ target: row.name, versions: rows.map((one) => one.version), reason });
+  ctx.note({ target: row.name, versions: [...rows, ...cancelled].map((one) => one.version), reason });
   ctx.emit("certificate.revoked", { ...eventOf(next!), reason });
   return next!;
 }
@@ -451,12 +504,10 @@ export async function issueApproved(
 ) {
   const profile = await profileOf(ctx, content.profile);
   need("certificates.issue", profile.name);
-  const { certificate } = await issue(ctx, profile, content.wish, { approved: true });
+  const made = await issue(ctx, profile, content.wish, { approved: true });
+  if ("request" in made) return;
   if (content.order)
-    await ctx.tx
-      .update(certificateOrders)
-      .set({ state: "done", certificateId: certificate!.id, version: certificate!.version })
-      .where(eq(certificateOrders.id, content.order));
+    await ctx.tx.update(certificateOrders).set(gotten(made)).where(eq(certificateOrders.id, content.order));
 }
 export type StoredCertificate = Stored;
 
@@ -556,11 +607,15 @@ export async function detailsOf(
       version: version.version,
       state: version.revokedAt
         ? ("revoked" as const)
-        : !version.certificate
-          ? ("ordering" as const)
-          : version.endsAt! <= new Date()
-            ? ("ended" as const)
-            : ("on" as const),
+        : version.failedAt
+          ? ("failed" as const)
+          : !version.certificate
+            ? ("ordering" as const)
+            : version.endsAt! <= new Date()
+              ? ("ended" as const)
+              : ("on" as const),
+      records: isOpen(version) && !version.records?.by ? (version.records?.list ?? []) : [],
+      problem: version.problem,
       certificate: version.certificate,
       chain: version.chain,
       serial: version.serial,

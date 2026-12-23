@@ -34,7 +34,7 @@ export function NewCertificate({
   const create = useChange(contract.certificates.create, {
     quiet: true,
     onDone: ({ certificate }) => {
-      say(t(certificate ? "made" : "asked"));
+      say(t(!certificate ? "asked" : certificate.state === "ordering" ? "ordered" : "made"));
       if (certificate) onMade(certificate.id);
       else onClose();
     },

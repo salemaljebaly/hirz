@@ -1,6 +1,8 @@
 import { type AnswerInput, type ConnectionKind, connectionSettings, contract } from "@hirz/contracts";
 import {
+  certificateAuthorities,
   certificateSearches,
+  certificateVersions,
   connections,
   decoys,
   dynamicSecrets,
@@ -16,7 +18,7 @@ import {
 } from "@hirz/db";
 import { ProviderError, type Service } from "@hirz/providers";
 import { service } from "@hirz/providers/services";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 import type { Context, Services } from "../core/context";
 import { done, notFound, Refusal } from "../core/errors";
 import { keepHidden, needTyped, openHidden, readSettingsOf, sealHidden, split } from "../core/hidden";
@@ -66,8 +68,23 @@ const outcomeOf = (services: Services, tx: Transaction, row: ConnectionRow) =>
       }),
     );
 
+/** The authorities of others that are asked over it, or whose records it writes. */
+const asked = (id: string) =>
+  or(eq(certificateAuthorities.connectionId, id), eq(certificateAuthorities.dnsConnectionId, id));
 /** What waited because the credential was wrong is tried again now. */
 async function goOn(tx: Transaction, id: string) {
+  await tx
+    .update(certificateVersions)
+    .set({ tryAt: new Date() })
+    .where(
+      and(
+        isNotNull(certificateVersions.tryAt),
+        inArray(
+          certificateVersions.authorityId,
+          tx.select({ id: certificateAuthorities.id }).from(certificateAuthorities).where(asked(id)),
+        ),
+      ),
+    );
   const set = { nextTryAt: new Date() };
   await tx.update(syncs).set(set).where(eq(syncs.connectionId, id));
   await tx
@@ -123,6 +140,7 @@ export function connectionsModule(api: Api) {
     const { rows } = await tx.execute<{ count: number }>(sql`select (
       (select count(*) from ${syncs} where connection_id = ${id}) + (select count(*) from ${rotations} where connection_id = ${id})
       + (select count(*) from ${certificateSearches} where connection_id = ${id})
+      + (select count(*) from ${certificateAuthorities} where connection_id = ${id} or dns_connection_id = ${id})
       + (select count(*) from ${dynamicSecrets} where connection_id = ${id}) + (select count(*) from ${decoys} where connection_id = ${id})
       + (select count(*) from ${leases} where connection_id = ${id} and state in ('issuing', 'active', 'ending')))::int as count`);
     return rows[0]!.count;
@@ -234,11 +252,11 @@ export function connectionsModule(api: Api) {
         await goOn(ctx.tx, old.id);
       }
       if (projects) {
-        for (const table of [syncs, rotations, dynamicSecrets, decoys]) {
+        for (const table of [syncs, rotations, dynamicSecrets, decoys, certificateSearches, certificateAuthorities]) {
           const rows = await ctx.tx
             .select({ name: table.name, project: table.projectId })
             .from(table)
-            .where(eq(table.connectionId, old.id));
+            .where(table === certificateAuthorities ? asked(old.id) : eq(table.connectionId, old.id));
           const other = rows.find((row) => !projects.includes(row.project));
           if (other) throw new Refusal("in_use", `"${other.name}" of another project uses it.`);
         }

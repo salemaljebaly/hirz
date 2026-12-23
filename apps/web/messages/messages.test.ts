@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import {
   type AnyContract,
+  certificateServices,
   connectionSettings,
   contract,
   decoyKinds,
@@ -63,6 +64,7 @@ test("every field of every form that is made from a schema has a label in both l
     migration_: mapValues(migrationKinds, ({ source }) => source),
     rotation_: mapValues(rotationKinds, ({ settings }) => settings),
     dynamic_: mapValues(dynamicKinds, ({ settings }) => settings),
+    authority_: mapValues(certificateServices, ({ settings }) => settings),
     decoy_: mapValues(decoyKinds, ({ settings }) => settings),
   };
   const missing = Object.entries(forms).flatMap(([before, kinds]) =>

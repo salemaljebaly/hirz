@@ -1,6 +1,6 @@
 # Certificates
 
-Your servers and programs prove with a certificate who they are. Here you make them yourself, for names that no public authority knows, and they renew themselves.
+Your servers and programs prove with a certificate who they are. Here you make them yourself, for names that no public authority knows, and they renew themselves. For a website that strangers visit, let [Let's Encrypt or another service](certificate-services.md) sign them.
 
 1. In the project open **Certificates** and press **Make an authority**. Write the end that all your names have, such as `shop.internal`.
 2. Press **Trust it** and do what it says, once on every computer that connects to your servers.

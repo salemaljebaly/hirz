@@ -1,3 +1,4 @@
+export type { CertificateOrder, DnsRecord, Orders, Progress, Reference, RevokeReason } from "./authorities/authority";
 export * from "./aws";
 export * from "./azure";
 export {
@@ -14,6 +15,7 @@ export {
   type Turns,
 } from "./credentials";
 export type { Reach } from "./databases/sql";
+export { type DnsEntry, type DnsZones, dnsZones } from "./dns";
 export * from "./gcp";
 export * from "./http";
 export type { Decoy, DecoyUse } from "./identities/decoys";

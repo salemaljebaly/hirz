@@ -7,6 +7,7 @@ import { exits, Stop, usage } from "../output";
 
 const { certificates } = contract;
 type Found = Answer<typeof certificates.list>["items"][number];
+type Details = Answer<typeof certificates.get>;
 type Place = Pick<Context, "call" | "project">;
 export type Wish = { names: string[]; rule?: string | undefined; reason?: string | undefined };
 
@@ -16,17 +17,38 @@ const same =
     one.names.length === names.length &&
     names.every((name) => one.names.includes(name)) &&
     (rule === undefined || one.profile?.name === rule);
-/** The certificate here that is for exactly these names, the newest first. */
+/** The certificate here that is for exactly these names: a good one, one on its way, one that failed. The newest first. */
 async function find({ call, project }: Place, wish: Wish) {
   const { items } = await call(certificates.list, { project, query: { search: wish.names[0]!, limit: 200 } });
-  return items
-    .filter((one) => same(wish)(one) && (one.state === "good" || one.state === "ending"))
-    .toSorted((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))[0];
+  const fits = items.filter(same(wish)).toSorted((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  return [["good", "ending"], ["ordering"], ["failed"]]
+    .map((states) => fits.find(({ state, hasKey }) => hasKey && states.includes(state)))
+    .find((one) => one);
 }
-/** Finds the certificate or has it issued. Without one, somebody has to say yes first. */
-export async function certificateFor(place: Place, wish: Wish) {
+const notSigned = ({ name, authority, versions }: Details) =>
+  new Stop(
+    `${authority?.name ?? "The authority"} did not sign the certificate for ${name}. ${versions[0]?.problem ?? ""}`.trim(),
+    "not_signed",
+    exits.failed,
+    `\`hirz cert renew ${name}\` tries again.`,
+  );
+/**
+ * Finds the certificate or has it issued. Without one, somebody has to say yes first.
+ * One that an authority refused is asked for again only after `patience`, because
+ * most of them shut out whoever asks for the same thing over and over.
+ */
+export async function certificateFor(place: Place, wish: Wish, patience = 0) {
   const found = await find(place, wish);
-  if (found?.hasKey) return { certificate: found, request: null };
+  if (found?.state === "failed") {
+    const at = { project: place.project, certificate: found.id };
+    const it = await place.call(certificates.get, at);
+    if (Date.now() - Date.parse(it.versions[0]!.createdAt) < patience) throw notSigned(it);
+    return place.call(certificates.renew, { ...at, body: {} });
+  }
+  // Whoever comes again has perhaps done what the authority waited for.
+  if (found?.state === "ordering" && !patience)
+    await place.call(certificates.renew, { project: place.project, certificate: found.id, body: {} });
+  if (found) return { certificate: found, request: null };
   const { names, rule: profile, reason } = wish;
   return place.call(certificates.create, {
     project: place.project,
@@ -57,7 +79,33 @@ const waits = (request: string | null) =>
     `The request is ${request}. Run the same command again afterwards.`,
   );
 
-type Asked = { rule?: string | undefined; reason?: string | undefined; out?: string | undefined };
+/** Another authority signs it. That takes some seconds, or until somebody has looked at it there. */
+async function arrival({ call, project, out }: Context, { id, name }: Pick<Found, "id" | "name">, seconds: number) {
+  const until = Date.now() + seconds * 1000;
+  let said = "";
+  for (;;) {
+    const it = await call(certificates.get, { project, certificate: id });
+    const [last] = it.versions;
+    if (last?.state === "failed") throw notSigned(it);
+    if (last?.state !== "ordering") return it;
+    const records = last.records.map(({ name, type, value }) => `  ${name}  ${type}  ${value}`);
+    const now = records.length
+      ? [`Write this into DNS, so ${it.authority?.name} sees that the name is yours:`, ...records].join("\n")
+      : `${it.authority?.name} is signing it.`;
+    if (now !== said) out.note(now);
+    said = now;
+    if (Date.now() >= until)
+      throw new Stop(
+        `The certificate for ${name} is not here yet.`,
+        "not_yet",
+        exits.unavailable,
+        "It goes on without you. Run `hirz cert get` with the same names later.",
+      );
+    await Bun.sleep(Math.min(2000, Math.max(0, until - Date.now())));
+  }
+}
+
+type Asked = { wait: number; rule?: string | undefined; reason?: string | undefined; out?: string | undefined };
 type Work = (context: Context, names: string[], asked: Asked) => Promise<number | void>;
 async function write(context: Context, one: Pick<Found, "id" | "name" | "version" | "endsAt">, folder: string) {
   const { full, key, root } = await filesOf(context, one.id);
@@ -112,20 +160,22 @@ const works: Record<string, { about: string; work: Work }> = {
   },
   get: {
     about: "Write a certificate and its key into files. It is made when there is none",
-    work: async (context, names, { out: folder = ".", ...wish }) => {
+    work: async (context, names, { out: folder = ".", wait, ...wish }) => {
       const { certificate, request } = await certificateFor(context, { names, ...wish });
       if (!certificate) throw waits(request);
-      return write(context, certificate, folder);
+      const here = certificate.state === "ordering" ? await arrival(context, certificate, wait) : certificate;
+      return write(context, here, folder);
     },
   },
   renew: {
     about: "Make a new one with a new key, before its time",
-    work: async (context, names) => {
+    work: async (context, names, { wait }) => {
       const { id, name } = await one(context, names);
       const body = {};
       const answer = await context.call(certificates.renew, { project: context.project, certificate: id, body });
       if (!answer.certificate) throw waits(answer.request);
-      context.out.print(answer.certificate, `${name} is renewed. This is version ${answer.certificate.version}.`);
+      const now = await arrival(context, answer.certificate, wait);
+      context.out.print(now, `${name} is renewed. This is version ${now.version}.`);
     },
   },
   revoke: {
@@ -149,6 +199,7 @@ export const cert = command({
   takes: `<${Object.keys(works).join(" | ")}> [<name>…]`,
   options: {
     out: { type: "string", about: "For get: the folder for the files" },
+    wait: { type: "string", about: "For get and renew: the seconds that another authority may take. 300 is the usual" },
     rule: { type: "string", about: "For get: the rule, when the project has several" },
     reason: { type: "string", about: "For get: what those read who say yes. For revoke: why, such as keyCompromise" },
   },
@@ -158,7 +209,7 @@ export const cert = command({
     "hirz cert renew api.shop.internal",
     "hirz cert revoke api.shop.internal --reason keyCompromise",
   ],
-  async run(context, [what = "list", ...names], { out, rule, reason }) {
+  async run(context, [what = "list", ...names], { out, rule, reason, wait = "300" }) {
     const it = Object.hasOwn(works, what) ? works[what] : undefined;
     if (!it)
       throw usage(
@@ -168,6 +219,7 @@ export const cert = command({
         ].join("\n"),
       );
     if (!names.length && what !== "list") throw usage("Name a certificate. `hirz cert list` shows them.");
-    return it.work(context, names, { out, rule, reason });
+    if (!/^\d{1,6}$/.test(wait)) throw usage("--wait is a number of seconds.");
+    return it.work(context, names, { out, rule, reason, wait: Number(wait) });
   },
 });

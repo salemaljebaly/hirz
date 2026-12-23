@@ -21,14 +21,17 @@ import { done, notFound, Refusal } from "../../core/errors";
 import type { Api } from "../../core/server";
 import { DAY, pemsIn, wrong } from "./authorities";
 import {
+  authorityHere,
   type CertificateRow,
   type CertificateVersion,
   chosenProfile,
   issue,
+  type Made,
   type ProfileRow,
   renew,
   taken,
 } from "./issue";
+import { isOpen } from "./orders";
 
 export type ClientRow = typeof certificateClients.$inferSelect;
 export type OrderRow = typeof certificateOrders.$inferSelect;
@@ -81,6 +84,8 @@ export function clientRoutes(api: Api) {
       if (kind !== "acme" && (body.open || body.prove))
         throw wrong(body.open ? "open" : "prove", "Only ACME has a way to prove a name.");
       const profile = await chosenProfile(ctx, body.profile);
+      // Such a device encrypts its request for the authority, so the key of that has to be here.
+      if (kind === "scep") await authorityHere(ctx, profile);
       const secret = randomBytes(lengths[kind]).toString("base64url");
       const id = Bun.randomUUIDv7();
       const [row] = await ctx.tx
@@ -180,15 +185,19 @@ export async function fulfil(
     (await ctx.tx.update(certificateOrders).set(values).where(eq(certificateOrders.id, order.id)).returning())[0]!;
   await used(ctx.tx, client);
   if (before?.profileId === profile.id) {
-    const next = await renew(ctx, before, sent);
-    return set({ state: "done", certificateId: next.id, version: next.version });
+    return set(gotten(await renew(ctx, before, sent)));
   }
   const wish = { names: order.names, ...sent, via: client.kind, ...(!sent.request && { renewDays: null }) };
-  const { certificate, request: waits } = await issue(ctx, profile, wish, { order: order.id });
-  return certificate
-    ? set({ state: "done", certificateId: certificate.id, version: certificate.version })
-    : set({ state: "waiting", requestId: waits!, expiresAt: new Date(Date.now() + 8 * DAY) });
+  const made = await issue(ctx, profile, wish, { order: order.id });
+  return "certificate" in made
+    ? set(gotten(made))
+    : set({ state: "waiting", requestId: made.request, expiresAt: new Date(Date.now() + 8 * DAY) });
 }
+/** The certificate of an order. From an authority of others it is not there yet. */
+export const gotten = ({ certificate: row, version }: Made): Partial<OrderRow> => ({
+  ...{ state: "done", certificateId: row.id, version },
+  ...(row.version !== version && { expiresAt: new Date(Date.now() + 30 * DAY) }),
+});
 /** The good certificate that this client, or this account of it, already has for exactly these names. */
 export async function lastOf({ ctx, client }: Door, names: string[], more: { account?: string; name?: string } = {}) {
   const wanted = [...names].sort().join();
@@ -314,6 +323,8 @@ export async function outcomeOf({ ctx: { tx } }: Pick<Visit, "ctx">, order: Orde
         ),
       );
     if (version?.certificate) return { state: "done", version, order: order.id };
+    if (isOpen(version)) return { state: "waiting", order: order.id };
+    if (version?.problem) return { state: "refused", problem: version.problem };
   }
   if (order.state === "waiting") {
     const [request] = await tx

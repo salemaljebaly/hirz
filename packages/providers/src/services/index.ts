@@ -1,4 +1,6 @@
 import type {
+  CertificateServiceKind,
+  CertificateServiceSettings,
   ConnectionKind,
   ConnectionSettings,
   DecoyKind,
@@ -10,6 +12,23 @@ import type {
   SyncKind,
   SyncTarget,
 } from "@hirz/contracts";
+import {
+  acmeConnection,
+  acmeOrders,
+  godaddyConnection,
+  godaddyOrders,
+  letsEncryptConnection,
+  letsEncryptOrders,
+  zerosslConnection,
+  zerosslOrders,
+} from "../authorities/acme";
+import { adcsOrders } from "../authorities/adcs";
+import type { Ordering, Orders } from "../authorities/authority";
+import { acmOrders, pcaOrders } from "../authorities/aws";
+import { digicertConnection, digicertOrders } from "../authorities/digicert";
+import { casOrders } from "../authorities/google-cloud";
+import { sectigoConnection, sectigoOrders } from "../authorities/sectigo";
+import { venafiConnection, venafiOrders } from "../authorities/venafi";
 import type { Dynamic, Issuer, Naming, Rotating, Rotor } from "../credentials";
 import { cassandraConnection, cassandraDynamic } from "../databases/cassandra";
 import { clickhouseConnection, clickhouseDynamic, clickhouseRotation } from "../databases/clickhouse";
@@ -209,6 +228,13 @@ const connect: { [K in ConnectionKind]: Connect<K> } = {
   stripe: stripeConnection,
   tailscale: tailscaleConnection,
   winrm: windowsConnection,
+  "lets-encrypt": letsEncryptConnection,
+  acme: acmeConnection,
+  zerossl: zerosslConnection,
+  godaddy: godaddyConnection,
+  digicert: digicertConnection,
+  sectigo: sectigoConnection,
+  venafi: venafiConnection,
 };
 const syncings: { [K in SyncKind]: Syncing<any, K> } = {
   github: githubSync,
@@ -341,6 +367,19 @@ const rotations: { [K in RotationKind]: Rotating<any, K> } = {
   "unix-linux-local-account": unixRotation,
   "windows-local-account": windowsRotation,
 };
+const orderings: { [K in CertificateServiceKind]: Ordering<any, K> } = {
+  "lets-encrypt": letsEncryptOrders,
+  zerossl: zerosslOrders,
+  acme: acmeOrders,
+  digicert: digicertOrders,
+  sectigo: sectigoOrders,
+  godaddy: godaddyOrders,
+  venafi: venafiOrders,
+  "aws-acm": acmOrders,
+  "aws-pca": pcaOrders,
+  "gcp-cas": casOrders,
+  adcs: adcsOrders,
+};
 
 export const service = <K extends ConnectionKind>(
   kind: K,
@@ -378,6 +417,14 @@ export const rotor = <K extends RotationKind>(kind: K, from: Service, settings: 
 export const rotationPassword = (kind: RotationKind) => rotations[kind].password;
 export const rotationChoices = (kind: RotationKind, from: Service, field: string, settings: object) =>
   choose(rotations[kind].choices, field, from, settings);
+/** An authority of others, and what it was asked. */
+export const certificateOrders = <K extends CertificateServiceKind>(
+  kind: K,
+  from: Service,
+  settings: CertificateServiceSettings<K>,
+): Orders => orderings[kind].orders(from, settings);
+export const certificateChoices = (kind: CertificateServiceKind, from: Service, field: string, settings: object) =>
+  choose(orderings[kind].choices, field, from, settings);
 /** A credential that opens nothing, and who tried it. */
 export const decoy = <K extends DecoyKind>(kind: K, from: Service, settings: DecoySettings<K>): Decoy =>
   plantings[kind](from, settings);

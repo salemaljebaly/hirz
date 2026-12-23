@@ -52,6 +52,13 @@ this, which signs no certificate. A wrong padding is not told apart from a wrong
 content: we go on with a random key, and the answer is the same words. Nothing else
 in the product is encrypted this way.
 
+**Other authorities get orders, never calls.** A certificate from outside costs
+money or counts against a limit, and an answer can get lost. So the wish and its key
+are stored first, together with the moment when we were about to ask. After a lost
+answer we look there for the order before anything else is sent. Where a service
+cannot tell, the order stops and a person decides. A revocation counts here at once,
+and is told to the service until it has heard.
+
 **Turned down.** For SCEP: DES, 3DES, MD5 and SHA-1, though old devices know nothing
 else. In general: SHA-1, RSA below 2048 bits, authorities whose key can be
 downloaded, and certificates that are good for longer than the one who signs.

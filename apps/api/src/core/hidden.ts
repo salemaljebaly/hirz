@@ -1,4 +1,4 @@
-import { isSecret } from "@hirz/contracts";
+import { isOwnMade, isSecret } from "@hirz/contracts";
 import type { Queries } from "@hirz/db";
 import { z } from "zod";
 import type { Services } from "./context";
@@ -53,7 +53,7 @@ export const sealHidden = async (
 export const places = [
   ...["url", "host", "hosts", "port", "srv", "brokers", "issuer", "address", "site", "endpoint", "domain"],
   ...["tenant", "tenantId", "tenancy", "account", "region", "organization", "tokenUrl", "revocationUrl"],
-  ...["tls", "startTls", "ca", "hostKey", "mechanism"],
+  ...["tls", "startTls", "ca", "hostKey", "mechanism", "directory"],
 ];
 const samePlace = (a: Values, b: Values) =>
   places.every((name) => JSON.stringify(a[name] ?? null) === JSON.stringify(b[name] ?? null));
@@ -69,8 +69,15 @@ export function keepHidden(type: z.ZodType, before: Values, hidden: Values, next
     const result = type.safeParse({ ...hidden, ...values });
     return result.success ? (result.data as Values) : values;
   };
-  if (!samePlace(full(before), full(next))) needTyped(hidden, next, "The address changed, so type the password again.");
-  return { ...hidden, ...next };
+  // What the connection made for itself belongs to its place, and nobody could type it.
+  const own = Object.entries(shapeOf(type)).flatMap(([name, field]) => (isOwnMade(field) ? [name] : []));
+  const some = (values: Values, wanted: boolean) =>
+    Object.fromEntries(Object.entries(values).filter(([name]) => own.includes(name) === wanted));
+  const kept = { ...some(before, true), ...next };
+  if (samePlace(full(before), full(kept))) return { ...hidden, ...kept };
+  const typed = some(hidden, false);
+  needTyped(typed, next, "The address changed, so type the password again.");
+  return { ...typed, ...next };
 }
 /** Settings on top of shared ones. The shared secrets do not follow to a place of one's own. */
 export function needOwn(shared: Values, sharedHidden: Values, own: Values) {

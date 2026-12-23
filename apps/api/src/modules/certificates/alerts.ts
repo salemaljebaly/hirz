@@ -56,6 +56,9 @@ export async function tellEndings({ system, jobs }: Services) {
         where a.state = 'on' and a.ends_at < now() + interval '400 days' and coalesce(a.told_days, 100000) > told.days
           -- What renews itself is nobody's work until it goes wrong.
           and (told.days = 0 or a.renew_days is null or a.failures > 0 or a.next_try_at is null)
+          -- One that is on its way from an authority of others gets a day.
+          and (told.days = 0 or not exists (select from certificate_versions v where v.certificate_id = a.id
+            and v.certificate is null and v.failed_at is null and v.created_at > now() - interval '1 day'))
           -- A program that began anew has another certificate for the same names.
           and not exists (select from certificate_orders mine
             join certificate_orders other on other.client_id = mine.client_id and other.certificate_id <> a.id

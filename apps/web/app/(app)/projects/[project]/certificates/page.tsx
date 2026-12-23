@@ -1,6 +1,6 @@
 "use client";
 import { contract } from "@hirz/contracts";
-import { BadgeCheck, Plus, Radar } from "lucide-react";
+import { BadgeCheck, Globe, Plus, Radar } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Suspense, useState } from "react";
 import { Authorities } from "@/components/certificates/authorities";
@@ -8,6 +8,7 @@ import { NewCertificate } from "@/components/certificates/form";
 import { Inventory } from "@/components/certificates/inventory";
 import { Programs } from "@/components/certificates/programs";
 import { Searches } from "@/components/certificates/searches";
+import { ServiceAuthority } from "@/components/certificates/service-form";
 import { Start } from "@/components/certificates/start";
 import { Button } from "@/components/ui/button";
 import { Empty, Page, Skeleton } from "@/components/ui/parts";
@@ -30,7 +31,7 @@ function Certificates() {
   const project = useProject();
   const place = { project: project.slug };
   const [view, setView] = useView<"certificates" | "searches" | "programs" | "authorities">("certificates");
-  const [open, setOpen] = useState<"start" | "new">();
+  const [open, setOpen] = useState<"start" | "service" | "new">();
   const [shown, setShown] = useState<string>();
   const close = () => setOpen(undefined);
   const { data, error } = useApi(contract.authorities.list, place);
@@ -63,6 +64,9 @@ function Certificates() {
                 <Button look="primary" onClick={() => setOpen("start")}>
                   {t("start")}
                 </Button>
+                <Button icon={<Globe className="size-4" />} onClick={() => setOpen("service")}>
+                  {t("services.add")}
+                </Button>
                 <Button icon={<Radar className="size-4" />} onClick={() => setView("searches")}>
                   {t("searches.add")}
                 </Button>
@@ -91,11 +95,17 @@ function Certificates() {
           ) : view === "programs" ? (
             <Programs profiles={profiles.data.items} />
           ) : (
-            <Authorities authorities={data.items} profiles={profiles.data.items} onStart={() => setOpen("start")} />
+            <Authorities
+              authorities={data.items}
+              profiles={profiles.data.items}
+              onStart={() => setOpen("start")}
+              onConnect={() => setOpen("service")}
+            />
           )}
         </Tabs>
       )}
       {open === "start" && <Start onClose={close} />}
+      {open === "service" && <ServiceAuthority onClose={close} />}
       {open === "new" && (
         <NewCertificate
           profiles={profiles.data.items}

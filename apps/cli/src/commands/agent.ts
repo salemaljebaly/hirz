@@ -179,11 +179,18 @@ export const agent = command({
     const pairOf = async ({ to, key, project, names, rule }: CertificateJob): Promise<Output[]> => {
       const place = { call, project };
       const reason = `For ${hostname()}`;
-      const { certificate, request } = await certificateFor(place, { names, rule, reason });
+      const { certificate, request } = await certificateFor(place, { names, rule, reason }, 6 * 3_600_000);
       if (!certificate) {
         const text = `The certificate for ${names[0]} waits until somebody says yes.`;
         throw new Stop(text, "approval_needed", exits.conflict, `The request is ${request}.`);
       }
+      if (certificate.state === "ordering")
+        throw new Stop(
+          `${certificate.authority?.name} is still signing the certificate for ${names[0]}.`,
+          "not_yet",
+          exits.unavailable,
+          "The page of the certificate says whether somebody has to do something.",
+        );
       const here = { full: textAt(to), key: textAt(key ?? to) };
       const version = `${certificate.id}/${certificate.version}`;
       if (known.get(to)?.version !== version) {

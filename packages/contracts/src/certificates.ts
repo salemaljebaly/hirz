@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ApprovalStep } from "./approvals";
+import { certificateServiceKinds } from "./certificate-services";
 import { del, done, get, id, main, page, paging, patch, pem, post, secret, slug, when } from "./route";
 
 /** The keys that a certificate can have. */
@@ -74,8 +75,15 @@ export const Authority = z.object({
   version: z.number(),
   endsAt: when.nullable(),
   nextRenewalAt: when.nullable(),
-  connectionId: id.nullable(),
-  settings: z.record(z.string(), z.unknown()),
+  service: z
+    .object({
+      kind: z.enum(certificateServiceKinds),
+      connection: z.object({ id, name: z.string() }),
+      settings: z.record(z.string(), z.unknown()),
+      dns: z.object({ id, name: z.string() }).nullable().describe("The connection that writes the records into DNS."),
+    })
+    .nullable()
+    .describe("Only for `service`: whom it asks, and how."),
   problem: z.string().nullable(),
   certificates: z.number().describe("How many good ones it has signed."),
   createdAt: when,
@@ -111,9 +119,14 @@ const profileFields = {
   steps: z.array(ApprovalStep).max(10).describe("Who says yes to each new certificate. Empty means nobody has to."),
 };
 
+const Record = z.object({ name: z.string(), type: z.enum(["TXT", "CNAME"]), value: z.string() });
 const CertificateVersion = z.object({
   version: z.number(),
   state: z.enum(["ordering", "on", "ended", "revoked", "failed"]),
+  records: z
+    .array(Record)
+    .describe("What the authority wants to see in DNS before it signs. Somebody has to write it there."),
+  problem: z.string().nullable(),
   certificate: z.string().nullable(),
   chain: z.string().describe("Every authority above it as PEM, up to the root."),
   serial: z.string().nullable(),
@@ -170,6 +183,7 @@ const Issued = z.object({
 });
 
 const base = "/v1/projects/{project}";
+const serviceSettings = z.record(z.string().max(60), z.unknown());
 const authority = `${base}/certificate-authorities/{authority}` as const;
 const certificate = `${base}/certificates/{certificate}` as const;
 const manage = { access: "certificates.manage", agent: "confirm" } as const;
@@ -191,6 +205,37 @@ export const authorities = {
       permitted: main(permitted.default([])),
     }),
     response: z.object({ root: Authority, authority: Authority, profile: Profile }),
+  }),
+  connect: post(`${base}/certificate-authorities/connect`, {
+    summary: "Get certificates from an authority of others, such as Let's Encrypt",
+    ...manage,
+    status: 201,
+    body: z.object({
+      name: main(text(64)),
+      service: main(z.enum(certificateServiceKinds)),
+      connection: main(id),
+      settings: main(serviceSettings.default({})),
+      dns: main(id.nullable().default(null)).describe(
+        "The connection to where the names are kept. Empty means that somebody writes the records by hand.",
+      ),
+      profile: slug
+        .nullable()
+        .optional()
+        .describe("The rule that is made with it. Its usual name is the one of the service, and `null` makes none."),
+    }),
+    response: z.object({ authority: Authority, profile: Profile.nullable() }),
+  }),
+  choices: post(`${base}/connections/{connection}/certificate-choices`, {
+    summary: "What an authority of others has to choose from, for one field of its settings",
+    access: "certificates.manage",
+    agent: "read",
+    quiet: true,
+    body: z.object({
+      kind: z.enum(certificateServiceKinds),
+      field: z.string().max(60),
+      settings: serviceSettings.default({}),
+    }),
+    response: z.object({ items: z.array(z.object({ value: z.string(), label: z.string() })) }),
   }),
   create: post(`${base}/certificate-authorities`, {
     summary: "Make a certificate authority",
@@ -251,7 +296,15 @@ export const authorities = {
   update: patch(authority, {
     summary: "Change an authority, or turn it off and on",
     ...manage,
-    body: z.object({ name: text(64), state: z.enum(["on", "off"]) }).partial(),
+    body: z
+      .object({
+        name: text(64),
+        state: z.enum(["on", "off"]),
+        connection: id,
+        settings: serviceSettings,
+        dns: id.nullable(),
+      })
+      .partial(),
     response: AuthorityWithVersions,
   }),
   revoke: post(`${authority}/revoke`, {

@@ -91,6 +91,9 @@ export const pem = z
   .meta({ "x-lines": true });
 /** Marks a field that everybody has to think about, although it may be left empty. Forms show it in easy mode too. */
 export const main = <T extends z.ZodType>(type: T): T => type.meta({ ...type.meta(), "x-main": true });
+/** Marks what a connection made for itself, such as a key. No form shows it. */
+export const ownMade = <T extends z.ZodType>(type: T): T => type.meta({ ...type.meta(), "x-own": true });
+export const isOwnMade = (type: z.ZodType) => !!type.meta()?.["x-own"];
 export const covered = "••••••••";
 type Inner = {
   type: string;
