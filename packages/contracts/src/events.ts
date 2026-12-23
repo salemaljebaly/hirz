@@ -9,7 +9,8 @@ const names = z.object({
   from: z.object({ name: z.string(), path: z.string() }).optional(),
 });
 const sync = { id, name: z.string(), kind: z.string(), environment: slug, path: z.string() };
-const environment = z.string().describe("Empty when it is about a certificate.");
+const environment = z.string().describe("Empty when it is about a certificate or about signing.");
+const askedKey = z.string().nullable().describe("Only for signing: the key that somebody asks to sign with.");
 const certificate = { id, name: z.string(), names: z.array(z.string()), version: z.number(), endsAt: when.nullable() };
 /** Everything that is reported, with exactly what is said about it. What is not here is never sent, and no value is here. */
 export const eventData = {
@@ -20,11 +21,12 @@ export const eventData = {
     more: z.number().describe("Changes that are not in the list, because it would be too long."),
   }),
   "secret.due": z.object({ environment: slug, path: z.string(), name: z.string() }),
-  "request.opened": z.object({ id, kind: z.string(), environment, requester: z.string() }),
+  "request.opened": z.object({ id, kind: z.string(), environment, key: askedKey, requester: z.string() }),
   "request.closed": z.object({
     id,
     kind: z.string(),
     environment,
+    key: askedKey,
     requester: z.string(),
     status: z.string(),
     emergency: z.boolean().describe("Somebody went on without an approval."),

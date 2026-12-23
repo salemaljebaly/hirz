@@ -22,6 +22,7 @@ import {
   certificates,
   certificateVersions,
   isDuplicate,
+  kmsKeys,
   requests,
 } from "@hirz/db";
 import type { ProjectAction } from "@hirz/permissions";
@@ -30,6 +31,7 @@ import { refuse } from "../../core/access";
 import type { Context } from "../../core/context";
 import { notFound, Refusal } from "../../core/errors";
 import { opened } from "../approvals";
+import { requestWith } from "../keys/signing";
 import { DAY, pemsIn, placesOf, type Ready, reading, readyAuthority, refusedBy, writeList, wrong } from "./authorities";
 
 export type ProfileRow = typeof certificateProfiles.$inferSelect;
@@ -56,6 +58,8 @@ export type Wish = {
   usages?: Usage[] | undefined;
   renewDays?: number | null | undefined;
   request?: string | undefined;
+  /** The key for signing here that it is for. `request` was made with it. */
+  kms?: { id: string; version: number } | undefined;
   /** Through which door it came. */
   via: string;
 };
@@ -129,7 +133,7 @@ export function planOf(profile: ProfileRow, { above }: Pick<Ready, "above">, wis
   const by = refusedBy(above, checked);
   if (by) throw no("names", `${by.by} may not sign for ${few(by.names)}.`);
 
-  const renewDays = request ? null : wish.renewDays === undefined ? profile.renewDays : wish.renewDays;
+  const renewDays = request && !wish.kms ? null : wish.renewDays === undefined ? profile.renewDays : wish.renewDays;
   return { names, subject: { commonName }, days, keyKind, usages: wanted, renewDays };
 }
 
@@ -148,7 +152,14 @@ const ownerOf = ({ actor }: Context): Owner => ({
 });
 
 /** Signs, and writes it down as the next version of a certificate. */
-async function sign(ctx: Context, row: CertificateRow, authority: Ready, plan: Plan, request: string | undefined) {
+async function sign(
+  ctx: Context,
+  row: CertificateRow,
+  authority: Ready,
+  plan: Plan,
+  request: string | undefined,
+  kms?: Wish["kms"],
+) {
   const version = row.version + 1;
   const { keyVersion } = authority.version;
   const [signer, pair] = await Promise.all([authority.open(), request ? undefined : newPair(plan.keyKind)]);
@@ -166,6 +177,7 @@ async function sign(ctx: Context, row: CertificateRow, authority: Ready, plan: P
     seen,
     chain: authority.version.certificate + authority.version.chain,
     key: pair?.key,
+    kms,
     authority: { id: authority.row.id, keyVersion },
   });
 }
@@ -179,10 +191,11 @@ type Added = {
   seen: Seen;
   chain: string;
   key?: string | undefined;
+  kms?: Wish["kms"];
   authority?: { id: string; keyVersion: number | null } | undefined;
 };
 export async function addVersion(ctx: Context, row: CertificateRow, added: Added): Promise<CertificateRow> {
-  const { version, seen, chain, key, authority } = added;
+  const { version, seen, chain, key, kms, authority } = added;
   const facts = {
     certificate: seen.pem,
     chain,
@@ -193,6 +206,7 @@ export async function addVersion(ctx: Context, row: CertificateRow, added: Added
     sealed: key ? (await ctx.project.keys()).seal(key, certificatePlace(row.id, version)) : null,
     authorityId: authority?.id ?? null,
     keyVersion: authority?.keyVersion ?? null,
+    kmsVersion: kms?.version ?? null,
   };
   await ctx.tx.insert(certificateVersions).values({ certificateId: row.id, orgId: row.orgId, version, ...facts });
   const [next] = await ctx.tx
@@ -201,12 +215,13 @@ export async function addVersion(ctx: Context, row: CertificateRow, added: Added
       version,
       state: "on",
       hasKey: !!key,
+      kmsKeyId: kms?.id ?? null,
       problem: null,
       failures: 0,
       toldDays: null,
       startsAt: seen.from,
       endsAt: seen.until,
-      nextTryAt: key ? renewalAt(seen, row.renewDays) : null,
+      nextTryAt: key || kms ? renewalAt(seen, row.renewDays) : null,
     })
     .where(eq(certificates.id, row.id))
     .returning();
@@ -284,7 +299,7 @@ export async function issue(
       state: "ordering",
     })
     .returning();
-  const certificate = await sign(ctx, row!, authority, plan, wish.request);
+  const certificate = await sign(ctx, row!, authority, plan, wish.request, wish.kms);
   ctx.note({ id: certificate.id });
   ctx.emit("certificate.issued", eventOf(certificate));
   return { certificate };
@@ -311,7 +326,10 @@ export async function renew(
       "conflict",
       "The profile of this certificate is gone, so nobody knows what it may have. Issue a new one.",
     );
-  if (!row.hasKey && !more.request)
+  // A key for signing that got a new version gets the certificate for that one.
+  const own = row.kmsKeyId && !more.request ? await requestWith(ctx, row.kmsKeyId, row.subject, row.names) : undefined;
+  const request = more.request ?? own?.request;
+  if (!row.hasKey && !request)
     throw wrong(
       "request",
       "The private key of this certificate is not here. Send a new request that was made with it.",
@@ -324,10 +342,11 @@ export async function renew(
     keyKind: row.keyKind as Kind,
     usages: row.usages as Usage[],
     renewDays: row.renewDays,
-    request: more.request,
+    request,
+    kms: own && { id: row.kmsKeyId!, version: own.version },
     via: row.via,
   });
-  const next = await sign(ctx, row, authority, plan, more.request);
+  const next = await sign(ctx, row, authority, plan, request, own && { id: row.kmsKeyId!, version: own.version });
   ctx.note({ target: row.name, version: next.version });
   ctx.emit("certificate.renewed", eventOf(next));
   return next;
@@ -457,12 +476,14 @@ export type Shown = {
   state: State;
   profile: { id: string; name: string } | null;
   authority: { id: string; name: string } | null;
+  key: { id: string; name: string } | null;
 };
 export const shownFields = {
   row: certificates,
   state: stateOf,
   profile: { id: certificateProfiles.id, name: certificateProfiles.name },
   authority: { id: certificateAuthorities.id, name: certificateAuthorities.name },
+  key: { id: kmsKeys.id, name: kmsKeys.name },
 };
 export const shown = (ctx: Pick<Context, "tx">) =>
   ctx.tx
@@ -470,12 +491,14 @@ export const shown = (ctx: Pick<Context, "tx">) =>
     .from(certificates)
     .leftJoin(certificateProfiles, eq(certificateProfiles.id, certificates.profileId))
     .leftJoin(certificateAuthorities, eq(certificateAuthorities.id, certificates.authorityId))
+    .leftJoin(kmsKeys, eq(kmsKeys.id, certificates.kmsKeyId))
     .$dynamic();
 export const summaryOf = ({
   row,
   state,
   profile,
   authority,
+  key,
 }: Shown): AnswerInput<typeof contract.certificates.list>["items"][number] => ({
   id: row.id,
   name: row.name,
@@ -487,6 +510,7 @@ export const summaryOf = ({
   owner: { kind: row.ownerKind, name: row.ownerName },
   keyKind: row.keyKind,
   hasKey: row.hasKey,
+  key,
   usages: row.usages as Usage[],
   renewDays: row.renewDays,
   version: row.version,

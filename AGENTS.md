@@ -2,7 +2,8 @@
 
 Hirz is an open-source secrets manager: a Bun and TypeScript monorepo with an
 API with its worker (`apps/api`, Hono), a dashboard (`apps/web`, Next.js), a
-CLI (`apps/cli`) and shared packages, on PostgreSQL.
+CLI (`apps/cli`) and shared packages, on PostgreSQL. The modules that other
+programs load to sign are Rust (`native`).
 People trust it with their keys. When safety and speed pull apart, choose
 safety and say so.
 
@@ -79,6 +80,7 @@ This file holds what is true for every task. How to do one kind of task is in
 | -------------------------- | ------------------------------------- |
 | `bun run accept <feature>` | while building that feature           |
 | `bun run verify`           | before every commit                   |
+| `bun run native`           | after a change in `native`            |
 | `bun run verify:full`      | before a phase is handed to the owner |
 
 After a failure, re-run only what failed.

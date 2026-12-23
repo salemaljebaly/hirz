@@ -1,6 +1,6 @@
 /**
  * What is inside a release, as CycloneDX: every package that is part of a
- * program, from the lock file, and the images that ours start from. Tools that
+ * program, from the lock files, and the images that ours start from. Tools that
  * only build or test are not in it.
  */
 import { readFileSync } from "node:fs";
@@ -75,6 +75,15 @@ const python = (text: string) =>
     const purl = `pkg:pypi/${name!.toLowerCase()}@${release}`;
     return { "bom-ref": purl, type: "library", name: name!, version: release!, purl };
   });
+/** What the modules for signing are built from, of which our own three have no source. */
+export const crates = (text: string) =>
+  (Bun.TOML.parse(text) as { package: { name: string; version: string; source?: string; checksum?: string }[] }).package
+    .filter(({ source }) => source)
+    .map(({ name, version: release, checksum }) => {
+      const purl = `pkg:cargo/${name}@${release}`;
+      const hashes = [{ alg: "SHA-256", content: checksum! }];
+      return { "bom-ref": purl, type: "library", name, version: release, purl, hashes };
+    });
 /** The images are named by what is in them, never by a name that can move. */
 export const bases = (text: string) =>
   [...new Set([...text.matchAll(/^(?:FROM| +image:) ([\w./-]+):([\w.-]+)@(sha256:\w{64})/gm)].map(([all]) => all))].map(
@@ -92,6 +101,7 @@ export function bill(commit: { id: string; time: string }) {
   const { found, direct } = packages(lock);
   const others = [
     ...python(read("deploy/database/requirements.txt")),
+    ...crates(read("native/Cargo.lock")),
     ...bases(read("Dockerfile") + read("compose.yaml")),
   ];
   const byRef = (a: Component, b: Component) => (a["bom-ref"] < b["bom-ref"] ? -1 : 1);

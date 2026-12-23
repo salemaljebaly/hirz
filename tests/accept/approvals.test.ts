@@ -210,6 +210,8 @@ test("no route, import, CLI command or agent writes to a protected path without 
     ...["create", "update", "check", "delete"].map((name) => `agentServices.${name}`),
     // An encryption key belongs to the project and to no folder. What it encrypts is not stored here.
     ...["create", "update", "delete", "restore", "rotate", "version", "export"].map((name) => `keys.${name}`),
+    // Asking is what waits for a yes. Its own test is in code-signing.
+    ...["askToSign", "endPermit", "certificateRequest"].map((name) => `keys.${name}`),
     ...["create", "renew", "delete"].map((name) => `kmip.${name}`),
     // Neither do authorities and certificates. Who has to say yes to one is a rule of its own (certificate-policies).
     ...["start", "create", "import", "install", "renew", "update", "revoke", "delete"].map(

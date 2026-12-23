@@ -41,6 +41,7 @@ export function describe({ settings }: Pick<Services, "settings">, { event, lang
     project: project.name,
     count: String(about.count ?? changes.length + (about.more ?? 0)),
     access: about.kind === "access" ? "yes" : "",
+    signing: about.kind === "signing" ? about.key : "",
     certificate: about.kind === "certificate" ? "yes" : "",
     emergency: about.emergency ? "yes" : "",
   });

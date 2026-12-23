@@ -85,6 +85,13 @@
       "when": 1798019025316,
       "tag": "0011_certificate_searches",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798021069064,
+      "tag": "0012_code_signing",
+      "breakpoints": true
     }
   ]
 }

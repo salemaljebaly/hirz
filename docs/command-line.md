@@ -215,6 +215,23 @@ Get certificates for servers and programs, renew them and take them back.
 
 For example `hirz cert get api.shop.internal www.shop.internal --out /etc/nginx/tls`, `hirz cert list`, `hirz cert renew api.shop.internal`, `hirz cert revoke api.shop.internal --reason keyCompromise`.
 
+### hirz sign
+
+Sign programs with a key that never leaves the server.
+
+`hirz sign [list|ask|jar|exe|gpg-key|module] …`
+
+| Option             | What it does                                                                  |
+| ------------------ | ----------------------------------------------------------------------------- |
+| `--reason <…>`     | What you want to sign, for whoever says yes                                   |
+| `--signatures <…>` | How many signatures you need. Usually 1                                       |
+| `--hours <…>`      | For how long. Usually 8                                                       |
+| `--wait`           | Wait until somebody has said yes                                              |
+| `--timestamp <…>`  | The time server of your authority, so that signatures outlive the certificate |
+| `--owner <…>`      | Whose key it is, as a name and an email address                               |
+
+For example `hirz sign ask releases --reason "Version 2.4" --wait`, `hirz sign jar shop.jar releases`, `hirz sign exe setup.exe releases --timestamp http://timestamp.example.com`, `hirz sign gpg-key releases --owner "Shop releases <releases@example.com>"`.
+
 ### hirz agent
 
 Keep files with secrets and certificates up to date, and tell programs when they change.

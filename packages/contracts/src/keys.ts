@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { del, flag, get, id, main, patch, post, secret, slug, when } from "./route";
+import { ApprovalStep } from "./approvals";
+import { del, done, flag, get, id, main, patch, post, secret, slug, when } from "./route";
 
 export type KeyUse = "encrypt" | "sign" | "mac" | "agree";
 export type KeyFacts = {
@@ -50,6 +51,20 @@ export const keyKinds = {
 export type KeyKind = keyof typeof keyKinds;
 export const keyKindNames = Object.keys(keyKinds) as [KeyKind, ...KeyKind[]];
 export const keyFacts = (kind: KeyKind): KeyFacts => keyKinds[kind];
+
+/** What reads the signature decides which keys it can be. ML-DSA is too new for all of them. */
+const signingKinds = {
+  /** Certificates that programs for signing read. */
+  certificate: /^(ecdsa-p256|ecdsa-p384|ed25519|rsa-pkcs1-\d+)$/,
+  jar: /^(ecdsa-p256|ecdsa-p384|rsa-pkcs1-\d+)$/,
+  exe: /^(ecdsa-p256|ecdsa-p384|rsa-pkcs1-\d+)$/,
+  /** cosign takes SHA-256 only when a key has a name like ours, hashes before it signs, and expects PKCS #1 of RSA. */
+  image: /^(ecdsa-p256|rsa-pkcs1-\d+)$/,
+  gpg: /^(ecdsa-p(256|384|521)|ed25519|rsa-pkcs1-\d+)$/,
+  pkcs11: /^(ecdsa-p(256|384|521)|ed25519|rsa-(pkcs1|pss)-\d+)$/,
+};
+export type SigningUse = keyof typeof signingKinds;
+export const canSign = (use: SigningUse, kind: KeyKind) => signingKinds[use].test(kind);
 
 /** A megabyte. Whatever is bigger is encrypted with a data key, or signed by its hash. */
 export const longestText = 1024 * 1024;
@@ -115,6 +130,9 @@ export const Key = z.object({
     })
     .nullable()
     .describe("Only for a key that a database or a storage system made through KMIP: who, and what it says about it."),
+  approval: z
+    .array(ApprovalStep)
+    .describe("Who has to say yes before somebody signs. Empty means that whoever may sign signs."),
   createdAt: when,
 });
 export const KeyWithVersions = Key.extend({ versions: z.array(KeyVersion) });
@@ -124,6 +142,28 @@ const rotateDays = z.number().int().min(1).max(3650);
 const material = secret(z.string().trim().min(1).max(20_000).meta({ "x-lines": true })).describe(
   "A private key as PEM (PKCS #8), or the raw key of a symmetric algorithm as base64.",
 );
+const approval = z.array(ApprovalStep).max(5).describe("Who has to say yes before anything is signed with it.");
+const Permit = z.object({
+  id,
+  who: z.string(),
+  reason: z.string(),
+  signatures: z.number().describe("How many it is good for."),
+  used: z.number(),
+  endsAt: when,
+  request: id.nullable(),
+});
+/** A key together with whatever a program for signing needs to know about it. */
+export const CodeSigner = z.object({
+  id,
+  name: slug,
+  kind: z.enum(keyKindNames),
+  version: versionNumber.describe("The one that the certificate is for. Without a certificate it is the newest."),
+  publicKey: z.string().describe("SPKI as base64."),
+  certificate: z.string().nullable().describe("PEM. Empty when there is none for this key, or none that is good now."),
+  chain: z.string(),
+  needsApproval: z.boolean(),
+  createdAt: when.describe("When this version was made."),
+});
 const which = { version: z.coerce.number().int().min(1).optional().describe("Empty means the newest one.") };
 const base = "/v1/projects/{project}/keys";
 const one = `${base}/{key}` as const;
@@ -158,6 +198,7 @@ export const keys = {
         .default(false)
         .describe("Whether the key itself may ever leave. This can be taken back later, but not given."),
       material: material.optional(),
+      approval: approval.default([]),
     }),
     response: KeyWithVersions,
   }),
@@ -171,6 +212,7 @@ export const keys = {
       rotateDays: rotateDays.nullable().optional(),
       exportable: z.literal(false).optional().describe("Takes it back for ever."),
       state: z.enum(["on", "off"]).optional(),
+      approval: approval.optional(),
     }),
     response: KeyWithVersions,
   }),
@@ -277,8 +319,63 @@ export const keys = {
     summary: "Sign a message or its hash",
     access: "keys.sign",
     agent: "confirm",
-    body: z.object(signed).refine(oneOf, wantsOne),
+    body: z
+      .object({
+        ...signed,
+        version: versionNumber.optional().describe("Empty means the newest one. A certificate belongs to one version."),
+      })
+      .refine(oneOf, wantsOne),
     response: z.object({ signature: z.string().describe("As base64."), version: versionNumber }),
+  }),
+  signers: get("/v1/projects/{project}/signers", {
+    summary: "Keys that sign, with their certificates, for programs that sign software",
+    access: "keys.read",
+    agent: "read",
+    quiet: true,
+    response: z.object({ items: z.array(CodeSigner) }),
+  }),
+  askToSign: post(`${one}/signing-requests`, {
+    summary: "Ask to sign with a key that needs a yes first",
+    access: "keys.sign",
+    agent: "write",
+    status: 201,
+    body: z.object({
+      reason: main(z.string().trim().min(3).max(500)),
+      signatures: z
+        .number()
+        .int()
+        .min(1)
+        .max(1000)
+        .default(1)
+        .describe("Some programs sign more than once for one file."),
+      hours: z.number().int().min(1).max(168).default(8).describe("How long the yes is good for."),
+    }),
+    response: z.object({ request: id }),
+  }),
+  permits: get(`${one}/permits`, {
+    summary: "Who may sign with a key at the moment",
+    access: "keys.read",
+    agent: "read",
+    quiet: true,
+    response: z.object({ items: z.array(Permit) }),
+  }),
+  endPermit: del(`${one}/permits/{permit}`, {
+    summary: "Take a yes to signing back",
+    access: "keys.manage",
+    agent: "never",
+    response: done,
+  }),
+  certificateRequest: post(`${one}/certificate-request`, {
+    summary: "Ask an authority elsewhere for a certificate for a key that stays here",
+    access: "keys.manage",
+    agent: "confirm",
+    body: z.object({
+      commonName: main(z.string().trim().min(1).max(64)),
+      organization: z.string().trim().max(64).optional(),
+      country: z.string().length(2).optional(),
+      names: z.array(z.string().max(253)).max(100).default([]),
+    }),
+    response: z.object({ request: z.string().describe("PEM. Send it to the authority, and import what it answers.") }),
   }),
   verify: post(`${one}/verify`, {
     summary: "Check a signature",

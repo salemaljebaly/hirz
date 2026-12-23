@@ -1,0 +1,20 @@
+[package]
+name = "hirz-ksp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "hirz_ksp"
+crate-type = ["cdylib"]
+
+[target.'cfg(windows)'.dependencies]
+hirz-core.workspace = true
+windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Security_Cryptography"] }
+
+[target.'cfg(windows)'.dev-dependencies]
+windows-sys = { version = "0.101.0", features = ["Win32_System_LibraryLoader"] }
+
+[lints]
+workspace = true

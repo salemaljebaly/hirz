@@ -1,0 +1,5 @@
+# The same compiler everywhere, so the same commit gives the same bytes.
+[toolchain]
+channel = "1.97.0"
+profile = "minimal"
+components = ["clippy", "rustfmt"]

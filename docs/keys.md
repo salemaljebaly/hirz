@@ -56,6 +56,8 @@ hirz key verify releases app.tar.gz --signature "$(cat app.tar.gz.sig)"
 - Ed25519, ML-DSA and RSA-PSS need the message itself, a megabyte at most.
 - A signature of ECDSA comes as DER, which OpenSSL reads. For a JWT ask the API for `"format": "raw"`.
 
+To sign programs, jars, commits or packages with the tools that everybody checks with, see [Sign software](signing.md).
+
 ## Container images
 
 [cosign](https://docs.sigstore.dev) signs images with a key that stays here. It needs `hirz` on the same computer and nothing else, because the installer also gives it the name that cosign looks for, `sigstore-kms-hirz`.

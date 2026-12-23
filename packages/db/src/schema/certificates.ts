@@ -15,6 +15,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { bytes, createdAt, id, time } from "./columns";
 import { connections, gateways } from "./delivery";
+import { kmsKeys } from "./keys";
 import { type PolicyStep, projects } from "./projects";
 
 const inProject = (t: { orgId: AnyPgColumn; projectId: AnyPgColumn }) =>
@@ -160,6 +161,8 @@ export const certificates = pgTable(
     usages: text().array().notNull(),
     profileId: uuid().references(() => certificateProfiles.id, { onDelete: "set null" }),
     authorityId: uuid().references(() => certificateAuthorities.id, { onDelete: "set null" }),
+    /** The key for signing that it is for, when that is one of ours. */
+    kmsKeyId: uuid().references(() => kmsKeys.id, { onDelete: "set null" }),
     /** How it came here: through which door, brought along, or found somewhere. */
     via: text().notNull(),
     /** Who asked for it. */
@@ -191,6 +194,7 @@ export const certificates = pgTable(
     index().on(t.projectId, t.name),
     index().on(t.profileId),
     index().on(t.authorityId),
+    index().on(t.kmsKeyId),
     index().on(t.nextTryAt).where(sql`next_try_at is not null`),
     index().on(t.endsAt),
   ],
@@ -204,6 +208,8 @@ export const certificateVersions = pgTable(
     authorityId: uuid().references(() => certificateAuthorities.id, { onDelete: "set null" }),
     /** Which key of the authority has signed it. */
     keyVersion: integer(),
+    /** Which version of the key for signing it is for. */
+    kmsVersion: integer(),
     /** What a service was asked to sign, and what it calls the order. */
     request: text(),
     reference: jsonb().$type<Record<string, unknown>>(),

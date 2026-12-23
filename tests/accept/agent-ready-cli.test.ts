@@ -41,6 +41,7 @@ const uses: Record<string, string[]> = {
   import: ["import", ".env"],
   migrate: ["migrate", ".env", "--name", "Moved"],
   history: ["history"],
+  sign: ["sign", "list"],
   rollback: ["rollback", "1"],
   types: ["types"],
   call: ["call", "secrets.commits", "environment=dev"],

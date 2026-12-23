@@ -3,14 +3,14 @@ import { contract } from "@hirz/contracts";
 import { scratch } from "./scratch";
 import type { Client, TestServer } from "./server";
 
-const program = join(import.meta.dir, "../../apps/cli/src/main.ts");
+export const commandFile = join(import.meta.dir, "../../apps/cli/src/main.ts");
 
 /** The real program in its own folder and home, started the way a person starts it. */
 export function commandLine(url: string, more: Record<string, string> = {}) {
   const folder = scratch("hirz-cli");
   const env = { PATH: process.env.PATH!, HOME: folder, HIRZ_URL: url, HIRZ_NO_KEYCHAIN: "1", ...more };
   const start = (args: string[], own: Record<string, string> = {}, input = "") =>
-    Bun.spawn([process.execPath, program, ...args], {
+    Bun.spawn([process.execPath, commandFile, ...args], {
       cwd: folder,
       env: { ...env, ...own },
       stdin: new TextEncoder().encode(input),

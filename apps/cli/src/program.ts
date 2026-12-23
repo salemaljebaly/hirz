@@ -1,7 +1,7 @@
 import { constants } from "node:os";
 import { copyHidden, hidden, isLoader } from "@hirz/machine";
 import type { Context, Options } from "./command";
-import { Stop } from "./output";
+import { put, Stop } from "./output";
 
 export const programOptions = {
   mask: { type: "boolean", about: "Hide the values in what the program prints. In a CI job this is always so" },
@@ -60,8 +60,8 @@ export class Programs {
       this.#told = true;
       const child = Bun.spawn(args, { stdio: ["inherit", "pipe", "pipe"], env });
       const copied = Promise.all([
-        copyHidden(child.stdout, texts, (part) => Bun.write(Bun.stdout, part)),
-        copyHidden(child.stderr, texts, (part) => Bun.write(Bun.stderr, part)),
+        copyHidden(child.stdout, texts, (part) => put("stdout", part)),
+        copyHidden(child.stderr, texts, (part) => put("stderr", part)),
       ]);
       return Object.assign(child, { copied });
     } catch {

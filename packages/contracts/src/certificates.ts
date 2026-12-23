@@ -136,6 +136,10 @@ export const CertificateSummary = z.object({
   owner: z.object({ kind: z.string(), name: z.string() }),
   keyKind: z.string(),
   hasKey: z.boolean().describe("Whether its private key is kept here."),
+  key: z
+    .object({ id, name: z.string() })
+    .nullable()
+    .describe("The encryption key of this project that it is for, when it is one that signs."),
   usages: z.array(usage),
   renewDays: z.number().nullable(),
   version: z.number(),
@@ -342,6 +346,11 @@ export const certificates = {
       usages: z.array(usage).min(1).max(5).optional(),
       renewDays: days(365).nullable().optional().describe("Empty means as the profile says. Null means never."),
       request: pem.optional().describe("A request (CSR), when the private key was made elsewhere and stays there."),
+      key: z
+        .string()
+        .max(100)
+        .optional()
+        .describe("An encryption key of this project that signs. The certificate is for it, and it stays where it is."),
       reason: z.string().trim().max(500).default("").describe("For those who have to say yes."),
     }),
     response: Issued,

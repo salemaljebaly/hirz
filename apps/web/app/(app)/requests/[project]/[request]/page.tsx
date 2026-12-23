@@ -166,6 +166,20 @@ function View({
           </dl>
         </Setting>
       )}
+      {request.signing && (
+        <Setting title={t("wantsSigning")}>
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2.5">
+            <dt className="text-muted">{t("key")}</dt>
+            <dd>
+              <Code>{request.signing.key}</Code>
+            </dd>
+            <dt className="text-muted">{t("signatures")}</dt>
+            <dd>{request.signing.signatures}</dd>
+            <dt className="text-muted">{t("howLong")}</dt>
+            <dd>{t("hours", { count: request.signing.hours })}</dd>
+          </dl>
+        </Setting>
+      )}
       {request.kind === "change" && (
         <section className="grid gap-3">
           <div className="flex items-center justify-between gap-3">

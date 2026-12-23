@@ -47,7 +47,8 @@ chmod 755 "$folder/hirz"
 # Moved over the old one in one step, so a program that uses it keeps running.
 cp "$folder/hirz" "$bin/.hirz.new"
 mv -f "$bin/.hirz.new" "$bin/hirz"
-# cosign looks for this name when it signs with a key of ours.
+# cosign looks for the first name when it signs with a key of ours. Git and rpm take the second one in place of gpg.
 ln -sf hirz "$bin/sigstore-kms-hirz"
+ln -sf hirz "$bin/hirz-gpg"
 echo "hirz is in $bin"
 case ":$PATH:" in *":$bin:"*) ;; *) echo "Add it to your path: export PATH=\"$bin:\$PATH\"" ;; esac

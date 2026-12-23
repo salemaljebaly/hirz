@@ -40,11 +40,13 @@ const ends: Record<Language, Sentence> = {
   },
 };
 const asks: Record<Language, Sentence> = {
-  en: ({ who, project, access, certificate }) => {
+  en: ({ who, project, access, certificate, signing }) => {
+    if (signing) return `${who} asks to sign with ${signing} in ${project}`;
     if (certificate) return `${who} asks for a certificate in ${project}`;
     return access ? `${who} asks for access to ${project}` : `${who} asks to change secrets in ${project}`;
   },
-  ar: ({ who, project, access, certificate }) => {
+  ar: ({ who, project, access, certificate, signing }) => {
+    if (signing) return `${x(who)} يطلب التوقيع بالمفتاح ${x(signing)} في ${x(project)}`;
     if (certificate) return `${x(who)} يطلب شهادة في ${x(project)}`;
     return access ? `${x(who)} يطلب الوصول إلى ${x(project)}` : `${x(who)} يطلب تغيير أسرار في ${x(project)}`;
   },

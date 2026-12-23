@@ -146,6 +146,71 @@ test("a key is deleted by its name and kept again, in Arabic on a phone", async 
   await page.context().close();
 }, 60_000);
 
+test("software is signed: the certificate takes one click, and nobody signs before somebody else said yes", async () => {
+  const omar = await join(hirz, me, "Omar");
+  await me.call(contract.projects.grant, {
+    ...at,
+    body: { principal: { kind: "user", id: omar.person.id }, role: "admin" },
+  });
+  const page = await hirz.open({ as: me, ...sharp });
+  await page.goto("/projects/shop/keys");
+  await page.getByRole("button", { name: "New key" }).click();
+  await page.getByRole("combobox", { name: "What is it for?" }).click();
+  await page.getByRole("option", { name: "Signing" }).click();
+  await page.getByRole("combobox", { name: "What do you sign?" }).click();
+  await page.getByRole("option", { name: "Programs, jars and images" }).click();
+  await page.getByLabel("Name").fill("desktop");
+  await page.getByRole("switch", { name: "Somebody has to say yes first" }).click();
+  await fine(page, "signing-key");
+  await page.getByRole("button", { name: "Make the key" }).click();
+  await page.getByText("Needs a yes").waitFor();
+
+  await menu(page, "desktop", "Sign software");
+  await page.getByLabel("Name of the signer").fill("Shop Ltd");
+  await fine(page, "signing-start");
+  // There is no authority yet, and nobody has to know that.
+  await page.getByRole("button", { name: "Make the certificate" }).click();
+  await page.getByText("It has a certificate").waitFor();
+  const { items } = await me.call(keys.signers, at);
+  expect(items.find(({ name }) => name === "desktop")!.certificate).toContain("BEGIN CERTIFICATE");
+
+  await page.getByLabel("What do you want to sign?").fill("Version 2.4 for the shops");
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  await page.getByText("Your request waits").waitFor();
+  await page.getByText("hirz sign jar shop.jar desktop").waitFor();
+  await fine(page, "signing-asked");
+
+  const his = await hirz.open({ as: omar, language: "ar", ...sharp });
+  await his.goto("/requests");
+  await his.getByText("Version 2.4 for the shops").click();
+  await his.getByText("التواقيع المطلوبة").waitFor();
+  await fine(his, "signing-request-ar");
+  await his.getByRole("button", { name: "موافقة" }).first().click();
+  await his.getByRole("dialog").getByRole("button", { name: "موافقة" }).click();
+  await his.getByRole("dialog").waitFor({ state: "detached" });
+  await his.goto("/projects/shop/keys");
+  await his.getByRole("button", { name: "المزيد لـ desktop" }).click();
+  await his.getByRole("menuitem", { name: "توقيع البرامج" }).click();
+  await his.getByText("توقيع واحد").waitFor();
+  await fine(his, "signing-ar");
+  await his.getByRole("button", { name: "احذف Lina" }).click();
+  await his.getByText("توقيع واحد").waitFor({ state: "detached" });
+  expect((await me.call(keys.permits, { ...at, key: "desktop" })).items).toEqual([]);
+  await his.context().close();
+
+  // One for everybody is asked for elsewhere.
+  await me.call(keys.create, { ...at, body: { name: "public", kind: "rsa-pkcs1-3072" } });
+  await page.keyboard.press("Escape");
+  await page.reload();
+  await menu(page, "public", "Sign software");
+  await page.getByRole("button", { name: "It is for everybody" }).click();
+  await page.getByLabel("Country").fill("ly");
+  await page.getByRole("button", { name: "Make the request" }).click();
+  await page.getByText("BEGIN CERTIFICATE REQUEST").waitFor();
+  await fine(page, "signing-elsewhere");
+  await page.context().close();
+}, 90_000);
+
 test("whoever may only read sees the keys and no button that would be refused", async () => {
   const omar = await join(hirz, me, "Omar");
   await me.call(contract.projects.grant, {

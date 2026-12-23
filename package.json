@@ -15,13 +15,14 @@
     "contract": "bun tools/contract.ts",
     "docs": "bun tools/docs.ts",
     "release": "bun tools/release.ts",
+    "native": "cd native && cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked",
     "guard": "bun tools/guard.ts && bun tools/licences.ts && bun tools/skills.ts",
     "lint": "biome check .",
     "types": "bun check && bun run --filter @hirz/web types",
     "test": "bun test --parallel packages apps tools",
     "accept": "bun tools/accept.ts",
     "verify": "bun run guard && bun tools/contract.ts --check && bun run lint && bun run types && bun run test",
-    "verify:full": "bun run verify && bun test tests && bun run docs",
+    "verify:full": "bun run verify && bun run native && bun test tests && bun run docs",
     "prepare": "git config core.hooksPath .githooks || true"
   },
   "devDependencies": {

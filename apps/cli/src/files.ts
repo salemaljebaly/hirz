@@ -87,6 +87,8 @@ export function replaceFile(path: string, content: string | Buffer, { mode, owne
     rmSync(next, { force: true });
     throw error;
   }
+  // Windows keeps the names of a folder safe by itself, and refuses to be told.
+  if (process.platform === "win32") return;
   const at = openSync(folder, "r");
   try {
     fsyncSync(at);

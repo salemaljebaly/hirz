@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { basename } from "node:path";
-import { ApiError, contract, type KeyHash, type KeyKind, keyFacts, keyKindNames } from "@hirz/contracts";
+import { ApiError, canSign, contract, type KeyHash, type KeyKind, keyFacts, keyKindNames } from "@hirz/contracts";
 import { z } from "zod";
 import { Context } from "../command";
-import { Output } from "../output";
+import { Output, put } from "../output";
 
 const { keys } = contract;
 const program = "sigstore-kms-hirz";
@@ -15,8 +15,7 @@ export const isCosign = (name: string) => basename(name).replace(/\.exe$/, "") =
 
 /** As Go counts them. */
 const hashes: Record<number, KeyHash> = { 5: "sha256", 6: "sha384", 7: "sha512" };
-/** What cosign can check. It takes SHA-256 only when a key has a name like ours, hashes before it signs, and expects PKCS #1 of RSA. */
-const kinds = keyKindNames.filter((kind) => /^(ecdsa-p256|rsa-pkcs1)/.test(kind));
+const kinds = keyKindNames.filter((kind) => canSign("image", kind));
 const options = z.object({
   rpcOptions: z.object({ keyVersion: z.string().nullish() }).nullish(),
   messageOptions: z.object({ digest: z.string().nullish(), hashFunc: z.number().nullish() }).nullish(),
@@ -101,6 +100,6 @@ export async function cosign([protocol, asked = ""]: string[]): Promise<number> 
     const problem = error instanceof z.ZodError ? z.prettifyError(error) : (error as Error).message;
     said = { errorMessage: problem };
   }
-  await Bun.write(Bun.stdout, JSON.stringify(said));
+  await put("stdout", JSON.stringify(said));
   return "errorMessage" in said ? 1 : 0;
 }

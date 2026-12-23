@@ -27,6 +27,7 @@ import type { JobData } from "../core/jobs";
 import type { Api } from "../core/server";
 import { askOutside } from "./auto-approval";
 import { issueApproved, type StoredCertificate } from "./certificates/issue";
+import { type AskedSigning, placeOf as keyPlace, permitSigning, type StoredSigning } from "./keys/signing";
 import { adminsOf, inform, peopleIn } from "./notices";
 import { beginApproved } from "./rotations/engine";
 import type { Listed, StoredChange } from "./secrets/change";
@@ -37,7 +38,12 @@ type Row = typeof requests.$inferSelect;
 type Policy = typeof policies.$inferSelect;
 type StoredAccess = { rules: Rule[]; hours: number; path: string; actions: string[] };
 type AskedCertificate = AnswerInput<typeof contract.requests.get>["certificate"];
-type Summary = { environment: string; changes?: Listed[]; certificate?: AskedCertificate } & Record<string, unknown>;
+type Summary = {
+  environment: string;
+  changes?: Listed[];
+  certificate?: AskedCertificate;
+  signing?: AskedSigning;
+} & Record<string, unknown>;
 
 const showPolicy = (row: Policy): AnswerInput<typeof contract.policies.create> => ({
   ...row,
@@ -59,7 +65,12 @@ async function viewerOf(ctx: Context, project: Pick<ProjectContext, "can">): Pro
   return { id, groupIds: mine.map((g) => g.id), project };
 }
 /** Who decides where a step names nobody. */
-const keeps = { access: "access.manage", change: "policies.manage", certificate: "certificates.manage" } as const;
+const keeps = {
+  access: "access.manage",
+  change: "policies.manage",
+  certificate: "certificates.manage",
+  signing: "keys.manage",
+} as const;
 const isApprover = (step: PolicyStep | undefined, kind: Row["kind"], viewer: Viewer) =>
   !!step &&
   !!viewer.id &&
@@ -135,10 +146,12 @@ async function approversOf(ctx: Context, row: Row, step: number): Promise<string
 }
 type Told = "request-open" | "request-closed" | "request-glass";
 const tell = async (ctx: Context, kind: Told, row: Row, people: string[]) => {
-  const { environment, path, certificate } = row.summary as Summary & { path?: string };
+  const { environment, path, certificate, signing } = row.summary as Summary & { path?: string };
   const place = certificate
     ? [...certificate.names, certificate.commonName][0]
-    : `${environment}${path && path !== "/" ? path : ""}`;
+    : signing
+      ? signing.key
+      : `${environment}${path && path !== "/" ? path : ""}`;
   const { name, slug } = ctx.project.row;
   await inform({ tx: ctx.tx, jobs: ctx.services.jobs }, { orgId: ctx.org.id, projectId: row.projectId }, people, {
     kind,
@@ -149,6 +162,7 @@ const tell = async (ctx: Context, kind: Told, row: Row, people: string[]) => {
       place: `${name}, ${place}`,
       reason: row.reason,
       ...(certificate && { certificate: "yes" }),
+      ...(signing && { signing: signing.key }),
       status: row.status,
       access: row.kind === "access" ? "yes" : "",
     },
@@ -159,6 +173,7 @@ const reported = (row: Row) => ({
   id: row.id,
   kind: row.kind,
   environment: (row.summary as Summary).environment,
+  key: (row.summary as Summary).signing?.key ?? null,
   requester: row.requesterName,
 });
 
@@ -254,6 +269,17 @@ async function carryOut(ctx: Context, row: Row, more: Partial<Row> = {}): Promis
     }
     return close(ctx, row, "merged", more);
   }
+  if (row.kind === "signing") {
+    const stored = await contentOf<StoredSigning>(ctx, row);
+    try {
+      await permitSigning(ctx, row, stored, (action, name) => requester.project.need(action, keyPlace(name)));
+    } catch (error) {
+      if (!(error instanceof Refusal)) throw error;
+      ctx.note({ refused: error.message });
+      return close(ctx, row, error.code === "not_allowed" ? "refused" : "outdated", more);
+    }
+    return close(ctx, row, "approved", more);
+  }
   const change = await contentOf<StoredChange>(ctx, row);
   const [environment] = await ctx.tx.select().from(environments).where(eq(environments.id, change.environmentId));
   const stillMay = change.wishes.every((wish) => {
@@ -285,6 +311,24 @@ async function carryOut(ctx: Context, row: Row, more: Partial<Row> = {}): Promis
   return close(ctx, row, "merged", more);
 }
 
+/** Approvers have to exist, and be enough. */
+export async function checkSteps(ctx: Pick<Context, "tx">, steps: PolicyStep[]) {
+  for (const { approvers, needed } of steps) {
+    const users = approvers.filter((a) => a.kind === "user").map((a) => a.id);
+    const teams = approvers.filter((a) => a.kind === "group").map((a) => a.id);
+    if (teams.some((id) => !isUuid(id))) throw notFound("The group");
+    const [people] = users.length
+      ? await ctx.tx.select({ n: sql<number>`count(*)::int` }).from(members).where(inArray(members.userId, users))
+      : [{ n: 0 }];
+    const [found] = teams.length
+      ? await ctx.tx.select({ n: sql<number>`count(*)::int` }).from(groups).where(inArray(groups.id, teams))
+      : [{ n: 0 }];
+    if (people!.n !== new Set(users).size || found!.n !== new Set(teams).size) throw notFound("One of the approvers");
+    if (approvers.length && !teams.length && new Set(users).size < needed)
+      throw new Refusal("invalid_request", "A step asks for more approvals than it has approvers.");
+  }
+}
+
 export function approvalsModule(api: Api) {
   const policyOf = async (ctx: Context, id: string) => {
     const [row] = await ctx.tx
@@ -295,25 +339,12 @@ export function approvalsModule(api: Api) {
     if (!row) throw notFound("The policy");
     return row;
   };
-  /** Approvers have to exist, and nobody lets others hand out what they could not hand out themselves. */
+  /** Nobody lets others hand out what they could not hand out themselves. */
   const check = async (
     ctx: Context,
     policy: { kind: string; steps: PolicyStep[]; environments: string[]; path: string },
   ) => {
-    for (const { approvers, needed } of policy.steps) {
-      const users = approvers.filter((a) => a.kind === "user").map((a) => a.id);
-      const teams = approvers.filter((a) => a.kind === "group").map((a) => a.id);
-      if (teams.some((id) => !isUuid(id))) throw notFound("The group");
-      const [people] = users.length
-        ? await ctx.tx.select({ n: sql<number>`count(*)::int` }).from(members).where(inArray(members.userId, users))
-        : [{ n: 0 }];
-      const [found] = teams.length
-        ? await ctx.tx.select({ n: sql<number>`count(*)::int` }).from(groups).where(inArray(groups.id, teams))
-        : [{ n: 0 }];
-      if (people!.n !== new Set(users).size || found!.n !== new Set(teams).size) throw notFound("One of the approvers");
-      if (approvers.length && !teams.length && new Set(users).size < needed)
-        throw new Refusal("invalid_request", "A step asks for more approvals than it has approvers.");
-    }
+    await checkSteps(ctx, policy.steps);
     if (policy.kind === "access")
       mayGive(
         { ...ctx, rules: ctx.project.rules },
@@ -447,6 +478,7 @@ export function approvalsModule(api: Api) {
         auto: row.autoState,
         access: row.kind === "access" ? await contentOf<StoredAccess>(ctx, row) : null,
         certificate: (row.summary as Summary).certificate ?? null,
+        signing: (row.summary as Summary).signing ?? null,
         changes: row.kind === "change" ? await changesOf(ctx, row, query.reveal) : [],
         approvals,
         reviews: given.map((r) => ({

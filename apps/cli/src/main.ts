@@ -14,7 +14,9 @@ import { migrate } from "./commands/migrate";
 import { history, link, projects, rollback } from "./commands/places";
 import { run } from "./commands/run";
 import { exported, get, imported, list, remove, set, types } from "./commands/secrets";
-import { exitOf, exits, Output, usage } from "./output";
+import { sign } from "./commands/sign";
+import { end, exitOf, exits, Output, usage } from "./output";
+import { gpg, isGpg } from "./signing/gpg";
 import { version } from "./version";
 
 export const commands: Command[] = [
@@ -31,6 +33,7 @@ export const commands: Command[] = [
   lease,
   key,
   cert,
+  sign,
   agent,
   withBundle,
   start,
@@ -124,5 +127,6 @@ export async function main(argv: string[]): Promise<number> {
 }
 if (import.meta.main) {
   const given = process.argv.slice(2);
-  process.exit(await (isCosign(process.argv0) ? cosign(given) : main(given)));
+  const name = process.argv0;
+  await end(await (isCosign(name) ? cosign(given) : isGpg(name) ? gpg(given) : main(given)));
 }

@@ -25063,7 +25063,8 @@
                             "enum": [
                               "access",
                               "change",
-                              "certificate"
+                              "certificate",
+                              "signing"
                             ]
                           },
                           "status": {
@@ -25104,7 +25105,7 @@
                           },
                           "environment": {
                             "type": "string",
-                            "description": "Empty for a certificate, which stands in none."
+                            "description": "Empty for a certificate and for signing, which stand in none."
                           },
                           "brokeGlass": {
                             "type": "boolean"
@@ -25274,7 +25275,8 @@
                       "enum": [
                         "access",
                         "change",
-                        "certificate"
+                        "certificate",
+                        "signing"
                       ]
                     },
                     "status": {
@@ -25315,7 +25317,7 @@
                     },
                     "environment": {
                       "type": "string",
-                      "description": "Empty for a certificate, which stands in none."
+                      "description": "Empty for a certificate and for signing, which stand in none."
                     },
                     "brokeGlass": {
                       "type": "boolean"
@@ -25452,6 +25454,33 @@
                             "commonName",
                             "days",
                             "usages"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "signing": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "key": {
+                              "type": "string"
+                            },
+                            "signatures": {
+                              "type": "number"
+                            },
+                            "hours": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "key",
+                            "signatures",
+                            "hours"
                           ],
                           "additionalProperties": false
                         },
@@ -25621,6 +25650,7 @@
                     "auto",
                     "access",
                     "certificate",
+                    "signing",
                     "changes",
                     "approvals",
                     "reviews"
@@ -25762,7 +25792,8 @@
                       "enum": [
                         "access",
                         "change",
-                        "certificate"
+                        "certificate",
+                        "signing"
                       ]
                     },
                     "status": {
@@ -25803,7 +25834,7 @@
                     },
                     "environment": {
                       "type": "string",
-                      "description": "Empty for a certificate, which stands in none."
+                      "description": "Empty for a certificate and for signing, which stand in none."
                     },
                     "brokeGlass": {
                       "type": "boolean"
@@ -25974,7 +26005,8 @@
                       "enum": [
                         "access",
                         "change",
-                        "certificate"
+                        "certificate",
+                        "signing"
                       ]
                     },
                     "status": {
@@ -26015,7 +26047,7 @@
                     },
                     "environment": {
                       "type": "string",
-                      "description": "Empty for a certificate, which stands in none."
+                      "description": "Empty for a certificate and for signing, which stand in none."
                     },
                     "brokeGlass": {
                       "type": "boolean"
@@ -26179,7 +26211,8 @@
                       "enum": [
                         "access",
                         "change",
-                        "certificate"
+                        "certificate",
+                        "signing"
                       ]
                     },
                     "status": {
@@ -26220,7 +26253,7 @@
                     },
                     "environment": {
                       "type": "string",
-                      "description": "Empty for a certificate, which stands in none."
+                      "description": "Empty for a certificate and for signing, which stand in none."
                     },
                     "brokeGlass": {
                       "type": "boolean"
@@ -26364,7 +26397,8 @@
                       "enum": [
                         "access",
                         "change",
-                        "certificate"
+                        "certificate",
+                        "signing"
                       ]
                     },
                     "status": {
@@ -26405,7 +26439,7 @@
                     },
                     "environment": {
                       "type": "string",
-                      "description": "Empty for a certificate, which stands in none."
+                      "description": "Empty for a certificate and for signing, which stand in none."
                     },
                     "brokeGlass": {
                       "type": "boolean"
@@ -37037,6 +37071,51 @@
                             ],
                             "description": "Only for a key that a database or a storage system made through KMIP: who, and what it says about it."
                           },
+                          "approval": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "approvers": {
+                                  "maxItems": 50,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "user",
+                                          "group"
+                                        ]
+                                      },
+                                      "id": {
+                                        "type": "string",
+                                        "maxLength": 100
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "id"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "description": "Empty means every administrator of the project."
+                                },
+                                "needed": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 20
+                                }
+                              },
+                              "required": [
+                                "approvers",
+                                "needed"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "description": "Who has to say yes before somebody signs. Empty means that whoever may sign signs."
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time",
@@ -37056,6 +37135,7 @@
                           "nextRotationAt",
                           "version",
                           "kmip",
+                          "approval",
                           "createdAt"
                         ],
                         "additionalProperties": false
@@ -37166,6 +37246,51 @@
                     "x-lines": true,
                     "x-secret": true,
                     "description": "A private key as PEM (PKCS #8), or the raw key of a symmetric algorithm as base64."
+                  },
+                  "approval": {
+                    "default": [],
+                    "maxItems": 5,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "approvers": {
+                          "maxItems": 50,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "user",
+                                  "group"
+                                ]
+                              },
+                              "id": {
+                                "type": "string",
+                                "maxLength": 100
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "id"
+                            ]
+                          },
+                          "description": "Empty means every administrator of the project."
+                        },
+                        "needed": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 20
+                        }
+                      },
+                      "required": [
+                        "approvers",
+                        "needed"
+                      ]
+                    },
+                    "description": "Who has to say yes before anything is signed with it."
                   }
                 },
                 "required": [
@@ -37324,6 +37449,51 @@
                       ],
                       "description": "Only for a key that a database or a storage system made through KMIP: who, and what it says about it."
                     },
+                    "approval": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "approvers": {
+                            "maxItems": 50,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "user",
+                                    "group"
+                                  ]
+                                },
+                                "id": {
+                                  "type": "string",
+                                  "maxLength": 100
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "id"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "description": "Empty means every administrator of the project."
+                          },
+                          "needed": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 20
+                          }
+                        },
+                        "required": [
+                          "approvers",
+                          "needed"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "Who has to say yes before somebody signs. Empty means that whoever may sign signs."
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -37401,6 +37571,7 @@
                     "nextRotationAt",
                     "version",
                     "kmip",
+                    "approval",
                     "createdAt",
                     "versions"
                   ],
@@ -37598,6 +37769,51 @@
                       ],
                       "description": "Only for a key that a database or a storage system made through KMIP: who, and what it says about it."
                     },
+                    "approval": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "approvers": {
+                            "maxItems": 50,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "user",
+                                    "group"
+                                  ]
+                                },
+                                "id": {
+                                  "type": "string",
+                                  "maxLength": 100
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "id"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "description": "Empty means every administrator of the project."
+                          },
+                          "needed": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 20
+                          }
+                        },
+                        "required": [
+                          "approvers",
+                          "needed"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "Who has to say yes before somebody signs. Empty means that whoever may sign signs."
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -37675,6 +37891,7 @@
                     "nextRotationAt",
                     "version",
                     "kmip",
+                    "approval",
                     "createdAt",
                     "versions"
                   ],
@@ -37759,6 +37976,50 @@
                       "on",
                       "off"
                     ]
+                  },
+                  "approval": {
+                    "maxItems": 5,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "approvers": {
+                          "maxItems": 50,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "user",
+                                  "group"
+                                ]
+                              },
+                              "id": {
+                                "type": "string",
+                                "maxLength": 100
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "id"
+                            ]
+                          },
+                          "description": "Empty means every administrator of the project."
+                        },
+                        "needed": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 20
+                        }
+                      },
+                      "required": [
+                        "approvers",
+                        "needed"
+                      ]
+                    },
+                    "description": "Who has to say yes before anything is signed with it."
                   }
                 }
               }
@@ -37914,6 +38175,51 @@
                       ],
                       "description": "Only for a key that a database or a storage system made through KMIP: who, and what it says about it."
                     },
+                    "approval": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "approvers": {
+                            "maxItems": 50,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "user",
+                                    "group"
+                                  ]
+                                },
+                                "id": {
+                                  "type": "string",
+                                  "maxLength": 100
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "id"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "description": "Empty means every administrator of the project."
+                          },
+                          "needed": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 20
+                          }
+                        },
+                        "required": [
+                          "approvers",
+                          "needed"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "Who has to say yes before somebody signs. Empty means that whoever may sign signs."
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -37991,6 +38297,7 @@
                     "nextRotationAt",
                     "version",
                     "kmip",
+                    "approval",
                     "createdAt",
                     "versions"
                   ],
@@ -38198,6 +38505,51 @@
                       ],
                       "description": "Only for a key that a database or a storage system made through KMIP: who, and what it says about it."
                     },
+                    "approval": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "approvers": {
+                            "maxItems": 50,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "user",
+                                    "group"
+                                  ]
+                                },
+                                "id": {
+                                  "type": "string",
+                                  "maxLength": 100
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "id"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "description": "Empty means every administrator of the project."
+                          },
+                          "needed": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 20
+                          }
+                        },
+                        "required": [
+                          "approvers",
+                          "needed"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "Who has to say yes before somebody signs. Empty means that whoever may sign signs."
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -38275,6 +38627,7 @@
                     "nextRotationAt",
                     "version",
                     "kmip",
+                    "approval",
                     "createdAt",
                     "versions"
                   ],
@@ -38472,6 +38825,51 @@
                       ],
                       "description": "Only for a key that a database or a storage system made through KMIP: who, and what it says about it."
                     },
+                    "approval": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "approvers": {
+                            "maxItems": 50,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "user",
+                                    "group"
+                                  ]
+                                },
+                                "id": {
+                                  "type": "string",
+                                  "maxLength": 100
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "id"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "description": "Empty means every administrator of the project."
+                          },
+                          "needed": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 20
+                          }
+                        },
+                        "required": [
+                          "approvers",
+                          "needed"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "Who has to say yes before somebody signs. Empty means that whoever may sign signs."
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -38549,6 +38947,7 @@
                     "nextRotationAt",
                     "version",
                     "kmip",
+                    "approval",
                     "createdAt",
                     "versions"
                   ],
@@ -38766,6 +39165,51 @@
                       ],
                       "description": "Only for a key that a database or a storage system made through KMIP: who, and what it says about it."
                     },
+                    "approval": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "approvers": {
+                            "maxItems": 50,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "user",
+                                    "group"
+                                  ]
+                                },
+                                "id": {
+                                  "type": "string",
+                                  "maxLength": 100
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "id"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "description": "Empty means every administrator of the project."
+                          },
+                          "needed": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 20
+                          }
+                        },
+                        "required": [
+                          "approvers",
+                          "needed"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "Who has to say yes before somebody signs. Empty means that whoever may sign signs."
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -38843,6 +39287,7 @@
                     "nextRotationAt",
                     "version",
                     "kmip",
+                    "approval",
                     "createdAt",
                     "versions"
                   ],
@@ -39070,6 +39515,51 @@
                       ],
                       "description": "Only for a key that a database or a storage system made through KMIP: who, and what it says about it."
                     },
+                    "approval": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "approvers": {
+                            "maxItems": 50,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "user",
+                                    "group"
+                                  ]
+                                },
+                                "id": {
+                                  "type": "string",
+                                  "maxLength": 100
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "id"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "description": "Empty means every administrator of the project."
+                          },
+                          "needed": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 20
+                          }
+                        },
+                        "required": [
+                          "approvers",
+                          "needed"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "Who has to say yes before somebody signs. Empty means that whoever may sign signs."
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -39147,6 +39637,7 @@
                     "nextRotationAt",
                     "version",
                     "kmip",
+                    "approval",
                     "createdAt",
                     "versions"
                   ],
@@ -39830,6 +40321,12 @@
                       "der",
                       "raw"
                     ]
+                  },
+                  "version": {
+                    "description": "Empty means the newest one. A certificate belongs to one version.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
                   }
                 }
               }
@@ -39857,6 +40354,519 @@
                   "required": [
                     "signature",
                     "version"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/signers": {
+      "get": {
+        "operationId": "keys.signers",
+        "tags": [
+          "keys"
+        ],
+        "summary": "Keys that sign, with their certificates, for programs that sign software",
+        "x-permission": "keys.read",
+        "x-agent": "read",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "aes-256-gcm",
+                              "aes-128-gcm",
+                              "chacha20-poly1305",
+                              "rsa-oaep-2048",
+                              "rsa-oaep-3072",
+                              "rsa-oaep-4096",
+                              "ed25519",
+                              "ecdsa-p256",
+                              "ecdsa-p384",
+                              "ecdsa-p521",
+                              "ecdsa-secp256k1",
+                              "rsa-pss-2048",
+                              "rsa-pss-3072",
+                              "rsa-pss-4096",
+                              "rsa-pkcs1-2048",
+                              "rsa-pkcs1-3072",
+                              "rsa-pkcs1-4096",
+                              "ml-dsa-44",
+                              "ml-dsa-65",
+                              "ml-dsa-87",
+                              "hmac-sha256",
+                              "hmac-sha384",
+                              "hmac-sha512",
+                              "ml-kem-768",
+                              "ml-kem-1024"
+                            ]
+                          },
+                          "version": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991,
+                            "description": "The one that the certificate is for. Without a certificate it is the newest."
+                          },
+                          "publicKey": {
+                            "type": "string",
+                            "description": "SPKI as base64."
+                          },
+                          "certificate": {
+                            "description": "PEM. Empty when there is none for this key, or none that is good now.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "chain": {
+                            "type": "string"
+                          },
+                          "needsApproval": {
+                            "type": "boolean"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                            "description": "When this version was made."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "kind",
+                          "version",
+                          "publicKey",
+                          "certificate",
+                          "chain",
+                          "needsApproval",
+                          "createdAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/keys/{key}/signing-requests": {
+      "post": {
+        "operationId": "keys.askToSign",
+        "tags": [
+          "keys"
+        ],
+        "summary": "Ask to sign with a key that needs a yes first",
+        "x-permission": "keys.sign",
+        "x-agent": "write",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 500,
+                    "x-main": true
+                  },
+                  "signatures": {
+                    "default": 1,
+                    "description": "Some programs sign more than once for one file.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000
+                  },
+                  "hours": {
+                    "default": 8,
+                    "description": "How long the yes is good for.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 168
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "request": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "required": [
+                    "request"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/keys/{key}/permits": {
+      "get": {
+        "operationId": "keys.permits",
+        "tags": [
+          "keys"
+        ],
+        "summary": "Who may sign with a key at the moment",
+        "x-permission": "keys.read",
+        "x-agent": "read",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "who": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          },
+                          "signatures": {
+                            "type": "number",
+                            "description": "How many it is good for."
+                          },
+                          "used": {
+                            "type": "number"
+                          },
+                          "endsAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          },
+                          "request": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "who",
+                          "reason",
+                          "signatures",
+                          "used",
+                          "endsAt",
+                          "request"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/keys/{key}/permits/{permit}": {
+      "delete": {
+        "operationId": "keys.endPermit",
+        "tags": [
+          "keys"
+        ],
+        "summary": "Take a yes to signing back",
+        "x-permission": "keys.manage",
+        "x-agent": "never",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "permit",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "done": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "done"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/keys/{key}/certificate-request": {
+      "post": {
+        "operationId": "keys.certificateRequest",
+        "tags": [
+          "keys"
+        ],
+        "summary": "Ask an authority elsewhere for a certificate for a key that stays here",
+        "x-permission": "keys.manage",
+        "x-agent": "confirm",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "commonName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "x-main": true
+                  },
+                  "organization": {
+                    "type": "string",
+                    "maxLength": 64
+                  },
+                  "country": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 2
+                  },
+                  "names": {
+                    "default": [],
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 253
+                    }
+                  }
+                },
+                "required": [
+                  "commonName"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "request": {
+                      "type": "string",
+                      "description": "PEM. Send it to the authority, and import what it answers."
+                    }
+                  },
+                  "required": [
+                    "request"
                   ],
                   "additionalProperties": false
                 }
@@ -47217,6 +48227,32 @@
                             "type": "boolean",
                             "description": "Whether its private key is kept here."
                           },
+                          "key": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The encryption key of this project that it is for, when it is one that signs."
+                          },
                           "usages": {
                             "type": "array",
                             "items": {
@@ -47299,6 +48335,7 @@
                           "owner",
                           "keyKind",
                           "hasKey",
+                          "key",
                           "usages",
                           "renewDays",
                           "version",
@@ -47446,6 +48483,11 @@
                     "pattern": "^-----BEGIN .*",
                     "x-lines": true
                   },
+                  "key": {
+                    "description": "An encryption key of this project that signs. The certificate is for it, and it stays where it is.",
+                    "type": "string",
+                    "maxLength": 100
+                  },
                   "reason": {
                     "default": "",
                     "description": "For those who have to say yes.",
@@ -47572,6 +48614,32 @@
                             "hasKey": {
                               "type": "boolean",
                               "description": "Whether its private key is kept here."
+                            },
+                            "key": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "name"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "The encryption key of this project that it is for, when it is one that signs."
                             },
                             "usages": {
                               "type": "array",
@@ -47858,6 +48926,7 @@
                             "owner",
                             "keyKind",
                             "hasKey",
+                            "key",
                             "usages",
                             "renewDays",
                             "version",
@@ -48051,6 +49120,32 @@
                       "type": "boolean",
                       "description": "Whether its private key is kept here."
                     },
+                    "key": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The encryption key of this project that it is for, when it is one that signs."
+                    },
                     "usages": {
                       "type": "array",
                       "items": {
@@ -48336,6 +49431,7 @@
                     "owner",
                     "keyKind",
                     "hasKey",
+                    "key",
                     "usages",
                     "renewDays",
                     "version",
@@ -48529,6 +49625,32 @@
                       "type": "boolean",
                       "description": "Whether its private key is kept here."
                     },
+                    "key": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The encryption key of this project that it is for, when it is one that signs."
+                    },
                     "usages": {
                       "type": "array",
                       "items": {
@@ -48814,6 +49936,7 @@
                     "owner",
                     "keyKind",
                     "hasKey",
+                    "key",
                     "usages",
                     "renewDays",
                     "version",
@@ -49072,6 +50195,32 @@
                       "type": "boolean",
                       "description": "Whether its private key is kept here."
                     },
+                    "key": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The encryption key of this project that it is for, when it is one that signs."
+                    },
                     "usages": {
                       "type": "array",
                       "items": {
@@ -49357,6 +50506,7 @@
                     "owner",
                     "keyKind",
                     "hasKey",
+                    "key",
                     "usages",
                     "renewDays",
                     "version",
@@ -49553,6 +50703,32 @@
                             "hasKey": {
                               "type": "boolean",
                               "description": "Whether its private key is kept here."
+                            },
+                            "key": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "name"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "The encryption key of this project that it is for, when it is one that signs."
                             },
                             "usages": {
                               "type": "array",
@@ -49839,6 +51015,7 @@
                             "owner",
                             "keyKind",
                             "hasKey",
+                            "key",
                             "usages",
                             "renewDays",
                             "version",
@@ -50061,6 +51238,32 @@
                     "hasKey": {
                       "type": "boolean",
                       "description": "Whether its private key is kept here."
+                    },
+                    "key": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The encryption key of this project that it is for, when it is one that signs."
                     },
                     "usages": {
                       "type": "array",
@@ -50347,6 +51550,7 @@
                     "owner",
                     "keyKind",
                     "hasKey",
+                    "key",
                     "usages",
                     "renewDays",
                     "version",

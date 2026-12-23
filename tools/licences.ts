@@ -1,5 +1,5 @@
 /** Every installed package needs a licence from the allow list of `AGENTS.md`. */
-import { Glob } from "bun";
+import { $, Glob } from "bun";
 
 const allowed = new Set([
   "MIT",
@@ -51,6 +51,13 @@ if (import.meta.main) {
         : (license?.type ?? licenses?.map((l: { type: string }) => l.type).join(" OR ") ?? read[name] ?? "none");
     if (!allows(found)) bad.set(`${name}@${version}`, found);
   }
+  if (Bun.which("cargo")) {
+    const { packages } = await $`cargo metadata --format-version 1 --locked`.cwd(`${root}/native`).quiet().json();
+    for (const { name, version, license } of packages as { name: string; version: string; license?: string }[]) {
+      count++;
+      if (!allows(license ?? "none")) bad.set(`${name}@${version}`, license ?? "none");
+    }
+  } else console.info("Without Rust, the packages of `native` were not looked at. The checks on GitHub do.");
   if (!count) bad.set("node_modules", "nothing is installed, so nothing was checked");
   for (const [name, licence] of bad) console.error(`${name}: ${licence}`);
   if (bad.size) process.exit(1);

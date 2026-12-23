@@ -2,6 +2,7 @@ import {
   belongs,
   certificatesIn,
   cleanLimit,
+  cleanName,
   issuedBy,
   type Kind,
   type Limits,
@@ -22,6 +23,8 @@ import { and, asc, desc, eq, exists, gt, ilike, inArray, isNull, or, type SQL, s
 import type { Context } from "../../core/context";
 import { done, notFound, Refusal } from "../../core/errors";
 import type { Api } from "../../core/server";
+import { checkSteps } from "../approvals";
+import { keyFor, keyNamed, placeOf as keyPlace, requestWith } from "../keys/signing";
 import { acmeRoutes } from "./acme";
 import {
   type AuthorityRow,
@@ -374,9 +377,10 @@ export function certificatesModule(api: Api) {
     authority: { id, name },
     createdAt: row.createdAt.toISOString(),
   });
-  type Limited = Pick<ProfileRow, "name" | "permitted" | "excluded" | "days" | "maxDays">;
+  type Limited = Pick<ProfileRow, "name" | "permitted" | "excluded" | "days" | "maxDays" | "steps">;
   const checkProfile = async (ctx: Context, authority: AuthorityRow, profile: Limited) => {
     if (profile.days > profile.maxDays) throw wrong("days", "This is more than the most that the profile allows.");
+    await checkSteps(ctx, profile.steps);
     if (authority.version === 0) return;
     const { above } = await readyAuthority(ctx, authority);
     const against = above.find((one) => profile.permitted.length && one.authority && !narrower(profile, one.authority));
@@ -439,6 +443,17 @@ export function certificatesModule(api: Api) {
       return done;
     },
   });
+
+  /** A request that a key for signing makes itself. Its name for others is given by whoever may manage the key. */
+  const ownRequest = async (ctx: Context, name: string, wish: { commonName?: string | undefined; names: string[] }) => {
+    const { id, name: key } = await keyNamed(ctx, name);
+    ctx.project.need("keys.manage", keyPlace(key));
+    const names = wish.names.map((one) => cleanName(one) ?? one);
+    const commonName = wish.commonName ?? names[0];
+    if (!commonName) throw wrong("commonName", "Say who signs, such as the name of your company.");
+    const { version, request } = await requestWith(ctx, id, { commonName }, names);
+    return { request, kms: { id, version } };
+  };
 
   api.group("certificates", contract.certificates, {
     list: async (ctx, { query }) => {
@@ -511,9 +526,11 @@ export function certificatesModule(api: Api) {
     },
     get: async (ctx, { params }) =>
       detailsOf(ctx, (await certificateOf(ctx, params.certificate, "certificates.read")).row.id),
-    create: async (ctx, { body: { profile: name, reason, ...wish } }) => {
+    create: async (ctx, { body: { profile: name, reason, key, ...wish } }) => {
       const profile = await chosenProfile(ctx, name);
-      const made = await issue(ctx, profile, { ...wish, via: "api" }, { reason });
+      if (key && wish.request) throw wrong("request", "Send a request or name a key, and not both.");
+      const own = key === undefined ? undefined : await ownRequest(ctx, key, wish);
+      const made = await issue(ctx, profile, { ...wish, ...own, via: "api" }, { reason });
       return {
         certificate: made.certificate ? await detailsOf(ctx, made.certificate.id) : null,
         request: made.request ?? null,
@@ -538,7 +555,7 @@ export function certificatesModule(api: Api) {
         keyKind: own.kind ?? own.keyTitle,
         days: Math.max(1, Math.round((own.until.getTime() - own.from.getTime()) / 86_400_000)),
       };
-      const seen = { version: 1, seen: own, chain: joined(chain), key: body.key };
+      const seen = { version: 1, seen: own, chain: joined(chain), key: body.key, kms: await keyFor(ctx, own.pem) };
       if (body.replaces) {
         const { row } = await certificateOf(ctx, body.replaces, "certificates.issue", true);
         if (row.profileId) throw wrong("replaces", "This one is renewed here, and not brought along.");
@@ -571,7 +588,7 @@ export function certificatesModule(api: Api) {
     },
     update: async (ctx, { params, body: { renewDays } }) => {
       const { row } = await certificateOf(ctx, params.certificate, "certificates.issue", true);
-      if (renewDays && !(row.hasKey && row.profileId))
+      if (renewDays && !((row.hasKey || row.kmsKeyId) && row.profileId))
         throw wrong("renewDays", "Only a certificate that was issued here with its private key is renewed by itself.");
       const seen = row.startsAt && row.endsAt && { from: row.startsAt, until: row.endsAt };
       await ctx.tx

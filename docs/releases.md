@@ -40,7 +40,7 @@ The signature stands beside the image, where the admission controllers of Kubern
 
 ## Build it yourself
 
-The same commit gives the same bytes, on any machine. You need Docker, [Bun](https://bun.sh) in the version that `package.json` names, and about 15 GB of space:
+The same commit gives the same bytes, on any machine. You need Docker, [Bun](https://bun.sh) in the version that `package.json` names, [rustup](https://rustup.rs), [uv](https://docs.astral.sh/uv/) and about 15 GB of space:
 
 ```sh
 git clone --branch v0.1.0 https://github.com/salemaljebaly/hirz && cd hirz

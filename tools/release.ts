@@ -9,10 +9,11 @@
  */
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { extname, join } from "node:path";
 import { version as current } from "@hirz/config";
 import { $ } from "bun";
 import { bill } from "./bill";
+import { buildNative, type NativeTarget, nativeTargets } from "./native";
 
 const root = join(import.meta.dir, "..");
 const home = "ghcr.io/salemaljebaly/hirz";
@@ -92,18 +93,21 @@ export async function files(out: string, version: string = current, digests: Dig
   write("hirz.json", read("deploy/azure/hirz.json"));
 }
 
-/** The command line for each system. The ones for x64 also run on processors without AVX2. */
-async function programs(out: string) {
-  const linux = ["x64", "arm64", "x64-musl", "arm64-musl"].map((one) => `linux-${one}`);
+/** The command line for one system, with the modules for signing inside it. The one for x64 also runs without AVX2. */
+export async function commandLine(target: NativeTarget, file: string, { here = false } = {}) {
+  const modules = await buildNative(target, { here });
   // Where the source lay would otherwise be written into the program.
   const nowhere = ["--define", '__filename="hirz"', "--define", '__dirname="."'];
   const flags = ["--minify", ...nowhere, "--external", "cpu-features", "--external", "*.node"];
-  for (const one of [...linux, "darwin-x64", "darwin-arm64"]) {
-    const target = `bun-${one.replace("x64", "x64-baseline")}`;
-    await $`bun build --compile ${flags} --target=${target} --outfile ${join(out, `hirz-${one}`)} apps/cli/src/main.ts`
-      .cwd(root)
-      .quiet();
-  }
+  // The program finds a module again by its name.
+  const inside = ["--asset-naming=[name].[ext]", ...modules.flatMap((one) => ["--loader", `${extname(one)}:file`])];
+  const built = here ? [] : [`--target=bun-${target.replace("x64", "x64-baseline")}`];
+  await $`bun build --compile ${flags} ${inside} ${built} --outfile ${file} apps/cli/src/main.ts ${modules}`
+    .cwd(root)
+    .quiet();
+}
+async function programs(out: string) {
+  for (const target of nativeTargets) await commandLine(target, join(out, `hirz-${target}`));
 }
 
 /** Builds each image for every platform. Its digest is the same whether it is sent somewhere or not. */

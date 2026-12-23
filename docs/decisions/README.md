@@ -10,3 +10,4 @@ down, and what would make us change our minds.
 | [An agent gets a proxy, not a credential](agent-proxy.md)      | 2026-12-23 |
 | [Keys that others encrypt with](keys.md)                       | 2026-12-23 |
 | [Certificates](certificates.md)                                | 2026-12-23 |
+| [Signing with the tools that people have](signing.md)          | 2026-12-23 |

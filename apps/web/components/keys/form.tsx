@@ -2,6 +2,7 @@
 import { type Answer, contract, type KeyKind, type KeyUse, keyFacts, keyKindNames } from "@hirz/contracts";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
+import { type Step, Steps } from "@/components/access/steps";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { Field, Input, Textarea, Toggle } from "@/components/ui/field";
@@ -15,6 +16,8 @@ import { useProject } from "@/lib/project";
 export type Key = Answer<typeof contract.keys.list>["items"][number];
 const uses = ["encrypt", "sign", "mac", "agree"] as const satisfies KeyUse[];
 const kindsFor = (use: KeyUse) => keyKindNames.filter((kind) => keyFacts(kind).use === use);
+/** Whoever signs software needs a key that the tools of others know. Everything else gets the best one. */
+const signs = { software: "rsa-pkcs1-3072", other: "ed25519" } as const satisfies Record<string, KeyKind>;
 const never = "never";
 const times = [30, 90, 180, 365];
 
@@ -40,6 +43,7 @@ export function KeyForm({ current, onClose }: { current?: Key; onClose: () => vo
   const [rotates, setRotates] = useState(current?.rotateDays ? String(current.rotateDays) : never);
   const [exportable, setExportable] = useState(current?.exportable ?? false);
   const [brings, setBrings] = useState(false);
+  const [steps, setSteps] = useState<Step[]>(current?.approval ?? []);
   const { use, public: hasPublic } = keyFacts(kind);
   const onDone = ({ name }: { name: string }) => {
     say(t(current ? "changed" : "made", { name }));
@@ -56,13 +60,20 @@ export function KeyForm({ current, onClose }: { current?: Key; onClose: () => vo
     if (current)
       update.mutate({
         ...{ project: project.slug, key: current.id },
-        body: { name, description, rotateDays, ...(current.exportable && !exportable && { exportable: false }) },
+        body: {
+          name,
+          description,
+          rotateDays,
+          ...(use === "sign" && !current.kmip && { approval: steps }),
+          ...(current.exportable && !exportable && { exportable: false }),
+        },
       });
     else
       create.mutate({
         project: project.slug,
         body: {
           ...{ name, kind, description, exportable },
+          ...(use === "sign" && { approval: steps }),
           ...(rotateDays && { rotateDays }),
           ...(brings && { material: String(form.get("material")) }),
         },
@@ -89,6 +100,19 @@ export function KeyForm({ current, onClose }: { current?: Key; onClose: () => vo
             />
           </Field>
         )}
+        {!current && use === "sign" && (
+          <Field label={t("signs.title")} hint={t(kind === signs.software ? "signs.softwareHint" : "signs.otherHint")}>
+            <Select
+              label={t("signs.title")}
+              value={kind === signs.software ? "software" : "other"}
+              onChange={(next: keyof typeof signs) => setKind(signs[next])}
+              options={[
+                { value: "software", label: t("signs.software") },
+                { value: "other", label: t("signs.other") },
+              ]}
+            />
+          </Field>
+        )}
         <Field label={common("name")} hint={t("nameHint")} error={fieldProblem(error, "name")}>
           <Input
             name="name"
@@ -112,6 +136,20 @@ export function KeyForm({ current, onClose }: { current?: Key; onClose: () => vo
               options={rotationTimes(current?.rotateDays ?? null)}
             />
           </Field>
+        )}
+        {use === "sign" && !current?.kmip && (
+          <>
+            <Toggle
+              label={t("approval")}
+              hint={t("approvalHint")}
+              checked={steps.length > 0}
+              onCheckedChange={(on) => {
+                setSteps(on ? [{ approvers: [], needed: 1 }] : []);
+                if (on) setExportable(false);
+              }}
+            />
+            {steps.length > 0 && <Steps steps={steps} onChange={setSteps} />}
+          </>
         )}
         {!current && (
           <Advanced>
@@ -144,6 +182,7 @@ export function KeyForm({ current, onClose }: { current?: Key; onClose: () => vo
               label={t("exportable")}
               hint={t(current ? "exportableOnce" : "exportableHint")}
               checked={exportable}
+              disabled={steps.length > 0}
               onCheckedChange={setExportable}
             />
           </Advanced>

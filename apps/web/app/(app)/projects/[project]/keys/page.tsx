@@ -4,6 +4,7 @@ import {
   Download,
   Ellipsis,
   FileKey2,
+  FileSignature,
   History,
   PencilLine,
   Play,
@@ -18,6 +19,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { type Key, KeyForm } from "@/components/keys/form";
 import { KmipClients } from "@/components/keys/kmip";
+import { canSignSoftware, SignSoftware } from "@/components/keys/software";
 import { canTry, ExportKey, PublicKey, TryKey } from "@/components/keys/try";
 import { KeyVersions } from "@/components/keys/versions";
 import { Button, IconButton } from "@/components/ui/button";
@@ -31,7 +33,8 @@ import { useDates } from "@/lib/format";
 import { useProject } from "@/lib/project";
 
 type Open =
-  { what: "edit" | "try" | "versions" | "public" | "export" | "rotate" | "off" | "remove"; key: Key } | { what: "new" };
+  | { what: "edit" | "try" | "software" | "versions" | "public" | "export" | "rotate" | "off" | "remove"; key: Key }
+  | { what: "new" };
 
 export default function KeysPage() {
   const t = useTranslations("keys");
@@ -54,6 +57,7 @@ export default function KeysPage() {
       {open?.what === "new" && <KeyForm onClose={close} />}
       {open?.what === "edit" && <KeyForm current={open.key} onClose={close} />}
       {open?.what === "try" && <TryKey of={open.key} onClose={close} />}
+      {open?.what === "software" && <SignSoftware of={open.key} onClose={close} />}
       {open?.what === "versions" && <KeyVersions of={open.key} onClose={close} />}
       {open?.what === "public" && <PublicKey of={open.key} onClose={close} />}
       {open?.what === "export" && <ExportKey of={open.key} onClose={close} />}
@@ -89,6 +93,7 @@ function KeyCard({ of: key, onOpen }: { of: Key; onOpen: (what: Exclude<Open["wh
           ) : (
             key.exportable && <Badge tone="warn">{t("canLeave")}</Badge>
           )}
+          {key.approval.length > 0 && <Badge tone="good">{t("needsYes")}</Badge>}
         </>
       }
       text={
@@ -120,6 +125,11 @@ function KeyCard({ of: key, onOpen }: { of: Key; onOpen: (what: Exclude<Open["wh
               <IconButton label={common("moreFor", { name: key.name })} icon={<Ellipsis className="size-4" />} />
             }
           >
+            {canSignSoftware(key) && (
+              <MenuItem icon={<FileSignature />} onSelect={() => onOpen("software")}>
+                {t("signSoftware")}
+              </MenuItem>
+            )}
             <MenuItem icon={<History />} onSelect={() => onOpen("versions")}>
               {t("versions")}
             </MenuItem>

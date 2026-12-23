@@ -97,12 +97,16 @@ export async function goProgram(name: keyof typeof goPrograms) {
     await $`go install ${goPrograms[name]}`.env({ ...process.env, GOBIN: folder }).quiet();
   return join(folder, name);
 }
-/** Programs that a Linux system brings: strongSwan, certmonger, and what lets it speak to Windows servers. */
-export async function clientsImage() {
+async function systemImage(name: string) {
   const { NODE_EXTRA_CA_CERTS: ca } = process.env;
   const more = ca ? ["--secret", `id=ca,src=${ca}`] : [];
-  await $`docker build -q --network host --build-arg HTTPS_PROXY ${more} -t hirz/clients:test tests/support/clients`
+  const tag = `hirz/${name}:test`;
+  await $`docker build -q --network host --build-arg HTTPS_PROXY ${more} -t ${tag} tests/support/${name}`
     .cwd(root)
     .quiet();
-  return "hirz/clients:test";
+  return tag;
 }
+/** Programs that a Linux system brings: strongSwan, certmonger, and what lets it speak to Windows servers. */
+export const clientsImage = () => systemImage("clients");
+/** Programs that sign software: jarsigner, osslsigncode, GnuPG, rpm, and Wine for the module of Windows. */
+export const signersImage = () => systemImage("signers");

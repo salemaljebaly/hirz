@@ -1209,6 +1209,9 @@
     "keys_reencrypt": "Encrypted anew with a key",
     "keys_dataKey": "Data key made",
     "keys_sign": "Signed with a key",
+    "keys_askToSign": "Asked to sign",
+    "keys_endPermit": "Yes to signing taken back",
+    "keys_certificateRequest": "Certificate request made for a key",
     "keys_verify": "Signature checked",
     "keys_mac": "Authentication code made",
     "keys_verifyMac": "Authentication code checked",
@@ -1504,7 +1507,8 @@
     "kinds": {
       "change": "Change",
       "access": "Access",
-      "certificate": "Certificate"
+      "certificate": "Certificate",
+      "signing": "Signing"
     },
     "statuses": {
       "open": "Waiting",
@@ -1552,7 +1556,10 @@
       "refuse": "Refused"
     },
     "byMe": "By you",
-    "wantsCertificate": "The certificate"
+    "wantsCertificate": "The certificate",
+    "wantsSigning": "The signatures",
+    "key": "Key",
+    "signatures": "How many"
   },
   "policies": {
     "title": "Approval policies",
@@ -2693,6 +2700,17 @@
     "lastUse": "last {when}",
     "next": "next version {when}",
     "canLeave": "May leave",
+    "signs": {
+      "title": "What do you sign?",
+      "software": "Programs, jars and images",
+      "other": "Files, commits and tokens",
+      "softwareHint": "RSA, because every tool that checks software knows it.",
+      "otherHint": "Ed25519: short, fast and safe."
+    },
+    "approval": "Somebody has to say yes first",
+    "approvalHint": "Each signature waits until others have seen what it is for. Nobody goes around it.",
+    "needsYes": "Needs a yes",
+    "signSoftware": "Sign software",
     "states": {
       "off": "Off",
       "removing": "Will be deleted"
@@ -2740,6 +2758,67 @@
       "destroyed": "For a database",
       "destroyedCompromised": "Known to others"
     }
+  },
+  "software": {
+    "title": "Sign software",
+    "text": "The key stays here. The tool that signs gets only the signature.",
+    "what": "What do you sign?",
+    "tools": {
+      "jar": {
+        "title": "A jar for Java",
+        "text": "It runs jarsigner, which comes with Java."
+      },
+      "exe": {
+        "title": "A program for Windows",
+        "text": "It runs osslsigncode, or signtool when you are on Windows."
+      },
+      "image": {
+        "title": "A container image",
+        "text": "cosign asks for the key by this address."
+      },
+      "git": {
+        "title": "Commits and tags in Git",
+        "text": "Run this in the repository. The last line writes the public key, which you add to your account at GitHub or GitLab."
+      },
+      "rpm": {
+        "title": "A package for Linux (rpm)",
+        "text": "The last line writes the public key, which others import before they check."
+      },
+      "pkcs11": {
+        "title": "With another tool",
+        "text": "It prints the path of a PKCS #11 module. Every tool that knows PKCS #11 can load it."
+      }
+    },
+    "hasCertificate": "It has a certificate, so others see whose signature it is.",
+    "seeCertificate": "See it",
+    "noCertificate": "The key has no certificate yet. Somebody who may manage keys can make one here.",
+    "whose": "Whose signature is it?",
+    "ownText": "Computers that trust your own authority accept it. That is right for software inside your company.",
+    "elsewhereText": "For software that you give to everybody, a public authority checks who you are and sells you a certificate.",
+    "elsewhere": "It is for everybody",
+    "own": "It is for our own computers",
+    "noRule": "Nobody has set up certificates for signing in this project yet. An administrator can do it here.",
+    "signer": "Name of the signer",
+    "signerHint": "People see it when they install the software.",
+    "signerElsewhereHint": "Exactly as your company is registered.",
+    "country": "Country",
+    "make": "Make the certificate",
+    "certified": "The key has its certificate",
+    "asked": "Somebody has to say yes to the certificate first",
+    "makeRequest": "Make the request",
+    "bringBack": "Send this to the authority. When the certificate comes, bring it in under Certificates. It finds its key by itself.",
+    "yes": "Somebody has to say yes",
+    "yesText": "Say what you want to sign. After the yes you have a few hours.",
+    "left": "{left, plural, one {# signature} other {# signatures}}, ends {when}",
+    "waits": "Your request waits for a yes.",
+    "seeRequest": "See it",
+    "reason": "What do you want to sign?",
+    "reasonHint": "Whoever decides reads it.",
+    "reasonExample": "Version 2.4 of the shop",
+    "signatures": "Signatures",
+    "hours": "Hours",
+    "ask": "Ask",
+    "run": "Run this"
   },
   "kmip": {
     "title": "Databases and storage systems",

@@ -95,11 +95,11 @@ const status = z.enum(["open", "approved", "merged", "refused", "canceled", "exp
 export const ApprovalRequest = z.object({
   id,
   project: z.object({ slug: z.string(), name: z.string() }),
-  kind: z.enum(["access", "change", "certificate"]),
+  kind: z.enum(["access", "change", "certificate", "signing"]),
   status: status.describe("`outdated`: approved, but the target had changed meanwhile, so nothing was written."),
   requester: z.object({ kind: z.string(), id: z.string(), name: z.string() }),
   reason: z.string(),
-  environment: z.string().describe("Empty for a certificate, which stands in none."),
+  environment: z.string().describe("Empty for a certificate and for signing, which stand in none."),
   brokeGlass: z.boolean(),
   step: z.number().describe("The step that waits now, from 0."),
   steps: z.number(),
@@ -123,6 +123,7 @@ export const ApprovalRequestDetails = ApprovalRequest.extend({
       usages: z.array(z.string()),
     })
     .nullable(),
+  signing: z.object({ key: z.string(), signatures: z.number(), hours: z.number() }).nullable(),
   changes: z.array(
     z.object({
       path: z.string(),

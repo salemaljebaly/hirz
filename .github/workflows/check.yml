@@ -27,3 +27,5 @@ jobs:
           docker run -d --name hirz-pg -p 54329:5432 -e POSTGRES_PASSWORD=postgres postgres:19-alpine
       - name: Check
         run: bun run verify
+      - name: Check the modules in Rust
+        run: bun run native

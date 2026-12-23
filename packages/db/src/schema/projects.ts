@@ -388,7 +388,7 @@ export const requests = pgTable(
     orgId: uuid().notNull(),
     projectId: uuid().notNull(),
     policyId: uuid(),
-    kind: text().$type<"access" | "change" | "certificate">().notNull(),
+    kind: text().$type<"access" | "change" | "certificate" | "signing">().notNull(),
     status: text()
       .$type<"open" | "approved" | "merged" | "refused" | "canceled" | "expired" | "outdated">()
       .notNull()

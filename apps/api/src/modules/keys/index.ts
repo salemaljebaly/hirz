@@ -1,3 +1,5 @@
+import { hash as hashOf } from "node:crypto";
+import { cleanName } from "@hirz/certificates";
 import { type AnswerInput, contract, type KeyKind, type KeyUse, keyFacts } from "@hirz/contracts";
 import {
   type Algorithm,
@@ -14,13 +16,14 @@ import {
   sameBytes,
   sizes,
 } from "@hirz/crypto";
-import { isDuplicate, kmsKeys, kmsVersions } from "@hirz/db";
+import { isDuplicate, kmsKeys, kmsVersions, type PolicyStep } from "@hirz/db";
 import type { ProjectAction } from "@hirz/permissions";
 import { and, asc, desc, eq, or, sql } from "drizzle-orm";
 import { refuse } from "../../core/access";
 import type { Context } from "../../core/context";
-import { notFound, Refusal } from "../../core/errors";
+import { done, notFound, Refusal } from "../../core/errors";
 import type { Api } from "../../core/server";
+import { checkSteps } from "../approvals";
 import {
   addVersion,
   after,
@@ -33,6 +36,7 @@ import {
   Uses,
   type VersionRow,
 } from "./engine";
+import { askToSign, endPermit, permitsOf, placeOf, requestWith, signersOf, takePermit } from "./signing";
 
 const wrong = (field: string, problem: string) =>
   new Refusal("invalid_request", problem, { problems: [{ field: `body.${field}`, problem }] });
@@ -56,11 +60,10 @@ const show = (row: KeyRow): AnswerInput<typeof contract.keys.list>["items"][numb
   rotateDays: row.rotateDays,
   nextRotationAt: row.nextRotationAt?.toISOString() ?? null,
   version: row.version,
+  approval: row.approval,
   kmip: row.kmip && { client: row.kmipClientId, stage: stageOf(row) },
   createdAt: row.createdAt.toISOString(),
 });
-/** A key stands in no environment and no folder, so a rule that is only for one of them does not reach it. */
-const placeOf = (name: string) => ({ environment: "", path: "", name, tags: [] });
 
 /** The version is part of what we answer, so a new one never breaks an old text. */
 const written = ({ version }: VersionRow, sealed: Buffer) => ({
@@ -241,6 +244,18 @@ export function keysModule(api: Api) {
     throw error;
   };
 
+  /** A yes that somebody can go around is worth nothing. */
+  const mayNeedYes = async (
+    ctx: Context,
+    { kind, exportable, kmip }: Pick<KeyRow, "kind" | "exportable" | "kmip">,
+    steps: PolicyStep[],
+  ) => {
+    if (algorithmOf(kind).use !== "sign") throw wrong("approval", "Only for signing somebody can say yes.");
+    if (exportable) throw wrong("approval", "Whoever takes this key out needs nobody's yes. Forbid that first.");
+    if (kmip) throw wrong("approval", "This key belongs to a program that cannot wait for a yes.");
+    await checkSteps(ctx, steps);
+  };
+
   api.group("keys", contract.keys, {
     list: async (ctx) => {
       const rows = await ctx.tx
@@ -252,13 +267,14 @@ export function keysModule(api: Api) {
     },
     get: async (ctx, { params }) => full(ctx, await find(ctx, params.key, "keys.read")),
     create: async (ctx, { body }) => {
-      const { name, kind, description, exportable, rotateDays } = body;
+      const { name, kind, description, exportable, rotateDays, approval } = body;
       ctx.project.need("keys.manage", placeOf(name));
+      if (approval.length) await mayNeedYes(ctx, { kind, exportable, kmip: null }, approval);
       const given = body.material === undefined ? undefined : brought(kind, body.material);
       const [row] = await ctx.tx
         .insert(kmsKeys)
         .values({
-          ...{ orgId: ctx.org.id, projectId: ctx.project.row.id, name, kind, description, exportable },
+          ...{ orgId: ctx.org.id, projectId: ctx.project.row.id, name, kind, description, exportable, approval },
           ...(rotateDays && { rotateDays, nextRotationAt: after(rotateDays) }),
         })
         .returning()
@@ -274,6 +290,8 @@ export function keysModule(api: Api) {
       if (!Object.keys(body).length) return full(ctx, before);
       if (before.kmip && rotateDays)
         throw new Refusal("conflict", `The key ${before.name} belongs to a program that makes its new keys itself.`);
+      if (body.approval?.length)
+        await mayNeedYes(ctx, { ...before, exportable: body.exportable ?? before.exportable }, body.approval);
       const [row] = await ctx.tx
         .update(kmsKeys)
         .set({
@@ -369,13 +387,40 @@ export function keysModule(api: Api) {
       return { ...sealed, key: body.sealedOnly ? null : base64(key) };
     },
     sign: async (ctx, { params, body }) => {
-      const { row, algorithm, version, open } = await ready(ctx, params.key, "keys.sign", "sign");
+      const { row, algorithm, version, open } = await ready(
+        ctx,
+        params.key,
+        "keys.sign",
+        "sign",
+        body.version === undefined ? undefined : () => body.version!,
+      );
       const { what, hash } = signedWith(row, algorithm, body);
+      await takePermit(ctx, row);
+      // So that the audit log can say later whether something was signed here, and by whom.
+      ctx.note({ signed: "digest" in what ? what.digest.toString("hex") : hashOf("sha256", what.message, "hex") });
       const made = algorithm.sign(await open(), what, hash);
       return {
         signature: base64(body.format === "raw" && algorithm.raw ? algorithm.raw.from(made) : made),
         version: version.version,
       };
+    },
+    signers: signersOf,
+    askToSign: async (ctx, { params, body }) => askToSign(ctx, await find(ctx, params.key, "keys.sign"), body),
+    permits: async (ctx, { params }) => permitsOf(ctx, await find(ctx, params.key, "keys.read")),
+    endPermit: async (ctx, { params }) => {
+      await endPermit(ctx, await find(ctx, params.key, "keys.manage"), params.permit);
+      return done;
+    },
+    certificateRequest: async (ctx, { params, body: { names, ...subject } }) => {
+      const row = await find(ctx, params.key, "keys.manage");
+      const clean = names.map((name) => {
+        const found = cleanName(name);
+        if (!found) throw wrong("names", `${name.slice(0, 100)} is not a name that a certificate can have.`);
+        return found;
+      });
+      const { version, request } = await requestWith(ctx, row.id, subject, clean);
+      ctx.note({ version, subject });
+      return { request };
     },
     verify: async (ctx, { params, body }) => {
       const { row, algorithm } = await ready(ctx, params.key, "keys.verify", "sign");

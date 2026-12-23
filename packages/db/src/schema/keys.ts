@@ -14,7 +14,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { bytes, createdAt, id, time } from "./columns";
-import { projects } from "./projects";
+import { type PolicyStep, projects, requests } from "./projects";
 
 /** A database or a storage system that asks for its keys in the protocol KMIP. It sees the keys that it made and no others. */
 export const kmipClients = pgTable(
@@ -85,6 +85,8 @@ export const kmsKeys = pgTable(
     removeAt: time(),
     kmipClientId: uuid().references(() => kmipClients.id, { onDelete: "set null" }),
     kmip: jsonb().$type<KmipRecord>(),
+    /** Who says yes before it signs. Whoever may sign and has no permit is refused. */
+    approval: jsonb().$type<PolicyStep[]>().notNull().default([]),
     createdAt: createdAt(),
   },
   (t) => [
@@ -117,5 +119,29 @@ export const kmsVersions = pgTable(
     foreignKey({ columns: [t.orgId, t.keyId], foreignColumns: [kmsKeys.orgId, kmsKeys.id] }).onDelete("cascade"),
     // The sweep looks for the few that were used very often.
     index().on(t.uses).where(sql`uses > 1000000000`),
+  ],
+);
+/** A yes to sign with a key: for one person or machine, some signatures and some hours. */
+export const signingPermits = pgTable(
+  "signing_permits",
+  {
+    id: id(),
+    orgId: uuid().notNull(),
+    keyId: uuid().notNull(),
+    requestId: uuid().references(() => requests.id, { onDelete: "set null" }),
+    principalKind: text().$type<"user" | "machine">().notNull(),
+    principalId: text().notNull(),
+    principalName: text().notNull(),
+    reason: text().notNull(),
+    signatures: integer().notNull(),
+    used: integer().notNull().default(0),
+    endsAt: time().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    foreignKey({ columns: [t.orgId, t.keyId], foreignColumns: [kmsKeys.orgId, kmsKeys.id] }).onDelete("cascade"),
+    index().on(t.keyId, t.principalId),
+    index().on(t.requestId),
+    check("not_too_many", sql`used between 0 and signatures`),
   ],
 );
