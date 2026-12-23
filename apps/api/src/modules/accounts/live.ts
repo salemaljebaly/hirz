@@ -188,7 +188,7 @@ class Live {
   #take({ took, input, size, run, text }: FromThem) {
     if (took) (this.#screen ?? this.#stream)?.took(took);
     if (Array.isArray(input)) this.#screen?.input(input);
-    if (size) this.#resize?.(sizeOf(size));
+    if (size) this.#resize?.(windowOf(size));
     if (run !== undefined && text) void this.#run(run, text);
   }
   async #run(run: number, text: string) {
@@ -207,7 +207,7 @@ class Live {
   }
 }
 const between = (value: unknown, usual: number) => Math.min(500, Math.max(1, Math.trunc(Number(value)) || usual));
-const sizeOf = (size: Partial<Record<keyof Size, unknown>>): Size => ({
+const windowOf = (size: Partial<Record<keyof Size, unknown>>): Size => ({
   ...{ columns: between(size.columns, 80), rows: between(size.rows, 24) },
 });
 
@@ -228,7 +228,7 @@ export function takeLive(
   const way = accountWaysHere.find((one) => one === url.searchParams.get("way"));
   if (!token || !way) return new Response("Say which session this is.", { status: 400 });
   const wish: Wish = {
-    ...{ token, way, size: sizeOf(Object.fromEntries(url.searchParams)) },
+    ...{ token, way, size: windowOf(Object.fromEntries(url.searchParams)) },
     screen: screenSize(url.searchParams.get("width"), url.searchParams.get("height")),
     ip: callerAddress(
       server.requestIP(request)?.address,
