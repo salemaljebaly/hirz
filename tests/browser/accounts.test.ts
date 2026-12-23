@@ -144,6 +144,8 @@ test("a database is added with a typed password, and asked in the page", async (
   await page.getByRole("dialog").getByRole("cell", { name: "ليلى" }).waitFor();
   await fine(page, "accounts-sql-recording");
   expect((await newest("shop-db")).ended?.why).toBe("closed");
+  const { items: ends } = await me.call(contract.audit.list, { query: { action: "accountSessions.end" } });
+  expect(ends.map(({ outcome }) => outcome)).toEqual(["allowed"]);
 }, 120_000);
 
 test("where every change needs a yes, the password waits for it and the form says so", async () => {
