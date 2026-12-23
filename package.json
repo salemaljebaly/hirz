@@ -39,6 +39,7 @@
     "@hirz/tunnel": "workspace:*",
     "@modelcontextprotocol/client": "2.6.0",
     "@modelcontextprotocol/server": "2.6.0",
+    "@noble/post-quantum": "0.8.0",
     "@platformatic/kafka": "2.23.0",
     "@sigstore/mock": "0.13.3",
     "@types/bun": "1.5.0",

@@ -38,9 +38,14 @@ export const keyKinds = {
   "rsa-pkcs1-2048": { title: "RSA PKCS #1 2048", ...rsa, digest: true },
   "rsa-pkcs1-3072": { title: "RSA PKCS #1 3072", ...rsa, digest: true },
   "rsa-pkcs1-4096": { title: "RSA PKCS #1 4096", ...rsa, digest: true },
+  "ml-dsa-44": { title: "ML-DSA-44", use: "sign", public: true },
+  "ml-dsa-65": { title: "ML-DSA-65", use: "sign", public: true },
+  "ml-dsa-87": { title: "ML-DSA-87", use: "sign", public: true },
   "hmac-sha256": { title: "HMAC-SHA-256", use: "mac" },
   "hmac-sha384": { title: "HMAC-SHA-384", use: "mac" },
   "hmac-sha512": { title: "HMAC-SHA-512", use: "mac" },
+  "ml-kem-768": { title: "ML-KEM-768", use: "agree", public: true },
+  "ml-kem-1024": { title: "ML-KEM-1024", use: "agree", public: true },
 } as const satisfies Record<string, KeyFacts>;
 export type KeyKind = keyof typeof keyKinds;
 export const keyKindNames = Object.keys(keyKinds) as [KeyKind, ...KeyKind[]];
@@ -275,7 +280,7 @@ export const keys = {
     body: z
       .object({
         ...signed,
-        signature: base64(4096),
+        signature: base64(8192),
         version: versionNumber.optional().describe("Empty means that every version is tried."),
       })
       .refine(oneOf, wantsOne),
@@ -294,5 +299,28 @@ export const keys = {
     agent: "read",
     body: z.object({ message: base64(), mac: base64(64), version: versionNumber.optional() }),
     response: z.object({ valid: z.boolean(), version: versionNumber.nullable() }),
+  }),
+  encapsulate: post(`${one}/encapsulate`, {
+    summary: "Make a secret that only the holder of a key can work out",
+    access: "keys.encrypt",
+    agent: "write",
+    sensitive: true,
+    response: z.object({
+      secret: secret(z.string()).describe("32 bytes as base64. Encrypt with it and forget it."),
+      ciphertext: z.string().describe("Send this along. `decapsulate` makes the same secret of it."),
+      version: versionNumber,
+    }),
+  }),
+  decapsulate: post(`${one}/decapsulate`, {
+    summary: "Work out the secret that somebody made with the public key",
+    access: "keys.decrypt",
+    agent: "read",
+    sensitive: true,
+    body: z.object({
+      ciphertext: sealed.describe(
+        "What `encapsulate` answered. From a program of your own it is `hirz:`, the version of the key, `:` and the base64.",
+      ),
+    }),
+    response: z.object({ secret: secret(z.string()).describe("As base64."), version: versionNumber }),
   }),
 };

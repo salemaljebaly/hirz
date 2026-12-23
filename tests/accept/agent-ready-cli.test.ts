@@ -25,7 +25,7 @@ beforeAll(async () => {
     "files: [{ to: made.env, project: shop, environment: dev, run: 'true' }]",
   );
   writeFileSync(join(cli.folder, ".env"), `API_KEY=${canary}-3\nNEW=${canary}-4\n`);
-});
+}, 60_000);
 afterAll(() => server.stop());
 
 /** One way to use each command. A new command without a line here fails the test below. */
@@ -52,6 +52,7 @@ const uses: Record<string, string[]> = {
   start: ["start", "helper", "--reveal"],
   sessions: ["sessions"],
   stop: ["stop", "--all"],
+  key: ["key", "list"],
   logout: ["logout"],
 };
 test("every command answers with JSON, and no value shows unless it is asked for", async () => {

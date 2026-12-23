@@ -14,11 +14,12 @@ hirz key decrypt cards notes.txt.hirz --out notes.txt
 
 ## What a key is for
 
-| For                  | What it does                                                   | Chosen for you | Also there                                                                              |
-| -------------------- | -------------------------------------------------------------- | -------------- | --------------------------------------------------------------------------------------- |
-| Encrypting           | Turns a text of up to a megabyte into one that nobody can read | AES-256-GCM    | AES-128-GCM, ChaCha20-Poly1305, RSA-OAEP 2048 to 4096                                   |
-| Signing              | Proves that a file or a message comes from you                 | Ed25519        | ECDSA P-256, P-384, P-521 and secp256k1, RSA-PSS and RSA PKCS #1 with 2048 to 4096 bits |
-| Authentication codes | Two programs check that a message was not changed              | HMAC-SHA-256   | HMAC-SHA-384, HMAC-SHA-512                                                              |
+| For                  | What it does                                                   | Chosen for you | Also there                                                                                                    |
+| -------------------- | -------------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------- |
+| Encrypting           | Turns a text of up to a megabyte into one that nobody can read | AES-256-GCM    | AES-128-GCM, ChaCha20-Poly1305, RSA-OAEP 2048 to 4096                                                         |
+| Signing              | Proves that a file or a message comes from you                 | Ed25519        | ECDSA P-256, P-384, P-521 and secp256k1, RSA-PSS and RSA PKCS #1 with 2048 to 4096 bits, ML-DSA-44, 65 and 87 |
+| Shared secret        | A program outside makes a secret that only yours can work out  | ML-KEM-768     | ML-KEM-1024                                                                                                   |
+| Authentication codes | Two programs check that a message was not changed              | HMAC-SHA-256   | HMAC-SHA-384, HMAC-SHA-512                                                                                    |
 
 A key does one of these things and never another.
 
@@ -31,7 +32,7 @@ hirz key encrypt cards card.txt --context order-1042 > card.txt.hirz
 hirz key decrypt cards card.txt.hirz --context order-1042 --reveal
 ```
 
-RSA encrypts a few hundred bytes only. Its use is that others can encrypt for you with the public key, without asking this server.
+RSA encrypts a few hundred bytes only. Its use is that others can encrypt for you with the public key, without asking this server. Put `hirz:1:` in front of the base64 that they send, with the version of the key as the number, and `decrypt` opens it.
 
 ### Files that are bigger than a megabyte
 
@@ -52,8 +53,17 @@ hirz key verify releases app.tar.gz --signature "$(cat app.tar.gz.sig)"
 `hirz key verify` ends with 1 when the signature is wrong. Whoever has the public key can check without this server.
 
 - ECDSA and RSA PKCS #1 sign the hash, so the file stays with you and may have any size. The command line does that by itself.
-- Ed25519 and RSA-PSS need the message itself, a megabyte at most.
+- Ed25519, ML-DSA and RSA-PSS need the message itself, a megabyte at most.
 - A signature of ECDSA comes as DER, which OpenSSL reads. For a JWT ask the API for `"format": "raw"`.
+
+## Against quantum computers
+
+Somebody may store what you send today and open it in ten years with a quantum computer. The two algorithms that NIST has standardised against that are here.
+
+- **ML-DSA** (FIPS 204) signs. Choose ML-DSA-65 when you make a key for signing. A signature has 3,309 bytes, where Ed25519 has 64.
+- **ML-KEM** (FIPS 203) gives two programs the same secret, and only its encrypted form travels. Call `keys.encapsulate`, or make the secret elsewhere with the public key. `keys.decapsulate` works it out again. Encrypt with the secret.
+
+AES-256, ChaCha20 and HMAC are safe as they are. Bring a key of ML-DSA or ML-KEM along with its seed: that is what OpenSSL 3.5 writes.
 
 ## New versions
 
@@ -65,7 +75,7 @@ AES and ChaCha20 get a new version by themselves after two thousand million uses
 
 ## Your own key
 
-Under **Advanced** you can bring a key along: a private key as PEM without a passphrase, or a symmetric key as base64. `openssl` makes both:
+In the form for a new key open **More options** and bring a key along: a private key as PEM without a passphrase, or a symmetric key as base64. `openssl` makes both:
 
 ```sh
 openssl genpkey -algorithm ed25519

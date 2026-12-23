@@ -208,6 +208,20 @@ test("no route, import, CLI command or agent writes to a protected path without 
     ...["create", "update", "test", "renewKey", "replay", "delete"].map((name) => `webhooks.${name}`),
     // They say what an agent may use. What it uses is in no secret of theirs.
     ...["create", "update", "check", "delete"].map((name) => `agentServices.${name}`),
+    // An encryption key belongs to the project and to no folder. What it encrypts is not stored here.
+    ...["create", "update", "delete", "restore", "rotate", "version", "export"].map((name) => `keys.${name}`),
+    ...[
+      "encrypt",
+      "decrypt",
+      "reencrypt",
+      "dataKey",
+      "sign",
+      "verify",
+      "mac",
+      "verifyMac",
+      "encapsulate",
+      "decapsulate",
+    ].map((name) => `keys.${name}`),
     ...["skills", "bundles"].flatMap((group) => ["create", "update", "delete"].map((name) => `${group}.${name}`)),
   ];
   const unknown = [...server.api.entries.values()]

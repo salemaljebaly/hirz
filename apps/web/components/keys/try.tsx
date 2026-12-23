@@ -1,5 +1,6 @@
 "use client";
 import { contract, type KeyUse, keyFacts } from "@hirz/contracts";
+import type { ProjectAction } from "@hirz/permissions";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -27,11 +28,13 @@ const works = {
   encrypt: { encrypt: "keys.encrypt", decrypt: "keys.decrypt" },
   sign: { sign: "keys.sign", verify: "keys.verify" },
   mac: { mac: "keys.sign", verifyMac: "keys.verify" },
+  // It is for programs, and there is nothing to type.
   agree: {},
 } as const satisfies Record<KeyUse, object>;
 type Work = "encrypt" | "decrypt" | "sign" | "verify" | "mac" | "verifyMac";
 type Result = { text: string } | { valid: boolean };
 
+export const canTry = (use: KeyUse, can: (action: ProjectAction) => boolean) => Object.values(works[use]).some(can);
 /** Encrypts, signs and checks in the browser of whoever wants to see it work, through the same routes that programs use. */
 export function TryKey({ of: key, onClose }: { of: Key; onClose: () => void }) {
   const t = useTranslations("keys");

@@ -17,7 +17,7 @@ import {
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { type Key, KeyForm } from "@/components/keys/form";
-import { ExportKey, PublicKey, TryKey } from "@/components/keys/try";
+import { canTry, ExportKey, PublicKey, TryKey } from "@/components/keys/try";
 import { KeyVersions } from "@/components/keys/versions";
 import { Button, IconButton } from "@/components/ui/button";
 import { Confirm } from "@/components/ui/dialog";
@@ -72,7 +72,6 @@ function KeyCard({ of: key, onOpen }: { of: Key; onOpen: (what: Exclude<Open["wh
   const restore = useChange(contract.keys.restore);
   const { title, use, public: hasPublic } = keyFacts(key.kind);
   const manage = project.can("keys.manage");
-  const works = (["keys.encrypt", "keys.decrypt", "keys.sign", "keys.verify"] as const).some(project.can);
   return (
     <RecordCard
       title={<bdi>{key.name}</bdi>}
@@ -87,7 +86,7 @@ function KeyCard({ of: key, onOpen }: { of: Key; onOpen: (what: Exclude<Open["wh
       }
       text={
         <>
-          {t(`uses.${use as "encrypt" | "sign" | "mac"}.title`)}
+          {t(`uses.${use}.title`)}
           {` · ${t("version", { version: key.version })}`}
           {key.nextRotationAt && key.state !== "removing" && ` · ${t("next", { when: ago(key.nextRotationAt) })}`}
         </>
@@ -104,7 +103,7 @@ function KeyCard({ of: key, onOpen }: { of: Key; onOpen: (what: Exclude<Open["wh
               {t("restore")}
             </Button>
           )}
-          {key.state === "on" && works && (
+          {key.state === "on" && canTry(use, project.can) && (
             <Button size="sm" icon={<Play className="flip size-3.5" />} onClick={() => onOpen("try")}>
               {t("try")}
             </Button>
@@ -160,10 +159,14 @@ function KeyCard({ of: key, onOpen }: { of: Key; onOpen: (what: Exclude<Open["wh
       }
     >
       {(key.description || key.removeAt) && (
-        <p className="text-[13px] text-muted">
-          <bdi>{key.description}</bdi>
-          {key.removeAt && ` ${t("goneAt", { when: full(key.removeAt) })}`}
-        </p>
+        <div className="grid gap-0.5 text-[13px] text-muted">
+          {key.description && (
+            <p>
+              <bdi>{key.description}</bdi>
+            </p>
+          )}
+          {key.removeAt && <p>{t("goneAt", { when: full(key.removeAt) })}</p>}
+        </div>
       )}
     </RecordCard>
   );

@@ -1,9 +1,8 @@
 import { type AnswerInput, contract, type KeyKind, type KeyUse, keyFacts } from "@hirz/contracts";
 import {
+  type Algorithm,
   type AlgorithmName,
-  type Authenticator,
   CannotOpen,
-  type Cipher,
   type Hash,
   materialText,
   NotThisKey,
@@ -51,6 +50,20 @@ const show = (row: KeyRow): AnswerInput<typeof contract.keys.list>["items"][numb
 /** A key stands in no environment and no folder, so a rule that is only for one of them does not reach it. */
 const placeOf = (name: string) => ({ environment: "", path: "", name, tags: [] });
 
+/** The version is part of what we answer, so a new one never breaks an old text. */
+const written = ({ version }: VersionRow, sealed: Buffer) => ({
+  ciphertext: `hirz:${version}:${base64(sealed)}`,
+  version,
+});
+const parts = (ciphertext: string): [version: number, sealed: Buffer] => {
+  const [, version, sealed] = ciphertext.split(":") as [string, string, string];
+  return [Number(version), bytes(sealed)];
+};
+/** One sentence for everything that can be wrong, so nobody learns anything by trying. */
+const unopened = (error: unknown): never => {
+  if (!(error instanceof CannotOpen)) throw error;
+  throw wrong("ciphertext", "This does not open: another key or another context was used, or it was changed.");
+};
 /** Reads a key that somebody brought. What is wrong with it is said, and never what it is. */
 function brought(kind: string, text: string) {
   try {
@@ -132,7 +145,7 @@ export function keysModule(api: Api) {
     return {
       row,
       version: chosen,
-      algorithm: algorithm as U extends "encrypt" ? Cipher : U extends "sign" ? Signer : Authenticator,
+      algorithm: algorithm as Extract<Algorithm, { use: U }>,
       open: async () => {
         uses.add(row, chosen.version);
         return material(ctx, row, chosen);
@@ -147,17 +160,15 @@ export function keysModule(api: Api) {
         `The key ${row.name} encrypts ${algorithm.most} bytes at most. Make a data key for anything longer.`,
       );
     const sealed = algorithm.encrypt(await open(), text, Buffer.from(context));
-    return { ciphertext: `hirz:${version.version}:${base64(sealed)}`, version: version.version };
+    return written(version, sealed);
   };
   const decrypt = async (ctx: Context, key: string, ciphertext: string, context: string) => {
-    const [, number, sealed] = ciphertext.split(":") as [string, string, string];
-    const used = await ready(ctx, key, "keys.decrypt", "encrypt", () => Number(number));
+    const [number, sealed] = parts(ciphertext);
+    const used = await ready(ctx, key, "keys.decrypt", "encrypt", () => number);
     try {
-      return { ...used, text: used.algorithm.decrypt(await used.open(), bytes(sealed), Buffer.from(context)) };
+      return { ...used, text: used.algorithm.decrypt(await used.open(), sealed, Buffer.from(context)) };
     } catch (error) {
-      if (!(error instanceof CannotOpen)) throw error;
-      // One sentence for everything that can be wrong, so nobody learns anything by trying.
-      throw wrong("ciphertext", "This does not open: another key or another context was used, or it was changed.");
+      return unopened(error);
     }
   };
   type Asked = { message?: string | undefined; digest?: string | undefined; hash?: Hash | undefined };
@@ -367,6 +378,17 @@ export function keysModule(api: Api) {
       return anyVersion(ctx, row, body.version, async (version) =>
         sameBytes(algorithm.mac(await material(ctx, row, version), message), mac),
       );
+    },
+    encapsulate: async (ctx, { params }) => {
+      const { algorithm, version } = await ready(ctx, params.key, "keys.encrypt", "agree");
+      const { secret, ciphertext } = await algorithm.encapsulate(version.publicKey!);
+      return { secret: base64(secret), ...written(version, ciphertext) };
+    },
+    decapsulate: async (ctx, { params, body }) => {
+      const [number, sealed] = parts(body.ciphertext);
+      const { algorithm, version, open } = await ready(ctx, params.key, "keys.decrypt", "agree", () => number);
+      const secret = await algorithm.decapsulate(await open(), sealed).catch(unopened);
+      return { secret: base64(secret), version: version.version };
     },
   });
 }

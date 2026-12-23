@@ -36822,9 +36822,14 @@
                               "rsa-pkcs1-2048",
                               "rsa-pkcs1-3072",
                               "rsa-pkcs1-4096",
+                              "ml-dsa-44",
+                              "ml-dsa-65",
+                              "ml-dsa-87",
                               "hmac-sha256",
                               "hmac-sha384",
-                              "hmac-sha512"
+                              "hmac-sha512",
+                              "ml-kem-768",
+                              "ml-kem-1024"
                             ]
                           },
                           "use": {
@@ -36978,9 +36983,14 @@
                       "rsa-pkcs1-2048",
                       "rsa-pkcs1-3072",
                       "rsa-pkcs1-4096",
+                      "ml-dsa-44",
+                      "ml-dsa-65",
+                      "ml-dsa-87",
                       "hmac-sha256",
                       "hmac-sha384",
-                      "hmac-sha512"
+                      "hmac-sha512",
+                      "ml-kem-768",
+                      "ml-kem-1024"
                     ],
                     "x-main": true
                   },
@@ -37056,9 +37066,14 @@
                         "rsa-pkcs1-2048",
                         "rsa-pkcs1-3072",
                         "rsa-pkcs1-4096",
+                        "ml-dsa-44",
+                        "ml-dsa-65",
+                        "ml-dsa-87",
                         "hmac-sha256",
                         "hmac-sha384",
-                        "hmac-sha512"
+                        "hmac-sha512",
+                        "ml-kem-768",
+                        "ml-kem-1024"
                       ]
                     },
                     "use": {
@@ -37282,9 +37297,14 @@
                         "rsa-pkcs1-2048",
                         "rsa-pkcs1-3072",
                         "rsa-pkcs1-4096",
+                        "ml-dsa-44",
+                        "ml-dsa-65",
+                        "ml-dsa-87",
                         "hmac-sha256",
                         "hmac-sha384",
-                        "hmac-sha512"
+                        "hmac-sha512",
+                        "ml-kem-768",
+                        "ml-kem-1024"
                       ]
                     },
                     "use": {
@@ -37550,9 +37570,14 @@
                         "rsa-pkcs1-2048",
                         "rsa-pkcs1-3072",
                         "rsa-pkcs1-4096",
+                        "ml-dsa-44",
+                        "ml-dsa-65",
+                        "ml-dsa-87",
                         "hmac-sha256",
                         "hmac-sha384",
-                        "hmac-sha512"
+                        "hmac-sha512",
+                        "ml-kem-768",
+                        "ml-kem-1024"
                       ]
                     },
                     "use": {
@@ -37786,9 +37811,14 @@
                         "rsa-pkcs1-2048",
                         "rsa-pkcs1-3072",
                         "rsa-pkcs1-4096",
+                        "ml-dsa-44",
+                        "ml-dsa-65",
+                        "ml-dsa-87",
                         "hmac-sha256",
                         "hmac-sha384",
-                        "hmac-sha512"
+                        "hmac-sha512",
+                        "ml-kem-768",
+                        "ml-kem-1024"
                       ]
                     },
                     "use": {
@@ -38012,9 +38042,14 @@
                         "rsa-pkcs1-2048",
                         "rsa-pkcs1-3072",
                         "rsa-pkcs1-4096",
+                        "ml-dsa-44",
+                        "ml-dsa-65",
+                        "ml-dsa-87",
                         "hmac-sha256",
                         "hmac-sha384",
-                        "hmac-sha512"
+                        "hmac-sha512",
+                        "ml-kem-768",
+                        "ml-kem-1024"
                       ]
                     },
                     "use": {
@@ -38258,9 +38293,14 @@
                         "rsa-pkcs1-2048",
                         "rsa-pkcs1-3072",
                         "rsa-pkcs1-4096",
+                        "ml-dsa-44",
+                        "ml-dsa-65",
+                        "ml-dsa-87",
                         "hmac-sha256",
                         "hmac-sha384",
-                        "hmac-sha512"
+                        "hmac-sha512",
+                        "ml-kem-768",
+                        "ml-kem-1024"
                       ]
                     },
                     "use": {
@@ -38514,9 +38554,14 @@
                         "rsa-pkcs1-2048",
                         "rsa-pkcs1-3072",
                         "rsa-pkcs1-4096",
+                        "ml-dsa-44",
+                        "ml-dsa-65",
+                        "ml-dsa-87",
                         "hmac-sha256",
                         "hmac-sha384",
-                        "hmac-sha512"
+                        "hmac-sha512",
+                        "ml-kem-768",
+                        "ml-kem-1024"
                       ]
                     },
                     "use": {
@@ -39450,7 +39495,7 @@
                   },
                   "signature": {
                     "type": "string",
-                    "maxLength": 5464,
+                    "maxLength": 10924,
                     "format": "base64",
                     "contentEncoding": "base64",
                     "pattern": "^$|^(?:[0-9a-zA-Z+/]{4})*(?:(?:[0-9a-zA-Z+/]{2}==)|(?:[0-9a-zA-Z+/]{3}=))?$"
@@ -39692,6 +39737,170 @@
                   },
                   "required": [
                     "valid",
+                    "version"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/keys/{key}/encapsulate": {
+      "post": {
+        "operationId": "keys.encapsulate",
+        "tags": [
+          "keys"
+        ],
+        "summary": "Make a secret that only the holder of a key can work out",
+        "x-permission": "keys.encrypt",
+        "x-agent": "write",
+        "x-sensitive": true,
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "secret": {
+                      "type": "string",
+                      "x-secret": true,
+                      "description": "32 bytes as base64. Encrypt with it and forget it."
+                    },
+                    "ciphertext": {
+                      "type": "string",
+                      "description": "Send this along. `decapsulate` makes the same secret of it."
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "secret",
+                    "ciphertext",
+                    "version"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/keys/{key}/decapsulate": {
+      "post": {
+        "operationId": "keys.decapsulate",
+        "tags": [
+          "keys"
+        ],
+        "summary": "Work out the secret that somebody made with the public key",
+        "x-permission": "keys.decrypt",
+        "x-agent": "read",
+        "x-sensitive": true,
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ciphertext": {
+                    "type": "string",
+                    "maxLength": 2097152,
+                    "pattern": "^hirz:\\d{1,9}:[A-Za-z0-9+/]+={0,2}$",
+                    "description": "What `encapsulate` answered. From a program of your own it is `hirz:`, the version of the key, `:` and the base64."
+                  }
+                },
+                "required": [
+                  "ciphertext"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "secret": {
+                      "type": "string",
+                      "x-secret": true,
+                      "description": "As base64."
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "secret",
                     "version"
                   ],
                   "additionalProperties": false

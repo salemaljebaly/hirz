@@ -98,6 +98,11 @@ beforeAll(async () => {
   await teams(omar, project);
   await services(project);
   await credentials(project);
+  for (const body of [
+    { name: "cards", kind: "aes-256-gcm", rotateDays: 90, description: "The last digits of cards" },
+    { name: "releases", kind: "ed25519" },
+  ] as const)
+    await me.call(contract.keys.create, { project, body });
   await agents(project);
   await omar
     .call(contract.organizations.createRole, {
@@ -343,6 +348,7 @@ const pages: Record<string, string> = {
   syncs: "/projects/web-shop/syncs",
   rotations: "/projects/web-shop/rotations",
   dynamic: "/projects/web-shop/dynamic",
+  keys: "/projects/web-shop/keys",
   decoys: "/projects/web-shop/decoys",
   events: "/projects/web-shop/events",
   webhooks: "/projects/web-shop/events?view=webhooks",

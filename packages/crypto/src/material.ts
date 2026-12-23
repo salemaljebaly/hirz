@@ -291,21 +291,83 @@ const koblitz: Signer = (() => {
   };
 })();
 /** Algorithms that hash the message themselves. */
-const whole = (type: string, title: string): Signer => {
+const whole = (made: Pair): Signer => {
   const message = (what: Signed) => {
     if ("digest" in what) throw new NotThisKey("This key signs a message and not its hash.");
     return what.message;
   };
   return {
-    ...pair(
-      title,
-      () => generateKeyPairSync(type as "ed25519").privateKey,
-      (key) => key.asymmetricKeyType === type,
-    ),
+    ...made,
     ...{ use: "sign", hashes: [], takesDigest: false },
     sign: (material, what) => sign(null, message(what), privateOf(material)),
     verify: (publicKey, what, _, signature) =>
       checked(() => verify(null, message(what), publicOf(publicKey), signature)),
+  };
+};
+
+/**
+ * The algorithms that a quantum computer does not break, FIPS 203 and 204.
+ * Their key is a short seed, and everything else is computed from it. OpenSSL
+ * writes the seed together with the long form, so that is read as well.
+ */
+const seeded = (name: string, title: string, oid: number, length: 32 | 64, tail: (publicKey: Buffer) => Buffer) => {
+  const head = Buffer.from([
+    ...[0x30, length + 20, 2, 1, 0, 0x30, 11, 6, 9, 0x60, 0x86, 0x48, 1, 0x65, 3, 4, oid >> 8, oid & 255],
+    ...[4, length + 2, 0x80, length],
+  ]);
+  const type = head.subarray(5, 18);
+  const both = Buffer.from([4, length]);
+  const it = pair(
+    title,
+    () => privateOf(Buffer.concat([head, randomBytes(length)])),
+    (key) => key.asymmetricKeyType === name,
+  );
+  return {
+    ...it,
+    read(material) {
+      // 4 bytes of head, 3 of version, the algorithm, then two heads of 4 bytes before the pair of seed and long form.
+      const at = 7 + type.length + 8;
+      const long = material.subarray(7, 7 + type.length).equals(type) && material.subarray(at, at + 2).equals(both);
+      if (!long) return it.read(material);
+      const seed = Buffer.concat([head, material.subarray(at + 2, at + 2 + length)]);
+      if (!material.includes(tail(it.publicKey(seed)))) throw new NotThisKey("The two halves of this key do not fit.");
+      return it.read(seed);
+    },
+  } satisfies Pair;
+};
+const raw = (publicKey: Buffer) => publicKey.subarray(22);
+/** The long form has the hash of the public key inside. */
+const lattice = (size: 44 | 65 | 87, oid: number) =>
+  whole(
+    seeded(`ml-dsa-${size}`, `an ML-DSA-${size} key with its seed`, oid, 32, (key) =>
+      createHash("shake256", { outputLength: 64 }).update(raw(key)).digest(),
+    ),
+  );
+const kem = (size: 768 | 1024, oid: number): Encapsulator => {
+  const name = `ML-KEM-${size}`;
+  type Subtle = {
+    importKey(form: string, key: Buffer, name: string, leaves: boolean, uses: string[]): Promise<CryptoKey>;
+    encapsulateBits(name: string, key: CryptoKey): Promise<{ sharedKey: ArrayBuffer; ciphertext: ArrayBuffer }>;
+    decapsulateBits(name: string, key: CryptoKey, ciphertext: Buffer): Promise<ArrayBuffer>;
+  };
+  // The types of the runtime do not know these yet.
+  const subtle = crypto.subtle as unknown as Subtle;
+  return {
+    ...seeded(name.toLowerCase(), `an ${name} key with its seed`, oid, 64, raw),
+    use: "agree",
+    async encapsulate(publicKey) {
+      const key = await subtle.importKey("spki", publicKey, name, false, ["encapsulateBits"]);
+      const { sharedKey, ciphertext } = await subtle.encapsulateBits(name, key);
+      return { secret: Buffer.from(sharedKey), ciphertext: Buffer.from(ciphertext) };
+    },
+    async decapsulate(material, ciphertext) {
+      const key = await subtle.importKey("pkcs8", material, name, false, ["decapsulateBits"]);
+      try {
+        return Buffer.from(await subtle.decapsulateBits(name, key, ciphertext));
+      } catch {
+        throw new CannotOpen();
+      }
+    },
   };
 };
 
@@ -316,7 +378,13 @@ export const algorithms = {
   "rsa-oaep-2048": oaep(2048),
   "rsa-oaep-3072": oaep(3072),
   "rsa-oaep-4096": oaep(4096),
-  ed25519: whole("ed25519", "an Ed25519 key"),
+  ed25519: whole(
+    pair(
+      "an Ed25519 key",
+      () => generateKeyPairSync("ed25519").privateKey,
+      (key) => key.asymmetricKeyType === "ed25519",
+    ),
+  ),
   "ecdsa-p256": nist("P-256", "sha256", p256, 32),
   "ecdsa-p384": nist("P-384", "sha384", p384, 48),
   "ecdsa-p521": nist("P-521", "sha512", p521, 66),
@@ -327,9 +395,14 @@ export const algorithms = {
   "rsa-pkcs1-2048": pkcs1(2048),
   "rsa-pkcs1-3072": pkcs1(3072),
   "rsa-pkcs1-4096": pkcs1(4096),
+  "ml-dsa-44": lattice(44, 0x0311),
+  "ml-dsa-65": lattice(65, 0x0312),
+  "ml-dsa-87": lattice(87, 0x0313),
   "hmac-sha256": hmac("sha256"),
   "hmac-sha384": hmac("sha384"),
   "hmac-sha512": hmac("sha512"),
+  "ml-kem-768": kem(768, 0x0402),
+  "ml-kem-1024": kem(1024, 0x0403),
 } as const satisfies Record<string, Algorithm>;
 export type AlgorithmName = keyof typeof algorithms;
 

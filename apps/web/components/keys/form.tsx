@@ -8,12 +8,12 @@ import { Field, Input, Textarea, Toggle } from "@/components/ui/field";
 import { Notice } from "@/components/ui/parts";
 import { Select } from "@/components/ui/select";
 import { say } from "@/components/ui/toast";
-import { Advanced } from "@/lib/advanced";
+import { Advanced, MoreOptions, useAdvanced } from "@/lib/advanced";
 import { fieldProblem, useChange, useErrorText } from "@/lib/api";
 import { useProject } from "@/lib/project";
 
 export type Key = Answer<typeof contract.keys.list>["items"][number];
-const uses = ["encrypt", "sign", "mac"] as const satisfies KeyUse[];
+const uses = ["encrypt", "sign", "mac", "agree"] as const satisfies KeyUse[];
 const kindsFor = (use: KeyUse) => keyKindNames.filter((kind) => keyFacts(kind).use === use);
 const never = "never";
 const times = [30, 90, 180, 365];
@@ -34,6 +34,7 @@ export function KeyForm({ current, onClose }: { current?: Key; onClose: () => vo
   const common = useTranslations("common");
   const text = useErrorText();
   const project = useProject();
+  const [advanced] = useAdvanced();
   const rotationTimes = useRotationTimes();
   const [kind, setKind] = useState<KeyKind>(current?.kind ?? "aes-256-gcm");
   const [rotates, setRotates] = useState(current?.rotateDays ? String(current.rotateDays) : never);
@@ -77,12 +78,14 @@ export function KeyForm({ current, onClose }: { current?: Key; onClose: () => vo
       <form onSubmit={submit} className="grid gap-4">
         {!!error && !fieldProblem(error, "material") && <Notice tone="bad">{text(error)}</Notice>}
         {!current && (
-          <Field label={t("what")} hint={t(`uses.${use as (typeof uses)[number]}.text`)}>
+          <Field label={t("what")} hint={t(`uses.${use}.text`)}>
             <Select
               label={t("what")}
               value={use}
               onChange={(next) => setKind(kindsFor(next)[0]!)}
-              options={uses.map((value) => ({ value: value as KeyUse, label: t(`uses.${value}.title`) }))}
+              options={uses
+                .filter((value) => value !== "agree" || advanced)
+                .map((value) => ({ value: value as KeyUse, label: t(`uses.${value}.title`) }))}
             />
           </Field>
         )}
@@ -143,6 +146,7 @@ export function KeyForm({ current, onClose }: { current?: Key; onClose: () => vo
             />
           </Advanced>
         )}
+        {!current && <MoreOptions what={t("moreOptions")} />}
         <DialogActions onCancel={onClose}>
           <Button type="submit" look="primary" busy={create.isPending || update.isPending}>
             {current ? common("save") : t("make")}

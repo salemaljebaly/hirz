@@ -3,7 +3,8 @@
 **What we chose.** Each version of a key is sealed like a secret, with the key of
 its project, and its own id and version are authenticated. It is opened in memory
 for one request. Encrypting, signing and checking are done by the cryptography of
-the runtime (BoringSSL). It has no secp256k1, so `@noble/curves` does that one.
+the runtime (BoringSSL), ML-KEM and ML-DSA too. It has no secp256k1, so
+`@noble/curves` does that one.
 
 **What an encrypted text looks like.** `hirz:<version>:<base64>`. The version is
 in it, so a new version never breaks an old text. The context is authenticated

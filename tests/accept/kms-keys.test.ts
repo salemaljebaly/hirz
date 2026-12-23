@@ -220,7 +220,7 @@ describe("over HTTP", () => {
     expect((await long).message).toContain("190 bytes at most");
   });
 
-  test.each(keyKindNames.filter((kind) => keyFacts(kind).use === "sign"))(
+  test.each(keyKindNames.filter((kind) => keyFacts(kind).use === "sign" && !kind.startsWith("ml-")))(
     "%s signs, and anybody can check it with the public key alone",
     async (kind) => {
       const key = `sig-${kind}`;

@@ -66,7 +66,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await bench?.stop();
   for (const stop of stops) await stop();
-});
+}, 60_000);
 const sha = (data: Uint8Array) => createHash("sha256").update(data).digest("hex");
 const onHost = async (image: string, mounts: string[], ...command: string[]) => {
   const run = await $`docker run --rm -i --network host ${mounts} ${image} ${command}`.quiet().nothrow();

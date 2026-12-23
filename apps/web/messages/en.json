@@ -1209,6 +1209,8 @@
     "keys_verify": "Signature checked",
     "keys_mac": "Authentication code made",
     "keys_verifyMac": "Authentication code checked",
+    "keys_encapsulate": "Shared secret made",
+    "keys_decapsulate": "Shared secret worked out",
     "keys_erase": "Encryption key deleted for good",
     "agentServices_create": "Service for agents made",
     "agentServices_update": "Service for agents changed",
@@ -2601,6 +2603,10 @@
       "mac": {
         "title": "Authentication codes",
         "text": "Two programs of yours check that a message was not changed on its way."
+      },
+      "agree": {
+        "title": "Shared secret",
+        "text": "A program outside makes a secret with the public key, and only yours can work it out. A quantum computer does not break it."
       }
     },
     "nameHint": "Programs use this name. Small letters, digits and dashes.",
@@ -2670,7 +2676,8 @@
       "verifyMac": "Check"
     },
     "right": "It is right: nothing was changed.",
-    "wrong": "It does not match. The text or the proof is a different one."
+    "wrong": "It does not match. The text or the proof is a different one.",
+    "moreOptions": "the algorithm, a key of your own, taking it out"
   },
   "gateways": {
     "title": "Gateways",
