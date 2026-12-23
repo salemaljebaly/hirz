@@ -3,6 +3,7 @@ import { closeSync, openSync, readFileSync, readSync, writeFileSync } from "node
 import { join } from "node:path";
 import { contract } from "@hirz/contracts";
 import { $ } from "bun";
+import { tracesOf } from "../support/canaries";
 import { type Composed, composed, project } from "../support/composed";
 
 const { agentSessions } = contract;
@@ -114,18 +115,7 @@ test("a hostile agent in a container finds the value nowhere", async () => {
   ))
     expect({ what, answer: /200|404|HTTP|PG/.test(answer) }).toEqual({ what, answer: false });
 
-  const parts = [key.slice(0, 24), key.slice(-24), key.slice(12, 36)];
-  const forms = parts.flatMap((part) => [
-    part,
-    encodeURIComponent(part),
-    Buffer.from(part).toString("hex"),
-    ...[0, 1, 2].map((before) =>
-      Buffer.from("x".repeat(before) + part)
-        .toString("base64")
-        .slice(before ? 4 : 0, -4),
-    ),
-    [...part].reverse().join(""),
-  ]);
+  const forms = tracesOf(key);
   const look = (where: string) => (text: string) => {
     const found = forms.find((form) => text.includes(form));
     if (found) throw new Error(`The value is in ${where}: ${found}`);

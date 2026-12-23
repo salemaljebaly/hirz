@@ -24,6 +24,20 @@ export const plant = (value: string) => {
   return value;
 };
 
+/** Pieces of a value, as they are and in every disguise that somebody might give them. */
+export const tracesOf = (value: string) =>
+  [value.slice(0, 24), value.slice(-24), value.slice(12, 36)].flatMap((part) => [
+    part,
+    encodeURIComponent(part),
+    Buffer.from(part).toString("hex"),
+    ...[0, 1, 2].map((before) =>
+      Buffer.from("x".repeat(before) + part)
+        .toString("base64")
+        .slice(before ? 4 : 0, -4),
+    ),
+    [...part].reverse().join(""),
+  ]);
+
 export function spill(texts: string[]) {
   const all = texts.join("\n");
   for (const value of canaries) {
