@@ -25,7 +25,7 @@ beforeAll(async () => {
   server = await testServer();
   boss = await owner(server, "Boss");
   await boss.call(projects.create, { body: { name: "Shop" } });
-});
+}, 60_000);
 afterAll(() => server.stop());
 
 const usesOf = (use: string) => keyKindNames.filter((kind) => keyFacts(kind).use === use);

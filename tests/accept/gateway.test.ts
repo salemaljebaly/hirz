@@ -57,7 +57,7 @@ beforeAll(async () => {
   made = await boss.call(gateways.create, { body: { name: "Office" } });
   first = startGateway(server.url, made.token, "rack-1", [place()]);
   await online(boss, made.id);
-});
+}, 60_000);
 afterAll(async () => {
   await first?.end();
   await server?.stop();

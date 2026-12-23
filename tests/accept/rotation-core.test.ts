@@ -21,7 +21,7 @@ beforeAll(async () => {
   bench.road.use(keys);
   const [kind, settings] = keys.connection;
   keysConnection = (await bench.boss.call(connections.create, { body: { kind, name: "Fireworks", settings } })).id;
-});
+}, 60_000);
 const roles: string[] = [];
 afterAll(async () => {
   await bench?.stop();

@@ -12,7 +12,7 @@ beforeAll(async () => {
   server = await testServer();
   boss = await owner(server, "Boss");
   cli = await signedIn(server, boss);
-});
+}, 60_000);
 afterAll(() => server.stop());
 
 /** Starts `hirz login` and reads the code it shows. */

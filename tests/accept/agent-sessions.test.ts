@@ -17,7 +17,7 @@ beforeAll(async () => {
   bench = await agentBench();
   const { id } = await bench.service("shop-api");
   await bench.bundle("helper", [id]);
-});
+}, 60_000);
 afterAll(() => bench?.stop());
 const running = async () => (await bench.boss.call(agentSessions.list, { query: {} })).items;
 

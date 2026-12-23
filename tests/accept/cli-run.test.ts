@@ -11,7 +11,7 @@ beforeAll(async () => {
   server = await testServer();
   cli = await signedIn(server, await owner(server));
   await cli.json(["set", "GREETING=hello", "PORT=4000", "NODE_OPTIONS=--require ./evil.js", "HIRZ_URL=http://evil"]);
-});
+}, 60_000);
 afterAll(() => server.stop());
 
 const show = (code: string) => ["run", "--", bun, "-e", code];

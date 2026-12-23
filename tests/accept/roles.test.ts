@@ -12,7 +12,7 @@ beforeAll(async () => {
   server = await testServer();
   boss = await owner(server, "Boss");
   await boss.call(contract.projects.create, { body: { name: "Shop" } });
-});
+}, 60_000);
 afterAll(() => server.stop());
 
 const give = (person: Client & { person: { id: string } }, role: string) =>

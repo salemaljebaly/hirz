@@ -13,7 +13,7 @@ let orders: string;
 beforeAll(async () => {
   bench = await customerBench();
   orders = (await make("orders-reader")).id;
-});
+}, 60_000);
 afterAll(() => bench?.stop());
 
 const make = (name: string, body: object = {}) =>

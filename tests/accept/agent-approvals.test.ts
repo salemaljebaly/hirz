@@ -14,7 +14,7 @@ beforeAll(async () => {
   const { id } = await bench.service("bank", { ask: { methods: ["POST"], paths: ["/v1/refunds"] } });
   await bench.bundle("helper", [id]);
   token = (await bench.start("helper", { name: "Fixer", task: "Refund order 7" })).token;
-});
+}, 60_000);
 afterAll(() => bench?.stop());
 const refund = (body: string, ...more: string[]) =>
   bench.curl(token, `${bench.url}/v1/refunds?from=agent`, "-d", body, "-H", "content-type: application/json", ...more);

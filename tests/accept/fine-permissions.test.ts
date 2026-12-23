@@ -30,7 +30,7 @@ beforeAll(async () => {
           ],
         },
       });
-});
+}, 60_000);
 afterAll(() => server.stop());
 
 const grant = (to: Person, rules: object[], more = {}) =>

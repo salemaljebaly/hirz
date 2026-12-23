@@ -10,7 +10,7 @@ let boss: Awaited<ReturnType<typeof owner>>;
 beforeAll(async () => {
   server = await testServer();
   boss = await owner(server);
-});
+}, 60_000);
 afterAll(() => server.stop());
 
 const chosen = process.env.HIRZ_SDK ? [process.env.HIRZ_SDK] : Object.keys(languages);

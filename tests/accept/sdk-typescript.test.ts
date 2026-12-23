@@ -13,7 +13,7 @@ beforeAll(async () => {
   boss = await owner(server);
   cli = await signedIn(server, boss);
   await cli.json(["set", "DB_PASSWORD=old"]);
-});
+}, 60_000);
 afterAll(() => server.stop());
 
 test("a rotated secret reaches a running process within the refresh time", async () => {

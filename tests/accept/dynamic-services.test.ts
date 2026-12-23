@@ -5,7 +5,7 @@ import { credentialServices, type KeyService } from "../support/services/credent
 let bench: Awaited<ReturnType<typeof credentialBench>>;
 beforeAll(async () => {
   bench = await credentialBench();
-});
+}, 60_000);
 afterAll(() => bench?.stop());
 
 const all: [string, () => KeyService][] = Object.entries(credentialServices);

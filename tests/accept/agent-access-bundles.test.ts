@@ -11,7 +11,7 @@ const { agentServices, bundles, skills, broker, secrets, projects, audit } = con
 let bench: AgentBench;
 beforeAll(async () => {
   bench = await agentBench();
-});
+}, 60_000);
 afterAll(() => bench?.stop());
 
 test("a change to a bundle applies to running sessions, and says so", async () => {

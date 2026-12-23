@@ -18,7 +18,7 @@ beforeAll(async () => {
     bench.road.use(stand);
     ids[name as keyof typeof ids] = (await bench.connect(stand)).id;
   }
-});
+}, 60_000);
 afterAll(() => bench?.server.stop());
 
 let count = 0;

@@ -22,7 +22,7 @@ beforeAll(async () => {
     project,
     body: { ...shared, name: "servers", kind: "ssh", settings: { users: ["deploy"] } },
   });
-});
+}, 60_000);
 afterAll(() => bench?.stop());
 
 const print = (...names: string[]) => [

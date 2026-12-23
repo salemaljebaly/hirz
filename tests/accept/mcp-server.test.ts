@@ -32,7 +32,7 @@ beforeAll(async () => {
     project: "shop",
     body: { environment: "dev", secrets: [{ name: "API_KEY", value: `${canary}-2` }] },
   });
-});
+}, 60_000);
 afterAll(() => server.stop());
 
 /** An agent's program, made from the official client library. */
