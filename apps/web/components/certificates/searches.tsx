@@ -14,7 +14,7 @@ import { RecordCard } from "@/components/ui/record";
 import { Select } from "@/components/ui/select";
 import { say } from "@/components/ui/toast";
 import { Advanced, MoreOptions } from "@/lib/advanced";
-import { fieldProblem, useApi, useChange, useErrorText } from "@/lib/api";
+import { fieldProblem, refresh, useApi, useChange, useErrorText } from "@/lib/api";
 import { useDates } from "@/lib/format";
 import { useProject } from "@/lib/project";
 import { apart } from "@/lib/text";
@@ -49,7 +49,7 @@ export function Searches({ onFound }: { onFound: () => void }) {
   const busy = data?.items.filter((one) => one.busy).length ?? 0;
   const before = useRef(busy);
   useEffect(() => {
-    if (busy < before.current) void queries.invalidateQueries();
+    if (busy < before.current) void refresh(queries);
     before.current = busy;
   }, [busy, queries]);
   const run = useChange(contract.certificateSearches.run);

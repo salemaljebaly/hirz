@@ -57,6 +57,18 @@ test("from the free plan to a paid one: a card at Stripe, one payment, a receipt
   await dialog.getByText("You pay $25 a month").waitFor();
   await fine(page, "plan-choose");
   await dialog.getByRole("button", { name: "Enter a card" }).click();
+  // The plan was read before the card was saved, and the answer is slow. It must not win.
+  await page.route(
+    "**/v1/billing",
+    async (route) => {
+      const saved = page.waitForResponse("**/v1/billing/card/done");
+      const early = await route.fetch();
+      await saved;
+      await page.waitForTimeout(300);
+      await route.fulfill({ response: early }).catch(() => {});
+    },
+    { times: 1 },
+  );
   await page.getByRole("link", { name: "Save card" }).click();
   // Back here, what was chosen before is still chosen, also when the page is loaded once more.
   await dialog.getByRole("button", { name: "Choose Team" }).waitFor();

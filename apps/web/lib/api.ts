@@ -91,6 +91,15 @@ export function useErrorText() {
   );
 }
 
+/**
+ * Loads what is on the screen again after a change. A first answer that is still
+ * on its way was asked for before the change, and the library would take it as the new one.
+ */
+export async function refresh(queries: QueryClient) {
+  await queries.cancelQueries({ predicate: ({ state }) => state.data === undefined && state.fetchStatus !== "idle" });
+  await queries.invalidateQueries();
+}
+
 /** Changes something, then refreshes what is on the screen. Problems are said once, in a toast. */
 export function useChange<R extends Route>(
   route: R,
@@ -103,7 +112,7 @@ export function useChange<R extends Route>(
       call(route, ...([input, { idempotencyKey: crypto.randomUUID() }] as unknown as CallArguments<R>)),
     onSuccess: async (answer) => {
       options.onDone?.(answer);
-      await queries.invalidateQueries();
+      await refresh(queries);
     },
     onError: (error) => {
       if (!options.quiet) complain(text(error), error instanceof ApiError ? error.requestId : undefined);
