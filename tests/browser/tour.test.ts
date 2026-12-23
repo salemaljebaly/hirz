@@ -147,7 +147,8 @@ async function mobile(project: string) {
       ...{ storeKey: apple.key, storeIssuer: apple.issuer },
     },
   });
-  apple.certificate(certificate.pem);
+  // Somebody made a newer one elsewhere, and there is an extension that nobody named here.
+  for (const { pem } of [certificate, await files.certificate(team, 300, "other")]) apple.certificate(pem);
   for (const app of ["com.harborcoffee.shop", "com.harborcoffee.shop.widget", "com.harborcoffee.driver"])
     apple.app(app);
   const { name, data } = await files.playAccount("robot@harbor.iam.gserviceaccount.com");

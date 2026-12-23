@@ -128,6 +128,13 @@ export async function planOf(ctx: Context, asked: Asked, held: Map<string, Held>
     if (ready) brings.set(app, ready);
     steps.push({ do: ready ? "bring" : "make", what: "profile", name: app, why });
   }
+  const hints: ApplePlan["hints"] = [];
+  // Apple gives nobody the private key of a certificate, so it may be with somebody who can bring it.
+  const others = known.filter((one) => one !== same && one.for === wantedFor && lasts(one));
+  if (others.length && steps.some(({ do: how, what }) => how === "make" && what === "certificate"))
+    hints.push({ code: "bring-certificate", names: others.map(({ name }) => name) });
+  const below = apps.filter(({ app }) => !wanted.includes(app) && wanted.some((one) => app.startsWith(`${one}.`)));
+  if (below.length) hints.push({ code: "more-apps", names: below.map(({ app }) => app).sort() });
   const state = [asked.environment, asked.path, kind, asked.devices, steps, problems, own?.sha256, [...brings.keys()]];
   const plan: ApplePlan = {
     id: sha256(JSON.stringify(state)).slice(0, 32),
@@ -135,6 +142,7 @@ export async function planOf(ctx: Context, asked: Asked, held: Map<string, Held>
     steps: problems.length ? [] : steps,
     fine,
     problems,
+    hints,
     account: {
       apps: apps.map(({ app, name }) => ({ app, name })).sort((a, b) => (a.app < b.app ? -1 : 1)),
       certificates: known.map((one) => ({

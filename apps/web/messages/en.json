@@ -530,7 +530,11 @@
       "devicesText": "All of them may run the app. Apple lets a team take one out only once a year.",
       "deviceName": "Name of the device",
       "deviceAdd": "Add a device",
-      "deviceWrong": "Enter a name and a UDID with 25 or 40 characters."
+      "deviceWrong": "Enter a name and a UDID with 25 or 40 characters.",
+      "hints": {
+        "bring-certificate": "The team has {count, plural, one {a good certificate} other {# good certificates}} of this kind already, and Hirz does not have the private key. Apple allows only a few. If somebody has the .p12, bring that instead of making one more.",
+        "more-apps": "The team also has <names></names>. Each extension inside the app needs a profile too, so add it here."
+      }
     },
     "new": {
       "button": "New Android keystore",

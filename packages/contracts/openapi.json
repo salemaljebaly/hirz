@@ -64018,6 +64018,33 @@
                         "additionalProperties": false
                       }
                     },
+                    "hints": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string",
+                            "enum": [
+                              "bring-certificate",
+                              "more-apps"
+                            ]
+                          },
+                          "names": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "names"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "Worth a look before the plan is carried out. bring-certificate: the team has good certificates whose private key is not here. more-apps: identifiers below that of an app, like its extensions, that are in no step."
+                    },
                     "account": {
                       "type": "object",
                       "properties": {
@@ -64099,6 +64126,7 @@
                     "steps",
                     "fine",
                     "problems",
+                    "hints",
                     "account"
                   ],
                   "additionalProperties": false

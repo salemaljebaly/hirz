@@ -37,10 +37,11 @@ try {
       process.exitCode = 1;
       continue;
     }
-    const { account, steps, problems: wrong } = JSON.parse(out) as ApplePlan;
+    const { account, steps, hints, problems: wrong } = JSON.parse(out) as ApplePlan;
     const count = Object.entries(account).map(([what, all]) => `${all.length} ${what}`);
     console.log(`✓ ${kind}: the team has ${count.join(", ")}`);
     for (const step of steps) console.log(`    would ${step.do} ${step.what} ${step.name} (${step.why})`);
+    for (const { code, names } of hints) console.log(`    ${code}: ${names.join(", ")}`);
     for (const { code, name } of wrong) console.log(`    ${code} ${name}`);
   }
 } finally {

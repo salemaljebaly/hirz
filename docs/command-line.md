@@ -284,6 +284,7 @@ Sign Android and iOS apps with files that stay in Hirz.
 | `--device <…>`         | With apple: a device that may run the app, NAME=UDID                             |
 | `--branch <…>`         | With match: the branch of the repository                                         |
 | `--yes`, `-y`          | With apple and match: do it. Without this you only see what would change         |
+| `--new-certificate`    | With apple: make one although the team has some that are not here                |
 | `--define <…>`         | With run: more values that go into a Flutter app: A,B                            |
 | `--message <…>`, `-m`  | Why                                                                              |
 | `--watch`, `-w`        | Start it again when a secret changes                                             |

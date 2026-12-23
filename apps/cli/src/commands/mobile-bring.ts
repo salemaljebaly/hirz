@@ -11,6 +11,7 @@ type Asked = {
   device?: string[];
   branch?: string;
   yes?: boolean;
+  "new-certificate"?: boolean;
   message?: string;
   "password-stdin"?: boolean;
 };
@@ -40,6 +41,12 @@ const problems: Record<ApplePlan["problems"][number]["code"], (name: string) => 
   imported: (place) => `The certificate comes from ${place}. Renew it there first.`,
   unreadable: (secret) => `${secret} cannot be opened. \`hirz mobile\` says why.`,
 };
+const hints: Record<ApplePlan["hints"][number]["code"], (names: string[]) => string> = {
+  "bring-certificate": (names) =>
+    `The team has ${names.length} good ${names.length === 1 ? "certificate" : "certificates"} of this kind already, and Hirz does not have the private key. Apple allows only a few. If somebody has the .p12, or fastlane match has it, bring that with \`hirz mobile add\` or \`hirz mobile match\`.`,
+  "more-apps": (names) =>
+    `The team also has ${names.join(", ")}. Each extension inside the app needs a profile too: add it with --app.`,
+};
 const ways: Record<Step["do"], [sign: string, way: string]> = {
   make: ["+", "make a new one at Apple"],
   bring: ["↓", "bring it from Apple"],
@@ -63,7 +70,12 @@ export async function fromApple({ out, call, project, place }: Context, asked: A
     }),
   };
   const plan = await call(mobile.applePlan, { project, body });
-  if (!asked.yes || plan.problems.length || !plan.steps.length) {
+  // One more certificate takes one of few places at Apple, so a team that has some has to mean it.
+  const unsure =
+    !asked["new-certificate"] &&
+    plan.hints.some(({ code }) => code === "bring-certificate") &&
+    plan.steps.some(({ what, why }) => what === "certificate" && why === "missing");
+  if (!asked.yes || unsure || plan.problems.length || !plan.steps.length) {
     out.print({ applied: false, ...plan }, () =>
       [
         ...plan.fine.map(({ what, name, until }) => `= ${what} ${name}, good until ${day(until)}`),
@@ -72,14 +84,17 @@ export async function fromApple({ out, call, project, place }: Context, asked: A
         ...(plan.problems.some(({ code }) => code === "no-app" || code === "not-registered") && plan.account.apps.length
           ? [`The team has: ${plan.account.apps.map(({ app }) => app).join(", ")}`]
           : []),
+        ...plan.hints.map(({ code, names }) => hints[code](names)),
         plan.problems.length
           ? "Nothing changed."
-          : plan.steps.length
-            ? "Nothing changed yet, here or at Apple. Add --yes to do it."
-            : "There is nothing to do.",
+          : asked.yes && unsure
+            ? "Nothing changed. To make one more certificate all the same, add --new-certificate."
+            : plan.steps.length
+              ? "Nothing changed yet, here or at Apple. Add --yes to do it."
+              : "There is nothing to do.",
       ].join("\n"),
     );
-    return plan.problems.length ? exits.failed : exits.ok;
+    return plan.problems.length || (asked.yes && unsure) ? exits.failed : exits.ok;
   }
   const { message = "" } = asked;
   const answer = await call(mobile.apple, { project, body: { ...body, message, plan: plan.id } });

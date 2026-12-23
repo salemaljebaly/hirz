@@ -95,6 +95,11 @@ const ApplePlan = z.object({
       name: z.string(),
     }),
   ),
+  hints: z
+    .array(z.object({ code: z.enum(["bring-certificate", "more-apps"]), names: z.array(z.string()) }))
+    .describe(
+      "Worth a look before the plan is carried out. bring-certificate: the team has good certificates whose private key is not here. more-apps: identifiers below that of an app, like its extensions, that are in no step.",
+    ),
   account: z.object({
     apps: z.array(z.object({ app: z.string(), name: z.string() })).describe("Every bundle id of the team."),
     certificates: z.array(z.object({ name: z.string(), until: when, here: z.boolean() })),

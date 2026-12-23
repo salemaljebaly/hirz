@@ -276,3 +276,18 @@ test("on a protected path the files wait for a yes, and until then no second cer
   expect([again.code, again.details.request]).toEqual(["conflict", answer.request]);
   expect(apple.there.certificates).toHaveLength(1);
 }, 60_000);
+
+test("somebody is told of certificates that are not here, and of extensions that nobody named", async () => {
+  await fresh();
+  for (const one of [shop, `${shop}.widget`, "com.harborcoffee.shopping"]) apple.app(one);
+  apple.certificate((await files.certificate(apple.team, 200, "x")).pem);
+  apple.certificate((await files.certificate(apple.team, 200, "x")).pem, "DEVELOPMENT");
+  apple.certificate((await files.certificate(apple.team, -1, "x")).pem);
+  await connect("/told");
+  const plan = await look("/told", { apps: [shop] });
+  expect(plan.hints).toEqual([
+    { code: "bring-certificate", names: ["Apple Distribution"] },
+    { code: "more-apps", names: [`${shop}.widget`] },
+  ]);
+  expect((await look("/told", { apps: [shop, `${shop}.widget`] })).hints).toHaveLength(1);
+}, 60_000);

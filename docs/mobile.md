@@ -72,6 +72,7 @@ This only looks, here and at Apple. It says what is good, what is missing, and w
 
 - It makes a certificate, and its private key never leaves Hirz.
 - It takes a profile that Apple has already and that fits. When there is none, it makes one.
+- When the team has good certificates that are not in Hirz, it says so, and makes one more only with `--new-certificate`. Apple allows a few of each kind and gives nobody their private key, so first ask the team for the `.p12`.
 - It never deletes or revokes anything at Apple. If the team has as many certificates as Apple allows, Apple refuses, and you decide there which one goes.
 
 Later `hirz mobile apple --yes` is the whole renewal. It knows the apps from their profiles. Hirz does not do it by itself: the administrators are told in time, and one of them starts it. In the dashboard it is **Renew at Apple**.
@@ -95,7 +96,7 @@ hirz mobile match git@github.com:example/certificates.git --app com.example.shop
 
 This opens the repository with the password of match and shows what it found. With `--yes` it brings the certificate with its key, and the profiles that belong to it. The repository stays as it is, so the old way goes on working until you remove it. In a folder where `MATCH_GIT_URL`, `MATCH_GIT_BRANCH` and `MATCH_PASSWORD` are set, `hirz mobile match` is enough. For a repository in another storage, name a folder with its files instead.
 
-A release build was tried on a Mac for Android. For iOS the keychain and the settings of Xcode were tried there, but no build with a certificate from Apple.
+A release build was tried on a Mac for Android. For iOS the keychain and the settings of Xcode were tried there, but no build with a certificate from Apple. `hirz mobile apple` was tried with a real team as far as its plan. What it makes was tried only against a stand-in.
 
 ## Values for a Flutter app
 

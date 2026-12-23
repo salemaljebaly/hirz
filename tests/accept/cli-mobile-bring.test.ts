@@ -66,6 +66,14 @@ test("the key in the .env of fastlane is enough to see what Apple has, and nothi
   expect([made.code, made.out]).toEqual([0, expect.stringContaining("Saved in dev/apple.")]);
   expect((await run()).out).toContain("There is nothing to do.");
   expect((await cli.run(["mobile", "--path", "/apple"])).code).toBe(0);
+  // The team has a certificate now. In another folder nobody has its key, so one more has to be meant.
+  await cli.run(["mobile", "add", "ios/fastlane/.env", "--path", "/second"]);
+  const second = (...more: string[]) =>
+    cli.run(["mobile", "apple", "--path", "/second", "--app", shop, "--yes", ...more]);
+  const unsure = await second();
+  expect([unsure.code, unsure.out]).toEqual([1, expect.stringContaining("add --new-certificate")]);
+  expect(apple.there.certificates).toHaveLength(1);
+  expect((await second("--new-certificate")).code).toBe(0);
   expect((await run("--device", "no-number")).code).toBe(2);
   expect((await run("--kind", "other")).code).toBe(2);
 }, 60_000);

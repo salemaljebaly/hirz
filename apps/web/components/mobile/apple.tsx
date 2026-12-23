@@ -176,6 +176,14 @@ export function FromApple({
                   ))}
                 </ul>
               )}
+              {data.hints.map(({ code, names }) => (
+                <Notice key={code} tone={code === "bring-certificate" ? "warn" : "neutral"}>
+                  {t.rich(`hints.${code}`, {
+                    count: names.length,
+                    names: () => <Code className="break-all">{names.join(", ")}</Code>,
+                  })}
+                </Notice>
+              ))}
               {!data.steps.length && !data.problems.length && <p className="text-muted">{t("nothing")}</p>}
               {data.steps.some(({ what, do: how }) => what === "certificate" && how === "make") && (
                 <p className="text-[13px] text-muted">

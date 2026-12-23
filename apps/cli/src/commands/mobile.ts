@@ -231,6 +231,10 @@ export const mobileCommand = command({
       short: "y",
       about: "With apple and match: do it. Without this you only see what would change",
     },
+    "new-certificate": {
+      type: "boolean",
+      about: "With apple: make one although the team has some that are not here",
+    },
     define: { type: "string", multiple: true, about: "With run: more values that go into a Flutter app: A,B" },
     message: { type: "string", short: "m", about: "Why" },
     ...runOptions,
