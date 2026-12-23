@@ -4112,6 +4112,7 @@
     "tryAndAdd": "Try and add",
     "tryAndSave": "Try and save",
     "works": "One can sign in at {name}.",
+    "waits": "A change here needs somebody else's yes, so the password waits under Requests. Once it is approved, press “{button}” again.",
     "empty": "No accounts yet",
     "emptyText": "Add a server, a database or a cloud, one of {count} kinds. People then open it from here, and nobody has to know its password.",
     "emptyReader": "Whoever looks after this project can add a server, a database or a cloud here.",

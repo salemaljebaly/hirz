@@ -146,6 +146,54 @@ test("a database is added with a typed password, and asked in the page", async (
   expect((await newest("shop-db")).ended?.why).toBe("closed");
 }, 120_000);
 
+test("where every change needs a yes, the password waits for it and the form says so", async () => {
+  const { policies, requests } = contract;
+  const nour = await join(hirz, me, "Nour");
+  await me.call(projects.grant, { project, body: { principal: { kind: "user", id: nour.person.id }, role: "admin" } });
+  const policy = await me.call(policies.create, {
+    project,
+    body: {
+      ...{ kind: "change", name: "Two pairs of eyes", environments: ["staging"] },
+      steps: [{ approvers: [{ kind: "user", id: nour.person.id }], needed: 1 }],
+    } as never,
+  });
+  const page = await hirz.open({ as: me, ...sharp });
+  await page.goto(at);
+  await page.getByRole("button", { name: "Add an account" }).click();
+  await page.getByRole("button", { name: "PostgreSQL" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Name", { exact: true }).fill("guarded-db");
+  await dialog.getByRole("combobox", { name: "Environment" }).click();
+  await page.getByRole("option", { name: "Staging" }).click();
+  await dialog.getByRole("button", { name: /^More options/ }).click();
+  await dialog.getByLabel("Address").fill(shop.host);
+  await dialog.getByLabel("Port").fill(String(shop.port));
+  await dialog.getByLabel("Encrypt with TLS").click();
+  await page.getByRole("option", { name: "No", exact: true }).click();
+  await dialog.getByLabel("User name").first().fill(role);
+  await dialog.getByLabel("Password").first().fill("correct horse battery");
+  await dialog.getByLabel("Database", { exact: true }).fill(shop.database);
+  const send = dialog.getByRole("button", { name: "Try and add" });
+  await send.click();
+  const waits = dialog.getByText("the password waits under Requests");
+  await waits.waitFor();
+  await fine(page, "accounts-waits");
+  // Too early: it says the same, and nobody is asked twice.
+  await send.click();
+  await until(async () => (await send.getAttribute("aria-busy")) !== "true" && (await send.isEnabled()));
+  await waits.waitFor();
+  expect(await dialog.getByText("was not found").count()).toBe(0);
+  const open = (await nour.call(requests.list, { query: { state: "open" } })).items;
+  expect(open.length).toBe(1);
+  await nour.call(requests.review, { project, request: open[0]!.id, body: { decision: "approve" } });
+  await send.click();
+  await page.getByText("One can sign in at guarded-db.").waitFor();
+  expect(hirz.problems.splice(0)).toEqual([]);
+  await me.call(accounts.delete, { project, account: "guarded-db" });
+  await me.call(policies.delete, { project, policy: policy.id });
+  await page.context().close();
+}, 120_000);
+
 const rows = (page: Page) => page.locator(".xterm-rows").first();
 test("a terminal at a server, and its recording", async () => {
   const page = await hirz.open({ as: me, ...sharp });

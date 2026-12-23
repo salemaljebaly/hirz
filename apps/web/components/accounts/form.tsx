@@ -1,5 +1,5 @@
 "use client";
-import { type AccountKind, type Answer, accountKinds, contract } from "@hirz/contracts";
+import { type AccountKind, type Answer, ApiError, accountKinds, contract } from "@hirz/contracts";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useRef, useState } from "react";
 import { WayChoice } from "@/components/connections/connect";
@@ -56,6 +56,9 @@ function Details({ kind, current, start, onClose }: Props & { kind: AccountKind 
   const [problem, setProblem] = useState<unknown>();
   /** Secrets that this form made. A second try writes the same ones, and nobody finds them when it is given up. */
   const made = useRef(new Map<string, string>());
+  /** Where every change needs a yes, what was typed waits as a request, and the account comes after it. */
+  const asked = useRef<{ request: string; what: string }>(undefined);
+  const [waiting, setWaiting] = useState(false);
   const at = current ?? place;
   const done = (account: Account) => {
     made.current.clear();
@@ -64,7 +67,9 @@ function Details({ kind, current, start, onClose }: Props & { kind: AccountKind 
   };
   const create = useChange(contract.accounts.create, { onDone: done, quiet: true });
   const update = useChange(contract.accounts.update, { onDone: done, quiet: true });
-  const error = problem ?? create.error ?? update.error;
+  const failed = problem ?? create.error ?? update.error;
+  // Not there yet, because nobody has said yes yet.
+  const error = waiting && failed instanceof ApiError && failed.code === "not_found" ? undefined : failed;
 
   /** What was typed becomes a secret beside the account, and the account points at it. */
   async function kept(name: string, settings: Record<string, unknown>) {
@@ -83,8 +88,15 @@ function Details({ kind, current, start, onClose }: Props & { kind: AccountKind 
       next[field] = { environment, path, secret };
       return { name: secret, value: (value as { typed: string }).typed };
     });
-    await call(contract.secrets.write, { project: project.slug, body: { environment, path, secrets } });
-    return next;
+    const what = JSON.stringify([environment, path, secrets]);
+    if (asked.current?.what === what) return next;
+    const { request } = await call(contract.secrets.write, {
+      project: project.slug,
+      body: { environment, path, secrets },
+    });
+    asked.current = request ? { request, what } : undefined;
+    setWaiting(!!request);
+    return request ? null : next;
   }
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -94,6 +106,7 @@ function Details({ kind, current, start, onClose }: Props & { kind: AccountKind 
     setBusy(true);
     try {
       const settings = await kept(name, form.read());
+      if (!settings) return;
       const shared = { name, description, settings, gateway, ...(template && { template }) };
       const { environment, path } = place;
       if (current) update.mutate({ project: project.slug, account: current.id, body: shared });
@@ -106,9 +119,11 @@ function Details({ kind, current, start, onClose }: Props & { kind: AccountKind 
   };
   const cancel = () => {
     const names = [...made.current.values()];
+    const request = asked.current?.request;
     made.current.clear();
     onClose();
-    if (names.length)
+    if (request) call(contract.requests.cancel, { project: project.slug, request }).catch(() => undefined);
+    else if (names.length)
       call(contract.secrets.delete, {
         project: project.slug,
         body: { environment: at.environment, path: at.path, names },
@@ -117,6 +132,7 @@ function Details({ kind, current, start, onClose }: Props & { kind: AccountKind 
   return (
     <form onSubmit={submit} className="grid gap-4">
       {!!error && <Notice tone="bad">{text(error)}</Notice>}
+      {waiting && <Notice tone="info">{t("waits", { button: t(current ? "tryAndSave" : "tryAndAdd") })}</Notice>}
       <div className="fields">
         <Field label={common("name")} hint={t("nameHint")}>
           <Input
