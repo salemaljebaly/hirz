@@ -1,0 +1,13 @@
+#!/bin/sh
+# Signs what `bun run release` made: one signature over every file and image of the release, and one
+# beside each image in its registry, for clusters that check before they start something.
+#
+#   sh deploy/sign FOLDER IMAGES
+set -eu
+folder=$1
+images=$2
+# Settings of `cosign` for a place that has a Sigstore of its own.
+with=${HIRZ_SIGSTORE:-}
+cosign attest-blob --yes $with --statement "$folder/provenance.json" --bundle "$folder/hirz.sigstore.json"
+sed -n 's/^ *"\([a-z]*\)": "\(sha256:[0-9a-f]*\)".*/\1@\2/p' "$folder/images.json" |
+  while read -r image; do cosign sign --yes $with "$images/$image" </dev/null; done

@@ -56,11 +56,11 @@ spec:
             {{- end }}
             - { name: HIRZ_SESSION_SECRET_FILE, value: /keys/session-secret }
             - { name: HIRZ_PROXY_SECRET_FILE, value: /keys/proxy-secret }
-          {{- if eq $part "api" }}
-          ports: [{ name: http, containerPort: 4000 }]
+          ports: [{ name: http, containerPort: {{ ternary 4000 4001 (eq $part "api") }} }]
           startupProbe: { httpGet: { path: /ready, port: http }, periodSeconds: 2, failureThreshold: 150 }
           readinessProbe: { httpGet: { path: /ready, port: http }, periodSeconds: 5, timeoutSeconds: 3 }
           livenessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 10, timeoutSeconds: 5 }
+          {{- if eq $part "api" }}
           # Requests still arrive for a moment after the address was taken away.
           lifecycle: { preStop: { sleep: { seconds: 5 } } }
           {{- end }}

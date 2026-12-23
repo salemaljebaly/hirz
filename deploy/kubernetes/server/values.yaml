@@ -2,9 +2,11 @@
 url: ""
 
 # hirz/server, hirz/web, hirz/tools and hirz/database come from here. Without a tag it is the version of this chart.
+# A chart from a release also names each one by its digest, and then the tag says nothing more.
 image:
   repository: hirz
   tag: ""
+  digests: {}
   pullPolicy: IfNotPresent
 imagePullSecrets: []
 

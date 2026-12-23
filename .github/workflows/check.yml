@@ -1,0 +1,29 @@
+# The same checks as before every commit, on every change.
+name: Check
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Get this commit
+        run: |
+          gh auth setup-git
+          git init --quiet .
+          git fetch --quiet --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout --quiet "$GITHUB_SHA"
+      - name: Get the tools
+        run: |
+          npm install --global "$(node -p 'require("./package.json").packageManager')"
+          bun install --frozen-lockfile
+          docker run -d --name hirz-pg -p 54329:5432 -e POSTGRES_PASSWORD=postgres postgres:19-alpine
+      - name: Check
+        run: bun run verify

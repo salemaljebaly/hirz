@@ -1,0 +1,46 @@
+# A tag such as v1.2.0 becomes a release: built, signed as this workflow, and published.
+# There is no key to keep or to lose, and no step is somebody else's: every line that runs is here.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions: {}
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: write # the page of the release
+      packages: write # the images
+      id-token: write # says who signs
+    env:
+      GH_TOKEN: ${{ github.token }}
+      IMAGES: ghcr.io/${{ github.repository }}
+    steps:
+      - name: Get this commit
+        run: |
+          gh auth setup-git
+          git init --quiet .
+          git fetch --quiet --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "+$GITHUB_REF:$GITHUB_REF"
+          git checkout --quiet "$GITHUB_SHA"
+      - name: Get the tools
+        run: |
+          npm install --global "$(node -p 'require("./package.json").packageManager')"
+          bun install --frozen-lockfile
+          GOBIN=/usr/local/bin go install github.com/sigstore/cosign/v3/cmd/cosign@v3.1.7
+          docker run --rm --privileged tonistiigi/binfmt@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0 --install arm64
+          docker buildx create --use --driver docker-container
+      - name: Check
+        run: |
+          test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
+          bun run guard && bun run lint && bun run types
+      - name: Build
+        run: |
+          printf %s "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          bun run release --push "$IMAGES"
+      - name: Sign
+        run: sh deploy/sign dist/release "$IMAGES"
+      - name: Publish
+        run: |
+          rm dist/release/provenance.json
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes dist/release/*

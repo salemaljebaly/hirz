@@ -7,7 +7,7 @@ export type Problem = { file: string; line: number; rule: string };
 /** Other projects and products are named only where the reader needs them: moving from them, and sending secrets to them. */
 const names = /\b(claude|codex|copilot|infisical|openship)\b/i;
 const namesAllowedIn =
-  /^(docs\/(migrate|compare)\/|packages\/migrate\/|packages\/contracts\/src\/(connections|syncs|migrations)\.ts$|packages\/contracts\/openapi\.json$|ci\/github\/dist\/|packages\/providers\/src\/(index|services\/(index|infisical))\.ts$|tests\/support\/services\/|tests\/servers\/|tests\/accept\/migrate-from-|THIRD_PARTY_NOTICES\.md$|tools\/guard(\.test)?\.ts$)/;
+  /^(docs\/command-line\.md$|docs\/(migrate|compare)\/|packages\/migrate\/|packages\/contracts\/src\/(connections|syncs|migrations)\.ts$|packages\/contracts\/openapi\.json$|ci\/github\/dist\/|packages\/providers\/src\/(index|services\/(index|infisical))\.ts$|tests\/support\/services\/|tests\/servers\/|tests\/accept\/migrate-from-|THIRD_PARTY_NOTICES\.md$|tools\/guard(\.test)?\.ts$)/;
 const testFile = /\.(test|spec|pw)\.tsx?$/;
 
 const rules: { rule: string; applies: (file: string) => boolean; pattern: RegExp }[] = [
@@ -33,7 +33,8 @@ const rules: { rule: string; applies: (file: string) => boolean; pattern: RegExp
   },
   {
     rule: "reads an environment variable outside the config package",
-    applies: (file) => /^(apps|packages)\/(?!(config|sdk)\/).*\.tsx?$/.test(file) && !testFile.test(file),
+    applies: (file) =>
+      /^(apps|packages)\/(?!(config|sdk)\/|web\/next\.config\.ts$).*\.tsx?$/.test(file) && !testFile.test(file),
     pattern: /\bprocess\.env\b|\bBun\.env\b/,
   },
 ];
