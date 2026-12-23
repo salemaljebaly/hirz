@@ -20,6 +20,7 @@ import { gatewaysModule } from "./modules/gateways";
 import { groupsModule } from "./modules/groups";
 import { insightsModule } from "./modules/insights";
 import { keysModule } from "./modules/keys";
+import { kmipModule } from "./modules/kmip";
 import { machinesModule } from "./modules/machines";
 import { migrationsModule } from "./modules/migrations";
 import { noticesModule } from "./modules/notices";
@@ -94,6 +95,7 @@ export function createApi(services: Services): Api {
   rotationsModule(api);
   decoysModule(api);
   keysModule(api);
+  kmipModule(api);
   migrationsModule(api);
   eventsModule(api);
   noticesModule(api);

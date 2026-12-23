@@ -14,8 +14,9 @@ imagePullSecrets: []
 settings: {}
 # A Secret that you make, with settings nobody should read here: SMTP_URL, HIRZ_METRICS_TOKEN, …
 settingsSecret: ""
-# How many proxies stand between the internet and the dashboard. An ingress is one.
-trustedProxies: 1
+# How many proxies stand between the internet and the dashboard. Empty means one with an ingress or a gateway, and
+# none without them. With more than there are, a caller could pretend to come from another address.
+trustedProxies: null
 
 # The first install makes the root key and the passwords, in the Secret <release>-keys. It stays when
 # the release is removed, because without it no backup can be read. Name one here to bring your own.
@@ -38,6 +39,13 @@ web:
     requests: { cpu: 50m, memory: 128Mi }
     limits: { memory: 512Mi }
   service: { type: ClusterIP, port: 3000, nodePort: null, annotations: {} }
+
+# Databases and storage systems that get their keys from here with the protocol KMIP, at port 5696.
+kmip:
+  enabled: false
+  # The names and addresses at which they find it. Empty means the host of `url`.
+  names: []
+  service: { type: ClusterIP, annotations: {} }
 
 database:
   # Three members: one writes, and a second one has every write before it is confirmed.

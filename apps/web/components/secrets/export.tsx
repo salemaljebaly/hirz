@@ -10,6 +10,7 @@ import { Select } from "@/components/ui/select";
 import { complain } from "@/components/ui/toast";
 import { call, useErrorText } from "@/lib/api";
 import { useProject } from "@/lib/project";
+import { saveFile } from "@/lib/save-file";
 import { usePlace } from "./place";
 
 const names: Record<Format, string> = { env: ".env", json: "JSON", yaml: "YAML", csv: "CSV" };
@@ -38,11 +39,7 @@ export function ExportFile({ onClose }: { onClose: () => void }) {
         })),
         format,
       );
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(new Blob([content], { type: "text/plain" }));
-      link.download = `${project.slug}-${environment}.${format}`;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      saveFile(`${project.slug}-${environment}.${format}`, content);
       onClose();
     } catch (error) {
       complain(text(error));

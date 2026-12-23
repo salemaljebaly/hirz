@@ -151,6 +151,10 @@ export function needOpen({ state, stateReason }: Pick<Standing["org"], "state" |
     state,
   });
 }
+export function needNetwork({ settings: { allowedNetworks } }: Pick<Standing["org"], "settings">, ip: string) {
+  if (allowedNetworks?.length && !inNetworks(ip, allowedNetworks))
+    throw new Refusal("network_not_allowed", "This organisation does not allow your network.");
+}
 export async function standing(
   tx: Transaction,
   actor: Actor,

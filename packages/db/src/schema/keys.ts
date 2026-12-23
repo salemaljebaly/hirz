@@ -6,6 +6,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   text,
@@ -14,6 +15,56 @@ import {
 } from "drizzle-orm/pg-core";
 import { bytes, createdAt, id, time } from "./columns";
 import { projects } from "./projects";
+
+/** A database or a storage system that asks for its keys in the protocol KMIP. It sees the keys that it made and no others. */
+export const kmipClients = pgTable(
+  "kmip_clients",
+  {
+    id: id(),
+    orgId: uuid().notNull(),
+    projectId: uuid().notNull(),
+    name: text().notNull(),
+    lastUsedAt: time(),
+    lastAddress: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    foreignKey({ columns: [t.orgId, t.projectId], foreignColumns: [projects.orgId, projects.id] }).onDelete("cascade"),
+    unique().on(t.projectId, t.name),
+    unique().on(t.orgId, t.id),
+  ],
+);
+/** What a client proves itself with. A new one is given out before the old one ends, so both work for a while. */
+export const kmipCertificates = pgTable(
+  "kmip_certificates",
+  {
+    /** SHA-256 of the certificate. The private key was shown once and is not here. */
+    fingerprint: text().primaryKey(),
+    clientId: uuid().notNull(),
+    orgId: uuid().notNull(),
+    expiresAt: time().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    foreignKey({ columns: [t.orgId, t.clientId], foreignColumns: [kmipClients.orgId, kmipClients.id] }).onDelete(
+      "cascade",
+    ),
+    index().on(t.clientId),
+  ],
+);
+/** What the client said about its key, and what became of it, in the words of the protocol. */
+export type KmipRecord = {
+  /** Each value is one item of the protocol as base64. */
+  attributes: { name: string; value: string }[];
+  bits: number;
+  /** Until then it is only made, and after the second it only opens what is there. */
+  activatesAt?: string;
+  deactivatesAt?: string;
+  compromisedAt?: string;
+  compromiseOccurredAt?: string;
+  reason?: { code: number; message?: string };
+  changedAt: string;
+};
 
 /** A key that others encrypt or sign with through us. The material is in its versions. */
 export const kmsKeys = pgTable(
@@ -32,12 +83,15 @@ export const kmsKeys = pgTable(
     rotateDays: integer(),
     nextRotationAt: time(),
     removeAt: time(),
+    kmipClientId: uuid().references(() => kmipClients.id, { onDelete: "set null" }),
+    kmip: jsonb().$type<KmipRecord>(),
     createdAt: createdAt(),
   },
   (t) => [
     foreignKey({ columns: [t.orgId, t.projectId], foreignColumns: [projects.orgId, projects.id] }).onDelete("cascade"),
     unique().on(t.projectId, t.name),
     unique().on(t.orgId, t.id),
+    index().on(t.kmipClientId),
     index().on(t.nextRotationAt).where(sql`next_rotation_at is not null and remove_at is null`),
     index().on(t.removeAt).where(sql`remove_at is not null`),
     check("rotates", sql`(rotate_days is null) = (next_rotation_at is null)`),

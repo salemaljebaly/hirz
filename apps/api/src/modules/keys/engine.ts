@@ -29,6 +29,22 @@ export async function addVersion(
     publicKey: algorithm.publicKey?.(material) ?? null,
   });
 }
+export const openMaterial = async (ctx: Pick<Context, "project">, row: KeyRow, { sealed, version }: VersionRow) =>
+  (await ctx.project.keys(sealed)).open(sealed, materialPlace(row.id, version));
+
+/**
+ * Where a key stands in the words of KMIP. Any other key of ours is active or
+ * not. Somebody who turns a key off here turns it off for the client as well.
+ */
+export type Stage = "preActive" | "active" | "deactivated" | "compromised" | "destroyed" | "destroyedCompromised";
+export function stageOf({ kmip, state, removeAt }: KeyRow): Stage {
+  const past = (date?: string) => date !== undefined && Date.parse(date) <= Date.now();
+  if (removeAt) return kmip?.compromisedAt ? "destroyedCompromised" : "destroyed";
+  if (kmip?.compromisedAt) return "compromised";
+  if (state === "off" || past(kmip?.deactivatesAt)) return "deactivated";
+  return !kmip || past(kmip.activatesAt) ? "active" : "preActive";
+}
+
 export async function rotate(ctx: Context, row: KeyRow, given?: Buffer): Promise<KeyRow> {
   const [next] = await ctx.tx
     .update(kmsKeys)
@@ -46,7 +62,7 @@ export async function rotate(ctx: Context, row: KeyRow, given?: Buffer): Promise
  * safe for 2^32 messages under one key. A new version is made at half of that,
  * so the seconds that are not written down yet do not matter.
  */
-const enough = 2 ** 31;
+export const enough = 2 ** 31;
 type Counted = { orgId: string; key: string; version: number; uses: number; at: string };
 export class Uses {
   #counts = new Map<string, Counted>();
@@ -98,7 +114,8 @@ export async function dueKeys(services: Services) {
   const who = { id: "keys", name: "Encryption keys" };
   const worn = sql`exists (select from kms_versions v where v.key_id = ${kmsKeys.id} and v.version = ${kmsKeys.version}
     and v.uses > ${enough}) and ${kmsKeys.kind} in ('aes-256-gcm', 'aes-128-gcm', 'chacha20-poly1305')`;
-  const due = and(isNull(kmsKeys.removeAt), or(lte(kmsKeys.nextRotationAt, sql`now()`), worn));
+  // A client of KMIP makes its new keys itself: it keeps one name for each of them.
+  const due = and(isNull(kmsKeys.removeAt), isNull(kmsKeys.kmip), or(lte(kmsKeys.nextRotationAt, sql`now()`), worn));
   const over = lte(kmsKeys.removeAt, sql`now()`);
   const place = { id: kmsKeys.id, orgId: kmsKeys.orgId, projectId: kmsKeys.projectId };
   const open = sql`exists (select from projects p where p.id = ${kmsKeys.projectId} and p.deleted_at is null)`;

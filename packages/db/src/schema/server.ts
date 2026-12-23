@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { boolean, check, index, jsonb, pgTable, text } from "drizzle-orm/pg-core";
-import { createdAt, id, time } from "./columns";
+import { bytes, createdAt, id, time } from "./columns";
 
 /** What the server as a whole says about a person. Only the system role sees it. */
 export const serverPeople = pgTable(
@@ -30,3 +30,14 @@ export const serverEvents = pgTable(
   },
   (t) => [index().on(t.at)],
 );
+
+/** An authority that signs certificates for the server as a whole. The root key opens it. Only the system role sees it. */
+export const serverAuthorities = pgTable("server_authorities", {
+  name: text().primaryKey(),
+  certificate: text().notNull(),
+  /** The private key, sealed with a key of its own, which the root key has wrapped. */
+  sealed: bytes().notNull(),
+  wrapped: bytes().notNull(),
+  rootKeyId: text().notNull(),
+  createdAt: createdAt(),
+});

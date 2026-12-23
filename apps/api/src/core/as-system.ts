@@ -16,7 +16,7 @@ export async function asSystem<T>(
   services: Services,
   where: { orgId: string; projectId: string },
   /** Without an action nothing is written down: for looking whether there is work at all. */
-  who: { id: string; name: string; action?: string },
+  who: { id: string; name: string; action?: string; ip?: string; client?: string },
   work: (ctx: Context) => Promise<T>,
 ): Promise<T | undefined> {
   const after: (() => Promise<void> | void)[] = [];
@@ -36,7 +36,12 @@ export async function asSystem<T>(
     };
     const notes: { target?: string; details: Record<string, unknown> } = { details: {} };
     const pending: Pending[] = [];
-    const request = { id: crypto.randomUUID(), ip: "0.0.0.0", client: "worker", headers: new Headers() };
+    const request = {
+      id: crypto.randomUUID(),
+      ip: who.ip ?? "0.0.0.0",
+      client: who.client ?? "worker",
+      headers: new Headers(),
+    };
     const ctx: Context = {
       services,
       tx,

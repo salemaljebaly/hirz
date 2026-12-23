@@ -35,9 +35,17 @@ export function useAdvanced() {
 }
 
 /** Shown in advanced mode, and in easy mode too when it is already in use. */
-export function Advanced({ used = false, children }: { used?: boolean; children: ReactNode }) {
+export function Advanced({
+  used = false,
+  otherwise = null,
+  children,
+}: {
+  used?: boolean;
+  otherwise?: ReactNode;
+  children: ReactNode;
+}) {
   const [advanced] = useAdvanced();
-  return advanced || used ? children : null;
+  return advanced || used ? children : otherwise;
 }
 
 /** At the end of a page or a form that leaves something out. */

@@ -15,7 +15,7 @@ import { sha256 } from "@hirz/crypto";
 import { idempotencyKeys, inOrganization, serverEvents, type Transaction, violated, willPass } from "@hirz/db";
 import type { Action } from "@hirz/permissions";
 import { ProviderError } from "@hirz/providers";
-import { callerAddress, inNetworks } from "@hirz/tunnel/network";
+import { callerAddress } from "@hirz/tunnel/network";
 import { sql } from "drizzle-orm";
 import { Hono, type Context as Http } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -25,6 +25,7 @@ import {
   allowed,
   byToken,
   type Caller,
+  needNetwork,
   personById,
   projectContext,
   projectRules,
@@ -367,10 +368,7 @@ export class Api {
   }
 
   #door(own: Standing, actor: Actor, ip: string, entry: Entry) {
-    const networks = own.org.settings.allowedNetworks;
-    if (networks?.length && !inNetworks(ip, networks)) {
-      throw new Refusal("network_not_allowed", "This organisation does not allow your network.");
-    }
+    needNetwork(own.org, ip);
     if (vouchedElsewhere(actor, own.org) && (actor.guarded || own.org.settings.requireSecondFactor)) {
       throw new Refusal(
         "not_allowed",

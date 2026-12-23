@@ -14,10 +14,12 @@
   },
   "dependencies": {
     "@better-auth/passkey": "1.7.31",
+    "@hirz/certificates": "workspace:*",
     "@hirz/config": "workspace:*",
     "@hirz/contracts": "workspace:*",
     "@hirz/crypto": "workspace:*",
     "@hirz/db": "workspace:*",
+    "@hirz/kmip": "workspace:*",
     "@hirz/migrate": "workspace:*",
     "@hirz/permissions": "workspace:*",
     "@hirz/providers": "workspace:*",

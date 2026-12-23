@@ -84,6 +84,10 @@ openssl rand -base64 32
 
 A key made here never leaves, unless you allowed it when you made it. You can take that back, but you cannot allow it later. Taking a key out needs its own right, **Take a key out of here**, and is written in the audit log.
 
+## Databases and storage systems
+
+MongoDB, VMware and others can keep the key of their disk here. They ask for it with [KMIP](kmip.md).
+
 ## Who may do what
 
 Roles can allow encrypting without decrypting, or checking without signing, and for one key by its name. A web server that stores cards needs `keys.encrypt` only. An agent asks before it signs.

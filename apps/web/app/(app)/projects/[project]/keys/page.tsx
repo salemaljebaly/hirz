@@ -17,6 +17,7 @@ import {
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { type Key, KeyForm } from "@/components/keys/form";
+import { KmipClients } from "@/components/keys/kmip";
 import { canTry, ExportKey, PublicKey, TryKey } from "@/components/keys/try";
 import { KeyVersions } from "@/components/keys/versions";
 import { Button, IconButton } from "@/components/ui/button";
@@ -49,6 +50,7 @@ export default function KeysPage() {
       <Records result={result} icon={<Vault />} empty={t("empty")} emptyText={t("emptyText")} action={add}>
         {(key) => <KeyCard key={key.id} of={key} onOpen={(what) => setOpen({ what, key })} />}
       </Records>
+      <KmipClients />
       {open?.what === "new" && <KeyForm onClose={close} />}
       {open?.what === "edit" && <KeyForm current={open.key} onClose={close} />}
       {open?.what === "try" && <TryKey of={open.key} onClose={close} />}
@@ -81,7 +83,12 @@ function KeyCard({ of: key, onOpen }: { of: Key; onOpen: (what: Exclude<Open["wh
             <bdi>{title}</bdi>
           </Badge>
           {key.state !== "on" && <Badge tone={key.state === "off" ? "warn" : "bad"}>{t(`states.${key.state}`)}</Badge>}
-          {key.exportable && <Badge tone="warn">{t("canLeave")}</Badge>}
+          {/* A database that fetches its key is the reason why such a key may leave, so that is no warning. */}
+          {key.kmip ? (
+            <Badge tone={key.kmip.stage === "active" ? "neutral" : "warn"}>{t(`stages.${key.kmip.stage}`)}</Badge>
+          ) : (
+            key.exportable && <Badge tone="warn">{t("canLeave")}</Badge>
+          )}
         </>
       }
       text={
@@ -126,7 +133,7 @@ function KeyCard({ of: key, onOpen }: { of: Key; onOpen: (what: Exclude<Open["wh
                 <MenuItem icon={<PencilLine />} onSelect={() => onOpen("edit")}>
                   {common("edit")}
                 </MenuItem>
-                {key.state === "on" && (
+                {key.state === "on" && !key.kmip && (
                   <MenuItem icon={<RotateCw />} onSelect={() => onOpen("rotate")}>
                     {t("rotate")}
                   </MenuItem>

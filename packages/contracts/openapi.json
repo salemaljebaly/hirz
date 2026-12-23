@@ -36889,6 +36889,48 @@
                             "maximum": 9007199254740991,
                             "description": "The newest one. New things are encrypted and signed with it."
                           },
+                          "kmip": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "client": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "Empty when the client was deleted. Its keys stay."
+                                  },
+                                  "stage": {
+                                    "type": "string",
+                                    "enum": [
+                                      "preActive",
+                                      "active",
+                                      "deactivated",
+                                      "compromised",
+                                      "destroyed",
+                                      "destroyedCompromised"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "client",
+                                  "stage"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Only for a key that a database or a storage system made through KMIP: who, and what it says about it."
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time",
@@ -36907,6 +36949,7 @@
                           "rotateDays",
                           "nextRotationAt",
                           "version",
+                          "kmip",
                           "createdAt"
                         ],
                         "additionalProperties": false
@@ -37133,6 +37176,48 @@
                       "maximum": 9007199254740991,
                       "description": "The newest one. New things are encrypted and signed with it."
                     },
+                    "kmip": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "client": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "Empty when the client was deleted. Its keys stay."
+                            },
+                            "stage": {
+                              "type": "string",
+                              "enum": [
+                                "preActive",
+                                "active",
+                                "deactivated",
+                                "compromised",
+                                "destroyed",
+                                "destroyedCompromised"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "client",
+                            "stage"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Only for a key that a database or a storage system made through KMIP: who, and what it says about it."
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -37209,6 +37294,7 @@
                     "rotateDays",
                     "nextRotationAt",
                     "version",
+                    "kmip",
                     "createdAt",
                     "versions"
                   ],
@@ -37364,6 +37450,48 @@
                       "maximum": 9007199254740991,
                       "description": "The newest one. New things are encrypted and signed with it."
                     },
+                    "kmip": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "client": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "Empty when the client was deleted. Its keys stay."
+                            },
+                            "stage": {
+                              "type": "string",
+                              "enum": [
+                                "preActive",
+                                "active",
+                                "deactivated",
+                                "compromised",
+                                "destroyed",
+                                "destroyedCompromised"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "client",
+                            "stage"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Only for a key that a database or a storage system made through KMIP: who, and what it says about it."
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -37440,6 +37568,7 @@
                     "rotateDays",
                     "nextRotationAt",
                     "version",
+                    "kmip",
                     "createdAt",
                     "versions"
                   ],
@@ -37637,6 +37766,48 @@
                       "maximum": 9007199254740991,
                       "description": "The newest one. New things are encrypted and signed with it."
                     },
+                    "kmip": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "client": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "Empty when the client was deleted. Its keys stay."
+                            },
+                            "stage": {
+                              "type": "string",
+                              "enum": [
+                                "preActive",
+                                "active",
+                                "deactivated",
+                                "compromised",
+                                "destroyed",
+                                "destroyedCompromised"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "client",
+                            "stage"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Only for a key that a database or a storage system made through KMIP: who, and what it says about it."
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -37713,6 +37884,7 @@
                     "rotateDays",
                     "nextRotationAt",
                     "version",
+                    "kmip",
                     "createdAt",
                     "versions"
                   ],
@@ -37878,6 +38050,48 @@
                       "maximum": 9007199254740991,
                       "description": "The newest one. New things are encrypted and signed with it."
                     },
+                    "kmip": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "client": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "Empty when the client was deleted. Its keys stay."
+                            },
+                            "stage": {
+                              "type": "string",
+                              "enum": [
+                                "preActive",
+                                "active",
+                                "deactivated",
+                                "compromised",
+                                "destroyed",
+                                "destroyedCompromised"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "client",
+                            "stage"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Only for a key that a database or a storage system made through KMIP: who, and what it says about it."
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -37954,6 +38168,7 @@
                     "rotateDays",
                     "nextRotationAt",
                     "version",
+                    "kmip",
                     "createdAt",
                     "versions"
                   ],
@@ -38109,6 +38324,48 @@
                       "maximum": 9007199254740991,
                       "description": "The newest one. New things are encrypted and signed with it."
                     },
+                    "kmip": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "client": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "Empty when the client was deleted. Its keys stay."
+                            },
+                            "stage": {
+                              "type": "string",
+                              "enum": [
+                                "preActive",
+                                "active",
+                                "deactivated",
+                                "compromised",
+                                "destroyed",
+                                "destroyedCompromised"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "client",
+                            "stage"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Only for a key that a database or a storage system made through KMIP: who, and what it says about it."
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -38185,6 +38442,7 @@
                     "rotateDays",
                     "nextRotationAt",
                     "version",
+                    "kmip",
                     "createdAt",
                     "versions"
                   ],
@@ -38360,6 +38618,48 @@
                       "maximum": 9007199254740991,
                       "description": "The newest one. New things are encrypted and signed with it."
                     },
+                    "kmip": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "client": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "Empty when the client was deleted. Its keys stay."
+                            },
+                            "stage": {
+                              "type": "string",
+                              "enum": [
+                                "preActive",
+                                "active",
+                                "deactivated",
+                                "compromised",
+                                "destroyed",
+                                "destroyedCompromised"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "client",
+                            "stage"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Only for a key that a database or a storage system made through KMIP: who, and what it says about it."
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -38436,6 +38736,7 @@
                     "rotateDays",
                     "nextRotationAt",
                     "version",
+                    "kmip",
                     "createdAt",
                     "versions"
                   ],
@@ -38621,6 +38922,48 @@
                       "maximum": 9007199254740991,
                       "description": "The newest one. New things are encrypted and signed with it."
                     },
+                    "kmip": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "client": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "Empty when the client was deleted. Its keys stay."
+                            },
+                            "stage": {
+                              "type": "string",
+                              "enum": [
+                                "preActive",
+                                "active",
+                                "deactivated",
+                                "compromised",
+                                "destroyed",
+                                "destroyedCompromised"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "client",
+                            "stage"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Only for a key that a database or a storage system made through KMIP: who, and what it says about it."
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -38697,6 +39040,7 @@
                     "rotateDays",
                     "nextRotationAt",
                     "version",
+                    "kmip",
                     "createdAt",
                     "versions"
                   ],
@@ -39902,6 +40246,544 @@
                   "required": [
                     "secret",
                     "version"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/kmip-clients": {
+      "get": {
+        "operationId": "kmip.list",
+        "tags": [
+          "kmip"
+        ],
+        "summary": "Databases and storage systems that get their keys through KMIP",
+        "x-permission": "keys.read",
+        "x-agent": "read",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "address": {
+                      "description": "Where they connect to. Empty when this server does not speak KMIP.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "authority": {
+                      "description": "The certificate that they check this server with.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "keys": {
+                            "type": "number",
+                            "description": "How many keys it has made that are still there."
+                          },
+                          "expiresAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When its newest certificate ends."
+                          },
+                          "lastUsedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "lastAddress": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "keys",
+                          "expiresAt",
+                          "lastUsedAt",
+                          "lastAddress",
+                          "createdAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "address",
+                    "authority",
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "kmip.create",
+        "tags": [
+          "kmip"
+        ],
+        "summary": "Let a database or a storage system keep its keys here",
+        "x-permission": "keys.manage",
+        "x-agent": "never",
+        "x-sensitive": true,
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "x-main": true
+                  },
+                  "days": {
+                    "default": 1095,
+                    "description": "How long the certificate is good for.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3650
+                  },
+                  "request": {
+                    "description": "A request for a certificate (CSR) as PEM, when the private key was made on the other side.",
+                    "type": "string",
+                    "maxLength": 100000,
+                    "format": "starts_with",
+                    "pattern": "^-----BEGIN .*",
+                    "x-lines": true
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    },
+                    "keys": {
+                      "type": "number",
+                      "description": "How many keys it has made that are still there."
+                    },
+                    "expiresAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "When its newest certificate ends."
+                    },
+                    "lastUsedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "lastAddress": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    "certificate": {
+                      "type": "string"
+                    },
+                    "key": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "x-secret": true
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Shown now and never again. Empty when you sent a request."
+                    },
+                    "authority": {
+                      "type": "string",
+                      "description": "What the client checks this server with."
+                    },
+                    "address": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "keys",
+                    "expiresAt",
+                    "lastUsedAt",
+                    "lastAddress",
+                    "createdAt",
+                    "certificate",
+                    "key",
+                    "authority",
+                    "address"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/kmip-clients/{client}/certificates": {
+      "post": {
+        "operationId": "kmip.renew",
+        "tags": [
+          "kmip"
+        ],
+        "summary": "Give a KMIP client a new certificate",
+        "x-permission": "keys.manage",
+        "x-agent": "never",
+        "x-sensitive": true,
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "client",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "days": {
+                    "default": 1095,
+                    "description": "How long the certificate is good for.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3650
+                  },
+                  "request": {
+                    "description": "A request for a certificate (CSR) as PEM, when the private key was made on the other side.",
+                    "type": "string",
+                    "maxLength": 100000,
+                    "format": "starts_with",
+                    "pattern": "^-----BEGIN .*",
+                    "x-lines": true
+                  },
+                  "endOthers": {
+                    "default": false,
+                    "description": "Ends the older ones at once.",
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    },
+                    "keys": {
+                      "type": "number",
+                      "description": "How many keys it has made that are still there."
+                    },
+                    "expiresAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "When its newest certificate ends."
+                    },
+                    "lastUsedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "lastAddress": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    "certificate": {
+                      "type": "string"
+                    },
+                    "key": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "x-secret": true
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Shown now and never again. Empty when you sent a request."
+                    },
+                    "authority": {
+                      "type": "string",
+                      "description": "What the client checks this server with."
+                    },
+                    "address": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "keys",
+                    "expiresAt",
+                    "lastUsedAt",
+                    "lastAddress",
+                    "createdAt",
+                    "certificate",
+                    "key",
+                    "authority",
+                    "address"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/kmip-clients/{client}": {
+      "delete": {
+        "operationId": "kmip.delete",
+        "tags": [
+          "kmip"
+        ],
+        "summary": "Stop answering a KMIP client",
+        "x-permission": "keys.manage",
+        "x-agent": "never",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "client",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "keys": {
+                      "type": "number",
+                      "description": "The keys that it made. They stay in the project."
+                    }
+                  },
+                  "required": [
+                    "keys"
                   ],
                   "additionalProperties": false
                 }

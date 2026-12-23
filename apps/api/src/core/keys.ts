@@ -1,11 +1,12 @@
 import { type Context, keyVersionOf, newKey, open, type RootKey, seal } from "@hirz/crypto";
-import { given, hot, organizationKeys, projectKeys, type Queries } from "@hirz/db";
+import { given, hot, organizationKeys, projectKeys, type Queries, serverAuthorities } from "@hirz/db";
 import { and, desc, eq, ne } from "drizzle-orm";
 import type { ProjectContext } from "./context";
 
 type Held = { key: Buffer; until: number };
 const FRESH = 5 * 60_000;
 const STALE = 60 * 60_000;
+const forServer = (name: string): Context => ({ org: "server", version: 1, use: name });
 
 /**
  * Hands out the keys that seal values: root, then organisation, then project.
@@ -59,6 +60,22 @@ export class Keys {
   async openFor(db: Queries, orgId: string, sealed: Buffer, context: Context): Promise<Buffer> {
     const own = await this.#organization(db, orgId, keyVersionOf(sealed));
     return open(own.key, sealed, { ...context, org: orgId });
+  }
+
+  /** Something that belongs to the server as a whole. It has a key of its own, which the root key wraps. */
+  async sealForServer(name: string, value: string): Promise<{ sealed: Buffer; wrapped: Buffer; rootKeyId: string }> {
+    const key = newKey();
+    const place = forServer(name);
+    return { sealed: seal(key, 1, value, place), wrapped: await this.root.wrap(key, place), rootKeyId: this.root.id };
+  }
+  async openForServer(name: string, held: { sealed: Buffer; wrapped: Buffer; rootKeyId: string }): Promise<string> {
+    const place = forServer(name);
+    return open(await this.#rootOf(held.rootKeyId).unwrap(held.wrapped, place), held.sealed, place).toString();
+  }
+  #rootOf(id: string): RootKey {
+    const root = id === this.root.id ? this.root : this.previous;
+    if (!root) throw new Error(`The stored keys belong to another root key (${id}).`);
+    return root;
   }
 
   /** The keys of one project for one request. They are looked up once, however many values it opens. */
@@ -132,8 +149,7 @@ export class Keys {
     if (!row) throw new Error("The organisation has no key.");
     this.#newest.set(orgId, { version: row.version, until: Date.now() + FRESH });
     const name = `org/${orgId}/${row.version}`;
-    const root = row.rootKeyId === this.root.id ? this.root : this.previous;
-    if (!root) throw new Error(`The stored keys belong to another root key (${row.rootKeyId}).`);
+    const root = this.#rootOf(row.rootKeyId);
     try {
       const key = await root.unwrap(row.wrapped, { org: orgId, version: row.version });
       this.#keep(name, key);
@@ -156,6 +172,19 @@ export class Keys {
    */
   async moveToCurrentRoot(system: Queries, batch = 100): Promise<number> {
     let moved = 0;
+    const move = async (wrapped: Buffer, from: string, context: Context) => {
+      if (!this.previous || from !== this.previous.id)
+        throw new Error(`A stored key belongs to the root key ${from}, which is not configured.`);
+      return this.root.wrap(await this.previous.unwrap(wrapped, context), context);
+    };
+    const held = await system.select().from(serverAuthorities).where(ne(serverAuthorities.rootKeyId, this.root.id));
+    for (const { name, wrapped, rootKeyId } of held) {
+      await system
+        .update(serverAuthorities)
+        .set({ wrapped: await move(wrapped, rootKeyId, forServer(name)), rootKeyId: this.root.id })
+        .where(and(eq(serverAuthorities.name, name), eq(serverAuthorities.rootKeyId, rootKeyId)));
+      moved++;
+    }
     while (true) {
       const rows = await system
         .select()
@@ -164,11 +193,7 @@ export class Keys {
         .limit(batch);
       if (!rows.length) return moved;
       for (const row of rows) {
-        if (!this.previous || row.rootKeyId !== this.previous.id) {
-          throw new Error(`A stored key belongs to the root key ${row.rootKeyId}, which is not configured.`);
-        }
-        const context = { org: row.orgId, version: row.version };
-        const wrapped = await this.root.wrap(await this.previous.unwrap(row.wrapped, context), context);
+        const wrapped = await move(row.wrapped, row.rootKeyId, { org: row.orgId, version: row.version });
         await system
           .update(organizationKeys)
           .set({ wrapped, rootKeyId: this.root.id })

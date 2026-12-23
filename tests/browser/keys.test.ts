@@ -3,21 +3,28 @@ import { mkdirSync } from "node:fs";
 import { contract } from "@hirz/contracts";
 import { $ } from "bun";
 import type { Page } from "playwright-core";
+import { serveKmip } from "../../apps/api/src/modules/kmip/server";
 import { accessibilityProblems, sidewaysScroll, type TestBrowser, testBrowser } from "../support/browser";
+import { Wire } from "../support/kmip";
 import { join, owner } from "../support/server";
 
 let hirz: TestBrowser;
+let door: Awaited<ReturnType<typeof serveKmip>>;
 let me: Awaited<ReturnType<typeof owner>>;
 const { keys } = contract;
 const at = { project: "shop" };
 const pictures = process.env.PICTURES;
 const sharp = pictures ? { deviceScaleFactor: 2 } : {};
 beforeAll(async () => {
-  hirz = await testBrowser();
+  hirz = await testBrowser({ HIRZ_KMIP_PORT: "5696", HIRZ_KMIP_NAMES: "kms.internal, localhost" });
+  door = await serveKmip(hirz.services, 0);
   me = await owner(hirz, "Lina");
   await me.call(contract.projects.create, { body: { name: "Shop" } });
 }, 240_000);
-afterAll(() => hirz.stop());
+afterAll(async () => {
+  await door.stop();
+  await hirz.stop();
+}, 60_000);
 
 async function fine(page: Page, name: string) {
   await page.waitForTimeout(250);
@@ -157,3 +164,65 @@ test("whoever may only read sees the keys and no button that would be refused", 
   expect(await page.getByRole("menuitem").count()).toBe(1);
   await page.context().close();
 }, 60_000);
+
+test("a database gets its files, keeps its key here, and is locked out again", async () => {
+  await me.call(contract.projects.create, { body: { name: "Orders" } });
+  const project = "orders";
+  const page = await hirz.open({ as: me, ...sharp });
+  const card = (name: string) => page.locator("section").filter({ hasText: name }).last();
+  await page.goto("/projects/orders/keys");
+  await page.getByText("Encrypt without keeping a key").waitFor();
+  expect(await page.getByText("Databases and storage systems").count()).toBe(0);
+  await page.getByRole("button", { name: /databases that keep their keys here/ }).click();
+  await page.getByRole("button", { name: "Connect one" }).click();
+  await page.getByLabel("Name").fill("Orders database");
+  await fine(page, "kmip-new");
+  await page.getByRole("button", { name: "Make the certificate" }).click();
+  await page.getByText("Orders database can connect").waitFor();
+  await page.getByText("--kmipClientCertificateFile orders-database.pem").waitFor();
+  await fine(page, "kmip-files");
+  const save = async (button: string) => {
+    const [file] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name: button }).click(),
+    ]);
+    return [file.suggestedFilename(), await Bun.file(await file.path()).text()] as const;
+  };
+  const [own, both] = await save("Certificate and key");
+  const [other, authority] = await save("Whom it trusts");
+  expect([own, other]).toEqual(["orders-database.pem", "hirz-kmip-authority.pem"]);
+  await page.getByRole("button", { name: "Done" }).click();
+
+  // The same file is both the certificate and the key, as databases take it.
+  const wire = await Wire.open(door.port, { authority, certificate: both, key: both });
+  const id = await wire.key();
+  await page.reload();
+  await page.getByText("One key").waitFor();
+  await page.getByText("orders-database").waitFor();
+  await page.getByText("For a database").waitFor();
+  await fine(page, "kmip-in-use");
+  await page.getByRole("button", { name: "More for orders-database", exact: true }).click();
+  expect(await page.getByRole("menuitem", { name: "New version now" }).count()).toBe(0);
+  await page.keyboard.press("Escape");
+
+  await menu(page, "Orders database", "New certificate");
+  await page.getByRole("switch", { name: /End the ones before/ }).click();
+  await fine(page, "kmip-renew");
+  await page.getByRole("button", { name: "Make the certificate" }).click();
+  await page.getByText("Orders database can connect").waitFor();
+  await page.getByRole("button", { name: "Done" }).click();
+  expect((await wire.one("get")).refused).toBe("authenticationNotSuccessful");
+
+  // Someone who starts with easy mode sees what is in use, in their language and on a phone.
+  const phone = await hirz.open({ as: me, language: "ar", viewport: { width: 390, height: 844 }, ...sharp });
+  await phone.goto("/projects/orders/keys");
+  await phone.getByText("قواعد البيانات وأنظمة التخزين").waitFor();
+  await fine(phone, "kmip-ar-phone");
+
+  await menu(page, "Orders database", "Remove");
+  await page.getByRole("textbox").fill("Orders database");
+  await fine(page, "kmip-remove");
+  await page.getByRole("button", { name: "Remove", exact: true }).click();
+  await card("Orders database").waitFor({ state: "detached" });
+  expect((await me.call(keys.get, { project, key: id })).kmip).toEqual({ client: null, stage: "active" });
+});

@@ -21,7 +21,18 @@ import { refuse } from "../../core/access";
 import type { Context } from "../../core/context";
 import { notFound, Refusal } from "../../core/errors";
 import type { Api } from "../../core/server";
-import { addVersion, after, algorithmOf, type KeyRow, materialPlace, rotate, Uses, type VersionRow } from "./engine";
+import {
+  addVersion,
+  after,
+  algorithmOf,
+  enough,
+  type KeyRow,
+  openMaterial,
+  rotate,
+  stageOf,
+  Uses,
+  type VersionRow,
+} from "./engine";
 
 const wrong = (field: string, problem: string) =>
   new Refusal("invalid_request", problem, { problems: [{ field: `body.${field}`, problem }] });
@@ -45,6 +56,7 @@ const show = (row: KeyRow): AnswerInput<typeof contract.keys.list>["items"][numb
   rotateDays: row.rotateDays,
   nextRotationAt: row.nextRotationAt?.toISOString() ?? null,
   version: row.version,
+  kmip: row.kmip && { client: row.kmipClientId, stage: stageOf(row) },
   createdAt: row.createdAt.toISOString(),
 });
 /** A key stands in no environment and no folder, so a rule that is only for one of them does not reach it. */
@@ -118,8 +130,6 @@ export function keysModule(api: Api) {
     if (!found) throw notFound(`Version ${version} of the key ${row.name}`);
     return found;
   };
-  const material = async (ctx: Context, row: KeyRow, version: VersionRow) =>
-    (await ctx.project.keys(version.sealed)).open(version.sealed, materialPlace(row.id, version.version));
   const working = (row: KeyRow, version?: VersionRow) => {
     if (row.removeAt) throw new Refusal("conflict", `The key ${row.name} is being deleted. Restore it first.`);
     if (row.state === "off") throw new Refusal("conflict", `The key ${row.name} is turned off.`);
@@ -141,6 +151,15 @@ export function keysModule(api: Api) {
     working(row);
     const chosen = await versionOf(ctx, row, version?.(row) ?? row.version);
     working(row, chosen);
+    if (row.kmip && (action === "keys.encrypt" || action === "keys.sign")) {
+      if (stageOf(row) !== "active")
+        throw new Refusal("conflict", `The key ${row.name} is not active. The program that made it says so.`);
+      if (chosen.uses > enough)
+        throw new Refusal(
+          "conflict",
+          `The key ${row.name} was used as often as is safe. Its program has to make another.`,
+        );
+    }
     ctx.note({ version: chosen.version });
     return {
       row,
@@ -148,7 +167,7 @@ export function keysModule(api: Api) {
       algorithm: algorithm as Extract<Algorithm, { use: U }>,
       open: async () => {
         uses.add(row, chosen.version);
-        return material(ctx, row, chosen);
+        return openMaterial(ctx, row, chosen);
       },
     };
   };
@@ -253,6 +272,8 @@ export function keysModule(api: Api) {
       const { rotateDays, name, ...rest } = body;
       if (name !== undefined) ctx.project.need("keys.manage", placeOf(name));
       if (!Object.keys(body).length) return full(ctx, before);
+      if (before.kmip && rotateDays)
+        throw new Refusal("conflict", `The key ${before.name} belongs to a program that makes its new keys itself.`);
       const [row] = await ctx.tx
         .update(kmsKeys)
         .set({
@@ -289,6 +310,8 @@ export function keysModule(api: Api) {
     rotate: async (ctx, { params, body }) => {
       const row = await find(ctx, params.key, "keys.manage", true);
       working(row);
+      if (row.kmip)
+        throw new Refusal("conflict", `The key ${row.name} belongs to a program that makes its new keys itself.`);
       const given = body.material === undefined ? undefined : brought(row.kind, body.material);
       return full(ctx, await rotate(ctx, row, given));
     },
@@ -314,7 +337,7 @@ export function keysModule(api: Api) {
       ctx.note({ version: version.version });
       return {
         version: version.version,
-        material: materialText(algorithmOf(row.kind), await material(ctx, row, version)),
+        material: materialText(algorithmOf(row.kind), await openMaterial(ctx, row, version)),
       };
     },
     publicKey: async (ctx, { params, query }) => {
@@ -376,7 +399,7 @@ export function keysModule(api: Api) {
       const { row, algorithm } = await ready(ctx, params.key, "keys.verify", "mac");
       const [message, mac] = [bytes(body.message), bytes(body.mac)];
       return anyVersion(ctx, row, body.version, async (version) =>
-        sameBytes(algorithm.mac(await material(ctx, row, version), message), mac),
+        sameBytes(algorithm.mac(await openMaterial(ctx, row, version), message), mac),
       );
     },
     encapsulate: async (ctx, { params }) => {

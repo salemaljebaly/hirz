@@ -108,6 +108,13 @@ export const Key = z.object({
   rotateDays: z.number().nullable(),
   nextRotationAt: when.nullable(),
   version: versionNumber.describe("The newest one. New things are encrypted and signed with it."),
+  kmip: z
+    .object({
+      client: id.nullable().describe("Empty when the client was deleted. Its keys stay."),
+      stage: z.enum(["preActive", "active", "deactivated", "compromised", "destroyed", "destroyedCompromised"]),
+    })
+    .nullable()
+    .describe("Only for a key that a database or a storage system made through KMIP: who, and what it says about it."),
   createdAt: when,
 });
 export const KeyWithVersions = Key.extend({ versions: z.array(KeyVersion) });

@@ -53,6 +53,8 @@ database:
   external: { secret: my-database, key: url }
 ```
 
+`kmip.enabled` opens a Service at port 5696 for [databases that keep their keys here](../kmip.md). Put the names at which they find it under `kmip.names`.
+
 Every value is explained in [values.yaml](../../deploy/kubernetes/server/values.yaml). Settings such as `HIRZ_SIGN_UP` go under `settings`. Settings that nobody should read there, such as `SMTP_URL`, go into a Secret of yours, whose name you give as `settingsSecret`.
 
 ## Back up and put back

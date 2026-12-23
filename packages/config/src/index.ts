@@ -53,6 +53,10 @@ const Settings = z.object({
   /** A relay for gateways that runs on its own, and the secret it shares with this server. Without them the server is the relay. */
   HIRZ_RELAY_URL: z.url().optional(),
   HIRZ_RELAY_SECRET: z.string().min(32, "has to be 32 characters or more").optional(),
+  /** The port for databases and storage systems that ask for keys in the protocol KMIP. Without it nobody answers them. */
+  HIRZ_KMIP_PORT: z.coerce.number().int().min(1).max(65535).optional(),
+  /** The names and addresses at which they find this server. Empty means the host of HIRZ_URL. */
+  HIRZ_KMIP_NAMES: list,
   /** What the proxy for agents that comes with this server proves itself with. It serves every organisation. */
   HIRZ_PROXY_SECRET: z.string().min(32, "has to be 32 characters or more").optional(),
   /** A key of Stripe. With it this server sells the plans, as the hosted service does. Without it there are no plans and no limits. */

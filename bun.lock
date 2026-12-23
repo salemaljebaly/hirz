@@ -8,11 +8,13 @@
         "@biomejs/biome": "2.6.11",
         "@devcontainers/cli": "0.93.0",
         "@hirz/broker": "workspace:*",
+        "@hirz/certificates": "workspace:*",
         "@hirz/config": "workspace:*",
         "@hirz/contracts": "workspace:*",
         "@hirz/crypto": "workspace:*",
         "@hirz/db": "workspace:*",
         "@hirz/formats": "workspace:*",
+        "@hirz/kmip": "workspace:*",
         "@hirz/permissions": "workspace:*",
         "@hirz/providers": "workspace:*",
         "@hirz/sdk": "workspace:*",
@@ -40,10 +42,12 @@
       "version": "0.0.0",
       "dependencies": {
         "@better-auth/passkey": "1.7.31",
+        "@hirz/certificates": "workspace:*",
         "@hirz/config": "workspace:*",
         "@hirz/contracts": "workspace:*",
         "@hirz/crypto": "workspace:*",
         "@hirz/db": "workspace:*",
+        "@hirz/kmip": "workspace:*",
         "@hirz/migrate": "workspace:*",
         "@hirz/permissions": "workspace:*",
         "@hirz/providers": "workspace:*",
@@ -150,15 +154,22 @@
       "name": "@hirz/broker",
       "version": "0.0.0",
       "dependencies": {
+        "@hirz/certificates": "workspace:*",
         "@hirz/contracts": "workspace:*",
         "@hirz/tunnel": "workspace:*",
-        "@peculiar/x509": "3.1.0",
         "aws4fetch": "1.0.20",
-        "reflect-metadata": "0.2.2",
         "ssh2": "2.0.0",
       },
       "devDependencies": {
         "@types/ssh2": "1.15.6",
+      },
+    },
+    "packages/certificates": {
+      "name": "@hirz/certificates",
+      "version": "0.0.0",
+      "dependencies": {
+        "@peculiar/x509": "3.1.0",
+        "reflect-metadata": "0.2.2",
       },
     },
     "packages/config": {
@@ -204,6 +215,10 @@
       "dependencies": {
         "yaml": "2.9.1",
       },
+    },
+    "packages/kmip": {
+      "name": "@hirz/kmip",
+      "version": "0.0.0",
     },
     "packages/machine": {
       "name": "@hirz/machine",
@@ -458,6 +473,8 @@
 
     "@hirz/broker": ["@hirz/broker@workspace:packages/broker"],
 
+    "@hirz/certificates": ["@hirz/certificates@workspace:packages/certificates"],
+
     "@hirz/cli": ["@hirz/cli@workspace:apps/cli"],
 
     "@hirz/config": ["@hirz/config@workspace:packages/config"],
@@ -471,6 +488,8 @@
     "@hirz/formats": ["@hirz/formats@workspace:packages/formats"],
 
     "@hirz/github-action": ["@hirz/github-action@workspace:ci/github"],
+
+    "@hirz/kmip": ["@hirz/kmip@workspace:packages/kmip"],
 
     "@hirz/machine": ["@hirz/machine@workspace:packages/machine"],
 

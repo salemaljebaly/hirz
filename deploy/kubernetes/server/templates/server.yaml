@@ -1,5 +1,8 @@
 {{- $name := include "hirz.name" . }}
 {{- $stopped := not (empty .Values.backup.restore) }}
+{{- /* Without a proxy in front, whatever a caller says about its address is only a claim. */}}
+{{- $inFront := or .Values.ingress.enabled (not (empty .Values.gateway.parentRefs)) }}
+{{- $proxies := ternary (ternary 1 0 $inFront) .Values.trustedProxies (kindIs "invalid" .Values.trustedProxies) }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -7,7 +10,11 @@ metadata:
   labels: {{- include "hirz.labels" . | nindent 4 }}
 data:
   HIRZ_URL: {{ required "Set url to the address in the browser, such as https://secrets.example.com." .Values.url | quote }}
-  HIRZ_TRUSTED_PROXIES: {{ .Values.trustedProxies | quote }}
+  HIRZ_TRUSTED_PROXIES: {{ $proxies | quote }}
+  {{- if .Values.kmip.enabled }}
+  HIRZ_KMIP_PORT: "5696"
+  HIRZ_KMIP_NAMES: {{ join "," .Values.kmip.names | quote }}
+  {{- end }}
   {{- range $key, $value := .Values.settings }}
   {{ $key }}: {{ $value | quote }}
   {{- end }}
@@ -31,7 +38,7 @@ spec:
       labels: {{- include "hirz.pods" $ | nindent 8 }}
         app.kubernetes.io/component: {{ $part }}
       annotations:
-        hirz.dev/settings: {{ toJson (list $.Values.url $.Values.trustedProxies $.Values.settings) | sha256sum }}
+        hirz.dev/settings: {{ toJson (list $.Values.url $proxies $.Values.kmip $.Values.settings) | sha256sum }}
     spec:
       automountServiceAccountToken: false
       # Kubernetes would set HIRZ_PORT to the address of a Service, and the server reads it as its own.
@@ -56,7 +63,11 @@ spec:
             {{- end }}
             - { name: HIRZ_SESSION_SECRET_FILE, value: /keys/session-secret }
             - { name: HIRZ_PROXY_SECRET_FILE, value: /keys/proxy-secret }
-          ports: [{ name: http, containerPort: {{ ternary 4000 4001 (eq $part "api") }} }]
+          ports:
+            - { name: http, containerPort: {{ ternary 4000 4001 (eq $part "api") }} }
+            {{- if and $.Values.kmip.enabled (eq $part "api") }}
+            - { name: kmip, containerPort: 5696 }
+            {{- end }}
           startupProbe: { httpGet: { path: /ready, port: http }, periodSeconds: 2, failureThreshold: 150 }
           readinessProbe: { httpGet: { path: /ready, port: http }, periodSeconds: 5, timeoutSeconds: 3 }
           livenessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 10, timeoutSeconds: 5 }
@@ -99,3 +110,19 @@ spec:
   selector: {{- include "hirz.pods" . | nindent 4 }}
     app.kubernetes.io/component: api
   ports: [{ name: http, port: 4000, targetPort: http }]
+{{- if .Values.kmip.enabled }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}-kmip
+  labels: {{- include "hirz.labels" . | nindent 4 }}
+  {{- with .Values.kmip.service.annotations }}
+  annotations: {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ .Values.kmip.service.type }}
+  selector: {{- include "hirz.pods" . | nindent 4 }}
+    app.kubernetes.io/component: api
+  ports: [{ name: kmip, port: 5696, targetPort: kmip }]
+{{- end }}

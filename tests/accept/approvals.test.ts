@@ -210,6 +210,7 @@ test("no route, import, CLI command or agent writes to a protected path without 
     ...["create", "update", "check", "delete"].map((name) => `agentServices.${name}`),
     // An encryption key belongs to the project and to no folder. What it encrypts is not stored here.
     ...["create", "update", "delete", "restore", "rotate", "version", "export"].map((name) => `keys.${name}`),
+    ...["create", "renew", "delete"].map((name) => `kmip.${name}`),
     ...[
       "encrypt",
       "decrypt",

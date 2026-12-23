@@ -9,6 +9,7 @@ import { events, notices, webhooks } from "./events";
 import { gateways } from "./gateways";
 import { insights } from "./insights";
 import { keys } from "./keys";
+import { kmip } from "./kmip";
 import { machines, machineTemplates } from "./machines";
 import { migrations } from "./migrations";
 import { agents, devices, jobs, organizations, tokens } from "./organizations";
@@ -81,6 +82,7 @@ export const contract = {
   dynamic,
   decoys,
   keys,
+  kmip,
   migrations,
   webhooks,
   events,

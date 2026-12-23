@@ -103,14 +103,16 @@ export function KeyForm({ current, onClose }: { current?: Key; onClose: () => vo
         <Field label={t("description")} optional={common("optional")}>
           <Input name="description" defaultValue={current?.description ?? ""} maxLength={500} />
         </Field>
-        <Field label={t("rotation")} hint={t("rotationHint")}>
-          <Select
-            label={t("rotation")}
-            value={rotates}
-            onChange={setRotates}
-            options={rotationTimes(current?.rotateDays ?? null)}
-          />
-        </Field>
+        {!current?.kmip && (
+          <Field label={t("rotation")} hint={t("rotationHint")}>
+            <Select
+              label={t("rotation")}
+              value={rotates}
+              onChange={setRotates}
+              options={rotationTimes(current?.rotateDays ?? null)}
+            />
+          </Field>
+        )}
         {!current && (
           <Advanced>
             <Field label={t("algorithm")} hint={t(hasPublic ? "publicHint" : "secretHint")}>
