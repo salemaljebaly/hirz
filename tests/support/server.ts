@@ -1,3 +1,4 @@
+import { setDefaultTimeout } from "bun:test";
 import { readSettings } from "@hirz/config";
 import type { Answer, BodyInput, Params, QueryInput, Route } from "@hirz/contracts";
 import { newKey } from "@hirz/crypto";
@@ -8,6 +9,10 @@ import type { Mail } from "../../apps/api/src/core/mail";
 import { listen } from "../../apps/api/src/listen";
 import { migrate, start } from "../../apps/api/src/services";
 import { collector, keep, plant, spill } from "./canaries";
+
+// Whoever uses this makes a database and starts a server, which takes seconds on a machine that does much at once.
+// How fast the server answers is measured in performance-budget.test.ts, and not here.
+setDefaultTimeout(30_000);
 
 const origin_ = "http://localhost:3000";
 type Input<R extends Route> = Partial<Params<R>> & {
