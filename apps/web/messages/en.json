@@ -428,7 +428,7 @@
   },
   "access": {
     "title": "Access",
-    "text": "Owners and administrators of the organisation can always see every project.",
+    "text": "Owners of the organisation always see every project. Everybody else has to be added here.",
     "give": "Give access",
     "take": "Take access away",
     "takeFrom": "Take access away from {name}",
