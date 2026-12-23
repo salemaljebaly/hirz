@@ -26,6 +26,10 @@ function forms(value: string): string[] {
   return found;
 }
 
+/** A terminal changes the ends of lines, and one line of a key is worth covering too. */
+const lines = (value: string) =>
+  value.includes("\n") ? value.split(/\r?\n/).filter((line) => line.length >= 16 && !line.startsWith("-----")) : [];
+
 /**
  * Puts stars over values in whatever passes, also when one arrives in pieces.
  * The length stays the same, so lengths that were announced stay true. What
@@ -40,7 +44,7 @@ export class Cover {
   #out = 0;
 
   constructor(values: string[]) {
-    const texts = values.filter((value) => value.length >= 4).flatMap(forms);
+    const texts = values.filter((value) => value.length >= 4).flatMap((value) => [...forms(value), ...lines(value)]);
     this.#needles = [...new Set(texts)]
       .filter((text) => text.length >= 4)
       // One character for each byte, so anything passes through as it is.

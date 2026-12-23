@@ -90,7 +90,7 @@ export const rotationKinds = {
     settings: z.object({
       type: main(z.enum(["openldap", "active-directory"]).default("openldap")),
       accounts: accounts.describe(
-        "Two distinguished names, one in each line. They take turns. With only one there is a short gap.",
+        "Two distinguished names, one in each line. They take turns. With only one there is a short gap. In Active Directory the name for signing in, such as app@corp.example.com, works too.",
       ),
     }),
     fields: { dn: "LDAP_DN", password: "LDAP_PASSWORD" },

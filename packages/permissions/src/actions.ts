@@ -97,6 +97,9 @@ export const placedActions = new Set<Action>([
   "dynamic.read",
   "dynamic.lease",
   "dynamic.manage",
+  "sessions.start",
+  "sessions.read",
+  "sessions.manage",
   "decoys.manage",
   // A key has a name and stands in no environment and no folder.
   "keys.read",

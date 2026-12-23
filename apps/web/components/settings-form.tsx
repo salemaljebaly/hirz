@@ -5,6 +5,7 @@ import { type ReactNode, useMemo, useState } from "react";
 import type { z } from "zod";
 import { useAdvanced } from "@/lib/advanced";
 import { type Draft, fieldsOf, type SettingsField, toDraft, toSettings, wordsFor } from "@/lib/settings-fields";
+import { GivenField } from "./source-field";
 import { Field, Input, Textarea, Toggle } from "./ui/field";
 import { Select } from "./ui/select";
 
@@ -35,6 +36,7 @@ export function SettingsFields({
   kept = false,
   error,
   pick,
+  typed = false,
 }: {
   form: ReturnType<typeof useSettingsForm>;
   /** What the settings are for. A word that means something else there has its own label. */
@@ -42,6 +44,8 @@ export function SettingsFields({
   /** Secrets are stored already, so they may stay empty. */
   kept?: boolean;
   error?: unknown;
+  /** Whoever sends the form makes secrets of values that are typed into it. */
+  typed?: boolean;
   /** Draws a field whose values the other service can list. */
   pick?: (given: {
     field: string;
@@ -77,6 +81,17 @@ export function SettingsFields({
         return <Toggle key={name} label={label} hint={hint} checked={value === true} onCheckedChange={set} />;
       const text = String(value);
       const required = needed && !(secret && kept);
+      if (kind === "source")
+        return (
+          <GivenField
+            key={name}
+            {...{ label, hint, required, error: problemOf(name) }}
+            value={text ? JSON.parse(text) : undefined}
+            onChange={(next) => set(next === undefined ? "" : JSON.stringify(next))}
+            also={field.free ? "plain" : typed ? "fresh" : undefined}
+            lines={/key$/i.test(name)}
+          />
+        );
       const many = kind !== "text" && kind !== "number";
       return (
         <Field

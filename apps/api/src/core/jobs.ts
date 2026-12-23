@@ -38,6 +38,11 @@ export type JobData = {
   /** One repository, and commits that somebody says were pushed. */
   "repositories.read": { id: string; pushed?: string[] };
   "repositories.due": Record<string, never>;
+  /** Sessions whose time is over, credentials that are being changed, and accounts that nobody has tried for a day. */
+  "sessions.due": Record<string, never>;
+  "accounts.check": Record<string, never>;
+  "accounts.search": { id: string };
+  "accounts.searches": Record<string, never>;
   /** One project, or all where something waits. */
   "webhooks.deliver": { projectId?: string };
   "billing.due": Record<string, never>;
@@ -77,6 +82,11 @@ export const queues: Record<JobName, { schedule?: string; retries?: number; seco
   // The repository itself knows when it is due.
   "repositories.read": { retries: 0, seconds: 2400, atOnce: 2 },
   "repositories.due": { schedule: "* * * * *", retries: 0 },
+  "sessions.due": { schedule: "* * * * *", retries: 0 },
+  "accounts.check": { schedule: "*/10 * * * *", retries: 0, seconds: 1200 },
+  // The search itself knows when it is due.
+  "accounts.search": { retries: 0, seconds: 1200 },
+  "accounts.searches": { schedule: "* * * * *", retries: 0 },
   "webhooks.deliver": { schedule: "* * * * *", retries: 0, seconds: 600, atOnce: 4 },
   "billing.due": { schedule: "* * * * *", retries: 0 },
   // An invoice remembers itself when to try again.

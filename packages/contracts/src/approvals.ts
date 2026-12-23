@@ -90,7 +90,14 @@ export const policies = {
   }),
 };
 
-export const askable = ["secrets.list", "secrets.read", "secrets.write", "secrets.delete", "dynamic.lease"] as const;
+export const askable = [
+  "secrets.list",
+  "secrets.read",
+  "secrets.write",
+  "secrets.delete",
+  "dynamic.lease",
+  "sessions.start",
+] as const;
 const status = z.enum(["open", "approved", "merged", "refused", "canceled", "expired", "outdated"]);
 export const ApprovalRequest = z.object({
   id,

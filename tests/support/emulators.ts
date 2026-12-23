@@ -58,7 +58,7 @@ member: uid=sami,ou=users,dc=example,dc=org
   };
 }
 
-const kubernetesImage = "rancher/k3s:v1.35.2-k3s1";
+export const kubernetesImage = "rancher/k3s:v1.35.2-k3s1";
 const sans = "--tls-san=localhost,127.0.0.1";
 const withoutExtras = "--disable=traefik,servicelb,metrics-server";
 /** The image that answers questions for names. It is there only when a test brings it. */

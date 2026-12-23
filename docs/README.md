@@ -44,5 +44,6 @@ The app gets the secrets as environment variables. No file is written. `hirz lin
 | have certificates of your own              | [Certificates](certificates.md)                                  |
 | let an agent work without seeing keys      | [Agents](agents.md)                                              |
 | stop sharing passwords of databases        | [Dynamic secrets](dynamic-secrets.md), [Rotations](rotations.md) |
+| open servers without knowing the password  | [Servers and databases](accounts.md)                             |
 
 Agents can read these pages too. `/llms.txt` on your server lists them, and each page has its text at the same address with `.md` at the end.

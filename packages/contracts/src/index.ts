@@ -1,3 +1,4 @@
+import { accountSearches, accountSessions, accounts, accountTemplates } from "./accounts";
 import { agentAsks, agentServices, agentSessions, broker, bundles, proxies, skills } from "./agent-work";
 import { policies, requests } from "./approvals";
 import { audit } from "./audit";
@@ -29,6 +30,7 @@ import { directories, oauthApps, signIn } from "./sign-in";
 import { syncs } from "./syncs";
 import { groups, templates } from "./teams";
 
+export * from "./accounts";
 export * from "./agent-work";
 export * from "./approvals";
 export * from "./audit";
@@ -104,6 +106,10 @@ export const contract = {
   certificates,
   repositories,
   leaks,
+  accounts,
+  accountTemplates,
+  accountSessions,
+  accountSearches,
   migrations,
   webhooks,
   events,

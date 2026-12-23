@@ -1,12 +1,17 @@
 import type { Duplex } from "node:stream";
 import type { OpenService } from "@hirz/contracts";
+import { commandReaders } from "./commands";
 import { covering } from "./cover";
+import * as mongodb from "./mongodb";
+import * as mssql from "./mssql";
 import * as mysql from "./mysql";
 import { approved, askHook, No } from "./permit";
 import * as postgres from "./postgres";
 import type { Live, Work } from "./proxy";
 import * as redis from "./redis";
 import { ssh } from "./ssh";
+import { type Watch, witness } from "./watch";
+import type { Far } from "./wire";
 
 const databases = {
   postgresql: { join: postgres.postgres, errorFor: postgres.errorFor },
@@ -75,4 +80,44 @@ export async function talk(proxy: Work, live: Live, service: OpenService, near: 
     if (near.destroyed) return;
     near.end(errorFor?.((error as Error).message));
   }
+}
+
+const doors = {
+  ...databases,
+  cockroachdb: databases.postgresql,
+  mssql: { join: mssql.mssql, errorFor: mssql.errorFor },
+  mongodb: { join: mongodb.mongodb, errorFor: undefined },
+};
+export type Carried = keyof typeof doors;
+export const isCarried = (kind: string): kind is Carried => kind in doors;
+/** One connection of a program to a database, of which every byte is written down. It is over when this is. */
+export async function carry(proxy: Work, kind: Carried, near: Duplex, to: Far, hide: string[], watch: Watch) {
+  const { join, errorFor } = doors[kind];
+  const over = new Promise<void>((done) => near.once("close", done));
+  try {
+    const joined = await join(proxy, near, to, async () => {});
+    if (joined) {
+      const { socket, before, after } = joined;
+      const back = covering(hide);
+      const onward = commandReaders[kind](watch.judge, to);
+      const fail = (error: Error) => {
+        watch.track("error", error.message);
+        near.destroy();
+      };
+      for (const step of [back, onward]) step.on("error", fail);
+      socket.on("error", () => near.destroy());
+      socket.once("close", () => near.end());
+      near.once("close", () => socket.destroy());
+      const [heard, told] = [witness(watch.track, "in"), witness(watch.track, "out")];
+      socket.pipe(back).pipe(told).pipe(near);
+      heard.pipe(onward).pipe(socket);
+      if (before.length) back.write(before);
+      if (after.length) heard.write(after);
+      near.pipe(heard);
+    }
+  } catch (error) {
+    watch.track("error", (error as Error).message);
+    if (!near.destroyed) near.end(errorFor?.((error as Error).message));
+  }
+  await over;
 }

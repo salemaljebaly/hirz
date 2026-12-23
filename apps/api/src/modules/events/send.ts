@@ -52,7 +52,9 @@ export function describe({ settings }: Pick<Services, "settings">, { event, lang
     ? `/requests/${project.slug}/${about.id}`
     : /^(leaks?|repository)\./.test(kind)
       ? `${own}/leaks`
-      : own;
+      : /^(accounts?|session)\./.test(kind)
+        ? `${own}/accounts`
+        : own;
   return { title: sentence, names, link: settings.HIRZ_URL + page, look: say.look };
 }
 const plain = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

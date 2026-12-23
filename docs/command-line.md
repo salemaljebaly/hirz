@@ -186,6 +186,21 @@ Get a credential of your own for a short time. It ends together with the program
 
 For example `hirz lease orders --as url=DATABASE_URL -- npm run migrate`, `hirz lease servers --file privateKey=./id --file certificate=./id-cert.pub -- ssh -i ./id deploy@web-1`, `hirz lease orders --for 15m --reveal`.
 
+### hirz connect
+
+Open a server, a database or a cloud without getting its password. The session is recorded.
+
+`hirz connect [<account>] [-- <program> [arguments]]`
+
+| Option         | What it does                                                     |
+| -------------- | ---------------------------------------------------------------- |
+| `--reason <…>` | Why you need it. Some accounts ask                               |
+| `--run <…>`    | Run this one command or statement, print the answer, and end     |
+| `--port <…>`   | The port on this machine that leads there. A free one by default |
+| `--wait`       | Start no program, and keep the port open until Ctrl+C            |
+
+For example `hirz connect`, `hirz connect shop-db`, `hirz connect web-1 -- scp report.pdf web-1:/tmp/`, `hirz connect shop-db --run "select count(*) from orders"`, `hirz connect aws-prod -- aws s3 ls`, `hirz connect shop-db -- pg_dump {url}`.
+
 ### hirz key
 
 Encrypt, decrypt and sign with a key that never leaves the server.

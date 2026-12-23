@@ -20,7 +20,7 @@ const reading = [...Object.keys(organizationActions), ...Object.keys(projectActi
   /\.(read|list|use|verify)$/.test(action),
 );
 /** Everything that hands out a value or uses one in the agent's place. */
-const values = ["secrets.read", "dynamic.lease", "keys.decrypt", "keys.sign"];
+const values = ["secrets.read", "dynamic.lease", "sessions.start", "keys.decrypt", "keys.sign"];
 /** What the person allows, as rules that only ever take away. */
 export const limitsOf = (may: { values: boolean; changes: boolean }): Rule[] => [
   { effect: "allow", actions: may.changes ? ["*"] : reading },

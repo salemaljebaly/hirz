@@ -1,5 +1,8 @@
 import type { Services } from "./core/context";
 import { type JobData, type JobName, queues } from "./core/jobs";
+import { dueSessions } from "./modules/accounts/ends";
+import { checkLogins } from "./modules/accounts/health";
+import { dueAccountSearches, runAccountSearch } from "./modules/accounts/searches";
 import { askOutsideFor } from "./modules/approvals";
 import { deliverAudit } from "./modules/audit/streams";
 import { billingDue, collect } from "./modules/billing/engine";
@@ -47,6 +50,10 @@ const handlers: { [N in JobName]?: Handler<N> } = {
   "certificates.deliver": runDelivery,
   "certificates.deliveries": dueDeliveries,
   "gateways.watch": watchGateways,
+  "sessions.due": dueSessions,
+  "accounts.check": checkLogins,
+  "accounts.search": runAccountSearch,
+  "accounts.searches": dueAccountSearches,
   "webhooks.deliver": deliverWebhooks,
   "billing.due": billingDue,
   "billing.collect": collect,
@@ -61,6 +68,7 @@ export async function work(services: Services) {
       async (jobs: { id: string; data: unknown }[]) => {
         for (const job of jobs) {
           try {
+            // What the clock starts brings nothing along.
             await services.telemetry.span(name, () => handler(services, (job.data ?? {}) as never), {
               metric: "hirz_job_seconds",
               labels: { job: name },

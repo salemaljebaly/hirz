@@ -1,5 +1,6 @@
 import { type AnswerInput, type ConnectionKind, connectionSettings, contract } from "@hirz/contracts";
 import {
+  accountSearches,
   certificateAuthorities,
   certificateDeliveries,
   certificateSearches,
@@ -145,6 +146,7 @@ export function connectionsModule(api: Api) {
       + (select count(*) from ${certificateSearches} where connection_id = ${id})
       + (select count(*) from ${certificateDeliveries} where connection_id = ${id})
       + (select count(*) from ${repositories} where connection_id = ${id})
+      + (select count(*) from ${accountSearches} where connection_id = ${id})
       + (select count(*) from ${certificateAuthorities} where connection_id = ${id} or dns_connection_id = ${id})
       + (select count(*) from ${dynamicSecrets} where connection_id = ${id}) + (select count(*) from ${decoys} where connection_id = ${id})
       + (select count(*) from ${leases} where connection_id = ${id} and state in ('issuing', 'active', 'ending')))::int as count`);
@@ -258,7 +260,7 @@ export function connectionsModule(api: Api) {
       }
       if (projects) {
         const used = [syncs, rotations, dynamicSecrets, decoys, certificateSearches, certificateAuthorities];
-        for (const table of [...used, certificateDeliveries, repositories]) {
+        for (const table of [...used, certificateDeliveries, repositories, accountSearches]) {
           const rows = await ctx.tx
             .select({ name: "name" in table ? table.name : table.kind, project: table.projectId })
             .from(table)

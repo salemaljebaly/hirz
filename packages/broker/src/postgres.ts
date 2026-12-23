@@ -1,7 +1,8 @@
-import { createHash, createHmac, pbkdf2Sync, randomBytes } from "node:crypto";
+import { createHash } from "node:crypto";
 import type { Socket } from "node:net";
 import type { Duplex } from "node:stream";
 import type { Work } from "./proxy";
+import { scram } from "./scram";
 import { encrypt, type Far, Pieces, reach } from "./wire";
 
 const codes = { cancel: 80_877_102, tls: 80_877_103, gss: 80_877_104 };
@@ -27,31 +28,6 @@ const md5 = (...parts: (string | Buffer)[]) => {
   for (const part of parts) hash.update(part);
   return hash.digest("hex");
 };
-
-/** Proves that it knows the password without sending it, as RFC 7677 describes. */
-function scram(password: string) {
-  const nonce = randomBytes(18).toString("base64");
-  const first = `n=,r=${nonce}`;
-  let expected = "";
-  return {
-    first: `n,,${first}`,
-    final(said: string) {
-      const { r = "", s = "", i = "" } = Object.fromEntries(said.split(",").map((part) => [part[0], part.slice(2)]));
-      if (!r.startsWith(nonce)) throw new Error("The database gave a wrong answer to the sign-in.");
-      const salted = pbkdf2Sync(password.normalize("NFKC"), Buffer.from(s, "base64"), Number(i), 32, "sha256");
-      const hmac = (key: Buffer, what: string) => createHmac("sha256", key).update(what).digest();
-      const clientKey = hmac(salted, "Client Key");
-      const last = `c=biws,r=${r}`;
-      const all = `${first},${said},${last}`;
-      const signature = hmac(createHash("sha256").update(clientKey).digest(), all);
-      expected = hmac(hmac(salted, "Server Key"), all).toString("base64");
-      return `${last},p=${Buffer.from(clientKey.map((byte, at) => byte ^ signature[at]!)).toString("base64")}`;
-    },
-    check(said: string) {
-      if (said !== `v=${expected}`) throw new Error("The database could not prove that it knows the user.");
-    },
-  };
-}
 
 async function far(proxy: Work, to: Far): Promise<Socket> {
   const socket = await reach(proxy, to);

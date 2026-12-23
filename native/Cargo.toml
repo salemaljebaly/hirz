@@ -1,5 +1,5 @@
 [workspace]
-members = ["core", "pkcs11", "ksp"]
+members = ["core", "pkcs11", "ksp", "screen"]
 resolver = "3"
 
 [workspace.package]

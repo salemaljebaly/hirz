@@ -122,7 +122,7 @@ export type TestBrowser = Awaited<ReturnType<typeof testBrowser>>;
 export async function accessibilityProblems(page: Page) {
   const blanks = await page.evaluate(() => {
     // A sample may say {NAME} itself.
-    const samples = [...document.querySelectorAll("code")].map((e) => e.textContent).join("\n");
+    const samples = [...document.querySelectorAll("code, pre")].map((e) => e.textContent).join("\n");
     return [
       // biome-ignore lint/performance/useDomNodeTextContent: only what a person sees, not the scripts
       document.body.innerText,

@@ -1,3 +1,4 @@
+export { findAccounts, hostOf, type SeenAccount } from "./accounts";
 export type { CertificateOrder, DnsRecord, Orders, Progress, Reference, RevokeReason } from "./authorities/authority";
 export * from "./aws";
 export * from "./azure";

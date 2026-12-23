@@ -52,6 +52,27 @@ const asks: Record<Language, Sentence> = {
   },
 };
 
+const sessionEnds: Record<Language, Data> = {
+  en: {
+    stopped: "somebody stopped it",
+    time: "its time was over",
+    idle: "nobody used it",
+    full: "its recording was full",
+    rights: "the right to use it was taken away",
+    changed: "the account was changed",
+    failed: "it could not be recorded any more",
+  },
+  ar: {
+    stopped: "أوقفها أحدهم",
+    time: "انتهى وقتها",
+    idle: "لم يستعملها أحد",
+    full: "امتلأ تسجيلها",
+    rights: "سُحب حق استعمالها",
+    changed: "تغيّر الحساب",
+    failed: "تعذّر الاستمرار في تسجيلها",
+  },
+};
+
 export const words: Record<Language, Words> = {
   en: {
     notices: {
@@ -73,6 +94,13 @@ export const words: Record<Language, Words> = {
       "leaks-found": ({ name, project, count: n }) =>
         n === "1" ? `A secret leaked into ${name} (${project})` : `${n} secrets leaked into ${name} (${project})`,
       "repository-failed": ({ name, project }) => `The repository ${name} in ${project} cannot be read any more`,
+      "account-failed": ({ name, project }) => `Nobody can sign in at ${name} in ${project} any more`,
+      "account-unchanged": ({ name, project }) =>
+        `Somebody has seen the credential of ${name} in ${project}, and it could not be changed`,
+      "accounts-found": ({ name, project, count: n }) =>
+        n === "1"
+          ? `One new account was found at ${name} (${project})`
+          : `${n} new accounts were found at ${name} (${project})`,
       "payment-failed": ({ place }) => `The payment for ${place} did not work. Look at the card, or enter another one`,
       "plan-ended": ({ place }) => `${place} is on the free plan now, because it was not paid. Nothing was deleted`,
       "requests-over": ({ place, max }) => `${place} used more than the ${max} requests of its plan this month`,
@@ -120,6 +148,19 @@ export const words: Record<Language, Words> = {
       "repository.failed": ({ name, project, problem }) =>
         `The repository ${name} in ${project} cannot be read: ${problem}`,
       "repository.recovered": ({ name, project }) => `The repository ${name} in ${project} is read again`,
+      "session.started": ({ who, name, project }) => `${who} started a session with ${name} (${project})`,
+      "session.ended": ({ name, project, why }) =>
+        `A session with ${name} (${project}) ended${why === "closed" ? "" : `: ${sessionEnds.en[why!] ?? why}`}`,
+      "session.refused": ({ who, name, project, command }) =>
+        `${who} tried something at ${name} (${project}) that is not allowed there: ${command}`,
+      "account.failed": ({ name, project, problem }) => `Nobody can sign in at ${name} in ${project}: ${problem}`,
+      "account.recovered": ({ name, project }) => `One can sign in at ${name} in ${project} again`,
+      "account.unchanged": ({ name, project, problem }) =>
+        `The credential of ${name} in ${project} was not changed after a session: ${problem}`,
+      "accounts.found": ({ name, project, count: n }) =>
+        n === "1"
+          ? `One new account was found at ${name} (${project})`
+          : `${n} new accounts were found at ${name} (${project})`,
       "webhook.test": ({ project }) => `This is a test. Events of ${project} arrive here`,
     },
     statuses: {
@@ -161,6 +202,11 @@ export const words: Record<Language, Words> = {
       "leaks-found": ({ name, project, count: n }) =>
         n === "1" ? `تسرّب سر إلى ${x(name)} (${x(project)})` : `أسرار تسرّبت إلى ${x(name)} (${x(project)}): ${n}`,
       "repository-failed": ({ name, project }) => `لم نعد نستطيع قراءة المستودع ${x(name)} في ${x(project)}`,
+      "account-failed": ({ name, project }) => `لم يعد أحد يستطيع الدخول إلى ${x(name)} في ${x(project)}`,
+      "account-unchanged": ({ name, project }) =>
+        `رأى أحدهم بيانات الدخول إلى ${x(name)} في ${x(project)}، ولم نستطع تغييرها`,
+      "accounts-found": ({ name, project, count: n }) =>
+        n === "1" ? `وُجد حساب جديد في ${x(name)} (${x(project)})` : `حسابات جديدة في ${x(name)} (${x(project)}): ${n}`,
       "payment-failed": ({ place }) => `لم تنجح دفعة ${x(place)}. راجع البطاقة أو أدخل غيرها`,
       "plan-ended": ({ place }) => `${x(place)} الآن على الخطة المجانية لأنها لم تُدفع. لم يُحذف شيء`,
       "requests-over": ({ place, max }) => `استعملت ${x(place)} أكثر من ${x(max)} طلب في خطتها هذا الشهر`,
@@ -207,6 +253,18 @@ export const words: Record<Language, Words> = {
       "repository.failed": ({ name, project, problem }) =>
         `لا يمكن قراءة المستودع ${x(name)} في ${x(project)}: ${x(problem)}`,
       "repository.recovered": ({ name, project }) => `عادت قراءة المستودع ${x(name)} في ${x(project)}`,
+      "session.started": ({ who, name, project }) => `بدأ ${x(who)} جلسة مع ${x(name)} (${x(project)})`,
+      "session.ended": ({ name, project, why }) =>
+        `انتهت جلسة مع ${x(name)} (${x(project)})${why === "closed" ? "" : `: ${sessionEnds.ar[why!] ?? x(why)}`}`,
+      "session.refused": ({ who, name, project, command }) =>
+        `حاول ${x(who)} في ${x(name)} (${x(project)}) شيئًا غير مسموح هناك: ${x(command)}`,
+      "account.failed": ({ name, project, problem }) =>
+        `لا أحد يستطيع الدخول إلى ${x(name)} في ${x(project)}: ${x(problem)}`,
+      "account.recovered": ({ name, project }) => `عاد الدخول إلى ${x(name)} في ${x(project)} ممكنًا`,
+      "account.unchanged": ({ name, project, problem }) =>
+        `لم تتغير بيانات الدخول إلى ${x(name)} في ${x(project)} بعد جلسة: ${x(problem)}`,
+      "accounts.found": ({ name, project, count: n }) =>
+        n === "1" ? `وُجد حساب جديد في ${x(name)} (${x(project)})` : `حسابات جديدة في ${x(name)} (${x(project)}): ${n}`,
       "webhook.test": ({ project }) => `هذه تجربة. أحداث ${x(project)} تصل إلى هنا`,
     },
     statuses: {

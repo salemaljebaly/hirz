@@ -1,7 +1,8 @@
 import { isSecret } from "@hirz/contracts";
 import type { z } from "zod";
 
-type Kind = "text" | "lines" | "number" | "toggle" | "choice" | "list" | "certificates" | "headers" | "claims";
+type Kind =
+  "text" | "lines" | "number" | "toggle" | "choice" | "list" | "certificates" | "headers" | "claims" | "source";
 export type SettingsField = {
   name: string;
   kind: Kind;
@@ -11,6 +12,8 @@ export type SettingsField = {
   needed: boolean;
   usual: unknown;
   choices: string[];
+  /** A name may stand here as it is, and not only a secret that holds it. */
+  free: boolean;
   /** The other service knows what there is to choose from. */
   picked: boolean;
 };
@@ -21,6 +24,7 @@ type Inner = {
   element?: z.ZodType;
   valueType?: z.ZodType;
   entries?: Record<string, string>;
+  options?: z.ZodType[];
 };
 const core = (type: z.ZodType): z.ZodType => {
   const { innerType } = type.def as unknown as Inner;
@@ -31,12 +35,16 @@ const marked = (type: z.ZodType, mark: string): boolean => {
   const { innerType } = type.def as unknown as Inner;
   return !!innerType && marked(innerType, mark);
 };
+/** Where a value comes from is a union of the ways to say it, which are objects. */
+const waysOf = (type: z.ZodType): z.ZodType[] =>
+  ((core(type).def as unknown as Inner).options ?? []).flatMap((one) => [one, ...waysOf(one)]);
 function kindOf(type: z.ZodType): Kind {
   const inner = core(type);
   const def = inner.def as unknown as Inner;
   if (def.type === "boolean") return "toggle";
   if (def.type === "number") return "number";
   if (def.type === "enum") return "choice";
+  if (def.type === "union" && waysOf(type).some((one) => core(one).def.type === "object")) return "source";
   if (def.type === "array") return marked(def.element!, "x-lines") ? "certificates" : "list";
   if (def.type === "record")
     return (core(def.valueType!).def as unknown as Inner).type === "array" ? "claims" : "headers";
@@ -59,6 +67,7 @@ export function fieldsOf(type: z.ZodType): SettingsField[] {
       usual: empty.data,
       choices: Object.values((core(field).def as unknown as Inner).entries ?? {}),
       picked: marked(field, "x-picked"),
+      free: waysOf(field).some((one) => core(one).def.type === "string"),
     };
   });
 }
@@ -73,6 +82,7 @@ function toText({ kind }: SettingsField, value: unknown): string | boolean {
   if (kind === "list" || kind === "certificates") return (value as string[]).join("\n");
   if (kind === "claims") return pairs(value as object, (list) => (list as string[]).join(", "), " = ");
   if (kind === "headers") return pairs(value as object, String, ": ");
+  if (kind === "source") return JSON.stringify(value);
   return String(value);
 }
 export const toDraft = (fields: SettingsField[], settings: Record<string, unknown> = {}): Draft =>
@@ -95,6 +105,7 @@ export function toSettings(fields: SettingsField[], draft: Draft): Record<string
     const text = given?.trim();
     if (!text) return;
     if (kind === "number") return Number(text);
+    if (kind === "source") return JSON.parse(text);
     if (kind === "list") return lines(text);
     if (kind === "certificates") return text.match(/-----BEGIN [\s\S]*?-----END [^-]+-----/g) ?? [text];
     if (kind === "headers") return Object.fromEntries(lines(text).map((line) => split(line, ":")));

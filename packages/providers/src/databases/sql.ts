@@ -37,6 +37,8 @@ export function fromDriver(
   hide: string[] = [],
 ): ProviderError {
   if (error instanceof ProviderError) return error;
+  // SQL Server says several things at once. The first one is why.
+  if (error instanceof AggregateError && error.errors.length) return fromDriver(title, error.errors[0], denied, hide);
   const { name = "" } = error as Error;
   // A refusal of our own, such as an address inside a private network.
   if (name === "Refusal") throw error;

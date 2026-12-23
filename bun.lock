@@ -18,6 +18,7 @@
         "@hirz/permissions": "workspace:*",
         "@hirz/providers": "workspace:*",
         "@hirz/scan": "workspace:*",
+        "@hirz/screen": "workspace:*",
         "@hirz/sdk": "workspace:*",
         "@hirz/tunnel": "workspace:*",
         "@modelcontextprotocol/client": "2.6.0",
@@ -53,6 +54,7 @@
         "@hirz/permissions": "workspace:*",
         "@hirz/providers": "workspace:*",
         "@hirz/scan": "workspace:*",
+        "@hirz/screen": "workspace:*",
         "@hirz/tunnel": "workspace:*",
         "@modelcontextprotocol/server": "2.6.0",
         "@node-saml/node-saml": "5.2.0",
@@ -124,6 +126,8 @@
         "@tailwindcss/postcss": "4.3.5",
         "@tanstack/react-query": "5.108.9",
         "@tanstack/react-virtual": "3.15.4",
+        "@xterm/addon-fit": "0.11.0",
+        "@xterm/xterm": "6.0.0",
         "better-auth": "1.7.31",
         "clsx": "2.1.1",
         "geist": "1.10.0",
@@ -164,6 +168,7 @@
         "@hirz/contracts": "workspace:*",
         "@hirz/tunnel": "workspace:*",
         "aws4fetch": "1.0.20",
+        "bson": "7.4.0",
         "ssh2": "2.0.0",
       },
       "devDependencies": {
@@ -288,6 +293,10 @@
     },
     "packages/scan": {
       "name": "@hirz/scan",
+      "version": "0.0.0",
+    },
+    "packages/screen": {
+      "name": "@hirz/screen",
       "version": "0.0.0",
     },
     "packages/sdk": {
@@ -526,6 +535,8 @@
     "@hirz/providers": ["@hirz/providers@workspace:packages/providers"],
 
     "@hirz/scan": ["@hirz/scan@workspace:packages/scan"],
+
+    "@hirz/screen": ["@hirz/screen@workspace:packages/screen"],
 
     "@hirz/sdk": ["@hirz/sdk@workspace:packages/sdk"],
 
@@ -914,6 +925,10 @@
     "@xmldom/is-dom-node": ["@xmldom/is-dom-node@1.0.1", "", {}, "sha512-CJDxIgE5I0FH+ttq/Fxy6nRpxP70+e2O048EPe85J2use3XKdatVM7dDVvFNjQudd9B49NPoZ+8PG49zj4Er8Q=="],
 
     "@xmldom/xmldom": ["@xmldom/xmldom@0.9.12", "", {}, "sha512-5AXjrcMClTryPe9LgZrygpB1lj7s0S9E0+W+AHaVKAVyHanafK86iPSvG5xHVSp/jC+VH1UXu0TAEmY279xH7A=="],
+
+    "@xterm/addon-fit": ["@xterm/addon-fit@0.11.0", "", {}, "sha512-jYcgT6xtVYhnhgxh3QgYDnnNMYTcf8ElbxxFzX0IZo+vabQqSPAjC3c1wJrKB5E19VwQei89QCiZZP86DCPF7g=="],
+
+    "@xterm/xterm": ["@xterm/xterm@6.0.0", "", {}, "sha512-TQwDdQGtwwDt+2cgKDLn0IRaSxYu1tSUjgKarSDkUM0ZNiSRXFpjxEsvc/Zgc5kq5omJ+V0a8/kIM2WD3sMOYg=="],
 
     "abort-controller": ["abort-controller@3.0.0", "", { "dependencies": { "event-target-shim": "^5.0.0" } }, "sha512-h8lQ8tacZYnR3vNQTgibj+tODHI5/+l06Au2Pcriv/Gmet0eaj4TwWH41sO9wnHDiQsEj19q0drzdWdeAHtweg=="],
 

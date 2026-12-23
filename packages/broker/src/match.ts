@@ -7,6 +7,8 @@ export function hostFits(pattern: string, { host, port, tls }: At): boolean {
   if (tls !== undefined && tls === plain) return false;
   const [name = "", own = plain ? "80" : "443"] = pattern.replace("http://", "").split(":");
   if (Number(own) !== port) return false;
+  // Two stars are any number of parts. Only the accounts of clouds need that, whose hosts are named after everything.
+  if (name.startsWith("**.")) return host.endsWith(name.slice(2)) && host.length > name.length - 2;
   if (!name.startsWith("*.")) return name === host;
   const rest = name.slice(1);
   return host.endsWith(rest) && host.length > rest.length && !host.slice(0, -rest.length).includes(".");

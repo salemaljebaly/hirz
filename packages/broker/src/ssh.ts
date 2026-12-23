@@ -1,20 +1,23 @@
-import type { Duplex } from "node:stream";
+import { type Duplex, PassThrough } from "node:stream";
 import type { OpenService } from "@hirz/contracts";
 import {
   type AuthContext,
   type Channel,
   Client,
+  type ClientChannel,
   type PseudoTtyOptions,
   Server,
   type ServerChannel,
   type Session,
+  utils,
 } from "ssh2";
 import { covering } from "./cover";
 import type { Live, Work } from "./proxy";
+import { type Track, witness } from "./watch";
 import { type Far, reach } from "./wire";
 
 /** The connection to the real server, which has to prove itself with the one key that is written down here. */
-async function signIn(proxy: Work, to: Far): Promise<Client> {
+export async function signIn(proxy: Pick<Work, "address">, to: Far): Promise<Client> {
   const sock = await reach(proxy, to);
   const [, wanted = ""] = (to.hostKey ?? "").split(" ");
   const client = new Client();
@@ -45,11 +48,13 @@ async function signIn(proxy: Work, to: Far): Promise<Client> {
  */
 export async function ssh(
   proxy: Work,
-  live: Live,
-  service: OpenService,
+  live: Pick<Live, "hold">,
+  service: { socket: Far | null } & Pick<OpenService, "hide">,
   near: Duplex,
   hostKey: string,
   may: (what: string) => Promise<void>,
+  /** Writes down what one command or terminal says and hears. */
+  track?: () => Promise<Track>,
 ) {
   const to = service.socket!;
   const server = new Server({ hostKeys: [hostKey] });
@@ -80,12 +85,15 @@ export async function ssh(
     const serve = (session: Session, ready: Promise<Client>) => {
       let terminal: PseudoTtyOptions | undefined;
       let open: Channel | undefined;
+      let note: Track | undefined;
+      const size = (columns: number, rows: number) => note?.("size", `${columns}x${rows}`);
       session.on("pty", (accept, _, info) => {
         terminal = info as unknown as PseudoTtyOptions;
         accept?.();
       });
       session.on("window-change", (accept, _, { rows, cols, height, width }) => {
         open?.setWindow(rows, cols, height, width);
+        size(cols, rows);
         accept?.();
       });
       session.on("signal", (accept, _, { name }) => {
@@ -99,7 +107,13 @@ export async function ssh(
       ) => {
         const mine = accept();
         try {
-          await may(what);
+          note = await track?.();
+          if (terminal) size(terminal.cols ?? 80, terminal.rows ?? 24);
+          note?.("command", what);
+          await may(what).catch((error) => {
+            note?.("refused", error.message);
+            throw error;
+          });
           const client = await ready;
           const theirs = await new Promise<Channel>((done, fail) =>
             begin(client, (error, channel) => (error ? fail(error) : done(channel))),
@@ -107,11 +121,13 @@ export async function ssh(
           open = theirs;
           mine.on("error", () => theirs.close());
           theirs.on("error", () => mine.close());
-          mine.pipe(theirs);
-          theirs.pipe(covering(service.hide)).pipe(mine, { end: false });
-          theirs.stderr.pipe(covering(service.hide)).pipe(mine.stderr, { end: false });
+          const seen = (kind: "in" | "out" | "error") => (note ? witness(note, kind) : new PassThrough());
+          mine.pipe(seen("in")).pipe(theirs);
+          theirs.pipe(covering(service.hide)).pipe(seen("out")).pipe(mine, { end: false });
+          theirs.stderr.pipe(covering(service.hide)).pipe(seen("error")).pipe(mine.stderr, { end: false });
           let ended: (() => void) | undefined;
           theirs.on("exit", (code: number | null, signal?: string, dumped?: boolean, text?: string) => {
+            note?.("answer", code === null ? (signal ?? "TERM") : String(code));
             ended = () => (code === null ? mine.exit(signal ?? "TERM", dumped, text) : mine.exit(code));
           });
           theirs.on("close", () =>
@@ -141,4 +157,38 @@ export async function ssh(
     // It takes any stream for a connection that has just come in.
     server.injectSocket(near as never);
   });
+}
+
+/** What a server of ours says it is. */
+export const newHostKey = () => utils.generateKeyPairSync("ed25519").private;
+export type Size = { columns: number; rows: number };
+/** A shell with a terminal of this size. */
+export const shellAt = (client: Client, { columns, rows }: Size) =>
+  new Promise<ClientChannel>((done, fail) =>
+    client.shell({ term: "xterm-256color", cols: columns, rows }, (error, channel) =>
+      error ? fail(error) : done(channel),
+    ),
+  );
+/** Runs one command, and waits for its end. `most` is how many bytes of its words are kept. */
+export async function runAt(client: Client, command: string, most: number, hear: (part: Buffer) => unknown) {
+  const channel = await new Promise<ClientChannel>((done, fail) =>
+    client.exec(command, (error, made) => (error ? fail(error) : done(made))),
+  );
+  const parts: Buffer[] = [];
+  let size = 0;
+  let code: number | null = null;
+  const listen = (part: Buffer) => {
+    hear(part);
+    if (size < most) parts.push(part.subarray(0, most - size));
+    size += part.length;
+  };
+  channel.on("data", listen);
+  channel.stderr.on("data", listen);
+  channel.on("exit", (ended: number | null) => {
+    code = ended;
+  });
+  // Nobody types here, so a program that waits for somebody ends.
+  channel.end();
+  await new Promise((done) => channel.once("close", done));
+  return { output: Buffer.concat(parts).toString(), code, more: size > most };
 }

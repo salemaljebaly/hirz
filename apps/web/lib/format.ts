@@ -30,6 +30,8 @@ export function useNumbers() {
       const step = Math.min(3, Math.floor(Math.log(Math.max(1, bytes)) / Math.log(1024)));
       return format.number(bytes / 1024 ** step, {
         style: "unit",
+        // The short form of a byte knows no plural.
+        unitDisplay: step ? "short" : "long",
         unit: (["byte", "kilobyte", "megabyte", "gigabyte"] as const)[step]!,
         maximumFractionDigits: 1,
         numberingSystem: "latn",

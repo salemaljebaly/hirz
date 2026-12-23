@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { Alert } from "./alert";
 
 const tones = {
   neutral: "bg-sunken text-muted",
@@ -112,23 +113,21 @@ export const Skeleton = ({ className }: { className?: string }) => (
   <div aria-hidden className={cn("animate-pulse rounded-md bg-hover", className)} />
 );
 
-export const Notice = ({
-  tone = "info",
-  children,
-  action,
-}: {
-  tone?: Tone;
-  children: ReactNode;
-  action?: ReactNode;
-}) => (
-  <div
-    role={tone === "bad" ? "alert" : "status"}
-    className={cn("flex flex-wrap items-center justify-between gap-3 rounded-lg px-4 py-3", tones[tone])}
-  >
-    <div>{children}</div>
-    {action}
-  </div>
-);
+export function Notice({ tone = "info", children, action }: { tone?: Tone; children: ReactNode; action?: ReactNode }) {
+  const className = cn("flex flex-wrap items-center justify-between gap-3 rounded-lg px-4 py-3", tones[tone]);
+  const inside = (
+    <>
+      <div>{children}</div>
+      {action}
+    </>
+  );
+  if (tone === "bad") return <Alert className={className}>{inside}</Alert>;
+  return (
+    <div role="status" className={className}>
+      {inside}
+    </div>
+  );
+}
 
 /** Names, tokens and commands read left to right, also inside Arabic. */
 export const Code = ({ children, className }: { children: ReactNode; className?: string }) => (

@@ -34,7 +34,7 @@ COPY . .
 # The parts of ssh2 in C only make it faster, and it goes on without them. No
 # `--splitting`: it changes the order in which modules start.
 FROM source AS server-build
-RUN bun build apps/api/src/server.ts apps/api/src/worker.ts apps/api/src/administrators.ts apps/api/src/cluster-keys.ts apps/api/src/machine.ts --external cpu-features --external '*.node' --target bun --minify-syntax --sourcemap=linked --outdir /out/server \
+RUN bun build apps/api/src/server.ts apps/api/src/worker.ts apps/api/src/administrators.ts apps/api/src/cluster-keys.ts apps/api/src/machine.ts apps/api/src/screen.ts --external cpu-features --external '*.node' --target bun --minify-syntax --sourcemap=linked --outdir /out/server \
   && cp -r packages/db/migrations /out/migrations
 
 FROM source AS web-build

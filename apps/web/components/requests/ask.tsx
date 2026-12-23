@@ -14,19 +14,29 @@ const wishes = {
   read: ["secrets.list", "secrets.read"],
   write: ["secrets.list", "secrets.read", "secrets.write"],
   all: ["secrets.list", "secrets.read", "secrets.write", "secrets.delete"],
+  sessions: ["sessions.start"],
 } as const;
 const spans = { hour: 1, workday: 8, day: 24, week: 168, month: 720 };
 
 /** Asks for rights that end by themselves. */
-export function AskForAccess({ project: given, onClose }: { project?: string; onClose: () => void }) {
+export function AskForAccess({
+  project: given,
+  first,
+  onClose,
+}: {
+  project?: string;
+  /** What somebody came here for. */
+  first?: { environment: string; path: string; wish: keyof typeof wishes };
+  onClose: () => void;
+}) {
   const t = useTranslations("requests");
   const common = useTranslations("common");
   const router = useRouter();
   const { data: projects } = useApi(contract.projects.list, {}, { enabled: !given });
   const [slug, setSlug] = useState(given ?? null);
   const { data: project } = useApi(contract.projects.get, { project: slug ?? "" }, { enabled: !!slug });
-  const [environment, setEnvironment] = useState<string | null>(null);
-  const [wish, setWish] = useState<keyof typeof wishes>("read");
+  const [environment, setEnvironment] = useState<string | null>(first?.environment ?? null);
+  const [wish, setWish] = useState<keyof typeof wishes>(first?.wish ?? "read");
   const [span, setSpan] = useState<keyof typeof spans>("workday");
   const ask = useChange(contract.requests.ask, {
     onDone: (answer) => {
@@ -103,10 +113,10 @@ export function AskForAccess({ project: given, onClose }: { project?: string; on
         <Field label={t("why")}>
           <Textarea name="reason" required minLength={3} maxLength={500} />
         </Field>
-        <Advanced>
+        <Advanced used={!!first && first.path !== "/"}>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={t("folder")} hint={t("folderHint")}>
-              <Input name="path" defaultValue="/" dir="ltr" className="font-mono text-[13px]" />
+              <Input name="path" defaultValue={first?.path ?? "/"} dir="ltr" className="font-mono text-[13px]" />
             </Field>
             <Field label={t("ticket")} hint={t("ticketHint")} optional={common("optional")}>
               <Input name="ticket" maxLength={60} dir="ltr" />

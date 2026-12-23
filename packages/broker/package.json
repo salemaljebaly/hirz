@@ -13,6 +13,7 @@
     "@hirz/contracts": "workspace:*",
     "@hirz/tunnel": "workspace:*",
     "aws4fetch": "1.0.20",
+    "bson": "7.4.0",
     "ssh2": "2.0.0"
   },
   "devDependencies": {

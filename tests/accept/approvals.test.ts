@@ -225,6 +225,11 @@ test("no route, import, CLI command or agent writes to a protected path without 
     // A repository is only read, and a finding changes no secret. The secret itself has its rules.
     ...["add", "look", "remove"].map((name) => `repositories.${name}`),
     ...["close", "reopen"].map((name) => `leaks.${name}`),
+    // A session uses a secret and changes none. Which rotation may change one afterwards has its own rules.
+    ...["create", "update", "check", "delete"].map((name) => `accounts.${name}`),
+    ...["create", "update", "delete"].map((name) => `accountTemplates.${name}`),
+    ...["start", "run", "credential", "end"].map((name) => `accountSessions.${name}`),
+    ...["create", "run", "delete"].map((name) => `accountSearches.${name}`),
     ...[
       "encrypt",
       "decrypt",

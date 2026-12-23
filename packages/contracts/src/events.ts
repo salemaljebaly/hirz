@@ -18,6 +18,14 @@ const delivery = {
 };
 const repository = { id, name: z.string().describe("Of the repository.") };
 /** Everything that is reported, with exactly what is said about it. What is not here is never sent, and no value is here. */
+const account = { id, name: z.string(), kind: z.string(), environment: slug, path: z.string() };
+const session = {
+  id,
+  name: z.string().describe("Of the account."),
+  kind: z.string(),
+  environment: slug,
+  path: z.string(),
+};
 export const eventData = {
   "secrets.changed": z.object({
     environment: slug,
@@ -91,6 +99,23 @@ export const eventData = {
   }),
   "repository.failed": z.object({ ...repository, problem: z.string() }),
   "repository.recovered": z.object(repository),
+  "session.started": z.object({ ...session, reason: z.string().nullable() }),
+  "session.ended": z.object({
+    ...session,
+    why: z.string().describe("closed, stopped, time, idle, full, rights, changed or failed."),
+    commands: z.number(),
+    refused: z.number(),
+  }),
+  "session.refused": z.object({ ...session, command: z.string().describe("The first 200 characters.") }),
+  "account.failed": z.object({ ...account, problem: z.string() }),
+  "account.recovered": z.object(account),
+  "account.unchanged": z.object({ ...account, session: id, problem: z.string() }),
+  "accounts.found": z.object({
+    ...{ id, name: z.string().describe("Of the search.") },
+    names: z.array(z.string()).describe("The first twenty."),
+    count: z.number(),
+    strong: z.number().describe("How many of them can do more than others."),
+  }),
   "webhook.test": z.object({ webhook: z.string() }),
 } satisfies Record<string, z.ZodType>;
 export type EventKind = keyof typeof eventData;
@@ -283,6 +308,9 @@ export const noticeKinds = [
   "delivery-failed",
   "leaks-found",
   "repository-failed",
+  "account-failed",
+  "account-unchanged",
+  "accounts-found",
   "payment-failed",
   "plan-ended",
   "requests-over",

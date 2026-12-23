@@ -1,10 +1,13 @@
-import { connect, type Socket } from "node:net";
+import { connect, isIP, type Socket } from "node:net";
 import type { Duplex } from "node:stream";
-import { connect as connectTls, rootCertificates } from "node:tls";
+import { type ConnectionOptions, connect as connectTls, rootCertificates, type TLSSocket } from "node:tls";
 import type { OpenService } from "@hirz/contracts";
 import type { Work } from "./proxy";
 
-export type Far = NonNullable<OpenService["socket"]>;
+export type Far = NonNullable<OpenService["socket"]> & {
+  /** Whoever answers is believed. The connection is encrypted all the same. */
+  trust?: boolean;
+};
 
 /** Reads pieces of an exact size out of a stream, and gives the stream back afterwards with whatever is left. */
 export class Pieces {
@@ -55,9 +58,9 @@ export class Pieces {
   }
 }
 
-export async function reach(proxy: Work, { host, port }: Far): Promise<Socket> {
-  const address = await proxy.address({ host, port });
-  const socket = connect({ host: address, port, noDelay: true });
+export async function reach(proxy: Pick<Work, "address">, { host, port }: Far): Promise<Socket> {
+  const at = await proxy.address({ host, port });
+  const socket = connect({ ...at, noDelay: true });
   await new Promise<void>((done, fail) => {
     const timer = setTimeout(() => {
       socket.destroy();
@@ -81,9 +84,20 @@ export function trusted({ options: { trust = [] } }: Work, own: string | null): 
   return trust.length ? [...rootCertificates, ...trust] : undefined;
 }
 /** The same connection, encrypted from here on. */
-export async function encrypt(proxy: Work, socket: Socket, { host, ca }: Far): Promise<Socket> {
+export async function encrypt(
+  proxy: Work,
+  socket: Duplex,
+  { host, ca, trust }: Far,
+  more: Pick<ConnectionOptions, "maxVersion"> = {},
+): Promise<TLSSocket> {
   const authorities = trusted(proxy, ca);
-  const own = connectTls({ socket, servername: host, ...(authorities && { ca: authorities }) });
+  const own = connectTls({
+    ...{ ...more, socket: socket as Socket, host },
+    // A name, and never an address.
+    ...(!isIP(host) && { servername: host }),
+    rejectUnauthorized: !trust,
+    ...(authorities && { ca: authorities }),
+  });
   await new Promise<void>((done, fail) => {
     own.once("secureConnect", done);
     own.once("error", (error) => fail(new Error(`${host} cannot be trusted: ${error.message}`)));

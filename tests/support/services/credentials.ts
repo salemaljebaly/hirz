@@ -1099,6 +1099,8 @@ export const credentialServices = {
         (name = "", slot = "") => void Object.assign(users.get(name)!, { [slot]: null }),
       ],
       [/^SELECT CURRENT_USER/, () => rows(["ME"], [["BOSS"]])],
+      [/^select 1$/, () => rows(["1"], [["1"]])],
+      [/^select (name) from orders$/, () => rows(["NAME"], [["a table"], ["a chair"], [null]])],
       [/^SHOW (USERS|ROLES|WAREHOUSES)$/, (what) => rows(["name"], [[what === "USERS" ? "SHOP" : "READER"]])],
     ];
     const run = (text: string) => {
@@ -1107,6 +1109,19 @@ export const credentialServices = {
         if (found) return work(...found.slice(1)) ?? rows(["status"], [["done"]]);
       }
       return json({ message: `Unknown statement: ${text}` }, 422);
+    };
+    /** Somebody with a key pair says who they are, with which key, and signs it. */
+    const signed = (proof: string) => {
+      const [head = "", claims = "", signature = ""] = proof.split(".");
+      if (!signature) return false;
+      const { iss, sub, exp } = JSON.parse(Buffer.from(claims, "base64url").toString());
+      const user = users.get(sub.split(".")[1]);
+      const known = [user?.RSA_PUBLIC_KEY, user?.RSA_PUBLIC_KEY_2].find(
+        (key) => iss === `${sub}.${print(key ?? null)}`,
+      );
+      if (!known || sub !== `ACME-MAIN_EU.${user?.name}` || exp * 1000 < Date.now()) return false;
+      const key = createPublicKey({ key: Buffer.from(known, "base64"), format: "der", type: "spki" });
+      return verify("sha256", Buffer.from(`${head}.${claims}`), key, Buffer.from(signature, "base64url"));
     };
     const mine = () =>
       [...users.values()]
@@ -1120,7 +1135,7 @@ export const credentialServices = {
       routes: {
         "acme-main-eu.snowflakecomputing.com": answers(
           { "POST /api/v2/statements": ({ body }) => run(body.statement) },
-          { allowed: (request) => bearerOf(request) === token },
+          { allowed: (request) => bearerOf(request) === token || signed(bearerOf(request)) },
         ),
       },
       works({ username, user, privateKey }) {

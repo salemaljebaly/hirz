@@ -1,5 +1,5 @@
 import type { AgentServiceKind, Body, contract, OpenService, OpenSession, Source } from "@hirz/contracts";
-import { agentBundleServices, agentBundles, agentServices, agentSessions, leases, type Transaction } from "@hirz/db";
+import { agentBundleServices, agentBundles, agentServices, agentSessions, type Transaction } from "@hirz/db";
 import { ProviderError } from "@hirz/providers";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { standing } from "../../core/access";
@@ -7,18 +7,14 @@ import { asSystem } from "../../core/as-system";
 import { record } from "../../core/audit";
 import type { Actor, Context, Services } from "../../core/context";
 import { Refusal } from "../../core/errors";
-import { patient } from "../connections";
-import { hiddenOf, issueLease } from "../dynamic/engine";
+import { heldFor } from "../dynamic/held";
 import { environmentOf } from "../secrets/places";
 import { isMember, type SessionRow } from "./sessions";
-import { dynamicNamed, readerFor, type ServiceRow, type Settings, settingsOf } from "./sources";
+import { readerFor, type ServiceRow, type Settings, settingsOf } from "./sources";
 
 type Ask = NonNullable<Body<typeof contract.agentServices.create>["ask"]>;
 type Hook = NonNullable<Body<typeof contract.agentServices.create>["hook"]>;
-/** Credentials that were made for one session, by the name of the dynamic secret. */
-type Held = Record<string, { lease: string; from: number; until: number; fields: Record<string, string> }>;
 const over = () => new Refusal("not_signed_in", "This session has ended.");
-const place = (id: string) => ({ "agent-session": id });
 
 /** A session is an agent of its person or machine, so whatever is done for it is written down like that. */
 export const actorOf = ({ token, id, name }: SessionRow, holder: string): Actor => ({
@@ -151,7 +147,14 @@ export async function openSession(
         ),
       )
       .orderBy(asc(agentServices.name));
-    const held = await heldFor(agent, session);
+    const mine = eq(agentSessions.id, session.id);
+    const held = await heldFor(agent, {
+      place: { "agent-session": session.id },
+      until: session.expiresAt,
+      read: async () =>
+        (await tx.select({ held: agentSessions.held }).from(agentSessions).where(mine).for("update"))[0]?.held,
+      keep: (sealed) => tx.update(agentSessions).set({ held: sealed }).where(mine),
+    });
     const all: OpenService[] = [];
     for (const { row } of rows) all.push(await openOne(agent, row, held));
     await held.keep();
@@ -231,63 +234,5 @@ async function openOne(ctx: Context, row: ServiceRow, held: Awaited<ReturnType<t
     ...{ id: row.id, name: row.name, kind, problem, ...found },
     ask: ask && { methods: ask.methods, paths: ask.paths, tools: ask.tools },
     hook: hook && { ...hook, key },
-  };
-}
-
-/**
- * Each session has credentials of its own from dynamic secrets. They are kept
- * sealed with it, so every proxy that serves it uses the same ones, and they
- * end with it. The row is locked, so two proxies do not make two.
- */
-async function heldFor(ctx: Context, session: SessionRow) {
-  const { tx, services, org } = ctx;
-  const [row] = await tx
-    .select({ held: agentSessions.held })
-    .from(agentSessions)
-    .where(eq(agentSessions.id, session.id))
-    .for("update");
-  const { keys } = services;
-  const now: Held = row?.held
-    ? JSON.parse((await keys.openFor(tx, org.id, row.held, place(session.id))).toString())
-    : {};
-  let changed = false;
-  const good = async (name: string) => {
-    const one = now[name];
-    if (!one || Date.now() > one.until - (one.until - one.from) / 3) return;
-    const [lease] = await tx.select({ state: leases.state }).from(leases).where(eq(leases.id, one.lease));
-    return lease?.state === "active" ? one : undefined;
-  };
-  return {
-    async part(name: string, part: string, reads: string[]) {
-      let one = await good(name);
-      if (!one) {
-        const { row: from, environment } = await dynamicNamed(ctx, name);
-        if (!reads.includes(`${environment}${from.path}`))
-          throw new Refusal("not_allowed", `${name} is somewhere else now. Somebody has to save the service again.`);
-        await patient(tx);
-        const left = Math.ceil((session.expiresAt.getTime() - Date.now()) / 1000);
-        const hidden = await hiddenOf(services, tx, from);
-        const made = await issueLease(
-          ctx,
-          { ...from, environment, hidden },
-          Math.min(from.longest, Math.max(60, left)),
-        );
-        one = {
-          ...{ lease: made.row.id, from: Date.now(), until: made.row.expiresAt.getTime() },
-          fields: Object.fromEntries(Object.entries(made.fields).map(([key, value]) => [key, String(value)])),
-        };
-        now[name] = one;
-        changed = true;
-      }
-      const value = one.fields[part];
-      if (value === undefined)
-        throw new Refusal("not_found", `${name} has no ${part}. It has ${Object.keys(one.fields).join(", ")}.`);
-      return value;
-    },
-    async keep() {
-      if (!changed) return;
-      const held = await keys.sealFor(tx, org.id, JSON.stringify(now), place(session.id));
-      await tx.update(agentSessions).set({ held }).where(eq(agentSessions.id, session.id));
-    },
   };
 }

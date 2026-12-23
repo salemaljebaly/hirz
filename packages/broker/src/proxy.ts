@@ -10,6 +10,7 @@ import { desk, tokenAmong } from "./desk";
 import { type Place, pass } from "./http";
 import { isUnnamed, letThrough, serviceNamed, servicesAt } from "./match";
 import { talk } from "./talk";
+import type { Requests } from "./watch";
 
 type Broker = typeof contract.broker;
 type Without<T> = T extends unknown ? Omit<T, "proof"> : never;
@@ -34,7 +35,8 @@ export type Options = {
   authority: Authority;
   /** What it proves itself with where agents use SSH. */
   sshKey: string;
-  port: number;
+  /** Without one nobody can call it, and it gets its connections from `take`. */
+  port?: number;
   hostname?: string;
   /** Where it may go. Without rules everywhere but its own machine and the places where clouds give out credentials. */
   rules?: ReturnType<typeof readRule>[];
@@ -46,6 +48,12 @@ export type Options = {
   patience?: number;
   /** How names are looked up, for tests. */
   find?: Lookup;
+  /** Another way to every place, such as through a gateway. The rules above do not count then. */
+  reach?(host: string, port: number): Promise<{ host: string; port: number }>;
+  /** Writes down everything that passes. */
+  watch?: Requests;
+  /** It is nothing but a door to this one service, for whoever comes with `take`. */
+  only?: { token: string; service: string };
   log(text: string, problem?: boolean): void;
 };
 /** After so many seconds what a session may do is read again, so a changed secret is used. */
@@ -104,7 +112,7 @@ export type Work = {
   log(live: Live, entry: Omit<Entry, "session" | "at">): void;
   stale(live: Live): void;
   /** `unnamed` when nobody wrote this place down. Then it has to be on the internet, or whoever runs the proxy allows it. */
-  address(place: { host: string; port: number }, unnamed?: boolean): Promise<string>;
+  address(place: { host: string; port: number }, unnamed?: boolean): Promise<{ host: string; port: number }>;
   decide(live: Live, question: Omit<Question, "token">): ReturnType<Source["ask"]>;
 };
 /**
@@ -225,11 +233,14 @@ export function startProxy(options: Options) {
     },
     async address(place, unnamed) {
       const { rules = [], extra = [], find } = options;
+      if (options.reach) return options.reach(place.host, place.port);
       const own = extra.length ? await allowed(extra, place, find).catch(() => undefined) : undefined;
-      if (own) return own;
-      return allowed(unnamed && !rules.length ? [internet] : rules, place, find).catch((error) => {
+      const { port } = place;
+      if (own) return { host: own, port };
+      const host = await allowed(unnamed && !rules.length ? [internet] : rules, place, find).catch((error) => {
         throw new Error(String(error.message).replace("The gateway", "The proxy"));
       });
+      return { host, port };
     },
     async decide(live, question) {
       const until = Date.now() + 45_000;
@@ -267,7 +278,15 @@ export function startProxy(options: Options) {
     request.url = own ? own + rest.replace(/^\//, "") : rest.startsWith("/") ? rest : `/${rest}`;
     await pass(self, live, at, request, answer).catch(() => answer.destroy());
   }
+  /** Every request is for the one service, and nobody has to say who they are. */
+  async function single(request: IncomingMessage, answer: ServerResponse | Duplex, say: Say) {
+    const { token, service } = options.only!;
+    const live = await welcome(token, say);
+    const at = live && placeOf(serviceNamed(live.session, service)!);
+    if (at) await pass(self, live, at, request, answer).catch(() => answer.destroy());
+  }
   const outer = createServer(async (request, answer) => {
+    if (options.only) return single(request, answer, (status, text) => answer.writeHead(status).end(text));
     if (request.url?.startsWith("/s/"))
       return straight(request, answer, (status, text) => answer.writeHead(status).end(text));
     if (request.url?.startsWith("/"))
@@ -301,7 +320,8 @@ export function startProxy(options: Options) {
     socket.on("error", () => socket.destroy());
     const say: Say = (status, text) =>
       socket.end(`HTTP/1.1 ${status} Refused\r\ncontent-length: ${Buffer.byteLength(text)}\r\n\r\n${text}`);
-    if (request.url?.startsWith("/s/")) void straight(request, socket, say);
+    if (options.only) void single(request, socket, say);
+    else if (request.url?.startsWith("/s/")) void straight(request, socket, say);
     else say(400, "Use CONNECT.\n");
   });
   outer.on("connect", async (request: IncomingMessage, socket: Socket, head: Buffer) => {
@@ -362,8 +382,7 @@ export function startProxy(options: Options) {
     try {
       const { connect } = await import("node:net");
       const other = connect({
-        host: await self.address(at, isUnnamed(live.session, at)),
-        port: at.port,
+        ...(await self.address(at, isUnnamed(live.session, at))),
         noDelay: true,
       });
       await new Promise<void>((done, fail) => {
@@ -386,6 +405,7 @@ export function startProxy(options: Options) {
 
   const ready = new Promise<number>((done, fail) => {
     outer.once("error", fail);
+    if (options.port === undefined) return done(0);
     outer.listen(options.port, options.hostname ?? "0.0.0.0", () => {
       done((outer.address() as { port: number }).port);
       source.hello({ fingerprint: authority.fingerprint }).catch(() => {});
@@ -395,12 +415,14 @@ export function startProxy(options: Options) {
     /** The port it listens on. */
     ready,
     sessions: () => lives.size,
+    /** A connection that came some other way. */
+    take: (stream: Duplex) => void outer.emit("connection", stream),
     async stop() {
       stopped = true;
       for (const clear of timers) clear();
       for (const live of [...lives.values()]) finish(live);
       outer.closeAllConnections();
-      await new Promise((done) => outer.close(done));
+      if (options.port !== undefined) await new Promise((done) => outer.close(done));
       await send();
     },
   });

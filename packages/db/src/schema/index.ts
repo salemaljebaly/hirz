@@ -1,4 +1,5 @@
 export * from "./access";
+export * from "./accounts";
 export * from "./agents";
 export * from "./billing";
 export * from "./certificates";

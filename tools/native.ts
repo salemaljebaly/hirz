@@ -1,6 +1,6 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { $ } from "bun";
 
 /**
@@ -9,6 +9,7 @@ import { $ } from "bun";
  * the linker, and rustup the library of Rust.
  *
  *     bun tools/native.ts [linux-x64 | windows-x64 | all …]
+ *     bun tools/native.ts screen [--check]
  */
 const root = resolve(import.meta.dir, "..");
 const pkcs11 = (file: string) => ({ "hirz-pkcs11": file });
@@ -40,17 +41,21 @@ function timeless(file: string): Buffer {
   return bytes;
 }
 
+/** Where the sources lay would otherwise be written into what is built. */
+function nameless(flags: string[]) {
+  const places = { [join(root, "native")]: "hirz", [process.env.CARGO_HOME ?? join(homedir(), ".cargo")]: "cargo" };
+  const nowhere = Object.entries(places).map(([from, to]) => `--remap-path-prefix=${from}=${to}`);
+  return { ...process.env, CARGO_ENCODED_RUSTFLAGS: [...flags, ...nowhere].join("\x1f") };
+}
+
 export async function buildNative(target: NativeTarget, { here = false } = {}): Promise<string[]> {
   const [triple, crates] = targets[target];
   const names = Object.keys(crates).flatMap((name) => ["-p", name]);
   // A library for musl has to use the one of the system that loads it.
   const musl = triple.endsWith("musl") ? ["-C", "target-feature=-crt-static"] : [];
-  // Where the sources lay would otherwise be written into the module.
-  const places = { [join(root, "native")]: "hirz", [process.env.CARGO_HOME ?? join(homedir(), ".cargo")]: "cargo" };
-  const nowhere = Object.entries(places).map(([from, to]) => `--remap-path-prefix=${from}=${to}`);
   // On a Mac the linker writes down where the module and its parts lay, also when all of that is taken off later.
   const mac = triple.endsWith("darwin") ? ["-Clink-arg=-Wl,-install_name,@rpath/hirz", "-Clink-arg=-Wl,-S"] : [];
-  const env = { ...process.env, CARGO_ENCODED_RUSTFLAGS: [...musl, ...mac, ...nowhere].join("\x1f") };
+  const env = nameless([...musl, ...mac]);
   const args = ["--release", "--locked", ...names];
   if (here) await $`cargo build ${args} --target ${triple}`.cwd(join(root, "native")).env(env).quiet();
   else {
@@ -67,8 +72,56 @@ export async function buildNative(target: NativeTarget, { here = false } = {}): 
   });
 }
 
+/** Speaks RDP. It is WebAssembly, so one file is for every machine, and it lies among the sources. */
+export async function buildScreen(): Promise<Buffer> {
+  const triple = "wasm32-wasip1";
+  const folder = join(root, "native");
+  await $`rustup target add ${triple}`.cwd(folder).quiet();
+  await $`cargo build --release --locked -p hirz-screen --target ${triple}`.cwd(folder).env(nameless([])).quiet();
+  return readFileSync(join(folder, "target", triple, "release/hirz_screen.wasm"));
+}
+type Crate = { name: string; version: string; license: string | null; manifest_path: string };
+/** The module lies among our sources, so the licences of everything in it lie beside it. */
+async function screenNotices(): Promise<string> {
+  const folder = join(root, "native");
+  const tree = await $`cargo tree -p hirz-screen --target wasm32-wasip1 -e normal --prefix none --locked`
+    .cwd(folder)
+    .quiet()
+    .text();
+  const inside = new Set(tree.split("\n").map((line) => line.split(" ").slice(0, 2).join(" ")));
+  const { packages } = await $`cargo metadata --format-version 1 --locked`.cwd(folder).quiet().json();
+  const texts = new Map<string, string[]>();
+  for (const { name, version, license, manifest_path } of packages as Crate[]) {
+    if (!inside.has(`${name} v${version}`) || manifest_path.startsWith(folder)) continue;
+    const place = dirname(manifest_path);
+    const files = readdirSync(place).filter((file) => /^(licen[cs]e|copying|notice|unlicense)/i.test(file));
+    const found = files.map((file) => join(place, file)).filter((file) => statSync(file).isFile());
+    const own = found.map((file) => readFileSync(file, "utf8").replaceAll("\r\n", "\n").trim());
+    for (const text of own.length ? own : [`Its package says only: ${license}`])
+      texts.set(text, [...(texts.get(text) ?? []), `${name} ${version} (${license})`]);
+  }
+  const parts = [...texts].map(([text, names]) => `${names.toSorted().join("\n")}\n\n${text}\n`).toSorted();
+  return ["What screen.wasm is made of, and the licences of it.\n", ...parts].join(`\n${"=".repeat(80)}\n\n`);
+}
+
+const screenFolder = join(root, "packages/screen");
+async function screen(check: boolean) {
+  const made = { "screen.wasm": await buildScreen(), "NOTICES.txt": Buffer.from(await screenNotices()) };
+  for (const [name, bytes] of Object.entries(made)) {
+    const file = join(screenFolder, name);
+    if (!check) writeFileSync(file, bytes);
+    else if (!bytes.equals(readFileSync(file)))
+      throw new Error(`packages/screen/${name} is not what native/screen makes. Run \`bun tools/native.ts screen\`.`);
+  }
+  return screenFolder;
+}
+
 if (import.meta.main) {
   const [first, ...rest] = process.argv.slice(2);
+  if (first === "screen") {
+    console.info(await screen(rest.includes("--check")));
+    process.exit();
+  }
   const wanted = first === "all" ? nativeTargets : first ? [first, ...rest] : [];
   const files: string[] = [];
   // One after the other, because each of them already uses every processor.

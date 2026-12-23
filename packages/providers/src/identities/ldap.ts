@@ -1,10 +1,10 @@
 import { connect } from "node:net";
 import { connect as connectSecurely } from "node:tls";
 import type { ConnectionSettings } from "@hirz/contracts";
-import { Attribute, Change, Client, ResultCodeError } from "ldapts";
+import { Attribute, Change, Client, EqualityFilter, ResultCodeError } from "ldapts";
 import { issuing, rotating } from "../credentials";
 import { fromDriver, type Reach } from "../databases/sql";
-import type { Fetch } from "../http";
+import { type Fetch, ProviderError } from "../http";
 
 const title = "LDAP";
 export function ldapConnection(settings: ConnectionSettings<"ldap">, _send: Fetch, reach: Reach) {
@@ -27,6 +27,9 @@ export function ldapConnection(settings: ConnectionSettings<"ldap">, _send: Fetc
       await client.bind(dn, password);
       return await work(client);
     } catch (error) {
+      // ERROR_GEN_FAILURE, which would help nobody.
+      if (!secure && error instanceof ResultCodeError && error.message.includes("0000001F"))
+        throw new ProviderError(title, 400, "tls", "Active Directory takes a password only over ldaps://.");
       throw fromDriver(title, error, (code) => code === "49", [password, settings.password]);
     } finally {
       await client.unbind().catch(() => undefined);
@@ -59,7 +62,18 @@ const setPassword = (client: Client, dn: string, password: string) => {
   const body = piece(0x30, Buffer.concat([piece(0x80, Buffer.from(dn)), piece(0x82, Buffer.from(password))]));
   return client.exop("1.3.6.1.4.1.4203.1.11.1", body);
 };
-const write = (
+/** In Active Directory somebody may also be named the way they sign in, such as app@corp.example.com. */
+async function entryOf(client: Client, name: string) {
+  if (name.includes("=")) return name;
+  const top = await client.search("", { scope: "base", attributes: ["defaultNamingContext"] });
+  const { searchEntries } = await client.search(String(top.searchEntries[0]?.defaultNamingContext), {
+    filter: new EqualityFilter({ attribute: "userPrincipalName", value: name }),
+    attributes: ["dn"],
+  });
+  if (searchEntries.length === 1) return searchEntries[0]!.dn;
+  throw new ProviderError(title, 404, "not_found", `${title} knows nobody who signs in as ${name}.`);
+}
+const write = async (
   client: Client,
   type: "openldap" | "active-directory",
   dn: string,
@@ -68,7 +82,7 @@ const write = (
   type === "openldap"
     ? setPassword(client, dn, password)
     : client.modify(
-        dn,
+        await entryOf(client, dn),
         new Change({
           operation: "replace",
           modification: new Attribute({ type: "unicodePwd", values: [unicode(password)] }),

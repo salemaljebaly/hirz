@@ -110,3 +110,5 @@ async function systemImage(name: string) {
 export const clientsImage = () => systemImage("clients");
 /** Programs that sign software: jarsigner, osslsigncode, GnuPG, rpm, and Wine for the module of Windows. */
 export const signersImage = () => systemImage("signers");
+/** Machines of an office: a domain of Windows, a server with SSH and a desktop. */
+export const officeImage = () => systemImage("office");

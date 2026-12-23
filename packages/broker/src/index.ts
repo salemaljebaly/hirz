@@ -1,7 +1,14 @@
 export { Authority, type Kept } from "./authority";
-export { Cover } from "./cover";
+export type { Judge } from "./commands";
+export { Cover, covering, coverText } from "./cover";
 export { door, type Way } from "./doors";
 export { type Identity, identityIn, newIdentity } from "./identity";
+export { describedText } from "./mongodb";
 export { inside, type Options, type Source, startProxy } from "./proxy";
+export { type CommandRules, type CommandShape, refusal } from "./rules";
 export { fromServer } from "./server";
+export { newHostKey, runAt, type Size, shellAt, signIn as signInAtServer, ssh } from "./ssh";
 export { bundleOf, mcpConfig, type SetUp, sshConfig, surroundings } from "./surroundings";
+export { carry, isCarried } from "./talk";
+export { type Local, type Requests, type Track, type Watch, witness } from "./watch";
+export type { Far } from "./wire";

@@ -52,3 +52,11 @@ LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR
 OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 ```
+
+## IronRDP and what it needs
+
+`packages/screen/screen.wasm` is made from `native/screen` and holds
+[IronRDP](https://github.com/Devolutions/IronRDP) by Devolutions, under the MIT
+or the Apache licence, and the packages that it uses.
+[packages/screen/NOTICES.txt](packages/screen/NOTICES.txt) names each of them
+with its licence.

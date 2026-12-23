@@ -11,3 +11,4 @@ down, and what would make us change our minds.
 | [Keys that others encrypt with](keys.md)                       | 2026-12-23 |
 | [Certificates](certificates.md)                                | 2026-12-23 |
 | [Signing with the tools that people have](signing.md)          | 2026-12-23 |
+| [Sessions go through the server](sessions.md)                  | 2026-12-23 |

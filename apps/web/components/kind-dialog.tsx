@@ -13,7 +13,7 @@ export function KindDialog<K extends string>({
   onClose,
   children,
 }: {
-  kinds: Record<K, { title: string; connection: readonly string[] }>;
+  kinds: Record<K, { title: string; connection?: readonly string[] }>;
   current?: { kind: K; name: string } | null;
   titles: { new: string; choose: string; find: string; one: (title: string) => string; text: ReactNode };
   onClose: () => void;
@@ -28,7 +28,13 @@ export function KindDialog<K extends string>({
       (Object.keys(kinds) as K[])
         .map((key) => {
           const { title, connection } = kinds[key];
-          const hint = !connection.length ? t("needsNothing") : has(connection) ? t("connected") : undefined;
+          const hint = !connection
+            ? undefined
+            : !connection.length
+              ? t("needsNothing")
+              : has(connection)
+                ? t("connected")
+                : undefined;
           return { key, title, ...(hint && { hint }) };
         })
         .sort((a, b) => Number("hint" in b) - Number("hint" in a) || a.title.localeCompare(b.title)),

@@ -1,8 +1,8 @@
 import { type AgentServiceKind, agentServiceKinds, Source } from "@hirz/contracts";
-import { type agentServices, dynamicSecrets, environments } from "@hirz/db";
-import { and, eq } from "drizzle-orm";
+import type { agentServices } from "@hirz/db";
 import type { Context } from "../../core/context";
-import { notFound, Refusal } from "../../core/errors";
+import { Refusal } from "../../core/errors";
+import { dynamicNamed } from "../dynamic/held";
 import { environmentOf } from "../secrets/places";
 import { folderName, Reader, watched } from "../secrets/read";
 
@@ -22,16 +22,6 @@ export const nameOf = (source: Source) =>
   "secret" in source
     ? `${folderName(source)}${source.path === "/" ? "" : "/"}${source.secret}`
     : `${source.dynamic}.${source.part}`;
-
-export async function dynamicNamed(ctx: Context, name: string) {
-  const [found] = await ctx.tx
-    .select({ row: dynamicSecrets, environment: environments.slug })
-    .from(dynamicSecrets)
-    .innerJoin(environments, eq(environments.id, dynamicSecrets.environmentId))
-    .where(and(eq(dynamicSecrets.projectId, ctx.project.row.id), eq(dynamicSecrets.name, name)));
-  if (!found) throw notFound(`The dynamic secret ${name}`);
-  return found;
-}
 
 /**
  * Whoever sets a service up lets agents use its credentials, and could send
@@ -60,16 +50,13 @@ export async function needSources(ctx: Context, settings: unknown): Promise<stri
   return [...reads];
 }
 /** Values for a session, from the folders that were allowed when the service was set up. */
-export function readerFor(ctx: Context, reads: string[]) {
+export function readerFor(ctx: Context, reads: string[], { personal = true } = {}) {
   return new Reader(
     watched(ctx, (from, _, action) => {
       if (action === "secrets.read" && !reads.includes(from))
-        throw new Refusal(
-          "not_allowed",
-          `It would now use a value from ${from}. Somebody has to save the service again.`,
-        );
+        throw new Refusal("not_allowed", `It would now use a value from ${from}. Somebody has to save this again.`);
     }),
     // The person whose agent it is may have a value of their own there.
-    { personal: true, check: true },
+    { personal, check: true },
   );
 }

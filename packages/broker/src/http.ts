@@ -6,7 +6,9 @@ import {
   type ServerResponse,
 } from "node:http";
 import { request as tlsRequest } from "node:https";
+import { isIP } from "node:net";
 import { type Duplex, pipeline, type Readable } from "node:stream";
+import { type ConnectionOptions, checkServerIdentity } from "node:tls";
 import { createBrotliDecompress, createGunzip, createInflate, createZstdDecompress } from "node:zlib";
 import type { OpenService } from "@hirz/contracts";
 import { AwsV4Signer } from "aws4fetch";
@@ -15,6 +17,7 @@ import { type Asked, isAbout, isOdd, isUnnamed, letThrough, pathFits, servicesAt
 import { answerFor, type Call, onlyTools, readCalls, toolsOf } from "./mcp";
 import { approved, askHook, No, type Outcome } from "./permit";
 import type { Live, Work } from "./proxy";
+import { type Watch, witness } from "./watch";
 import { trusted } from "./wire";
 
 /** Bodies that have to be looked at are kept in memory, so there is an end to them. */
@@ -101,7 +104,10 @@ export async function pass(
     const inMcp = service?.kind === "mcp" && calls?.some(({ id }) => id !== undefined);
     const body = inMcp
       ? answerFor(calls!, error.message)
-      : JSON.stringify({ error: error.code, message: error.message, service: service?.name ?? null });
+      : JSON.stringify({
+          ...{ error: error.code, message: error.message, service: service?.name ?? null },
+          ...proxy.options.watch?.says?.(error.status, error.message),
+        });
     const headers: OutgoingHttpHeaders = {
       "content-type": "application/json",
       "content-length": Buffer.byteLength(body),
@@ -113,13 +119,26 @@ export async function pass(
     const lines = Object.entries(headers).map(([name, value]) => `${name}: ${value}`);
     answer.end(`HTTP/1.1 ${error.status} Refused\r\n${lines.join("\r\n")}\r\n\r\n${body}`);
   };
+  let watch: Watch | undefined;
   try {
+    const { watch: book } = proxy.options;
+    if (book) {
+      if (book.reads && !upgrade) wanted.body = await bodyOf(request);
+      const begun = await book.begin({ method: wanted.method, url: described(at, wanted), body: wanted.body });
+      watch = begun;
+      const no = begun.judge(begun.command);
+      if (no) throw new No(403, "command_refused", no);
+      const local = upgrade
+        ? undefined
+        : await book.answer?.(at, path, async () => wanted.body ?? (await bodyOf(request)));
+      if (local) return void (answer as ServerResponse).writeHead(local.status, local.headers).end(local.body);
+    }
     const all = servicesAt(live.session, at);
     service = all.find(({ kind, http }) => kind !== "mcp" || pathFits(http!.paths, path)) ?? all[0];
     if (!service) {
       if (!letThrough(live.session, at))
         throw new No(403, "not_in_bundle", `This agent may not reach ${at.host}. No service of its bundle covers it.`);
-      return await send(proxy, live, at, wanted, request, answer, undefined, log);
+      return await send(proxy, live, at, wanted, request, answer, undefined, log, request, undefined, watch);
     }
     const rules = service.http!;
     if (service.problem)
@@ -147,7 +166,7 @@ export async function pass(
     // Behind a web socket the tools would be out of sight, and so nobody could refuse one.
     if (upgrade && service.kind === "mcp")
       throw new No(400, "body_unclear", "An MCP server is spoken to with requests here, and not through a web socket.");
-    if (looks && !upgrade) wanted.body = await bodyOf(request);
+    if (looks && !upgrade) wanted.body ??= await bodyOf(request);
     if (service.kind === "mcp") {
       const read = readCalls(wanted.body?.toString() ?? "");
       if (!read) throw new No(400, "body_unclear", "This is no message of MCP that can be read.");
@@ -171,10 +190,11 @@ export async function pass(
     const acts = service.kind !== "mcp" || asked.tools.length > 0;
     if (service.ask && acts && isAbout(service.ask, asked)) await askPerson(proxy, live, service, at, wanted, asked);
     const ready = await withCredential(service, at, wanted);
-    await send(proxy, live, at, ready, request, answer, service, log, wanted.body ? undefined : request, calls);
+    await send(proxy, live, at, ready, request, answer, service, log, wanted.body ? undefined : request, calls, watch);
   } catch (error) {
     if (error instanceof No) return refuse(error);
     if (live.ended) return void answer.destroy();
+    watch?.track("error", (error as Error).message);
     proxy.options.log(`${at.host}: ${(error as Error).message}`, true);
     refuse(new No(502, "unreachable", `${at.host} cannot be reached: ${(error as Error).message}`, "failed"));
   }
@@ -290,10 +310,11 @@ async function send(
   log: Log,
   body: Readable | undefined = request,
   calls?: Call[],
+  watch?: Watch,
 ): Promise<void> {
   const upgrade = !("writeHead" in answer);
   const hide = service?.hide ?? [];
-  const address = await proxy.address(at, !service && isUnnamed(live.session, at));
+  const real = await proxy.address(at, !service && isUnnamed(live.session, at));
   const headers: Record<string, string | string[]> = { Host: request.headers.host ?? at.host };
   const usual = at.port === (at.tls ? 443 : 80);
   // The place that was asked for counts, and not what the request calls it.
@@ -316,9 +337,15 @@ async function send(
   // Without a word about its length the other side could take a body for the next request.
   else if (request.headers["transfer-encoding"]) headers["Transfer-Encoding"] = "chunked";
   if (upgrade) Object.assign(headers, { Connection: "Upgrade", Upgrade: request.headers.upgrade ?? "websocket" });
-  const options: RequestOptions & { servername?: string } = {
-    ...{ host: address, port: at.port, method: wanted.method, path: wanted.path + wanted.query, headers },
-    ...(at.tls && { servername: at.host, ca: trusted(proxy, service?.http?.ca ?? null) }),
+  const options: ConnectionOptions & RequestOptions = {
+    ...{ ...real, method: wanted.method, path: wanted.path + wanted.query, headers },
+    ...(at.tls && {
+      // A name, and never an address. Behind a gateway the connection goes to another one than the certificate is for.
+      ...(isIP(at.host)
+        ? { checkServerIdentity: (_, cert) => checkServerIdentity(at.host, cert) }
+        : { servername: at.host }),
+      ca: trusted(proxy, service?.http?.ca ?? null),
+    }),
   };
   const out = (at.tls ? tlsRequest : plainRequest)(options);
   const cover = coverText(hide);
@@ -343,15 +370,18 @@ async function send(
       log("allowed", response.statusCode ?? 101);
       const lines = pairsOf(response.rawHeaders).map(([name, value]) => `${name}: ${cover(value)}`);
       answer.write(`HTTP/1.1 101 Switching Protocols\r\n${lines.join("\r\n")}\r\n\r\n`);
+      watch?.track("answer", String(response.statusCode));
       const back = covering(hide);
       if (head.length) back.write(head);
+      const seen = (kind: "in" | "out") => (watch ? [witness(watch.track, kind)] : []);
       // The frames of a web socket have the same length after the stars.
-      pipeline(socket, back, answer as Duplex, () => end());
-      pipeline(answer as Duplex, socket, () => end());
+      pipeline([socket, back, ...seen("out"), answer as Duplex], () => end());
+      pipeline([answer as Duplex, ...seen("in"), socket], () => end());
     });
     out.once("response", (response) => {
       const status = response.statusCode ?? 502;
       log("allowed", status);
+      watch?.track("answer", String(status));
       if (status === 401 && service) proxy.stale(live);
       const packed = String(response.headers["content-encoding"] ?? "").toLowerCase();
       const packs = hide.length || calls ? packed.split(/[\s,]+/).filter((name) => name && name !== "identity") : [];
@@ -377,6 +407,7 @@ async function send(
         ...unpacks.map((make) => make()),
         ...(narrows ? [onlyTools(service!.http!.tools, events)] : []),
         ...(hide.length ? [covering(hide)] : []),
+        ...(watch ? [witness(watch.track, "out")] : []),
       ];
       if (upgrade) {
         const lines = [...pairs, ["connection", "close"]].map(([name, value]) => `${name}: ${value}`);
@@ -393,8 +424,12 @@ async function send(
         end();
       });
     });
-    if (wanted.body) out.end(wanted.body);
-    else if (upgrade) out.end();
+    if (wanted.body) {
+      // The credential may be in what goes there by now, so it is covered here too.
+      watch?.track("in", cover(wanted.body.toString("latin1")));
+      out.end(wanted.body);
+    } else if (upgrade) out.end();
+    else if (body && watch) body.pipe(witness(watch.track, "in")).pipe(out);
     else if (body) body.pipe(out);
     else out.end();
   });

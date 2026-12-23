@@ -6,6 +6,7 @@ import { agent } from "./commands/agent";
 import { insideSession, proxy, sessions, start, stop, withBundle } from "./commands/agents";
 import { call } from "./commands/call";
 import { cert } from "./commands/certificates";
+import { connect } from "./commands/connect";
 import { cosign, isCosign } from "./commands/cosign";
 import { gateway, relay } from "./commands/gateway";
 import { key } from "./commands/keys";
@@ -32,6 +33,7 @@ export const commands: Command[] = [
   remove,
   run,
   lease,
+  connect,
   key,
   cert,
   sign,

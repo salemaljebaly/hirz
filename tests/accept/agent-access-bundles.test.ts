@@ -130,7 +130,7 @@ test("whoever sets a service up has to be allowed to read its credential", async
   const { token } = await start("way");
   const answer = await curl(token, `${url}/v1/x`);
   expect(answer.status).toBe(503);
-  expect(answer.json.message).toContain("save the service again");
+  expect(answer.json.message).toContain("save this again");
   expect(answer.body).not.toContain(secret);
   expect(api.seen.length).toBe(before);
 });

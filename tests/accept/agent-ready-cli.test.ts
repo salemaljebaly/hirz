@@ -53,6 +53,7 @@ const uses: Record<string, string[]> = {
   with: ["with", "helper", "--", process.execPath, "-e", "console.log('{}')"],
   start: ["start", "helper", "--reveal"],
   sessions: ["sessions"],
+  connect: ["connect"],
   stop: ["stop", "--all"],
   key: ["key", "list"],
   cert: ["cert", "list"],

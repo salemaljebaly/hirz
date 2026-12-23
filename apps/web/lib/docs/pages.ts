@@ -10,7 +10,7 @@ export const pages = {
     "agents/other-machines",
     "agents/proxy",
   ],
-  keys: ["rotations", "dynamic-secrets", "keys", "signing", "kmip", "cluster-keys", "decoys", "gateways"],
+  keys: ["rotations", "dynamic-secrets", "keys", "signing", "kmip", "cluster-keys", "decoys", "accounts", "gateways"],
   certificates: ["certificates", "certificate-services", "certificate-places", "certificate-programs"],
   people: ["access", "single-sign-on", "audit"],
   run: ["self-hosting", "deploy/server", "deploy/clouds", "deploy/kubernetes", "releases", "migrate"],
