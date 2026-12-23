@@ -1,4 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import "reflect-metadata";
 import { passkey } from "@better-auth/passkey";
 import type { Settings } from "@hirz/config";
@@ -6,8 +6,8 @@ import { languages } from "@hirz/contracts";
 import { sha256 } from "@hirz/crypto";
 import { type Database, domains, patience, type Step } from "@hirz/db";
 import { type BetterAuthOptions, type BetterAuthPlugin, betterAuth } from "better-auth";
-import { APIError, createAuthEndpoint, createAuthMiddleware } from "better-auth/api";
-import { setSessionCookie } from "better-auth/cookies";
+import { APIError, createAuthEndpoint, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
+import { deleteSessionCookie, setSessionCookie } from "better-auth/cookies";
 import { getMigrations } from "better-auth/db/migration";
 import { twoFactor } from "better-auth/plugins";
 import { and, eq, isNotNull, sql } from "drizzle-orm";
@@ -62,7 +62,7 @@ const enter = {
     enter: createAuthEndpoint(
       {
         method: "POST",
-        body: z.object({ userId: z.string(), organizationId: z.string(), via: z.string() }),
+        body: z.object({ userId: z.string(), organizationId: z.string(), via: z.string(), home: z.string() }),
       },
       async (context) => {
         const { userId, ...more } = context.body;
@@ -107,6 +107,7 @@ function options(settings: Settings, pool: Pool, system: Database, send: SendMai
       minPasswordLength: 10,
       maxPasswordLength: 200,
       revokeSessionsOnPasswordReset: true,
+      onPasswordReset: ({ user }: { user: { id: string } }) => cameByMail(system, user.id, "10 years"),
       resetPasswordTokenExpiresIn: 30 * 60,
       requireEmailVerification: settings.HIRZ_CONFIRM_EMAIL,
       sendResetPassword: async ({ user, url }: { user: { email: string }; url: string }) => {
@@ -136,6 +137,8 @@ function options(settings: Settings, pool: Pool, system: Database, send: SendMai
         assuming: { type: "string", required: false, input: false },
         /** The connection somebody came in through, when it was not a password. */
         via: { type: "string", required: false, input: false },
+        /** The organisation that vouched for them then. */
+        home: { type: "string", required: false, input: false },
       },
     },
     rateLimit: {
@@ -229,6 +232,26 @@ function options(settings: Settings, pool: Pool, system: Database, send: SendMai
         // One account under attack from many addresses is slowed down as a whole.
         if (context.path === "/sign-in/email" || context.path === "/sign-up/email")
           await needSso(system, String(context.body?.email));
+        if (/^\/two-factor\/(send|verify)-otp$/.test(context.path)) {
+          const { createAuthCookie, internalAdapter, secret } = context.context;
+          const waiting = await context.getSignedCookie(createAuthCookie("two_factor").name, secret);
+          const who = waiting && (await internalAdapter.findVerificationValue(waiting));
+          if (who && (await onlyByMail(system, who.value)))
+            throw new APIError("FORBIDDEN", {
+              message: "You came in through your mailbox, so a code sent there proves nothing more.",
+              code: "MAIL_NOT_ENOUGH",
+            });
+        }
+        if (/^\/(passkey\/(generate-register|verify-registration)|link-social)/.test(context.path)) {
+          const found = await getSessionFromCtx(context);
+          const { home } = (found?.session ?? {}) as { home?: string };
+          // Otherwise an organisation could make itself a way in that lasts, past the second factor of this person.
+          if (home && (found!.user as { twoFactorEnabled?: boolean }).twoFactorEnabled)
+            throw new APIError("FORBIDDEN", {
+              message: "Sign in with your own password to add another way in.",
+              code: "PASSWORD_NEEDED",
+            });
+        }
         if (context.path === "/sign-in/email") {
           await limit(system, accountKey(context.body?.email), 10, 15 * 60).catch(asApiError);
         }
@@ -236,7 +259,16 @@ function options(settings: Settings, pool: Pool, system: Database, send: SendMai
       after: createAuthMiddleware(async (context) => {
         const { newSession } = context.context;
         if (!newSession) return;
+        const other = /^\/(callback\/|oauth2\/|sign-in\/social|verify-email)/.test(context.path);
+        if (other && (newSession.user as { twoFactorEnabled?: boolean }).twoFactorEnabled) {
+          // The library asks for the second factor after a password only. Another service, or a link in a mail, is no more than that.
+          await askSecondFactor(context, newSession);
+          await cameByMail(system, newSession.user.id, "10 minutes");
+          throw context.redirect(`${settings.HIRZ_URL}/second-factor`);
+        }
         if (context.path === "/sign-in/email") await clearLimit(system, accountKey(context.body?.email));
+        if (/^\/two-factor\/verify-(totp|backup-code)$/.test(context.path))
+          await clearLimit(system, mailKey(newSession.user.id));
         if (context.path === "/two-factor/verify-totp") {
           // A code is good for a minute and a half; seeing it once must not be enough to use it again.
           const first = await firstUse(system, newSession.user.id, String(context.body?.code));
@@ -250,6 +282,33 @@ function options(settings: Settings, pool: Pool, system: Database, send: SendMai
       }),
     },
   } satisfies Parameters<typeof betterAuth>[0];
+}
+
+const mailKey = (userId: string) => `mail-way/${userId}`;
+/** Until somebody shows their app or a recovery code, all we saw of them is their mailbox. A code sent there is no second factor. */
+const cameByMail = async (system: Database, userId: string, time: string) =>
+  void (await system.execute(sql`insert into rate_limits (key, count, resets_at) values (${mailKey(userId)}, 1, now() + ${time}::interval)
+    on conflict (key) do update set resets_at = greatest(rate_limits.resets_at, excluded.resets_at)`));
+const onlyByMail = async (system: Database, userId: string) =>
+  !!(await system.execute(sql`select 1 from rate_limits where key = ${mailKey(userId)} and resets_at > now()`))
+    .rowCount;
+
+type Ended = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0];
+/** Ends the session that was just made, and leaves what the page for the second factor needs, as after a password. */
+async function askSecondFactor(
+  context: Ended,
+  { session, user }: { session: { token: string }; user: { id: string } },
+) {
+  const { internalAdapter, createAuthCookie, secret } = context.context;
+  deleteSessionCookie(context, true);
+  await internalAdapter.deleteSession(session.token);
+  context.context.setNewSession(null);
+  const { name, attributes } = createAuthCookie("two_factor", { maxAge: 600 });
+  const identifier = `2fa-${randomBytes(20).toString("base64url")}`;
+  const expiresAt = new Date(Date.now() + 600_000);
+  await internalAdapter.createVerificationValue({ identifier, value: user.id, expiresAt });
+  await internalAdapter.createVerificationValue({ identifier: `2fa-attempts-${identifier}`, value: "0", expiresAt });
+  await context.setSignedCookie(name, identifier, secret, attributes);
 }
 
 const firstUse = async (system: Database, userId: string, code: string) => {

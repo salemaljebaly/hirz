@@ -49,14 +49,31 @@ export const sealHidden = async (
   hidden: Values,
 ) => (Object.keys(hidden).length ? await keys.sealFor(tx, orgId, JSON.stringify(hidden), place(id)) : null);
 
-/** Settings that say where a stored secret is sent. */
-const targets = ["url", "host", "issuer", "address", "site", "endpoint", "tenant"];
-/** A stored password was typed for one address. It is asked for again when the address changes. */
+/** Settings that say where a stored secret is sent, or how safely it gets there. */
+export const places = [
+  ...["url", "host", "hosts", "port", "srv", "brokers", "issuer", "address", "site", "endpoint", "domain"],
+  ...["tenant", "tenantId", "tenancy", "account", "region", "organization", "tokenUrl", "revocationUrl"],
+  ...["tls", "startTls", "ca", "hostKey", "mechanism"],
+];
+const samePlace = (a: Values, b: Values) =>
+  places.every((name) => JSON.stringify(a[name] ?? null) === JSON.stringify(b[name] ?? null));
+/** A secret goes only where it was typed for. Whoever sends it somewhere else has to know it. */
+export function needTyped(hidden: Values, next: Values, why: string) {
+  const fields = Object.keys(hidden).filter((name) => !(name in next));
+  if (fields.length) throw new Refusal("invalid_request", why, { fields });
+}
+/** Settings with the stored secrets that were not typed again, as long as they lead to the same place. */
 export function keepHidden(type: z.ZodType, before: Values, hidden: Values, next: Values): Values {
-  if (!targets.some((name) => name in next && name in before && next[name] !== before[name]))
-    return { ...hidden, ...next };
-  const missing = secretFields(type).filter((name) => name in hidden && !(name in next));
-  if (missing.length)
-    throw new Refusal("invalid_request", "The address changed, so type the password again.", { fields: missing });
-  return next;
+  // What is left out has its usual value, and that may be another place.
+  const full = (values: Values) => {
+    const result = type.safeParse({ ...hidden, ...values });
+    return result.success ? (result.data as Values) : values;
+  };
+  if (!samePlace(full(before), full(next))) needTyped(hidden, next, "The address changed, so type the password again.");
+  return { ...hidden, ...next };
+}
+/** Settings on top of shared ones. The shared secrets do not follow to a place of one's own. */
+export function needOwn(shared: Values, sharedHidden: Values, own: Values) {
+  if (!samePlace(shared, { ...shared, ...own }))
+    needTyped(sharedHidden, own, "The address is not the shared one, so type the password for it.");
 }

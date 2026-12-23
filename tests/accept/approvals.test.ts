@@ -206,6 +206,9 @@ test("no route, import, CLI command or agent writes to a protected path without 
     // Planting one has its own test in decoys. Deleting one takes away only what it planted itself.
     ...["create", "delete"].map((name) => `decoys.${name}`),
     ...["create", "update", "test", "renewKey", "replay", "delete"].map((name) => `webhooks.${name}`),
+    // They say what an agent may use. What it uses is in no secret of theirs.
+    ...["create", "update", "check", "delete"].map((name) => `agentServices.${name}`),
+    ...["skills", "bundles"].flatMap((group) => ["create", "update", "delete"].map((name) => `${group}.${name}`)),
   ];
   const unknown = [...server.api.entries.values()]
     .filter(

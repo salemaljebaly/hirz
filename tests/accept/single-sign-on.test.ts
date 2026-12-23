@@ -171,10 +171,16 @@ describe("OIDC", () => {
     // Typing the domain in is not proving it, and a domain has one owner.
     const { id: domain } = await thief.call(signIn.addDomain, { body: { domain: "corp.example" } });
     expect(await tryAs("rana@corp.example")).toBe(problem);
-    expect(await code(thief.call(signIn.verifyDomain, { domain }))).toBe("in_use");
+    expect(await code(thief.call(signIn.verifyDomain, { domain }))).toBe("not_allowed");
+    // Not even who could prove it takes it a second time.
+    const again = server.client();
+    await again.signIn(boss.person.email, boss.person.password);
+    await again.call(organizations.create, { body: { name: "Second" } });
+    const second = await again.call(signIn.addDomain, { body: { domain: "corp.example" } });
+    expect(await code(again.call(signIn.verifyDomain, { domain: second.id }))).toBe("in_use");
     const { id: other } = await thief.call(signIn.addDomain, { body: { domain: "unproven.invalid" } });
     expect(await code(thief.call(signIn.verifyDomain, { domain: other }))).toBe("not_allowed");
-  });
+  }, 30_000);
 
   test("an account that exists is joined when the domain is verified", async () => {
     const person = server.client();

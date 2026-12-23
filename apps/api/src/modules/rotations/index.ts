@@ -99,6 +99,12 @@ export function rotationsModule(api: Api) {
       const settings = readSettingsOf(type, body.settings);
       const names = namesOf(title, fields, body.names);
       const taken = await heldAmong(ctx.tx, folder.id, Object.values(names));
+      // It writes them from now on, so whoever sets it up has to be somebody who may.
+      for (const secret of Object.values(names)) {
+        const { tags = [] } = taken.find((one) => one.name === secret) ?? {};
+        const place = { environment: slug, path, name: secret, tags };
+        if (!ctx.project.can("secrets.write", place)) refuse("secrets.write", place);
+      }
       const [row] = await ctx.tx
         .insert(rotations)
         .values({
@@ -125,7 +131,11 @@ export function rotationsModule(api: Api) {
           ctx,
           environment,
           policy,
-          { message: `Rotation "${name}": ${title}, every ${days} days`, wishes: [], rotation: row!.id },
+          {
+            message: `Rotation "${name}": ${title} at "${connection.name}", every ${days} days`,
+            wishes: [],
+            rotation: row!.id,
+          },
           Object.values(names).map((name) => ({ path, name, kind: known.has(name) ? "update" : "create" })),
         );
         await ctx.tx.update(rotations).set({ requestId }).where(eq(rotations.id, row!.id));
@@ -138,7 +148,7 @@ export function rotationsModule(api: Api) {
       const { row, environment: slug } = await one(ctx, params.rotation, "rotations.manage");
       const connection = other ? await fitting(ctx, other, row.kind as RotationKind) : undefined;
       // Another server would write other values than those that somebody approved.
-      if (connection && !row.requestId) await needOpenPath(ctx, await environmentOf(ctx, slug), [row.path]);
+      if (connection) await needOpenPath(ctx, await environmentOf(ctx, slug), [row.path]);
       const next = { ...row, ...body };
       const planned = body.days !== undefined || body.at !== undefined;
       const late = paused === false && row.nextAt && row.nextAt < new Date();

@@ -492,6 +492,9 @@ export function approvalsModule(api: Api) {
         throw new Refusal("not_allowed", "It is not your turn to decide on this request.", { step });
       if (given.some((r) => r.reviewerId === viewer.id))
         throw new Refusal("not_allowed", "You have already decided. Another person has to do this step.");
+      // Where a policy names people, whoever wrote it answered for this. Otherwise whoever says yes gives it.
+      if (body.decision === "approve" && row.kind === "access" && !row.steps[step]!.approvers.length)
+        mayGive({ ...ctx, rules: ctx.project.rules }, (await contentOf<StoredAccess>(ctx, row)).rules, "project");
       await ctx.tx.insert(reviews).values({
         orgId: ctx.org.id,
         requestId: row.id,
@@ -571,10 +574,16 @@ async function changesOf(ctx: Context, row: Row, reveal: boolean) {
   for (const wish of wishes as Exclude<Wish, { kind: "put" }>[]) {
     if (!("name" in wish)) continue;
     const now = await nowAt(wish.path, wish.name);
-    const tags = [...(now?.secret.tags ?? []), ...(wish.kind === "write" ? (wish.tags ?? []) : [])];
+    // As it is now and as it would be: the wish must not open what is closed.
+    const places = [
+      { name: wish.name, tags: now?.secret.tags ?? [] },
+      ...(wish.kind === "write" ? [{ name: wish.newName ?? wish.name, tags: wish.tags ?? [] }] : []),
+    ];
     const readable =
       reveal &&
-      ctx.project.can("secrets.read", { environment: environment.slug, path: wish.path, name: wish.name, tags });
+      places.every((one) =>
+        ctx.project.can("secrets.read", { environment: environment.slug, path: wish.path, ...one }),
+      );
     items.push({
       path: wish.path,
       name: wish.name,

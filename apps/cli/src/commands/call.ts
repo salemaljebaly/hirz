@@ -7,6 +7,16 @@ const routes = Object.entries(contract as AnyContract).flatMap(([group, list]) =
   Object.entries(list).map(([name, route]) => ({ id: `${group}.${name}`, route: route as Route })),
 );
 
+/** Text where the route takes text. Anything else, such as a number or a list, is written as JSON. */
+function readField(type: z.ZodType, value: string): unknown {
+  if (type.safeParse(value).success) return value;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return value;
+  }
+}
+
 /** Everything the API can do, also what has no command of its own. */
 export const call = command({
   name: "call",
@@ -17,7 +27,12 @@ export const call = command({
     about: { type: "boolean", about: "Show the fields of the route" },
     get: { type: "string", about: "Print only this field of the answer, for scripts" },
   },
-  examples: ["hirz call", "hirz call projects.grant --about", `hirz call projects.create --body '{"name":"Shop"}'`],
+  examples: [
+    "hirz call",
+    "hirz call projects.grant --about",
+    "hirz call projects.create name=Shop",
+    `hirz call projects.create --body '{"name":"Shop"}'`,
+  ],
   async run({ out, call: send, link, env, options: common }, [id, ...fields], { body, about, get, reveal = false }) {
     if (!id)
       return out.print(
@@ -57,12 +72,15 @@ export const call = command({
     for (const name of params) if (defaults[name]) input[name] = defaults[name];
     if (route.query && "environment" in route.query && (common.environment ?? link?.environment))
       input.query.environment = (common.environment ?? link?.environment)!;
+    const inBody = route.body instanceof z.ZodObject ? (route.body.shape as Record<string, z.ZodType>) : {};
+    const given: Record<string, unknown> = {};
     for (const field of fields) {
       const at = field.indexOf("=");
       if (at < 1) throw usage(`${field} is not a field with a value, like limit=10.`);
       const [name, value] = [field.slice(0, at), field.slice(at + 1)];
       if (params.includes(name)) input[name] = value;
       else if (route.query && name in route.query) input.query[name] = value;
+      else if (name in inBody) given[name] = readField(inBody[name]!, value);
       else throw usage(`${id} has no field ${name}. \`hirz call ${id} --about\` shows them.`);
     }
     const missing = params.filter((name) => !input[name]);
@@ -75,6 +93,7 @@ export const call = command({
         throw usage("The body is not valid JSON.");
       }
     }
+    if (Object.keys(given).length) input.body = { ...(input.body as object | undefined), ...given };
     const answer = await (send as (route: Route, input: unknown) => Promise<unknown>)(route, input);
     if (answer instanceof Response) {
       for await (const part of answer.body ?? []) process.stdout.write(part);

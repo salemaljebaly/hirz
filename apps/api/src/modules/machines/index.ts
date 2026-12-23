@@ -28,7 +28,7 @@ import type { Actor, Context, Services } from "../../core/context";
 import { cutOffLeases } from "../../core/cut-off";
 import { done, notFound, Refusal } from "../../core/errors";
 import { mayGive, mayHandOver, organizationRole } from "../../core/give";
-import { keepHidden, openHidden, readSettingsOf, sealHidden, split } from "../../core/hidden";
+import { keepHidden, needOwn, openHidden, readSettingsOf, sealHidden, split } from "../../core/hidden";
 import { limit } from "../../core/limits";
 import { WrongProof, wrong } from "../../core/proofs";
 import { type Api, type OpenContext, open } from "../../core/server";
@@ -236,7 +236,7 @@ export function machinesModule(api: Api) {
       const template = await templateOf(ctx.tx, templateId);
       if (template && template.kind !== kind)
         throw new Refusal("invalid_request", "These settings are for another way.");
-      const shared = { ...template?.settings, ...(await openHidden(services, ctx.tx, ctx.org.id, template)) };
+      const sharedHidden = await openHidden(services, ctx.tx, ctx.org.id, template);
       const own = keepHidden(
         machineSettings[kind],
         old?.settings ?? {},
@@ -244,7 +244,8 @@ export function machinesModule(api: Api) {
         settings,
       );
       const { shown, hidden } = split(machineSettings[kind], own);
-      readSettingsOf(machineSettings[kind], { ...shared, ...shown, ...hidden });
+      if (template) needOwn(template.settings, sharedHidden, own);
+      readSettingsOf(machineSettings[kind], { ...template?.settings, ...sharedHidden, ...shown, ...hidden });
       const id = old?.id ?? Bun.randomUUIDv7();
       const values = { templateId, settings: shown, sealed: await seal(ctx, id, hidden), ...limits };
       const [method] = await ctx.tx
@@ -389,12 +390,11 @@ export function machinesModule(api: Api) {
         );
         const parts = split(machineSettings[old.kind], next);
         shown = parts.shown;
-        for (const { method } of users)
-          readSettingsOf(machineSettings[old.kind], {
-            ...next,
-            ...method.settings,
-            ...(await openHidden(services, ctx.tx, ctx.org.id, method)),
-          });
+        for (const { method } of users) {
+          const own = { ...method.settings, ...(await openHidden(services, ctx.tx, ctx.org.id, method)) };
+          needOwn(parts.shown, parts.hidden, own);
+          readSettingsOf(machineSettings[old.kind], { ...next, ...own });
+        }
         sealed = await seal(ctx, old.id, parts.hidden);
       }
       const [made] = await ctx.tx

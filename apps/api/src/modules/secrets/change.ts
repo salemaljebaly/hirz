@@ -3,6 +3,7 @@ import { matches } from "@hirz/permissions";
 import { and, eq, isNull } from "drizzle-orm";
 import type { Context } from "../../core/context";
 import { Refusal } from "../../core/errors";
+import { needNoGainBy } from "./gain";
 import { type Environment, folderAt } from "./places";
 import { type Applied, applyWishes, openContent, type Wish } from "./store";
 
@@ -27,6 +28,7 @@ export async function change(
   wishes: Wish[],
   message: string,
 ): Promise<Outcome> {
+  await needNoGainBy(ctx, environment, wishes);
   const shared = wishes.filter((w) => w.kind === "put" || !w.ownerId);
   const policy =
     shared.length && !ctx.actor.system

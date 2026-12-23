@@ -9,6 +9,7 @@ import {
   projects,
   projectTemplates,
   rotations,
+  secrets,
   type Transaction,
 } from "@hirz/db";
 import { projectActions, type Rule } from "@hirz/permissions";
@@ -22,6 +23,7 @@ import type { Api } from "../core/server";
 import { slugFor } from "../core/slug";
 import { needRoom } from "./billing/size";
 import { needOpenEnvironment, needOpenPath } from "./secrets/change";
+import { needNoGainIn } from "./secrets/gain";
 import { type Environment, environmentOf } from "./secrets/places";
 
 type Shown = AnswerInput<typeof contract.projects.create>;
@@ -125,6 +127,12 @@ export async function createProject(
   return showProject(row!, list);
 }
 
+const foldersOf = (ctx: Context, { id }: Environment) =>
+  ctx.tx
+    .select({ id: folders.id, path: folders.path })
+    .from(folders)
+    .where(and(eq(folders.environmentId, id), isNull(folders.deletedAt)));
+
 export function projectsModule(api: Api) {
   api.group("projects", contract.projects, {
     list: async (ctx, { query }) => {
@@ -202,24 +210,31 @@ export function projectsModule(api: Api) {
     updateEnvironment: async (ctx, { params, body }) => {
       const row = await environmentOf(ctx, params.environment);
       // A new slug would step out of the policies that name the old one.
-      if (body.slug && body.slug !== row.slug) await needOpenEnvironment(ctx, row);
+      if (body.slug && body.slug !== row.slug) {
+        await needOpenEnvironment(ctx, row);
+        const slug = body.slug;
+        await needNoGainIn(ctx, row, await foldersOf(ctx, row), (path) => ({ environment: slug, path }));
+      }
       const [next] = await ctx.tx.update(environments).set(body).where(eq(environments.id, row.id)).returning();
       ctx.note({ target: row.slug, ...body });
       return showEnvironment(next!);
     },
     deleteEnvironment: async (ctx, { params }) => {
       const row = await environmentOf(ctx, params.environment);
-      const list = await ctx.tx
-        .select({ path: folders.path })
-        .from(folders)
-        .where(and(eq(folders.environmentId, row.id), isNull(folders.deletedAt)));
+      const list = await foldersOf(ctx, row);
       await needOpenPath(
         ctx,
         row,
         list.map((f) => f.path),
       );
-      if (!ctx.project.can("secrets.delete", { environment: row.slug, path: "/", name: "", tags: [] }))
-        refuse("secrets.delete", { environment: row.slug });
+      const inside = await ctx.tx
+        .select({ path: folders.path, name: secrets.name, tags: secrets.tags })
+        .from(secrets)
+        .innerJoin(folders, eq(folders.id, secrets.folderId))
+        .where(and(eq(secrets.environmentId, row.id), isNull(secrets.deletedAt)));
+      for (const place of [{ path: "/", name: "", tags: [] }, ...inside])
+        if (!ctx.project.can("secrets.delete", { environment: row.slug, ...place }))
+          refuse("secrets.delete", { environment: row.slug, path: place.path });
       const rotating = await ctx.tx
         .select({ name: rotations.name })
         .from(rotations)

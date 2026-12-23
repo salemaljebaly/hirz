@@ -14,13 +14,16 @@ function SecondFactor() {
   const t = useTranslations("auth.second");
   const next = useSearchParams().get("next");
   const [way, setWay] = useState<(typeof ways)[number]>("app");
+  const [refused, setRefused] = useState<string>();
   const change = async (to: (typeof ways)[number]) => {
-    setWay(to);
-    if (to === "email") await auth.twoFactor.sendOtp();
+    const error = to === "email" ? (await auth.twoFactor.sendOtp()).error : null;
+    setRefused(error ? (error.code ?? "other") : undefined);
+    if (!error) setWay(to);
   };
   return (
     <AuthForm
-      key={way}
+      key={`${way}/${refused}`}
+      before={refused}
       title={t("title")}
       description={t(`${way}.description`)}
       action={t("action")}

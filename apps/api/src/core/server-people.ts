@@ -1,6 +1,6 @@
 import { type Database, type Queries, serverPeople } from "@hirz/db";
 import { and, eq, type SQL, sql } from "drizzle-orm";
-import type { Actor } from "./context";
+import type { Actor, Services } from "./context";
 import { Refusal } from "./errors";
 
 /** For statements that look at a person by id: whether whoever runs the server let them stay. */
@@ -20,11 +20,18 @@ export async function runsServer(system: Queries, userId: string) {
 }
 
 /** Only a person in the dashboard, as themselves and with a second factor. A token never runs a server. */
-export async function needServer(system: Database, actor: Actor | null, changes: boolean) {
+export async function needServer(
+  { system, settings: { HIRZ_OWN_DOMAINS } }: Pick<Services, "system" | "settings">,
+  actor: Actor | null,
+  changes: boolean,
+) {
   if (!actor) throw new Refusal("not_signed_in", "Sign in first.");
   // As themselves: whoever sees the product as another person does not get what that person has here.
   if (!actor.sessionId || actor.assumedBy || !(await runsServer(system, actor.id)))
     throw new Refusal("not_found", "There is nothing at this address.");
+  // An organisation vouches for its own people, not for who runs the server it is on.
+  if (actor.home && !HIRZ_OWN_DOMAINS.includes(actor.email?.toLowerCase().split("@").at(-1) ?? ""))
+    throw new Refusal("not_allowed", "Sign in with your own password to run this server.");
   if (changes && !actor.secondFactor)
     throw new Refusal("second_factor_needed", "Set up a second factor before you change something on the server.");
 }

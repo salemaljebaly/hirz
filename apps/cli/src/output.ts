@@ -79,6 +79,8 @@ export class Output {
   }
   table(rows: string[][], titles: string[]): string {
     if (!rows.length) return this.dim("Nothing here.");
+    // Other people wrote these. A terminal must not read them as commands of its own.
+    rows = rows.map((row) => row.map((cell) => cell.replace(/\p{Cc}/gu, " ")));
     const widths = titles.map((title, i) => Math.max(title.length, ...rows.map((row) => (row[i] ?? "").length)));
     const line = (cells: string[]) =>
       cells

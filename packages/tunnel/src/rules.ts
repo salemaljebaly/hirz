@@ -12,9 +12,10 @@ const special = [
   "168.63.129.16/32",
   "100.100.100.200/32",
   "224.0.0.0/3",
-  "::/127",
+  "::/96",
   "fe80::/10",
   "fd00:ec2::/32",
+  "fd20:ce::/32",
   "ff00::/8",
 ];
 type Rule = { name?: RegExp; network?: string; port?: number; internet?: boolean };

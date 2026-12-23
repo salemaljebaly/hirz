@@ -119,7 +119,7 @@ export const agent = command({
       if (!job.run) return true;
       const args = typeof job.run === "string" ? ["/bin/sh", "-c", job.run] : job.run;
       const env = Object.fromEntries(
-        Object.entries(context.env).filter(([name]) => !/^HIRZ_(TOKEN|CLIENT_SECRET|ID_TOKEN|PASSWORD)$/.test(name)),
+        Object.entries(context.env).filter(([name]) => !/^HIRZ_(\w+_)?(TOKEN|SECRET|PASSWORD)$/.test(name)),
       );
       try {
         const child = Bun.spawn(args, { stdio: ["ignore", "inherit", "inherit"], env: { ...env, HIRZ_FILE: job.to } });

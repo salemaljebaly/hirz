@@ -1,7 +1,7 @@
 import type { ConnectionSettings } from "@hirz/contracts";
 import { issuing, rotating } from "../credentials";
 import { type Fetch, slashless, soon, trusting } from "../http";
-import { column, inQuotes, quoted, sqlIssuer, sqlService } from "./sql";
+import { column, inQuotes, plainly, quoted, sqlIssuer, sqlService } from "./sql";
 
 export function clickhouseConnection(settings: ConnectionSettings<"clickhouse">, send: Fetch) {
   const { user, password } = settings;
@@ -43,8 +43,8 @@ export const clickhouseDynamic = issuing<ClickHouse, "clickhouse">("clickhouse",
   issuer: (service, settings) =>
     sqlIssuer(service, settings, {
       make: (grant) => [
-        `create user ${grant.name} identified with sha256_password by '${grant.password}' valid until ${until(grant.until)} default database ${inQuotes(settings.database)}`,
-        `grant ${settings.rights === "read" ? "select" : "select, insert, alter update, alter delete"} on ${inQuotes(settings.database)}.* to ${grant.name}`,
+        `create user ${grant.name} identified with sha256_password by '${grant.password}' valid until ${until(grant.until)} default database ${inQuotes(plainly(settings.database))}`,
+        `grant ${settings.rights === "read" ? "select" : "select, insert, alter update, alter delete"} on ${inQuotes(plainly(settings.database))}.* to ${grant.name}`,
       ],
       renew: (name, date) => [`alter user ${name} valid until ${until(date)}`],
       remove: (name) => [`drop user if exists ${name}`],
@@ -62,7 +62,9 @@ export const clickhouseRotation = rotating<ClickHouse, "clickhouse-credentials">
   rotor: ({ as }) => ({
     how: "turns",
     set: (account, password) =>
-      as({}, (sql) => sql.run(`alter user ${inQuotes(account)} identified with sha256_password by '${password}'`)),
+      as({}, (sql) =>
+        sql.run(`alter user ${inQuotes(plainly(account))} identified with sha256_password by '${password}'`),
+      ),
     check: (user, password) => as({ user, password }, (sql) => sql.run("select 1")),
     fields: (username, password) => ({ username, password }),
   }),

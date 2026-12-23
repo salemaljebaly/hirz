@@ -1,16 +1,17 @@
 import { BlockList, isIP } from "node:net";
 
-/** `::ffff:10.0.0.1` and `10.0.0.1` are the same machine. */
+/** `::ffff:10.0.0.1`, `0:0:0:0:0:ffff:a00:1` and `10.0.0.1` are the same machine. */
 export function plainAddress(address: string): string {
   const trimmed = address
     .trim()
     .replace(/^\[|\]$/g, "")
     .replace(/%.*$/, "")
     .toLowerCase();
-  const mapped = trimmed.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-  if (mapped) return mapped[1]!;
-  const hex = trimmed.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
-  if (!hex) return trimmed;
+  if (isIP(trimmed) !== 6) return trimmed;
+  // There are many ways to write one address. A URL knows the shortest.
+  const short = new URL(`http://[${trimmed}]`).hostname.slice(1, -1);
+  const hex = short.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+  if (!hex) return short;
   const [high, low] = [Number.parseInt(hex[1]!, 16), Number.parseInt(hex[2]!, 16)];
   return [high >> 8, high & 255, low >> 8, low & 255].join(".");
 }
@@ -47,13 +48,16 @@ const inside = [
   "198.51.100.0/24",
   "203.0.113.0/24",
   "224.0.0.0/3",
-  "::/127",
+  "::/96",
   "64:ff9b::/96",
+  "64:ff9b:1::/48",
   "100::/64",
+  "2001::/23",
   "2001:db8::/32",
   "2002::/16",
   "fc00::/7",
   "fe80::/10",
+  "fec0::/10",
   "ff00::/8",
 ];
 export const isInside = (address: string) => inNetworks(address, inside);

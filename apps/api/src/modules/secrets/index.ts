@@ -21,6 +21,7 @@ import { done, notFound, Refusal } from "../../core/errors";
 import type { Api } from "../../core/server";
 import { wakeSyncs } from "../syncs/engine";
 import { change, needOpenPath, type Outcome } from "./change";
+import { needNoGain, needNoGainIn } from "./gain";
 import {
   type Environment,
   environmentOf,
@@ -424,19 +425,19 @@ export function secretsModule(api: Api) {
     commit: async (ctx, { params, query }) => {
       const { commit, environment } = await commitOf(ctx, params.commit);
       const rows = await ctx.tx
-        .select({ change: commitChanges, secret: secrets })
+        .select({ change: commitChanges, secret: secrets, path: folders.path })
         .from(commitChanges)
         .leftJoin(secrets, eq(secrets.id, commitChanges.secretId))
+        .leftJoin(folders, eq(folders.id, secrets.folderId))
         .where(and(eq(commitChanges.commitId, commit.id), ownChanges(ctx, commitChanges)));
       const keys = await ctx.project.keys();
-      const value = async (place: Place | null, secret: typeof secrets.$inferSelect | null) => {
-        if (
-          !query.reveal ||
-          !place ||
-          !secret ||
-          !ctx.project.can("secrets.read", { environment: environment.slug, ...place })
-        )
-          return null;
+      type Row = (typeof rows)[number];
+      const value = async (place: Place | null, { secret, path }: Row) => {
+        if (!query.reveal || !place || !secret) return null;
+        // It may have been closed since. The value from before is often the one of today.
+        const now = { environment: environment.slug, path: path!, name: secret.name, tags: secret.tags };
+        const then = { ...now, ...place };
+        if (![now, then].every((one) => ctx.project.can("secrets.read", one))) return null;
         const [v] = await ctx.tx
           .select()
           .from(secretVersions)
@@ -444,15 +445,16 @@ export function secretsModule(api: Api) {
         return v ? openContent(keys, secret, v.version, v.sealed).value : null;
       };
       const differences = [];
-      for (const { change: c, secret } of rows) {
+      for (const row of rows) {
+        const c = row.change;
         const place = (c.after ?? c.before)!;
         if (!ctx.project.can("secrets.list", { environment: environment.slug, ...place })) continue;
         differences.push({
           name: place.name,
           path: place.path,
           kind: kindOf(c.before, c.after),
-          before: await value(c.before, secret),
-          after: await value(c.after, secret),
+          before: await value(c.before, row),
+          after: await value(c.after, row),
           renamedFrom:
             c.before && c.after && (c.before.name !== c.after.name || c.before.path !== c.after.path)
               ? `${c.before.path === "/" ? "" : c.before.path}/${c.before.name}`
@@ -508,6 +510,7 @@ export function secretsModule(api: Api) {
           });
       }
       const wishes: Wish[] = [];
+      const paths = new Set<string>();
       const changes: { name: string; path: string; kind: "create" | "update" | "delete" }[] = [];
       const same = (a: Place, b: Place) =>
         a.version === b.version && a.name === b.name && a.path === b.path && a.tags.join() === b.tags.join();
@@ -529,6 +532,7 @@ export function secretsModule(api: Api) {
             });
         }
         changes.push({ name: where.name, path: where.path, kind: kindOf(current, target) });
+        for (const place of [target, current]) if (place) paths.add(place.path);
         wishes.push(
           target
             ? { kind: "put", secretId: id, place: target }
@@ -543,7 +547,7 @@ export function secretsModule(api: Api) {
         count: changes.length,
       });
       if (!body.apply || !wishes.length) return { applied: false, commit: null, request: null, changes };
-      await needOpenPath(ctx, environment, [...new Set(changes.map((c) => c.path))]);
+      await needOpenPath(ctx, environment, [...paths]);
       const outcome = await change(ctx, environment, wishes, `Rolled back to #${commit.number}`);
       return { applied: !outcome.requestId, commit: outcome.commitId, request: outcome.requestId, changes };
     },
@@ -564,10 +568,19 @@ export function secretsModule(api: Api) {
         .where(and(eq(tags.projectId, ctx.project.row.id), sql`${tags.id}::text = ${params.tag}`))
         .returning();
       if (!row) throw notFound("The tag");
+      const tagged = and(eq(secrets.projectId, ctx.project.row.id), sql`${secrets.tags} @> array[${row.name}]`);
+      const closed = await ctx.tx
+        .select({ name: secrets.name, tags: secrets.tags, path: folders.path, environment: environments.slug })
+        .from(secrets)
+        .innerJoin(folders, eq(folders.id, secrets.folderId))
+        .innerJoin(environments, eq(environments.id, secrets.environmentId))
+        .where(tagged);
+      for (const place of closed)
+        needNoGain(ctx, place, { ...place, tags: place.tags.filter((name) => name !== row.name) });
       await ctx.tx
         .update(secrets)
         .set({ tags: sql`array_remove(${secrets.tags}, ${row.name})` })
-        .where(and(eq(secrets.projectId, ctx.project.row.id), sql`${secrets.tags} @> array[${row.name}]`));
+        .where(tagged);
       ctx.note({ target: row.name });
       return done;
     },
@@ -641,12 +654,28 @@ export function secretsModule(api: Api) {
       for (const path of [body.path, body.to])
         ctx.project.need("folders.manage", { environment: environment.slug, path });
       const affected = await treeOf(ctx, environment, body.path);
-      await needOpenPath(ctx, environment, [...affected.folders.map((f) => f.path), body.to]);
+      const moved = (path: string) => body.to + path.slice(body.path.length);
+      await needOpenPath(
+        ctx,
+        environment,
+        affected.folders.flatMap((f) => [f.path, moved(f.path)]),
+      );
+      // Each secret goes away here and comes in there, as when it is moved by itself.
+      for (const { place } of affected.secrets) {
+        const { path, name, tags } = place;
+        const from = { environment: environment.slug, path, name, tags };
+        if (!ctx.project.can("secrets.delete", from)) refuse("secrets.delete", from);
+        const to = { ...from, path: moved(path) };
+        if (!ctx.project.can("secrets.write", to)) refuse("secrets.write", to);
+      }
+      await needNoGainIn(ctx, environment, affected.folders, (path) => ({
+        environment: environment.slug,
+        path: moved(path),
+      }));
       if (await folderAt(ctx.tx, environment.id, body.to))
         throw new Refusal("already_exists", "There is already a folder with this name.");
       const parent = body.to.slice(0, body.to.lastIndexOf("/")) || "/";
       await makeFolder(ctx.tx, environment, parent);
-      const moved = (path: string) => body.to + path.slice(body.path.length);
       for (const f of affected.folders)
         await ctx.tx
           .update(folders)
@@ -745,7 +774,7 @@ export function secretsModule(api: Api) {
               const cell = cells.get(e.slug);
               const state = !cell
                 ? ("missing" as const)
-                : cell.print === empty
+                : cell.readable && cell.print === empty
                   ? ("empty" as const)
                   : cell.imported
                     ? ("imported" as const)
@@ -791,7 +820,9 @@ export function secretsModule(api: Api) {
         const wishes: Wish[] = [];
         for (const row of source) {
           const other = there.get(`${row.path}\n${row.name}`);
-          if (other && (!body.overwrite || other.print.equals(row.print))) continue;
+          // That two values are equal is only told to somebody who may read both.
+          const same = other?.print.equals(row.print) && ctx.project.can("secrets.read", placeOf(other));
+          if (other && (!body.overwrite || same)) continue;
           if (
             !ctx.project.can("secrets.write", {
               environment: slug,

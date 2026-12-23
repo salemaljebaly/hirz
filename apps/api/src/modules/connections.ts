@@ -17,7 +17,7 @@ import { service } from "@hirz/providers/services";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { Context, Services } from "../core/context";
 import { done, notFound, Refusal } from "../core/errors";
-import { keepHidden, openHidden, readSettingsOf, sealHidden, split } from "../core/hidden";
+import { keepHidden, needTyped, openHidden, readSettingsOf, sealHidden, split } from "../core/hidden";
 import type { Api } from "../core/server";
 import { type Way, wayOf } from "../core/way";
 import { connectionKeepers, inform } from "./notices";
@@ -219,6 +219,8 @@ export function connectionsModule(api: Api) {
       const gatewayId = gateway === undefined ? old.gatewayId : await needGateway(ctx, gateway);
       if (settings || gatewayId !== old.gatewayId) {
         const now = await openHidden(services, ctx.tx, ctx.org.id, old);
+        if (gatewayId !== old.gatewayId)
+          needTyped(now, settings ?? {}, "Another gateway leads to another place, so type the password again.");
         const wanted = settings ? keepHidden(type, old.settings, now, settings) : { ...old.settings, ...now };
         await patient(ctx.tx);
         const { account, full } = await tryOut(kind, readSettingsOf(type, wanted), { orgId: ctx.org.id, gatewayId });

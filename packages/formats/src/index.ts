@@ -56,7 +56,7 @@ export function print(items: Item[], format: Format): string {
         `${
           comment
             ? comment
-                .split(/\r?\n/)
+                .split(/\r\n?|\n/)
                 .map((line) => `# ${line}\n`)
                 .join("")
             : ""

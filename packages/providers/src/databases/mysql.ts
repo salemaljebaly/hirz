@@ -2,7 +2,18 @@ import type { ConnectionSettings } from "@hirz/contracts";
 import { SQL } from "bun";
 import { issuing, rotating } from "../credentials";
 import type { Fetch } from "../http";
-import { address, column, quoted, type Reach, type Row, type SqlService, sqlIssuer, sqlService, tlsOf } from "./sql";
+import {
+  address,
+  column,
+  plainly,
+  quoted,
+  type Reach,
+  type Row,
+  type SqlService,
+  sqlIssuer,
+  sqlService,
+  tlsOf,
+} from "./sql";
 
 const name = (text: string) => `\`${text.replaceAll("`", "``")}\``;
 export function mysqlConnection(settings: ConnectionSettings<"mysql">, _send: Fetch, reach: Reach) {
@@ -36,7 +47,8 @@ type Mysql = ReturnType<typeof mysqlConnection>;
 /** `name@host` as MySQL shows it. Without a host it is everybody's `%`. */
 const accountOf = (text: string) => {
   const at = text.lastIndexOf("@");
-  return at < 0 ? `${quoted(text)}@'%'` : `${quoted(text.slice(0, at))}@${quoted(text.slice(at + 1))}`;
+  const [user, host] = at < 0 ? [text, "%"] : [text.slice(0, at), text.slice(at + 1)];
+  return `${quoted(plainly(user))}@${quoted(plainly(host))}`;
 };
 const endSessions = (service: SqlService, user: string) =>
   service.as({}, async (sql) => {

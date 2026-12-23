@@ -27,6 +27,8 @@ const Settings = z.object({
     .default("http://localhost:3000")
     .transform((v) => v.replace(/\/$/, "")),
   HIRZ_PORT: z.coerce.number().int().default(4000),
+  /** Where the worker says that it lives, at `/health` and `/ready`. */
+  HIRZ_WORKER_PORT: z.coerce.number().int().default(4001),
   DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, "has to start with postgres://"),
   DATABASE_POOL: z.coerce.number().int().min(2).default(10),
   /** 32 random bytes, or where to find the key service that holds the root key. */

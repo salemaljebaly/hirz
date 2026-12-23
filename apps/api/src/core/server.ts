@@ -116,20 +116,21 @@ export class Api {
     this.http.notFound((c) =>
       this.#failure(c as Http<Vars>, new Refusal("not_found", "There is nothing at this address.")),
     );
+    const atMost = (maxSize: number) =>
+      bodyLimit({
+        maxSize,
+        onError: () => {
+          throw new Refusal("too_large", "The request is too large.");
+        },
+      });
+    const [small, large] = [atMost(2_000_000), atMost(25_000_000)];
+    // Much comes only from who has signed in. The other doors read what is sent before they know who sends it.
+    this.http.use((c, next) => (/^\/v1\/(?!public\/)/.test(c.req.path) ? large : small)(c, next));
     this.http.on(["GET", "POST"], "/api/auth/*", (c) => {
       const headers = new Headers(c.req.raw.headers);
       headers.set(addressHeader, c.get("info").ip);
       return services.auth.handler(new Request(c.req.raw, { headers }));
     });
-    this.http.use(
-      "/v1/*",
-      bodyLimit({
-        maxSize: 25_000_000,
-        onError: () => {
-          throw new Refusal("too_large", "The request is too large.");
-        },
-      }),
-    );
   }
 
   group<G extends Record<string, Route>>(name: string, routes: G, handlers: Handlers<G>) {
@@ -191,6 +192,7 @@ export class Api {
       // Somebody who came through single sign-on gave a second factor there, or their organisation does not ask for one.
       secondFactor: !!user.twoFactorEnabled || !!session.via,
       sessionId: session.id,
+      ...(session.home && { home: session.home, guarded: !!user.twoFactorEnabled }),
       limits: null,
     };
     if (session.assuming) {
@@ -223,7 +225,7 @@ export class Api {
     const { services } = this;
     const { info, headers } = raw;
     if (!caller && route.access !== "public") throw new Refusal("not_signed_in", "Sign in first.");
-    if (route.access === "server") await needServer(services.system, caller!.actor, route.method !== "GET");
+    if (route.access === "server") await needServer(services, caller!.actor, route.method !== "GET");
     const input = {
       params: raw.params,
       query: parse(z.object(route.query ?? {}), raw.query, "query"),
@@ -367,6 +369,13 @@ export class Api {
     if (networks?.length && !inNetworks(ip, networks)) {
       throw new Refusal("network_not_allowed", "This organisation does not allow your network.");
     }
+    if (vouchedElsewhere(actor, own.org) && (actor.guarded || own.org.settings.requireSecondFactor)) {
+      throw new Refusal(
+        "not_allowed",
+        "Another organisation let you in, without your second factor. Sign in with your own password to work here.",
+        { choose: "organization" },
+      );
+    }
     if (own.org.settings.requireSecondFactor && actor.secondFactor === false && entry.id !== "organizations.session") {
       throw new Refusal("second_factor_needed", "This organisation asks for a second factor. Set one up first.");
     }
@@ -425,6 +434,10 @@ export class Api {
 
   openApi = () => toOpenApi(contract, version);
 }
+
+/** A parent organisation speaks for its sub-organisations too. */
+const vouchedElsewhere = ({ home }: Actor, { id, parentId }: Standing["org"]) =>
+  home !== undefined && home !== id && home !== parentId;
 
 function parse(schema: z.ZodType, value: unknown, where: string) {
   const result = schema.safeParse(value);

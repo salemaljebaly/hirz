@@ -77,6 +77,8 @@ export function watched(ctx: Context, look: (from: string, place: Place, action:
   return { ...ctx, project: { ...project, can } };
 }
 
+/** How much text the references of one request may bring together. */
+const longest = 16_000_000;
 /**
  * Reads values for one request: follows imports and references, and checks
  * the reader's rights at every place a value really comes from.
@@ -85,6 +87,9 @@ export class Reader {
   #environments?: Map<string, Environment>;
   readonly #folders = new Map<string, Promise<Map<string, Found>>>();
   readonly #opened = new Map<string, Content>();
+  /** Values that were put together. Each is made once, however many others refer to it. */
+  readonly #made = new Map<Content, string>();
+  #letters = 0;
   constructor(
     private readonly ctx: Context,
     private readonly options: { personal: boolean; check: boolean } = {
@@ -164,17 +169,27 @@ export class Reader {
         { action: "secrets.read", ...place },
       );
     }
-    const { value } = await this.content(row);
+    const content = await this.content(row);
+    const { value } = content;
     if (!value.includes("${")) return value;
+    const made = this.#made.get(content);
+    if (made !== undefined) return made;
     let result = "";
     let end = 0;
     for (const match of value.matchAll(/(\$?)\$\{([^${}\s]+)\}/g)) {
       result += value.slice(end, match.index);
       end = match.index + match[0].length;
       // `$${NAME}` is the text `${NAME}`, not a reference.
-      result += match[1] ? match[0].slice(1) : await this.#reference(match[2]!, row, [...trail, here]);
+      const part = match[1] ? match[0].slice(1) : await this.#reference(match[2]!, row, [...trail, here]);
+      result += part;
+      // Ten values that each take the next one ten times would be ten thousand million.
+      this.#letters += part.length;
+      if (this.#letters > longest)
+        throw new Refusal("too_large", `The references of ${trail[0] ?? here} make a value that is too long.`);
     }
-    return result + value.slice(end);
+    result += value.slice(end);
+    this.#made.set(content, result);
+    return result;
   }
 
   async #reference(text: string, from: Found, trail: string[]): Promise<string> {

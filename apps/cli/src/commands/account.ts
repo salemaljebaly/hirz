@@ -5,12 +5,15 @@ import { command } from "../command";
 import { exits, Stop } from "../output";
 import { forgetToken, saveToken } from "../store";
 
-const openBrowser = (url: string) => {
+const openBrowser = (page: string) => {
+  // The server sent it, and what opens it here also opens files and starts programs.
+  const url = URL.canParse(page) ? new URL(page).href : "";
+  if (!/^https?:/.test(url)) return;
   const [program, ...args] =
     process.platform === "darwin"
       ? ["open", url]
       : process.platform === "win32"
-        ? ["cmd", "/c", "start", "", url]
+        ? ["rundll32", "url.dll,FileProtocolHandler", url]
         : ["xdg-open", url];
   try {
     Bun.spawn([program!, ...args], { stdio: ["ignore", "ignore", "ignore"] }).unref();

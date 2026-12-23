@@ -40,6 +40,13 @@ export type Actor = {
   email: string | null;
   secondFactor: boolean | null;
   sessionId?: string;
+  /**
+   * The organisation whose single sign-on let them in. It speaks for its own
+   * people and places only: to others, `guarded` says that this person has a
+   * second factor, which nobody asked for on that way.
+   */
+  home?: string;
+  guarded?: boolean;
   tokenId?: string;
   assumedBy?: { id: string; name: string };
   /** A token can only narrow what its owner may do. */

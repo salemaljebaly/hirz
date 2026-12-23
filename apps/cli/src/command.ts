@@ -3,7 +3,7 @@ import { environment } from "@hirz/config";
 import { type Caller, client, isOpen } from "@hirz/contracts";
 import { machineToken, signInFrom } from "@hirz/machine";
 import { exits, type Output, Stop, usage } from "./output";
-import { findLink, readConfig, savedToken } from "./store";
+import { findLink, linkName, readConfig, savedToken } from "./store";
 
 type Option = { type: "string" | "boolean"; short?: string; multiple?: boolean; about: string };
 export type Options = Record<string, Option>;
@@ -62,7 +62,19 @@ export class Context {
     return origin;
   }
   #machine: (() => Promise<string>) | undefined;
+  /** A folder can come from anybody. Its file may name a server, but not where the token of this machine goes. */
+  #needOwnServer() {
+    const own = this.options.server ?? this.env.HIRZ_URL ?? readConfig().server;
+    if (own && URL.canParse(own) && new URL(own).origin === this.server) return;
+    throw new Stop(
+      `Only ${linkName} says that ${this.server} is the server, so your token is not sent there.`,
+      "unknown_server",
+      exits.usage,
+      `If it is your server, set HIRZ_URL=${this.server} next to the token.`,
+    );
+  }
   async token(): Promise<string> {
+    if (this.env.HIRZ_TOKEN || signInFrom(this.env)) this.#needOwnServer();
     if (!this.env.HIRZ_TOKEN && !this.#machine) {
       const signIn = signInFrom(this.env);
       if (signIn) this.#machine = machineToken(signIn, this.server, this.env);

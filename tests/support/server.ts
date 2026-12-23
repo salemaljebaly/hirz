@@ -36,12 +36,15 @@ export class Client {
   constructor(
     readonly url: string,
     readonly origin = origin_,
+    /** For a server whose certificate comes from an authority of the test. */
+    readonly ca?: string,
   ) {}
 
   async fetch(path: string, init: { method?: string; body?: unknown; headers?: Record<string, string> } = {}) {
     const response = await fetch(this.url + path, {
       method: init.method ?? "GET",
       redirect: "manual",
+      ...(this.ca && { tls: { ca: this.ca } }),
       headers: {
         origin: this.origin,
         "user-agent": "test",
@@ -95,10 +98,12 @@ export class Client {
     name: string,
     email = `${name.toLowerCase().replace(/[^a-z0-9]/g, "") || "someone"}-${crypto.randomUUID().slice(0, 8)}@example.com`,
     password = plant("a long enough password"),
+    headers: Record<string, string> = {},
   ) {
     const response = await this.fetch("/api/auth/sign-up/email", {
       method: "POST",
       body: { name, email, password },
+      headers,
     });
     if (!response.ok) throw new Error(`Sign-up failed: ${response.status} ${await response.text()}`);
     const { user } = await response.json();

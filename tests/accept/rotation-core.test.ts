@@ -474,6 +474,12 @@ test("on a protected path it begins when somebody has approved it, and goes when
     ["POSTGRES_USER", "create"],
     ["POSTGRES_PASSWORD", "create"],
   ]);
+  // Whoever approves sees where the values come from, and it cannot become another place behind their back.
+  expect(shown.reason).toContain(bench.connection.name);
+  expect(
+    (await refused(boss.call(routes.update, { project, rotation: no.id, body: { connection: bench.connection.id } })))
+      .code,
+  ).toBe("approval_needed");
   // Neither the clock nor a person can begin it early.
   await set(no.id, { nextAt: new Date(0) });
   await run(no.id);
@@ -519,6 +525,28 @@ test("only whoever may, and only with a connection that fits", async () => {
   expect(JSON.stringify(items)).not.toContain("sealed");
   const [first] = (await boss.call(routes.list, { project })).items;
   expect((await refused(dev.call(routes.rotate, { project, rotation: first!.id, body: {} }))).status).toBe(403);
+  // Whoever sets one up writes its secrets, and so has to be somebody who may.
+  const planner = await join(server, boss, "Planner");
+  await boss.call(contract.projects.grant, {
+    project,
+    body: {
+      principal: { kind: "user", id: planner.person.id },
+      rules: [
+        { effect: "allow", actions: ["project.read", "secrets.*", "rotations.manage"] },
+        { effect: "deny", actions: ["secrets.write"], names: ["LIVE_*"] },
+      ] as never,
+    },
+  });
+  const plan = (username: string) =>
+    planner.call(routes.create, {
+      project,
+      body: {
+        ...{ name: username, kind: "postgres-credentials", connection: bench.connection.id, environment: "dev" },
+        ...{ settings: { accounts: ["a"] }, names: { username, password: "PLAN_PASSWORD" } },
+      },
+    });
+  expect((await refused(plan("LIVE_USER"))).status).toBe(403);
+  expect((await plan("PLAN_USER")).state).toBe("new");
   expect((await refused(make({ connection: keysConnection, settings: { accounts: ["a"] } }))).code).toBe(
     "invalid_request",
   );

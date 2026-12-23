@@ -144,6 +144,9 @@ export async function pass(
       service.hook ||
       rules.replace.some((one) => one.in.includes("body")) ||
       (rules.aws && !signs(wanted.headers));
+    // Behind a web socket the tools would be out of sight, and so nobody could refuse one.
+    if (upgrade && service.kind === "mcp")
+      throw new No(400, "body_unclear", "An MCP server is spoken to with requests here, and not through a web socket.");
     if (looks && !upgrade) wanted.body = await bodyOf(request);
     if (service.kind === "mcp") {
       const read = readCalls(wanted.body?.toString() ?? "");
@@ -310,6 +313,8 @@ async function send(
   const length = request.headers["content-length"];
   if (wanted.body) headers["Content-Length"] = String(wanted.body.length);
   else if (length !== undefined) headers["Content-Length"] = length;
+  // Without a word about its length the other side could take a body for the next request.
+  else if (request.headers["transfer-encoding"]) headers["Transfer-Encoding"] = "chunked";
   if (upgrade) Object.assign(headers, { Connection: "Upgrade", Upgrade: request.headers.upgrade ?? "websocket" });
   const options: RequestOptions & { servername?: string } = {
     ...{ host: address, port: at.port, method: wanted.method, path: wanted.path + wanted.query, headers },

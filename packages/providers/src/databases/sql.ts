@@ -137,6 +137,8 @@ export const column = (service: SqlService, statement: string, login: Partial<Lo
   service.as(login, async (sql) => named((await sql.run(statement)).map((row) => String(Object.values(row)[0]))));
 export const quoted = (text: string) => `'${text.replaceAll("'", "''")}'`;
 export const inQuotes = (text: string) => `"${text.replaceAll('"', '""')}"`;
+/** MySQL and ClickHouse read a backslash as the begin of something else, and then a quote after it would end nothing. */
+export const plainly = (text: string) => text.replaceAll("\\", "\\\\");
 /** `scheme://user:password@host:port/database`, with everything written the way addresses need it. */
 export const address = (scheme: string, { name, password }: Grant, host: string, port: number, rest = "") =>
   `${scheme}://${encodeURIComponent(name)}:${encodeURIComponent(password)}@${host.includes(":") ? `[${host}]` : host}:${port}${rest}`;

@@ -358,7 +358,7 @@ class Run {
 /** Secrets that something else writes already. */
 export async function heldAmong(tx: Queries, folderId: string, names: string[]) {
   const taken = await tx
-    .select({ name: secrets.name, managedBy: secrets.managedBy, version: secrets.version })
+    .select({ name: secrets.name, managedBy: secrets.managedBy, tags: secrets.tags })
     .from(secrets)
     .where(
       and(

@@ -19,6 +19,7 @@ const known = [
   "BLOCKED",
   "INVALID_PASSWORD",
   "EMAIL_NOT_VERIFIED",
+  "MAIL_NOT_ENOUGH",
 ] as const;
 
 /** One question at a time: a heading, the fields, one button, and one place for what went wrong. */
@@ -30,6 +31,7 @@ export function AuthForm({
   children,
   after,
   look = "primary",
+  before,
 }: {
   title: ReactNode;
   description?: ReactNode;
@@ -38,9 +40,15 @@ export function AuthForm({
   children?: ReactNode;
   after?: ReactNode;
   look?: "primary" | "secondary";
+  /** The code of something that went wrong before anything was typed. */
+  before?: string | undefined;
 }) {
   const t = useTranslations("auth.problems");
-  const [problem, setProblem] = useState<string>();
+  const named = (code: string | undefined) => {
+    const found = known.find((one) => one === code);
+    return found ? t(found) : t("other");
+  };
+  const [problem, setProblem] = useState(before && named(before));
   const [busy, setBusy] = useState(false);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -49,10 +57,7 @@ export function AuthForm({
     setProblem(undefined);
     try {
       const error = (await onSubmit(values))?.error;
-      if (error) {
-        const code = error.status === 429 ? "too_many_requests" : known.find((k) => k === error.code);
-        setProblem(code ? t(code) : t("other"));
-      }
+      if (error) setProblem(named(error.status === 429 ? "too_many_requests" : error.code));
     } catch {
       setProblem(t("unreachable"));
     } finally {

@@ -118,3 +118,7 @@ ADDED='a b'
   ]);
   expect(editEnv("", new Map([["A", ""]]))).toBe("A=\n");
 });
+test("a comment never becomes a line of its own", () => {
+  const text = print([{ name: "A", value: "1", comment: "one\rB=2\r\nC=3\nD=4" }], "env");
+  expect(text).toBe("# one\n# B=2\n# C=3\n# D=4\nA=1\n");
+});

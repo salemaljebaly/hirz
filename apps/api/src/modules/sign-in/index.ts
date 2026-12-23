@@ -16,6 +16,7 @@ import { keepHidden, openHidden, readSettingsOf, sealHidden, split } from "../..
 import { limit } from "../../core/limits";
 import { WrongProof, wrong } from "../../core/proofs";
 import { type Api, open, type Vars } from "../../core/server";
+import { runsServer } from "../../core/server-people";
 import { groupOf } from "../groups";
 import { findTxt } from "./dns";
 import { finishOidc, startOidc } from "./oidc";
@@ -188,7 +189,12 @@ export function signInModule(api: Api) {
       ctx.note({ target: row.domain });
       if (row.verifiedAt) return showDomain(row);
       const { name, value } = showDomain(row).record;
-      const known = services.settings.HIRZ_OWN_DOMAINS.includes(row.domain);
+      // Whoever runs the server named these domains, so only they can take one without a proof.
+      const known =
+        services.settings.HIRZ_OWN_DOMAINS.includes(row.domain) &&
+        !!ctx.actor.sessionId &&
+        !ctx.actor.assumedBy &&
+        (await runsServer(services.system, ctx.actor.id));
       if (!known && !(await findTxt(services, name)).includes(value))
         throw new Refusal("not_allowed", `The TXT record of ${name} is not there yet. It can take an hour.`, { name });
       const [taken] = await services.system
@@ -330,7 +336,7 @@ export function signInModule(api: Api) {
       return arrive(tx, services, connection, arrival);
     });
     const response = await services.auth.api.enter({
-      body: { userId, organizationId: orgId, via: connection.id },
+      body: { userId, organizationId: orgId, via: connection.id, home: orgId },
       headers: c.req.raw.headers,
       asResponse: true,
     });
