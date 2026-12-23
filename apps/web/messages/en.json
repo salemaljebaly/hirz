@@ -421,7 +421,7 @@
   },
   "mobile": {
     "title": "Mobile apps",
-    "text": "The keystore, the certificates and the profiles that sign your apps. A build gets them from here, and nobody keeps a copy.",
+    "text": "What signs your Android and iOS apps. A build gets it from here.",
     "emptyTitle": "Nothing signs an app in {environment} yet",
     "emptyText": "Bring the keystore of your Android app, or the certificate and the provisioning profile of your iOS app. Hirz tells you what is missing and when something ends.",
     "seeSecrets": "See the secrets",

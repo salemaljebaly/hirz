@@ -29,7 +29,7 @@ hirz link shop --environment dev
 hirz run -- npm start
 ```
 
-The app gets the secrets as environment variables. No file is written. `hirz link` writes `.hirz.json`, which holds no secret: put it into Git, so everybody works with the same project.
+The app gets the secrets as environment variables. A secret that is a file is there while the app runs, and gone afterwards. `hirz link` writes `.hirz.json`, which holds no secret: put it into Git, so everybody works with the same project.
 
 ## What next
 
@@ -40,6 +40,7 @@ The app gets the secrets as environment variables. No file is written. `hirz lin
 | bring what you have in another tool        | [Move here](migrate/README.md)                                   |
 | read secrets inside a program              | [Libraries](libraries.md)                                        |
 | find secrets that leaked into a repository | [Find leaked secrets](scanning.md)                               |
+| sign Android and iOS apps                  | [Mobile apps](mobile.md)                                         |
 | use them in a build or a cluster           | [Builds](ci.md), [Kubernetes](kubernetes.md)                     |
 | have certificates of your own              | [Certificates](certificates.md)                                  |
 | let an agent work without seeing keys      | [Agents](agents.md)                                              |

@@ -66,7 +66,7 @@ export default function InsightsPage() {
               <p className="text-muted">{t("noReads")}</p>
             )}
           </Setting>
-          <div className="grid items-start gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-2">
             <Places
               title={t("stale")}
               text={t("staleText")}
@@ -83,11 +83,11 @@ export default function InsightsPage() {
             />
             <Setting title={t("repeated")} description={t("repeatedText")}>
               {data.repeated.items.length ? (
-                <ul className="grid gap-3">
+                <ul className="grid grid-cols-[minmax(0,1fr)] gap-3">
                   {data.repeated.items.map((places) => (
                     <li key={places[0]!.id} className="rounded-lg border border-line px-3 py-2">
                       <p className="mb-1 text-[13px] text-muted">{t("samePlaces", { count: places.length })}</p>
-                      <ul className="grid gap-1">
+                      <ul className="grid grid-cols-[minmax(0,1fr)] gap-1">
                         {places.map((place) => (
                           <li key={place.id}>
                             <PlaceLink place={place} />

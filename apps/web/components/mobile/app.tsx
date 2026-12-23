@@ -105,8 +105,10 @@ function Fingerprint({ name, value }: { name: string; value: string }) {
   const t = useTranslations("common");
   return (
     <Fact name={name}>
-      <Code className="min-w-0 truncate">{value}</Code>
-      <Copy value={value} label={t("copyOne", { name })} />
+      <span className="flex min-w-0 max-w-full items-center gap-1">
+        <Code className="truncate">{value}</Code>
+        <Copy value={value} label={t("copyOne", { name })} />
+      </span>
     </Fact>
   );
 }

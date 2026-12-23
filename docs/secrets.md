@@ -17,7 +17,23 @@ A value that you type into a command stays in the history of your terminal. Use 
 
 Values are covered in what the command line prints. `--reveal` shows them.
 
-## Files
+## A secret that is a file
+
+A keystore, a certificate or a key can be a secret as it is, up to 750 KB:
+
+```sh
+hirz set DEVICE_KEY --file device.key
+hirz get DEVICE_KEY --out copy.key
+hirz run -- sh -c 'ls "$DEVICE_KEY"'
+```
+
+A program that `hirz run` starts gets the path to the file. Only you can read it, and it is gone when the program ends.
+
+In the dashboard it is in the menu beside **Add secrets**. A Secret that [Kubernetes](kubernetes.md) gets from Hirz holds the file as it is. Everywhere else, such as the API, the libraries, syncs and an exported file, its value is the content in base64.
+
+What signs a mobile app has [a page of its own](mobile.md).
+
+## Import and export
 
 An import shows what would change first. `--yes` does it:
 

@@ -149,6 +149,25 @@ test("the workflow in the guide, with the names of this server in it", async () 
   hides(log);
 }, 60_000);
 
+test("the workflow for a mobile app builds with the token of the job", async () => {
+  await trust("github");
+  const [text] = samples("docs/mobile.md", "yaml");
+  const guide = parse(
+    text!
+      .replace("https://hirz.example.com", server.url)
+      .replace("0198c6a2-0000-7000-8000-000000000000", machine)
+      .replace("--environment prod", "--environment dev")
+      .replace('"$HIRZ_URL/install.sh"', installer)
+      .replace("flutter build appbundle", `sh -c 'echo "it is $PASSWORD"'`),
+  );
+  expect(guide.permissions).toMatchObject({ "id-token": "write" });
+  const steps = guide.steps.filter(({ uses }: { uses?: string }) => uses !== checkout.uses);
+  const env = { ...guide.env, HIRZ_DOWNLOADS: `http://localhost:${platform.port}` };
+  const { log, code } = await workflow(steps.map((one: object) => ({ ...one, env })));
+  expect({ code, log: code ? log : "" }).toEqual({ code: 0, log: "" });
+  expect(log).toContain("it is ***");
+}, 60_000);
+
 test("the commands in the guide, for any other platform", async () => {
   await trust("jenkins");
   await runGuide("docs/ci.md", {

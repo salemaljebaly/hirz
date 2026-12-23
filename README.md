@@ -94,14 +94,14 @@ There are also [libraries for eight languages](docs/libraries.md), and a tool se
 
 ## Everything in it
 
-|                           |                                                                                                                                                                                                                   |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Secrets**               | [Versions, folders, references, roll back](docs/secrets.md) · [Access and approvals](docs/access.md) · [Audit log](docs/audit.md) · [Leaks in repositories](docs/scanning.md) · [Decoys](docs/decoys.md)          |
-| **Credentials that end**  | [Rotations](docs/rotations.md) · [Dynamic secrets](docs/dynamic-secrets.md) · [Servers, databases and Windows screens](docs/accounts.md)                                                                          |
-| **Certificates and keys** | [Certificates that renew themselves](docs/certificates.md) · [Encryption keys](docs/keys.md) · [Signing](docs/signing.md)                                                                                         |
-| **Where they are used**   | [Syncs](docs/syncs.md) · [Builds](docs/ci.md) · [Kubernetes](docs/kubernetes.md) · [Terraform and Pulumi](docs/terraform.md) · [Files that stay up to date](docs/agent.md) · [Private networks](docs/gateways.md) |
-| **Agents**                | [Credentials that agents use and never see](docs/agents.md)                                                                                                                                                       |
-| **Run it**                | [One server](docs/deploy/server.md) · [AWS, Google Cloud, Azure](docs/deploy/clouds.md) · [Helm](docs/deploy/kubernetes.md)                                                                                       |
+|                           |                                                                                                                                                                                                                                                            |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Secrets**               | [Versions, folders, references, roll back](docs/secrets.md) · [Access and approvals](docs/access.md) · [Audit log](docs/audit.md) · [Leaks in repositories](docs/scanning.md) · [Decoys](docs/decoys.md)                                                   |
+| **Credentials that end**  | [Rotations](docs/rotations.md) · [Dynamic secrets](docs/dynamic-secrets.md) · [Servers, databases and Windows screens](docs/accounts.md)                                                                                                                   |
+| **Certificates and keys** | [Certificates that renew themselves](docs/certificates.md) · [Encryption keys](docs/keys.md) · [Signing](docs/signing.md)                                                                                                                                  |
+| **Where they are used**   | [Syncs](docs/syncs.md) · [Android and iOS apps](docs/mobile.md) · [Builds](docs/ci.md) · [Kubernetes](docs/kubernetes.md) · [Terraform and Pulumi](docs/terraform.md) · [Files that stay up to date](docs/agent.md) · [Private networks](docs/gateways.md) |
+| **Agents**                | [Credentials that agents use and never see](docs/agents.md)                                                                                                                                                                                                |
+| **Run it**                | [One server](docs/deploy/server.md) · [AWS, Google Cloud, Azure](docs/deploy/clouds.md) · [Helm](docs/deploy/kubernetes.md)                                                                                                                                |
 
 ## Work on it
 

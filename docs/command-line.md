@@ -116,15 +116,16 @@ List secrets.
 
 ### hirz get
 
-Read one secret. In a pipe or with --reveal the value is printed.
+Read one secret. With --reveal the value is printed.
 
 `hirz get <name>`
 
-| Option          | What it does     |
-| --------------- | ---------------- |
-| `--version <…>` | An older version |
+| Option          | What it does                                     |
+| --------------- | ------------------------------------------------ |
+| `--version <…>` | An older version                                 |
+| `--out <…>`     | Write it into this file, which only you can read |
 
-For example `hirz get DATABASE_URL --reveal`, `hirz get API_KEY --reveal | pbcopy`.
+For example `hirz get DATABASE_URL --reveal`, `hirz get API_KEY --reveal | pbcopy`, `hirz get ANDROID_KEYSTORE --out upload.jks`.
 
 ### hirz set
 
@@ -132,13 +133,14 @@ Write secrets. Without a value it is read from standard input.
 
 `hirz set <name>[=<value>] …`
 
-| Option                | What it does             |
-| --------------------- | ------------------------ |
-| `--message <…>`, `-m` | Why                      |
-| `--personal`          | Only for yourself        |
-| `--comment <…>`       | A note, stored encrypted |
+| Option                | What it does                                                 |
+| --------------------- | ------------------------------------------------------------ |
+| `--message <…>`, `-m` | Why                                                          |
+| `--personal`          | Only for yourself                                            |
+| `--comment <…>`       | A note, stored encrypted                                     |
+| `--file <…>`          | Keep this file as it is. `hirz run` gives a program its path |
 
-For example `hirz set API_KEY < key.txt`, `hirz set DEBUG=1 LOG_LEVEL=debug -m 'More logs'`.
+For example `hirz set API_KEY < key.txt`, `hirz set DEBUG=1 LOG_LEVEL=debug -m 'More logs'`, `hirz set GOOGLE_SERVICES --file google-services.json`.
 
 ### hirz delete
 
@@ -263,6 +265,31 @@ Find secrets that were written into files, changes or the history of git. It nee
 | `--accept`    | Write what is found to .hirz-allow, so that only new ones are reported |
 
 For example `hirz scan`, `hirz scan --install`, `hirz scan --history --json`, `hirz scan --since origin/main`.
+
+### hirz mobile
+
+Sign Android and iOS apps with files that stay in Hirz.
+
+`hirz mobile [check | add | new | setup | run] …`
+
+| Option                 | What it does                                                                     |
+| ---------------------- | -------------------------------------------------------------------------------- |
+| `--alias <…>`          | With add: the key in the keystore, when there is more than one                   |
+| `--password-stdin`     | With add: read the password of the file from standard input                      |
+| `--key-id <…>`         | With add: the key id of a .p8, when its file has another name                    |
+| `--issuer <…>`         | With add: the issuer id of App Store Connect                                     |
+| `--owner <…>`          | With new: the name in the certificate                                            |
+| `--message <…>`, `-m`  | Why                                                                              |
+| `--watch`, `-w`        | Start it again when a secret changes                                             |
+| `--every <…>`          | With --watch: look for changes this often, in seconds (10)                       |
+| `--offline-hours <…>`  | When the server is down, use the last values for this long (24). 0 keeps nothing |
+| `--need <…>`           | End with an error when one of these is missing or empty: A,B                     |
+| `--mask`               | Hide the values in what the program prints. In a CI job this is always so        |
+| `--no-mask`            | Do not hide them, also not in a CI job                                           |
+| `--keep-own`           | Variables that are set already win over the secrets                              |
+| `--allow-loader-names` | Also pass names like PATH and NODE_OPTIONS                                       |
+
+For example `hirz mobile`, `hirz mobile add android/key.properties`, `hirz mobile setup`, `hirz mobile add distribution.p12 Shop.mobileprovision AuthKey_2X9R4HXF34.p8 --issuer <id>`, `hirz mobile run -- flutter build appbundle`, `hirz mobile run -- flutter build ipa`, `hirz mobile run -- bundle exec fastlane beta`.
 
 ### hirz agent
 

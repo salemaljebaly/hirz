@@ -7,6 +7,7 @@ import { until } from "../support/cli";
 import { ask, customer } from "../support/customer";
 import { downloads } from "../support/downloads";
 import { runGuide, samples } from "../support/guide";
+import { mobileFiles } from "../support/mobile";
 import { scratch } from "../support/scratch";
 import { doppler } from "../support/services/doppler";
 import { type SyncBench, syncBench } from "../support/syncs";
@@ -79,7 +80,10 @@ test("work with secrets", async () => {
     body: { environment: "staging", path: "/shared", secrets: [{ name: "API_URL", value: "https://api" }] },
   });
   writeFileSync(join(folder, ".env"), "MAIL_FROM=shop@example.com\n");
+  writeFileSync(join(folder, "device.key"), Buffer.from([0, 255, 10]));
   const steps = await read("docs/secrets.md");
+  expect(saidBy(steps, "DEVICE_KEY")).toMatch(/\/device\.key\n$/);
+  expect(readFileSync(join(folder, "copy.key"))).toEqual(Buffer.from([0, 255, 10]));
   expect(saidBy(steps, "LOG_LEVEL")).toContain("debug");
   expect(JSON.parse(readFileSync(join(folder, "secrets.json"), "utf8"))).toMatchObject({
     DB_PASSWORD: "a long password",
@@ -90,6 +94,45 @@ test("work with secrets", async () => {
   const { items } = await bench.boss.call(contract.secrets.list, { project: bench.project, query });
   expect(items.map(({ name }) => name)).toEqual(["API_KEY"]);
 }, 60_000);
+
+test("mobile apps", async () => {
+  const files = await mobileFiles();
+  const app = join(folder, "app");
+  mkdirSync(join(app, "android/app"), { recursive: true });
+  const put = (name: string, { data }: { data: string }) => writeFileSync(join(app, name), Buffer.from(data, "base64"));
+  const { android, ios } = { android: "com.android.application", ios: "com.harborcoffee.shop" };
+  writeFileSync(join(app, "android/app/build.gradle.kts"), `plugins { id("${android}") }\n`);
+  writeFileSync(
+    join(app, "android/key.properties"),
+    "storeFile=upload.jks\nstorePassword=store-pass\nkeyAlias=upload\nkeyPassword=store-pass\n",
+  );
+  put("android/app/upload.jks", await files.keystore("upload.jks", "store-pass", "upload"));
+  put("driver.jks", await files.keystore("driver.jks", "driver-pass", "driver"));
+  writeFileSync(join(app, "driver-password.txt"), "driver-pass\n");
+  // Without a terminal nobody can be asked, so this one has no password.
+  const certificate = await files.certificate("AB12CD34EF", 300, "");
+  put("distribution.p12", certificate.file);
+  put("Shop.mobileprovision", (await files.profile(ios, "AB12CD34EF", 200, certificate)).file);
+  put("ShopWidget.mobileprovision", (await files.profile(`${ios}.widget`, "AB12CD34EF", 200, certificate)).file);
+  put("play-account.json", await files.playAccount("robot@harbor.iam.gserviceaccount.com"));
+  put("AuthKey_2X9R4HXF34.p8", await files.storeKey("2X9R4HXF34"));
+  await bench.boss.call(contract.folders.create, {
+    project: bench.project,
+    body: { environment: "dev", path: "/new-app" },
+  });
+  const show = 'echo "$0 $*" && ls "$ANDROID_KEYSTORE"';
+  const steps = await read("docs/mobile.md", {
+    folder: app,
+    env: { HIRZ_URL: bench.server.url, HIRZ_TOKEN: token, HIRZ_PROJECT: bench.project, HIRZ_ENVIRONMENT: "dev" },
+    programs: { flutter: show, bundle: `${show} "$SUPPLY_JSON_KEY" "$APP_STORE_CONNECT_API_KEY_KEY_FILEPATH"` },
+  });
+  expect(saidBy(steps, "build appbundle")).toMatch(/flutter build appbundle\n\S+\/upload\.jks/);
+  expect(saidBy(steps, "fastlane beta")).toMatch(/AuthKey_2X9R4HXF34\.p8/);
+  const shown = steps.find(({ step }) => step.trim() === "hirz mobile")!.said;
+  for (const part of ["upload (Harbor Coffee)", ios, `${ios}.widget`, "2X9R4HXF34"]) expect(shown).toContain(part);
+  expect(saidBy(steps, "/driver")).toContain("driver (Harbor Coffee)");
+  await files.remove();
+}, 90_000);
 
 test("the audit log and the API", async () => {
   await bench.put("/", { API_KEY: "a key", LAST: "1" });
