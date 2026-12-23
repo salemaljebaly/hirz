@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { inOrganization } from "@hirz/db";
 import { testDatabase } from "@hirz/db/testing";
 import { sql } from "drizzle-orm";
+import "../support/time";
 
 let db: Awaited<ReturnType<typeof testDatabase>>;
 let tables: string[];
