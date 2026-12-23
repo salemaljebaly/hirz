@@ -18,6 +18,7 @@
     "@hirz/formats": "workspace:*",
     "@hirz/grpc": "workspace:*",
     "@hirz/machine": "workspace:*",
+    "@hirz/scan": "workspace:*",
     "@hirz/tunnel": "workspace:*",
     "yaml": "2.9.1",
     "zod": "4.6.7"

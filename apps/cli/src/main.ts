@@ -13,6 +13,7 @@ import { lease } from "./commands/lease";
 import { migrate } from "./commands/migrate";
 import { history, link, projects, rollback } from "./commands/places";
 import { run } from "./commands/run";
+import { scan } from "./commands/scan";
 import { exported, get, imported, list, remove, set, types } from "./commands/secrets";
 import { sign } from "./commands/sign";
 import { end, exitOf, exits, Output, usage } from "./output";
@@ -34,6 +35,7 @@ export const commands: Command[] = [
   key,
   cert,
   sign,
+  scan,
   agent,
   withBundle,
   start,

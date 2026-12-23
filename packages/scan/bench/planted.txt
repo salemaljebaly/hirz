@@ -1,0 +1,282 @@
+# Files as people write them. A secret stands between ⟦ and ⟧, and everything else must not be found.
+# {A36} is 36 letters and digits, {h40} hex, {l20} small letters and digits, {U16} capitals and digits,
+# {b43} Base64, {d12} digits, {u} a UUID. The same seed gives the same text each time.
+=== shop/.env.production
+NODE_ENV=production
+APP_NAME=Shop
+APP_URL=https://shop.example.com
+DATABASE_URL=postgres://shop:⟦{A24}⟧@db-1.eu.shop-infra.net:5432/shop
+REDIS_URL=redis://localhost:6379
+SESSION_SECRET=⟦{h64}⟧
+STRIPE_SECRET_KEY=⟦sk_live_{A24}⟧
+STRIPE_PUBLISHABLE_KEY=pk_live_{A24}
+SENDGRID_API_KEY=⟦SG.{A22}.{A43}⟧
+SMTP_PASSWORD=⟦Winter-Boot-77⟧
+LOG_LEVEL=info
+RELEASE={h40}
+SENTRY_DSN=https://{h32}@o11.ingest.sentry.io/42
+=== shop/.env.example
+DATABASE_URL=postgres://user:password@localhost:5432/shop
+SESSION_SECRET=change-me
+STRIPE_SECRET_KEY=sk_test_xxxxxxxxxxxxxxxxxxxxxxxx
+SENDGRID_API_KEY=<your key>
+SMTP_PASSWORD=
+API_TOKEN=${API_TOKEN}
+JWT_SECRET=your-256-bit-secret
+=== api/config/default.yaml
+server:
+  port: 8080
+  secret_name: shop-api-tls
+database:
+  host: db.internal
+  username: shop
+  password: ⟦kT9#vLq2!mZx⟧
+auth:
+  jwt_secret: "⟦{b43}=⟧"
+  token_ttl: 3600
+  token_url: https://login.example.com/oauth/token
+  issuer: https://login.example.com
+  client_id: {u}
+  client_secret: ⟦{u}⟧
+  password_policy: strong
+  key_id: {u}
+cache:
+  key_prefix: shop-prod-v2
+=== api/src/client.ts
+import { createHash } from "node:crypto";
+const API_KEY = "⟦{l32}⟧";
+const keyboardShortcuts = { save: "ctrl+s", tokenColor: "keyword.control" };
+export const tokenKinds = ["access_token", "refresh_token"];
+export async function load(token: string, password = "") {
+  const key = createHash("sha256").update(token).digest("hex");
+  const passwordField = document.querySelector("#user-password");
+  if (!process.env.API_TOKEN) throw new Error("API_TOKEN is missing");
+  const secret = process.env.SESSION_SECRET ?? readFileSync("/run/secrets/session");
+  return fetch("https://api.partner.io/v1", { headers: { Authorization: `Bearer ${token}` } });
+}
+const cacheKey = "products:list:v2:{h32}";
+const publicKey = "{b43}=";
+const legacy = { authorization: "Basic ⟦{b40}⟧" };
+=== api/src/keys.py
+import os
+AWS_ACCESS_KEY_ID = "⟦AKIA{U16}⟧"
+AWS_SECRET_ACCESS_KEY = "⟦{b40}⟧"
+aws_region = "eu-central-1"
+password = os.environ["DB_PASSWORD"]
+api_token = get_secret("partner/api-token")
+token_type = "bearer"
+SECRET_KEY = '⟦django-insecure-{A50}⟧'
+hash_key = "{h64}"
+def check(password: str, token: str = "") -> bool:
+    return bcrypt.checkpw(password, stored)
+=== api/src/Main.java
+public class Main {
+  private static final String TOKEN = "⟦ghp_{A36}⟧";
+  private static final String SECRET_NAME = "prod/shop/api";
+  private static final String KEYSTORE_PATH = "/etc/shop/keystore.p12";
+  static final String PASSWORD_REGEX = "^(?=.*[A-Z])(?=.*\\d).{12,}$";
+  static final String KEY_ALGORITHM = "RSA/ECB/OAEPWithSHA-256AndMGF1Padding";
+  void run() { props.setProperty("partner.apiKey", "⟦{h40}⟧"); props.setProperty("partner.apiKeyHeader", "X-Partner-Key"); }
+}
+=== api/src/main.go
+package main
+
+const slackToken = "⟦xoxb-{d12}-{d12}-{A24}⟧"
+const tokenExpired = "token_expired_please_sign_in_again"
+var errNoSecret = errors.New("secret-not-found-in-store")
+
+func main() {
+	client := &Client{Token: "⟦glpat-{A20}⟧", Password: os.Getenv("PASSWORD")}
+	key := []byte(cfg.Key)
+	sum := "sha256:{h64}"
+}
+=== api/src/upload.rb
+class Upload
+  SECRET_KEY_BASE = "⟦{h128}⟧"
+  KEY_LENGTH = 32
+  def token = SecureRandom.hex(16)
+  validates :password, presence: true, length: { minimum: 12 }
+end
+=== api/src/Service.cs
+var connection = "Server=sql1.shop-infra.net;Database=shop;User Id=shop;Password=⟦q8!Rw2_zNp7k⟧;Encrypt=True";
+var storage = "DefaultEndpointsProtocol=https;AccountName=shopfiles;AccountKey=⟦{b86}==⟧;EndpointSuffix=core.windows.net";
+var name = "ConnectionStrings:PasswordStore";
+=== api/legacy/config.php
+<?php
+$config['db_password'] = '⟦Xy7$kkP0-tt1⟧';
+$config['token_name'] = 'csrf_token_name';
+define('AUTH_KEY', '⟦{A64}⟧');
+define('AUTH_COOKIE', 'shop_logged_in');
+=== infra/main.tf
+resource "aws_db_instance" "shop" {
+  username = "shop"
+  password = "⟦summerholiday⟧"
+  kms_key_id = "arn:aws:kms:eu-central-1:123456789012:key/{u}"
+}
+resource "aws_db_instance" "good" {
+  password = var.db_password
+  key_name = "shop-prod-2024"
+}
+provider "cloudflare" {
+  api_token = "⟦{A40}⟧"
+}
+data "aws_secretsmanager_secret" "db" { name = "prod/shop/db-password" }
+=== infra/backend.hcl
+bucket = "shop-state"
+token  = "⟦{A14}.atlasv1.{A67}⟧"
+=== compose.yaml
+services:
+  db:
+    image: postgres@sha256:{h64}
+    environment:
+      POSTGRES_USER: shop
+      POSTGRES_PASSWORD: ⟦{A20}⟧
+  api:
+    environment:
+      - DB_PASSWORD=${DB_PASSWORD}
+      - PARTNER_TOKEN=⟦{l40}⟧
+      - TOKEN_FILE=/run/secrets/token
+    secrets: [session-key]
+  test:
+    environment:
+      POSTGRES_PASSWORD: postgres
+=== k8s/secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: shop
+data:
+  username: c2hvcC1hcGk=
+  password: ⟦{b27}=⟧
+---
+apiVersion: apps/v1
+kind: Deployment
+spec:
+  template:
+    spec:
+      containers:
+        - env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: shop, key: password }
+            - name: PARTNER_KEY
+              value: ⟦{l36}⟧
+=== k8s/sealed.yaml
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: shop
+spec:
+  template:
+    type: Opaque
+=== .github/workflows/deploy.yml
+name: Deploy
+permissions:
+  id-token: write
+jobs:
+  deploy:
+    steps:
+      - uses: actions/checkout@{h40}
+      - run: ./deploy.sh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DEPLOY_KEY: ⟦{A48}⟧
+          API_KEY: ${{ secrets.API_KEY }}
+=== scripts/deploy.sh
+#!/bin/sh
+export VAULT_TOKEN=⟦hvs.{A95}⟧
+PASSWORD=$(cat /run/secrets/password)
+TOKEN="$1"
+curl -u "deploy:⟦{l24}⟧" https://ci.shop-infra.net/job/deploy
+curl -H "Authorization: Bearer $TOKEN" https://api.shop-infra.net
+curl -H "X-Api-Key: ⟦{h32}⟧" https://api.shop-infra.net/v1
+docker login -u shop --password ⟦dckr_pat_{A27}⟧
+mysql --user=root --password="$MYSQL_ROOT_PASSWORD" < seed.sql
+echo "key=value token=none secret=hidden"
+=== .npmrc
+registry=https://registry.npmjs.org/
+//registry.npmjs.org/:_authToken=⟦npm_{A36}⟧
+//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
+=== pip.conf
+[global]
+index-url = https://ci:⟦{A32}⟧@pypi.shop-infra.net/simple
+=== settings.xml
+<settings>
+  <server><id>nexus</id><username>ci</username><password>⟦r4T-uuV9_pLm⟧</password></server>
+  <server><id>other</id><password>${env.NEXUS_PASSWORD}</password></server>
+</settings>
+=== appsettings.json
+{
+  "Jwt": { "Issuer": "shop", "Key": "", "SigningKey": "⟦{A44}⟧", "KeyId": "{u}" },
+  "PasswordOptions": { "RequiredLength": 12 },
+  "Partner": { "ApiKey": "⟦{u}⟧", "ApiKeyName": "partner-prod" }
+}
+=== service-account.json
+{
+  "type": "service_account",
+  "project_id": "shop-prod-311208",
+  "private_key_id": "{h40}",
+  "private_key": "⟦PEM⟧",
+  "client_email": "deploy@shop-prod-311208.iam.gserviceaccount.com",
+  "token_uri": "https://oauth2.googleapis.com/token"
+}
+=== web/i18n/en.json
+{
+  "password": "Password",
+  "password_hint": "At least 12 characters",
+  "forgotPassword": "Forgot your password?",
+  "token_expired": "Your token has expired",
+  "secretQuestion": "What-was-your-first-pet",
+  "apiKeys": "API-keys-and-tokens",
+  "newPassword": "New-Password-2"
+}
+=== web/package-lock.json
+{ "packages": { "node_modules/token-types": { "integrity": "sha512-{b86}==", "key": "{A40}" } } }
+=== web/app.css
+.token-keyword { color: #a31515; }
+.password-field { background: url(data:image/png;base64,iVBORw0KGgo{b200}); }
+=== web/src/firebase.js
+const app = initializeApp({ apiKey: "⟦AIza{A35}⟧", authDomain: "shop.firebaseapp.com", appId: "1:{d12}:web:{h22}" });
+const siteKey = "6L{A38}";
+=== web/src/form.tsx
+<input type="password" name="password" autoComplete="current-password" data-testid="login-password-1" />
+<Field key={`token-${id}`} label={t("api_token")} tokenId="{u}" />
+const idempotencyKey = "{u}";
+const queryKey = ["tokens", "{h32}"];
+=== tests/login.test.ts
+await signIn("ada@example.com", { password: "correct horse battery" });
+const user = { password: "hunter22!A", token: "test-token" };
+expect(token).toBe("eyJhbGciOiJub25lIn0");
+const real = "⟦github_pat_{A22}_{A59}⟧";
+=== docs/setup.md
+Create a token and export it:
+
+```sh
+export HIRZ_TOKEN=hzp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+export PARTNER_API_KEY="abcdef0123456789abcdef0123456789"
+curl -u admin:password https://localhost:8443
+```
+
+The commit {h40} added password sign-in. The key fingerprint is SHA256:{b43}.
+Paste this once: `⟦sk-proj-{A40}T3BlbkFJ{A40}⟧`
+=== notes/incident.txt
+09:12 the old token ⟦shpat_{h32}⟧ still works
+09:20 session token rotated, password reset mails sent
+09:31 request id {u}, trace {h32}
+=== data/export.csv
+id,email,api_key_hash
+1,ada@example.com,{h64}
+2,bob@example.com,{h64}
+=== native/build.rs
+const DEVICE_KEY: &str = "⟦{b43}=⟧";
+const KEY_USAGE: u32 = 0x00000003;
+static PASSWORD_PROMPT: &str = "Password:";
+=== mobile/lib/env.dart
+const mapToken = '⟦pk.{l60}.{l22}⟧';
+const tokenStorageKey = 'shop.auth.token.v2';
+const appleKeyId = '{U10}';
+=== teams.sh
+curl -d @message.json https://shop.webhook.office.com/webhookb2/⟦{u}@{u}/IncomingWebhook/{h32}/{u}⟧
+curl -d @message.json https://hooks.slack.com/services/⟦T{U10}/B{U10}/{A24}⟧
+=== allowed.py
+token = "{A40}"  # hirz:allow this server was switched off in 2019

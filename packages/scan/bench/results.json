@@ -1,0 +1,14 @@
+{
+  "samples": {
+    "planted": 5993,
+    "found": 5829,
+    "clean": 342,
+    "flagged": 37
+  },
+  "files": {
+    "planted": 960,
+    "found": 960,
+    "clean": 4620,
+    "flagged": 0
+  }
+}

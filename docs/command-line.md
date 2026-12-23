@@ -233,6 +233,22 @@ Sign programs with a key that never leaves the server.
 
 For example `hirz sign ask releases --reason "Version 2.4" --wait`, `hirz sign jar shop.jar releases`, `hirz sign exe setup.exe releases --timestamp http://timestamp.example.com`, `hirz sign gpg-key releases --owner "Shop releases <releases@example.com>"`.
 
+### hirz scan
+
+Find secrets that were written into files, changes or the history of git. It needs no sign-in.
+
+`hirz scan [<folder>]`
+
+| Option        | What it does                                                           |
+| ------------- | ---------------------------------------------------------------------- |
+| `--staged`    | Only what the next commit would add                                    |
+| `--history`   | Everything that was ever committed, on every branch                    |
+| `--since <…>` | Only commits after this one, such as origin/main                       |
+| `--install`   | Check every commit of this repository before it is made                |
+| `--accept`    | Write what is found to .hirz-allow, so that only new ones are reported |
+
+For example `hirz scan`, `hirz scan --install`, `hirz scan --history --json`, `hirz scan --since origin/main`.
+
 ### hirz agent
 
 Keep files with secrets and certificates up to date, and tell programs when they change.

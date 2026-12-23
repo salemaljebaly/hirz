@@ -33,15 +33,16 @@ The app gets the secrets as environment variables. No file is written. `hirz lin
 
 ## What next
 
-| You want to                           | Read                                                             |
-| ------------------------------------- | ---------------------------------------------------------------- |
-| know what the words mean              | [The parts](concepts.md)                                         |
-| keep secrets in order                 | [Work with secrets](secrets.md)                                  |
-| bring what you have in another tool   | [Move here](migrate/README.md)                                   |
-| read secrets inside a program         | [Libraries](libraries.md)                                        |
-| use them in a build or a cluster      | [Builds](ci.md), [Kubernetes](kubernetes.md)                     |
-| have certificates of your own         | [Certificates](certificates.md)                                  |
-| let an agent work without seeing keys | [Agents](agents.md)                                              |
-| stop sharing passwords of databases   | [Dynamic secrets](dynamic-secrets.md), [Rotations](rotations.md) |
+| You want to                                | Read                                                             |
+| ------------------------------------------ | ---------------------------------------------------------------- |
+| know what the words mean                   | [The parts](concepts.md)                                         |
+| keep secrets in order                      | [Work with secrets](secrets.md)                                  |
+| bring what you have in another tool        | [Move here](migrate/README.md)                                   |
+| read secrets inside a program              | [Libraries](libraries.md)                                        |
+| find secrets that leaked into a repository | [Find leaked secrets](scanning.md)                               |
+| use them in a build or a cluster           | [Builds](ci.md), [Kubernetes](kubernetes.md)                     |
+| have certificates of your own              | [Certificates](certificates.md)                                  |
+| let an agent work without seeing keys      | [Agents](agents.md)                                              |
+| stop sharing passwords of databases        | [Dynamic secrets](dynamic-secrets.md), [Rotations](rotations.md) |
 
 Agents can read these pages too. `/llms.txt` on your server lists them, and each page has its text at the same address with `.md` at the end.

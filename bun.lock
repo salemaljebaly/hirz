@@ -17,6 +17,7 @@
         "@hirz/kmip": "workspace:*",
         "@hirz/permissions": "workspace:*",
         "@hirz/providers": "workspace:*",
+        "@hirz/scan": "workspace:*",
         "@hirz/sdk": "workspace:*",
         "@hirz/tunnel": "workspace:*",
         "@modelcontextprotocol/client": "2.6.0",
@@ -86,6 +87,7 @@
         "@hirz/formats": "workspace:*",
         "@hirz/grpc": "workspace:*",
         "@hirz/machine": "workspace:*",
+        "@hirz/scan": "workspace:*",
         "@hirz/tunnel": "workspace:*",
         "yaml": "2.9.1",
         "zod": "4.6.7",
@@ -281,6 +283,10 @@
       "devDependencies": {
         "@types/ssh2": "1.15.6",
       },
+    },
+    "packages/scan": {
+      "name": "@hirz/scan",
+      "version": "0.0.0",
     },
     "packages/sdk": {
       "name": "@hirz/sdk",
@@ -516,6 +522,8 @@
     "@hirz/permissions": ["@hirz/permissions@workspace:packages/permissions"],
 
     "@hirz/providers": ["@hirz/providers@workspace:packages/providers"],
+
+    "@hirz/scan": ["@hirz/scan@workspace:packages/scan"],
 
     "@hirz/sdk": ["@hirz/sdk@workspace:packages/sdk"],
 
