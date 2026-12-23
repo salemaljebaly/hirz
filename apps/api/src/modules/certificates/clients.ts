@@ -265,6 +265,10 @@ export type Enrolled =
 export async function enrol(visit: Visit, asked: Asked): Promise<Enrolled> {
   const { ctx, client, profile } = visit;
   const { tx } = ctx;
+  const no = () =>
+    new Refusal("not_allowed", "Without the secret a certificate can only be renewed, with the same names.");
+  // What another one asked for is not handed to who only knows its number.
+  if (!asked.knows && !asked.own) throw no();
   const mine = and(eq(certificateOrders.clientId, client.id), eq(certificateOrders.reference, asked.reference));
   const [last] = await tx.select().from(certificateOrders).where(mine).for("update");
   if (last) {
@@ -283,8 +287,7 @@ export async function enrol(visit: Visit, asked: Asked): Promise<Enrolled> {
     const [version] = await tx.select().from(certificateVersions).where(currentOf(row));
     return !!version?.certificate && new X509Certificate(version.certificate).publicKey.equals(key);
   };
-  if (!asked.knows && (!known || known.id !== asked.own?.id))
-    throw new Refusal("not_allowed", "Without the secret a certificate can only be renewed, with the same names.");
+  if (!asked.knows && known?.id !== asked.own?.id) throw no();
   // With the secret alone anybody who knows it could take over a name that somebody said yes to.
   const renews =
     known &&

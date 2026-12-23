@@ -6,10 +6,12 @@ import { type Body, contract } from "@hirz/contracts";
 import { certificateOrders, certificateVersions } from "@hirz/db";
 import { $ } from "bun";
 import { and, eq } from "drizzle-orm";
+import { enrol, visiting } from "../../apps/api/src/modules/certificates/clients";
 import { cleanUp } from "../../apps/api/src/modules/cleanup";
 import { samplesFor } from "../../apps/web/lib/client-samples";
 import { at, certificateServer, openssl, started } from "../support/certificates";
 import { until } from "../support/cli";
+import { fails } from "../support/customer";
 import { runGuide } from "../support/guide";
 import { clientsImage, goProgram } from "../support/programs";
 import { scratch } from "../support/scratch";
@@ -283,6 +285,22 @@ test("messages that are damaged or make no sense are refused, and never break an
   expect(await soap.text()).not.toContain("Something went wrong");
   expect(await named("odd")).toEqual([]);
 }, 60_000);
+
+test("knowing the number of a request is not enough to get what it brought", async () => {
+  const { user } = await program("two tries", "scep");
+  const folder = scratch("hirz-number");
+  await newKey(folder, "a.key");
+  const request = await $`openssl req -new -key ${join(folder, "a.key")} -subj /CN=number.shop.internal -outform DER`
+    .quiet()
+    .then(({ stdout }) => new Uint8Array(stdout));
+  const ask = (knows: boolean) =>
+    visiting(server.services, "scep", user, { ip: "127.0.0.1", client: null }, (visit) =>
+      enrol(visit, { request, reference: "a-number", knows, unseen: () => true }),
+    );
+  expect((await ask(true))?.state).toBe("done");
+  expect((await ask(true))?.state).toBe("done");
+  expect(await fails(ask(false))).toContain("Without the secret");
+}, 30_000);
 
 test("what programs asked for is forgotten when it is over, but never whose certificate it is", async () => {
   const made = await program("forgetful", "est");

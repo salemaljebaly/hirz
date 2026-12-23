@@ -162,6 +162,7 @@ describe("revocation", () => {
     expect(unknown.stdout.toString()).toContain("0x1234: unknown");
     const nonsense = await fetch(url, { method: "POST", body: "hello" });
     expect(Buffer.from(await nonsense.arrayBuffer()).toString("hex")).toBe("30030a0101");
+    for (const odd of ["%25zz", "%25", "a%2"]) expect((await fetch(`${url}/${odd}`)).status).toBeLessThan(500);
     const question = saved("question", "");
     await $`openssl ocsp -sha256 -issuer ${issuer} -cert ${own} -no_nonce -reqout ${question}`.quiet();
     const text = Buffer.from(await Bun.file(question).arrayBuffer()).toString("base64");

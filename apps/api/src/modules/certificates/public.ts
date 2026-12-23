@@ -85,7 +85,8 @@ export function publicRoutes({ http, services }: Api) {
   http.post("/pki/:authority/:key/ocsp", async (c) => answer(c, new Uint8Array(await c.req.arrayBuffer())));
   // Short questions come in the address, so what stands in between can keep the answer.
   http.get("/pki/:authority/:key/ocsp/:question{.+}", async (c) =>
-    answer(c, Buffer.from(decodeURIComponent(c.req.param("question")), "base64")),
+    // Some programs write its signs twice over.
+    answer(c, Buffer.from(c.req.param("question").replace(/%2b/gi, "+").replace(/%2f/gi, "/"), "base64")),
   );
 }
 
