@@ -3,7 +3,7 @@ import { CannotOpen, sameBytes } from "./seal";
 
 /**
  * Opens files that other programs locked with a password: PKCS #12 (RFC 7292)
- * and the older keystore of Java. Some of these locks are weak today, and the
+ * the older keystore of Java and what fastlane match keeps. Some of these locks are weak today, and the
  * files exist all the same. Nothing of ours is locked this way: this only reads.
  */
 type HashName = "sha1" | "sha224" | "sha256" | "sha384" | "sha512";
@@ -122,5 +122,45 @@ export function openJavaKey(password: string, locked: Buffer): Buffer {
   }
   if (!sameBytes(createHash("sha1").update(secret).update(plain).digest(), sum)) throw new CannotOpen();
   return plain;
+}
+
+const [matchOld, matchNew] = ["Salted__", "match_encrypted_v2__"].map((text) => Buffer.from(text)) as [Buffer, Buffer];
+/**
+ * A file that fastlane match has locked, in one of its two ways. The older one
+ * has no checksum, so a wrong password can open it to nonsense: `fits` says
+ * whether it is what it should be.
+ */
+export function openMatchFile(password: string, file: Buffer, fits: (plain: Buffer) => boolean): Buffer {
+  const locked = Buffer.from(file.toString("latin1"), "base64");
+  const ways: (() => Buffer)[] = [];
+  if (locked.subarray(0, matchNew.length).equals(matchNew)) {
+    const rest = locked.subarray(matchNew.length);
+    const [salt, tag, content] = [rest.subarray(0, 8), rest.subarray(8, 24), rest.subarray(24)];
+    ways.push(() => {
+      const made = pbkdf2Sync(password, salt, 10_000, 32 + 12 + 24, "sha256");
+      const options = { authTagLength: 16 };
+      const decipher = createDecipheriv("aes-256-gcm", made.subarray(0, 32), made.subarray(32, 44), options);
+      decipher.setAAD(made.subarray(44)).setAuthTag(tag);
+      return Buffer.concat([decipher.update(content), decipher.final()]);
+    });
+  } else if (locked.subarray(0, matchOld.length).equals(matchOld)) {
+    const [salt, content] = [locked.subarray(8, 16), locked.subarray(16)];
+    // Which of the two it was depends on the OpenSSL of the computer that wrote it.
+    for (const hash of ["md5", "sha256"])
+      ways.push(() => {
+        let made = Buffer.alloc(0);
+        for (let last = made; made.length < 48; made = Buffer.concat([made, last]))
+          last = createHash(hash).update(last).update(password).update(salt).digest();
+        const decipher = createDecipheriv("aes-256-cbc", made.subarray(0, 32), made.subarray(32, 48));
+        return Buffer.concat([decipher.update(content), decipher.final()]);
+      });
+  }
+  for (const open of ways) {
+    try {
+      const plain = open();
+      if (fits(plain)) return plain;
+    } catch {}
+  }
+  throw new CannotOpen();
 }
 export type { HashName };

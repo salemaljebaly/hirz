@@ -489,6 +489,53 @@
         "unknown": "Not known"
       }
     },
+    "apple": {
+      "button": "Renew at Apple",
+      "title": "Signing files from Apple",
+      "text": "Hirz looks at your team with the key of App Store Connect, and says what is missing or ends soon. Nothing changes before you agree.",
+      "kind": "What the build is for",
+      "app": "App",
+      "chooseApp": "Add an app of the team",
+      "reading": "Asking Apple",
+      "nothing": "Everything is good. There is nothing to do.",
+      "certificates": "The team has {count, plural, =0 {no certificates at Apple yet.} one {# certificate at Apple now. It stays as it is.} other {# certificates at Apple now. All of them stay as they are.}}",
+      "action": "Do it at Apple",
+      "bring": "Bring them",
+      "half": "The rest was not done. {problem}",
+      "steps": {
+        "make-certificate": "Make a new certificate",
+        "make-profile": "Make a new provisioning profile",
+        "bring-certificate": "Bring the certificate",
+        "bring-profile": "Bring the provisioning profile that Apple has",
+        "device": "Add a device"
+      },
+      "whys": {
+        "missing": "there is none here",
+        "ended": "the one here has ended",
+        "ends-soon": "the one here ends in less than 30 days",
+        "not-at-apple": "the one here is not at Apple, or was revoked",
+        "other-certificate": "the one here is for another certificate",
+        "other-devices": "the one here does not have every device",
+        "invalid": "the one here is no longer valid at Apple"
+      },
+      "problems": {
+        "no-app": "Choose the app that is to be signed.",
+        "not-registered": "<name></name> is not an identifier of this team at Apple. Register it there first.",
+        "other-kind": "<name></name> is a certificate for another kind of build. Keep each kind in an environment or a folder of its own.",
+        "no-devices": "The team has no devices yet. Add the first one here.",
+        "imported": "The certificate comes from <name></name>. Renew it there first.",
+        "unreadable": "<name></name> cannot be opened. Bring the file and its password again."
+      },
+      "devices": "{count, plural, =0 {No devices yet} one {# device} other {# devices}}",
+      "devicesText": "All of them may run the app. Apple lets a team take one out only once a year.",
+      "deviceName": "Name of the device",
+      "deviceAdd": "Add a device",
+      "deviceWrong": "Enter a name and a UDID with 25 or 40 characters.",
+      "hints": {
+        "bring-certificate": "The team has {count, plural, one {a good certificate} other {# good certificates}} of this kind already, and Hirz does not have the private key. Apple allows only a few. If somebody has the .p12, bring that instead of making one more.",
+        "more-apps": "The team also has <names></names>. Each extension inside the app needs a profile too, so add it here."
+      }
+    },
     "new": {
       "button": "New Android keystore",
       "title": "New Android keystore",
@@ -1288,6 +1335,7 @@
     "migrations_write": "Moved secrets over from another tool",
     "mobile_android": "Signing of the Android app changed",
     "mobile_ios": "Signing of the iOS app changed",
+    "mobile_apple": "Signing files made or brought at Apple",
     "webhooks_create": "Added a webhook",
     "webhooks_update": "Changed a webhook",
     "webhooks_test": "Tested a webhook",

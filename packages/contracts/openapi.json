@@ -63664,7 +63664,7 @@
                   "profiles": {
                     "default": [],
                     "description": "One for the app and one for each extension.",
-                    "maxItems": 20,
+                    "maxItems": 100,
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -63787,6 +63787,586 @@
                     "commit",
                     "secrets",
                     "request"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/mobile/apple/plan": {
+      "post": {
+        "operationId": "mobile.applePlan",
+        "tags": [
+          "mobile"
+        ],
+        "summary": "What Hirz would make or bring from Apple so that the app can be signed. Changes nothing",
+        "x-permission": "secrets.list",
+        "x-agent": "read",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "environment": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                      },
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      }
+                    ]
+                  },
+                  "path": {
+                    "default": "/",
+                    "type": "string",
+                    "maxLength": 500,
+                    "pattern": "^\\/$|^(\\/[A-Za-z0-9_-]+)+$"
+                  },
+                  "kind": {
+                    "default": "app-store",
+                    "type": "string",
+                    "enum": [
+                      "app-store",
+                      "ad-hoc",
+                      "development"
+                    ]
+                  },
+                  "apps": {
+                    "default": [],
+                    "description": "Bundle ids. The apps whose profiles are here already are always looked at.",
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9.-]+(\\.\\*)?$"
+                    }
+                  },
+                  "devices": {
+                    "default": [],
+                    "description": "Devices that may run the app from now on. Apple lets a team take one out only once a year.",
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 50
+                        },
+                        "udid": {
+                          "type": "string",
+                          "pattern": "^[0-9A-Fa-f-]{24,40}$"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "udid"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "environment"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "Send it back to carry out exactly this plan."
+                    },
+                    "steps": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "do": {
+                            "type": "string",
+                            "enum": [
+                              "make",
+                              "bring",
+                              "register"
+                            ],
+                            "description": "`bring` only reads at Apple. The others make something there."
+                          },
+                          "what": {
+                            "type": "string",
+                            "enum": [
+                              "certificate",
+                              "profile",
+                              "device"
+                            ]
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "The bundle id, the name of the device, or whose certificate it is."
+                          },
+                          "why": {
+                            "type": "string",
+                            "enum": [
+                              "missing",
+                              "ended",
+                              "ends-soon",
+                              "not-at-apple",
+                              "other-certificate",
+                              "other-devices",
+                              "invalid"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "do",
+                          "what",
+                          "name",
+                          "why"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "fine": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "what": {
+                            "type": "string",
+                            "enum": [
+                              "certificate",
+                              "profile"
+                            ]
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "until": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          }
+                        },
+                        "required": [
+                          "what",
+                          "name",
+                          "until"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "problems": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string",
+                            "enum": [
+                              "no-app",
+                              "not-registered",
+                              "other-kind",
+                              "no-devices",
+                              "imported",
+                              "unreadable"
+                            ]
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "hints": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string",
+                            "enum": [
+                              "bring-certificate",
+                              "more-apps"
+                            ]
+                          },
+                          "names": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "names"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "Worth a look before the plan is carried out. bring-certificate: the team has good certificates whose private key is not here. more-apps: identifiers below that of an app, like its extensions, that are in no step."
+                    },
+                    "account": {
+                      "type": "object",
+                      "properties": {
+                        "apps": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "app": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "app",
+                              "name"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "description": "Every bundle id of the team."
+                        },
+                        "certificates": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "until": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                              },
+                              "here": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "until",
+                              "here"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "devices": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "udid": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "udid"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "apps",
+                        "certificates",
+                        "devices"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "steps",
+                    "fine",
+                    "problems",
+                    "hints",
+                    "account"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/mobile/apple": {
+      "post": {
+        "operationId": "mobile.apple",
+        "tags": [
+          "mobile"
+        ],
+        "summary": "Make or bring what signs the iOS app at Apple, and keep it",
+        "x-permission": "secrets.write",
+        "x-agent": "never",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "environment": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                      },
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      }
+                    ]
+                  },
+                  "path": {
+                    "default": "/",
+                    "type": "string",
+                    "maxLength": 500,
+                    "pattern": "^\\/$|^(\\/[A-Za-z0-9_-]+)+$"
+                  },
+                  "message": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "kind": {
+                    "default": "app-store",
+                    "type": "string",
+                    "enum": [
+                      "app-store",
+                      "ad-hoc",
+                      "development"
+                    ]
+                  },
+                  "apps": {
+                    "default": [],
+                    "description": "Bundle ids. The apps whose profiles are here already are always looked at.",
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9.-]+(\\.\\*)?$"
+                    }
+                  },
+                  "devices": {
+                    "default": [],
+                    "description": "Devices that may run the app from now on. Apple lets a team take one out only once a year.",
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 50
+                        },
+                        "udid": {
+                          "type": "string",
+                          "pattern": "^[0-9A-Fa-f-]{24,40}$"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "udid"
+                      ]
+                    }
+                  },
+                  "plan": {
+                    "type": "string",
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "environment",
+                  "plan"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "commit": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "secrets": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "version": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "version"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "request": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Set when the change waits for approval."
+                    },
+                    "done": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "do": {
+                            "type": "string",
+                            "enum": [
+                              "make",
+                              "bring",
+                              "register"
+                            ],
+                            "description": "`bring` only reads at Apple. The others make something there."
+                          },
+                          "what": {
+                            "type": "string",
+                            "enum": [
+                              "certificate",
+                              "profile",
+                              "device"
+                            ]
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "The bundle id, the name of the device, or whose certificate it is."
+                          },
+                          "why": {
+                            "type": "string",
+                            "enum": [
+                              "missing",
+                              "ended",
+                              "ends-soon",
+                              "not-at-apple",
+                              "other-certificate",
+                              "other-devices",
+                              "invalid"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "do",
+                          "what",
+                          "name",
+                          "why"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "problem": {
+                      "description": "Why the rest was not done. What was done is kept.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "commit",
+                    "secrets",
+                    "request",
+                    "done",
+                    "problem"
                   ],
                   "additionalProperties": false
                 }

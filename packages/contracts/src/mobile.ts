@@ -77,6 +77,37 @@ const Ios = z.object({
 const App = z.object({ path: z.string(), android: Android.nullable(), ios: Ios.nullable() });
 export type MobileApp = z.output<typeof App>;
 
+/** What a profile is for that a key of App Store Connect can make. */
+export const appleKinds = ["app-store", "ad-hoc", "development"] as const;
+const Step = z.object({
+  do: z.enum(["make", "bring", "register"]).describe("`bring` only reads at Apple. The others make something there."),
+  what: z.enum(["certificate", "profile", "device"]),
+  name: z.string().describe("The bundle id, the name of the device, or whose certificate it is."),
+  why: z.enum(["missing", "ended", "ends-soon", "not-at-apple", "other-certificate", "other-devices", "invalid"]),
+});
+const ApplePlan = z.object({
+  id: z.string().describe("Send it back to carry out exactly this plan."),
+  steps: z.array(Step),
+  fine: z.array(z.object({ what: z.enum(["certificate", "profile"]), name: z.string(), until: when })),
+  problems: z.array(
+    z.object({
+      code: z.enum(["no-app", "not-registered", "other-kind", "no-devices", "imported", "unreadable"]),
+      name: z.string(),
+    }),
+  ),
+  hints: z
+    .array(z.object({ code: z.enum(["bring-certificate", "more-apps"]), names: z.array(z.string()) }))
+    .describe(
+      "Worth a look before the plan is carried out. bring-certificate: the team has good certificates whose private key is not here. more-apps: identifiers below that of an app, like its extensions, that are in no step.",
+    ),
+  account: z.object({
+    apps: z.array(z.object({ app: z.string(), name: z.string() })).describe("Every bundle id of the team."),
+    certificates: z.array(z.object({ name: z.string(), until: when, here: z.boolean() })),
+    devices: z.array(z.object({ name: z.string(), udid: z.string() })),
+  }),
+});
+export type ApplePlan = z.output<typeof ApplePlan>;
+
 const file = z.object({
   name: fileName,
   data: secret(base64.min(4)).describe("What is in it, in base64."),
@@ -86,6 +117,24 @@ const place = {
   environment: slug.or(id),
   path,
   message: z.string().max(300).default(""),
+};
+const asked = {
+  kind: z.enum(appleKinds).default("app-store"),
+  apps: z
+    .array(z.string().regex(/^[A-Za-z0-9.-]+(\.\*)?$/, "A bundle id looks like com.example.shop."))
+    .max(50)
+    .default([])
+    .describe("Bundle ids. The apps whose profiles are here already are always looked at."),
+  devices: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1).max(50),
+        udid: z.string().regex(/^[0-9A-Fa-f-]{24,40}$/, "A UDID has 25 or 40 characters."),
+      }),
+    )
+    .max(20)
+    .default([])
+    .describe("Devices that may run the app from now on. Apple lets a team take one out only once a year."),
 };
 const Saved = z.object({
   commit: id.nullable(),
@@ -144,11 +193,29 @@ export const mobile = {
       ...place,
       certificate: file.optional().describe("A .p12 with the certificate and its private key."),
       password: password.optional(),
-      profiles: z.array(file).max(20).default([]).describe("One for the app and one for each extension."),
+      profiles: z.array(file).max(100).default([]).describe("One for the app and one for each extension."),
       storeKey: file.optional().describe("The .p8 of App Store Connect."),
       storeKeyId: z.string().max(50).optional(),
       storeIssuer: z.string().max(100).optional(),
     }),
     response: Saved,
+  }),
+  applePlan: post("/v1/projects/{project}/mobile/apple/plan", {
+    summary: "What Hirz would make or bring from Apple so that the app can be signed. Changes nothing",
+    access: "secrets.list",
+    agent: "read",
+    quiet: true,
+    body: z.object({ environment: place.environment, path, ...asked }),
+    response: ApplePlan,
+  }),
+  apple: post("/v1/projects/{project}/mobile/apple", {
+    summary: "Make or bring what signs the iOS app at Apple, and keep it",
+    access: "secrets.write",
+    agent: "never",
+    body: z.object({ ...place, ...asked, plan: z.string().max(100) }),
+    response: Saved.extend({
+      done: z.array(Step),
+      problem: z.string().nullable().describe("Why the rest was not done. What was done is kept."),
+    }),
   }),
 };

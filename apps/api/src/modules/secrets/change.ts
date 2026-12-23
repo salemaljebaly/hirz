@@ -1,6 +1,6 @@
 import { policies, requests, secrets, secretVersions } from "@hirz/db";
 import { matches } from "@hirz/permissions";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { Context } from "../../core/context";
 import { Refusal } from "../../core/errors";
 import { needNoGainBy } from "./gain";
@@ -49,6 +49,36 @@ export async function change(
   return { commitId: null, written: [], requestId };
 }
 
+function needAsking(ctx: Context) {
+  if (!ctx.project.can("requests.create"))
+    throw new Refusal("approval_needed", "Changes here need an approval, and you may not ask for one.");
+}
+
+/**
+ * For work outside that cannot be taken back, and whose result is written here afterwards. On a protected path it says
+ * before the work whether the result can be asked for, and that nothing like it waits for a yes already.
+ */
+export async function needRoomFor(ctx: Context, environment: Environment, path: string, names: string[]) {
+  if (ctx.actor.system || !(await policyFor(ctx, environment, [path]))) return;
+  needAsking(ctx);
+  const waiting = await ctx.tx
+    .select({ id: requests.id, summary: requests.summary })
+    .from(requests)
+    .where(
+      and(
+        eq(requests.projectId, environment.projectId),
+        eq(requests.kind, "change"),
+        inArray(requests.status, ["open", "approved"]),
+      ),
+    );
+  const same = waiting.find(({ summary }) => {
+    const { environment: slug, changes } = summary as { environment: string; changes: Listed[] };
+    return slug === environment.slug && changes.some((one) => one.path === path && names.includes(one.name));
+  });
+  if (same)
+    throw new Refusal("conflict", "A change to these files waits for an approval already.", { request: same.id });
+}
+
 /** Puts a change in front of the people who decide about this path. */
 export async function ask(
   ctx: Context,
@@ -57,8 +87,7 @@ export async function ask(
   what: Omit<StoredChange, "environmentId">,
   changes: Listed[],
 ): Promise<string> {
-  if (!ctx.project.can("requests.create"))
-    throw new Refusal("approval_needed", "Changes here need an approval, and you may not ask for one.");
+  needAsking(ctx);
   const id = Bun.randomUUIDv7();
   const keys = await ctx.project.keys();
   const content: StoredChange = { environmentId: environment.id, ...what };

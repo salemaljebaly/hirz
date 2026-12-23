@@ -30,8 +30,8 @@ export class Programs {
         this.#child?.kill(signal);
       });
   }
-  /** `other` wins over the values, and there is nothing in it to hide: the paths of files. */
-  start(given: Record<string, string>, other: Record<string, string> = {}): Child {
+  /** `other` wins over the values, and there is nothing in it to hide: the paths of files. `words` follow the arguments. */
+  start(given: Record<string, string>, other: Record<string, string> = {}, words: string[] = []): Child {
     const { out, env } = this.context;
     const left: string[] = [];
     const values = Object.fromEntries(
@@ -46,11 +46,10 @@ export class Programs {
     const more = Object.fromEntries(Object.entries(other).filter(([name]) => !left.includes(name)));
     const { HIRZ_TOKEN: _, HIRZ_ID_TOKEN: __, HIRZ_CLIENT_SECRET: ___, ...own } = env;
     const all = this.options["keep-own"] ? { ...values, ...more, ...own } : { ...own, ...values, ...more };
-    this.#child = this.#spawn(values, all);
+    this.#child = this.#spawn(values, all, [...this.args, ...words]);
     return this.#child;
   }
-  #spawn(values: Record<string, string>, env: Record<string, string | undefined>): Child {
-    const { args } = this;
+  #spawn(values: Record<string, string>, env: Record<string, string | undefined>, args: string[]): Child {
     try {
       if (!this.#mask)
         return Object.assign(Bun.spawn(args, { stdio: ["inherit", "inherit", "inherit"], env }), {

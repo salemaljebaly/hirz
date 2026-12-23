@@ -7,8 +7,10 @@ import type { Context } from "../../core/context";
 import { Refusal } from "../../core/errors";
 import type { Api } from "../../core/server";
 import { writeShared } from "../secrets";
+import { needRoomFor } from "../secrets/change";
 import { type Environment, environmentOf } from "../secrets/places";
 import { type Found, Reader } from "../secrets/read";
+import { carryOut, planOf } from "./apple";
 import {
   androidIn,
   bytesOf,
@@ -32,12 +34,12 @@ async function heldIn(ctx: Context, reader: Reader, environment: Environment, pa
   const held = new Map<string, Held>();
   for (const row of (await reader.folder(environment, path)).values()) {
     if (!isKnown(row.name) || !ctx.project.can("secrets.list", placeOf(row))) continue;
-    const { name, file } = row;
+    const { name, file, from } = row;
     try {
-      held.set(name, { name, file, value: await reader.value(row) });
+      held.set(name, { name, file, from, value: await reader.value(row) });
     } catch (error) {
       if (!(error instanceof Refusal)) throw error;
-      held.set(name, { name, file });
+      held.set(name, { name, file, from });
     }
   }
   return held;
@@ -233,6 +235,31 @@ export function mobileModule(api: Api) {
       if (keyId) writes.push({ name: names.storeKeyId, value: keyId });
       if (body.storeIssuer) writes.push({ name: names.storeIssuer, value: body.storeIssuer });
       return save(ctx, environment, body, writes, held, "Signing of the iOS app");
+    },
+    applePlan: async (ctx, { body }) => {
+      const { held } = await start(ctx, body);
+      return (await planOf(ctx, body, held)).plan;
+    },
+    apple: async (ctx, { body }) => {
+      // Two at once would each make a certificate, and Apple gives a team only a few.
+      const { id } = ctx.project.row;
+      await ctx.tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`apple/${id}`}, 0))`);
+      const { environment, held } = await start(ctx, body);
+      const { plan, ...found } = await planOf(ctx, body, held);
+      if (plan.id !== body.plan)
+        throw new Refusal("conflict", "Something changed since you looked at the plan. Look at it again.", { plan });
+      const names = [iosNames.certificate, iosNames.password, iosNames.profile];
+      // After Apple has made a certificate it is too late to find out that it may not be kept.
+      for (const name of names)
+        ctx.project.need("secrets.write", { environment: environment.slug, path: body.path, name, tags: [] });
+      await needRoomFor(ctx, environment, body.path, names);
+      const { done, problem, certificate, profiles } = await carryOut(plan.steps, body, found);
+      const writes: Write[] = certificate
+        ? [filed(iosNames.certificate, certificate.file), { name: iosNames.password, value: certificate.password }]
+        : [];
+      writes.push(...profileWrites(profiles, held));
+      const saved = await save(ctx, environment, body, writes, held, "Signing files from Apple");
+      return { ...saved, done, problem };
     },
   });
 }

@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Suspense, useState } from "react";
 import { AddSigningFiles } from "@/components/mobile/add";
 import { AppCard } from "@/components/mobile/app";
+import { FromApple } from "@/components/mobile/apple";
 import { BuildCommands } from "@/components/mobile/build";
 import { NewKeystore } from "@/components/mobile/keystore";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,7 @@ import { Tabs } from "@/components/ui/tabs";
 import { useApi, useErrorText } from "@/lib/api";
 import { useProject } from "@/lib/project";
 
-type Open = { what: "add" | "new" | "build"; path: string };
+type Open = { what: "add" | "apple" | "new" | "build"; path: string };
 
 function Mobile() {
   const t = useTranslations("mobile");
@@ -44,6 +45,7 @@ function Mobile() {
       {t("new.button")}
     </Button>
   );
+  const chosenApp = data?.apps.find(({ path }) => path === open?.path);
   const window = environment && open && { environment: environment.slug, path: open.path, onClose: close };
   return (
     <Page
@@ -75,6 +77,7 @@ function Mobile() {
             app={app}
             environment={environment!.slug}
             onAdd={() => setOpen({ what: "add", path: app.path })}
+            onApple={() => setOpen({ what: "apple", path: app.path })}
             onBuild={() => setOpen({ what: "build", path: app.path })}
           />
         ))
@@ -94,9 +97,8 @@ function Mobile() {
       )}
       {window && open.what === "add" && <AddSigningFiles {...window} />}
       {window && open.what === "new" && <NewKeystore {...window} />}
-      {window && open.what === "build" && (
-        <BuildCommands {...window} app={data?.apps.find(({ path }) => path === open.path)} />
-      )}
+      {window && open.what === "apple" && <FromApple {...window} app={chosenApp} />}
+      {window && open.what === "build" && <BuildCommands {...window} app={chosenApp} />}
     </Page>
   );
 }

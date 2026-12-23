@@ -1,7 +1,7 @@
 /**
- * Tries the signing of apps on a real Mac, with Flutter and Xcode: `bun tools/try-mobile.ts [android] [ios]`.
+ * Tries the signing of apps on a real Mac, with Flutter and Xcode: `bun tools/try-mobile.ts [android] [ios] [values]`.
  * Nothing needs an Apple account: the certificate and the profiles are made here, and no device takes them.
- * It works in a new folder, and compares the keychains and the profiles of this computer before and after.
+ * The part `values` needs the PostgreSQL of the tests. It works in a new folder, and compares the keychains and the profiles of this computer before and after.
  */
 import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
@@ -10,7 +10,9 @@ import { pfxOf } from "@hirz/certificates";
 import { $ } from "bun";
 import { HeldFiles, pathsOf } from "../apps/cli/src/held-files";
 import { prepare, signingIn } from "../apps/cli/src/mobile/ios";
+import { signedIn } from "../tests/support/cli";
 import { mobileFiles } from "../tests/support/mobile";
+import { owner, testServer } from "../tests/support/server";
 
 const asked = process.argv.slice(2);
 const wants = (what: string) => !asked.length || asked.includes(what);
@@ -183,6 +185,40 @@ if (wants("ios")) {
   }
   const after = [await list(), ...profilesOf()];
   say("the keychains and the profiles are as they were", JSON.stringify(after) === JSON.stringify(before), after[0]);
+}
+
+if (wants("values")) {
+  const server = await testServer();
+  try {
+    const person = await signedIn(server, await owner(server));
+    const url = "https://api.example.com/?a=1&b='2'";
+    await person.json(["set", `API_BASE_URL=${url}`, "DB_PASSWORD=private"]);
+    // The link of the folder and the sign-in go along with the app.
+    const link = JSON.parse(readFileSync(join(person.folder, ".hirz.json"), "utf8"));
+    writeFileSync(join(app, ".hirz.json"), JSON.stringify(link));
+    const env = { ...process.env, HIRZ_URL: server.url, HIRZ_TOKEN: person.token, HIRZ_NO_KEYCHAIN: "1" };
+    const named = await $`bun ${cli} mobile define API_BASE_URL`.cwd(app).env(env).quiet().nothrow();
+    say("hirz mobile define", named.exitCode === 0, named.stderr.toString());
+    writeFileSync(
+      join(app, "test/values_test.dart"),
+      [
+        "import 'package:flutter_test/flutter_test.dart';",
+        `void main() => test('values', () {`,
+        `  expect(const String.fromEnvironment('API_BASE_URL'), ${JSON.stringify(url)});`,
+        "  expect(const String.fromEnvironment('DB_PASSWORD'), '');",
+        "});",
+      ].join("\n"),
+    );
+    const seen = await $`bun ${cli} mobile run -- flutter test test/values_test.dart`
+      .cwd(app)
+      .env(env)
+      .quiet()
+      .nothrow();
+    const said = seen.stdout.toString() + seen.stderr.toString();
+    say("Dart reads the value that was named, and no other", seen.exitCode === 0, seen.exitCode ? said : "");
+  } finally {
+    await server.stop();
+  }
 }
 await files.remove();
 console.log(`${wrong ? `${wrong} went wrong.` : "All fine."} The app is still in ${folder}.`);

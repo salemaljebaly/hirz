@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { isFlutterIpa } from "../../apps/cli/src/commands/mobile";
 import { HeldFiles } from "../../apps/cli/src/held-files";
+import { isFlutterIpa } from "../../apps/cli/src/mobile/flutter";
 import { prepare, signingIn, xcconfig } from "../../apps/cli/src/mobile/ios";
 import { type CommandLine, signedIn } from "../support/cli";
 import { mobileFiles } from "../support/mobile";

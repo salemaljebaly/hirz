@@ -23,7 +23,7 @@ export const link = command({
   about: "Say which project this folder belongs to",
   takes: "<project>",
   examples: ["hirz link web-shop --environment dev"],
-  async run({ out, call, server, options }, [slug = options.project]) {
+  async run({ out, call, server, options, link: before }, [slug = options.project]) {
     if (!slug) {
       const { items } = await call(contract.projects.list);
       throw new Stop(
@@ -43,6 +43,8 @@ export const link = command({
       project: project.slug,
       environment: environment.slug,
       ...(options.path && { path: options.path }),
+      // What goes into the app belongs to the app and not to the environment.
+      ...(before?.folder === process.cwd() && before.define && { define: before.define }),
     };
     writeFileSync(join(process.cwd(), linkName), `${JSON.stringify(it, null, 2)}\n`);
     out.print(it, `This folder uses ${project.slug}, ${environment.slug}. ${linkName} holds no secret, so commit it.`);

@@ -270,15 +270,22 @@ For example `hirz scan`, `hirz scan --install`, `hirz scan --history --json`, `h
 
 Sign Android and iOS apps with files that stay in Hirz.
 
-`hirz mobile [check | add | new | setup | run] …`
+`hirz mobile [check | add | apple | match | new | define | setup | run] …`
 
 | Option                 | What it does                                                                     |
 | ---------------------- | -------------------------------------------------------------------------------- |
 | `--alias <…>`          | With add: the key in the keystore, when there is more than one                   |
-| `--password-stdin`     | With add: read the password of the file from standard input                      |
+| `--password-stdin`     | With add and match: read the password of the file from standard input            |
 | `--key-id <…>`         | With add: the key id of a .p8, when its file has another name                    |
 | `--issuer <…>`         | With add: the issuer id of App Store Connect                                     |
 | `--owner <…>`          | With new: the name in the certificate                                            |
+| `--kind <…>`           | With apple and match: app-store (without a word), ad-hoc or development          |
+| `--app <…>`            | With apple and match: the bundle id of an app. Can be repeated                   |
+| `--device <…>`         | With apple: a device that may run the app, NAME=UDID                             |
+| `--branch <…>`         | With match: the branch of the repository                                         |
+| `--yes`, `-y`          | With apple and match: do it. Without this you only see what would change         |
+| `--new-certificate`    | With apple: make one although the team has some that are not here                |
+| `--define <…>`         | With run: more values that go into a Flutter app: A,B                            |
 | `--message <…>`, `-m`  | Why                                                                              |
 | `--watch`, `-w`        | Start it again when a secret changes                                             |
 | `--every <…>`          | With --watch: look for changes this often, in seconds (10)                       |
@@ -289,7 +296,7 @@ Sign Android and iOS apps with files that stay in Hirz.
 | `--keep-own`           | Variables that are set already win over the secrets                              |
 | `--allow-loader-names` | Also pass names like PATH and NODE_OPTIONS                                       |
 
-For example `hirz mobile`, `hirz mobile add android/key.properties`, `hirz mobile setup`, `hirz mobile add distribution.p12 Shop.mobileprovision AuthKey_2X9R4HXF34.p8 --issuer <id>`, `hirz mobile run -- flutter build appbundle`, `hirz mobile run -- flutter build ipa`, `hirz mobile run -- bundle exec fastlane beta`.
+For example `hirz mobile`, `hirz mobile add android/key.properties`, `hirz mobile setup`, `hirz mobile add distribution.p12 Shop.mobileprovision AuthKey_2X9R4HXF34.p8 --issuer <id>`, `hirz mobile apple --app com.example.shop`, `hirz mobile match git@github.com:example/certificates.git`, `hirz mobile define API_URL FLAVOR`, `hirz mobile run -- flutter build appbundle`, `hirz mobile run -- flutter build ipa`, `hirz mobile run -- bundle exec fastlane beta`.
 
 ### hirz agent
 

@@ -3,7 +3,13 @@ import { BadRequest, type Keystore, readKeystore, readProfile, type Seen, WrongP
 import { type Answer, androidNames, type contract, iosNames, isProfileName, type MobileApp } from "@hirz/contracts";
 
 /** One secret of the folder. Without `value` the person who asks may not read it. */
-export type Held = { name: string; file: { name: string; size: number } | null; value?: string };
+export type Held = {
+  name: string;
+  file: { name: string; size: number } | null;
+  value?: string;
+  /** The place that it is imported from. */
+  from?: string | null | undefined;
+};
 type Problem = NonNullable<MobileApp["android"]>["problems"][number];
 type Key = NonNullable<NonNullable<MobileApp["android"]>["key"]>;
 type Profile = NonNullable<NonNullable<MobileApp["ios"]>["profiles"][number]["profile"]>;
@@ -28,7 +34,7 @@ function keyOf(alias: string | null, certificate: Seen): Key {
 const isFromApple = ({ subject: { commonName = "", unit = "" } }: Seen) =>
   /^(Apple|iPhone|iOS|Mac|Developer ID)\b.*: /.test(commonName) && /^[A-Z0-9]{10}$/.test(unit);
 
-export function profileOf(bytes: Buffer): Profile & { certificates: string[] } {
+export function profileOf(bytes: Buffer): Profile & { certificates: string[]; udids: string[] } {
   const { from: _, until, ...profile } = readProfile(bytes);
   return { ...profile, until: until.toISOString() };
 }
@@ -64,7 +70,7 @@ export function look(name: string, bytes: Buffer, password?: string): Looked {
   const account = playAccountOf(bytes);
   if (account) return { ...nothing, kind: "play-account", account };
   try {
-    const { certificates: _, ...profile } = profileOf(bytes);
+    const { certificates: _, udids: __, ...profile } = profileOf(bytes);
     return { ...nothing, kind: "profile", profile };
   } catch (error) {
     if (!(error instanceof BadRequest)) throw error;
@@ -176,7 +182,7 @@ export function iosIn(folder: Folder): MobileApp["ios"] {
     let profile: Profile | null = null;
     if (bytes) {
       try {
-        const { certificates, ...facts } = profileOf(bytes);
+        const { certificates, udids: _, ...facts } = profileOf(bytes);
         profile = facts;
         problems.push(...ending(one.name, facts.until));
         const { certificate } = found;

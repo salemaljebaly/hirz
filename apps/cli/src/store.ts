@@ -75,7 +75,14 @@ export async function forgetToken(server: string) {
   if (useKeychain()) await Bun.secrets.delete({ ...keychain, name: server }).catch(() => {});
 }
 
-export type Link = { server?: string; project: string; environment: string; path?: string };
+export type Link = {
+  server?: string;
+  project: string;
+  environment: string;
+  path?: string;
+  /** Names of values that go into the app itself, where everybody can read them. */
+  define?: string[];
+};
 export const linkName = ".hirz.json";
 /** The link of this folder, or of the nearest folder above it. It holds no secret and is meant to be committed. */
 export function findLink(from = process.cwd()): (Link & { folder: string }) | undefined {

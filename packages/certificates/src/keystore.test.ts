@@ -166,12 +166,13 @@ test("a provisioning profile tells its app, its team, its end and who may sign w
     team: { id: "AB12CD34EF", name: "Harbor Coffee" },
     kind: "app-store",
     devices: 0,
+    udids: [],
     from: new Date("2026-12-01T10:00:00Z"),
     until: new Date("2027-12-01T10:00:00Z"),
     certificates: [new X509Certificate(pem).fingerprint256],
   });
   const devices = "<key>ProvisionedDevices</key><array><string>one</string><string>two</string></array>";
-  expect(await signed(list(devices))).toMatchObject({ kind: "ad-hoc", devices: 2 });
+  expect(await signed(list(devices))).toMatchObject({ kind: "ad-hoc", devices: 2, udids: ["one", "two"] });
   expect(await signed(list(devices, true))).toMatchObject({ kind: "development" });
   expect(await signed(list("<key>ProvisionsAllDevices</key><true/>"))).toMatchObject({ kind: "enterprise" });
   for (const wrong of ["", "text", "<?xml?><plist><dict></plist>", "<?xml?><plist></plist>"])

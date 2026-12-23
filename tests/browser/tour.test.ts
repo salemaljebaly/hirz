@@ -20,6 +20,7 @@ import { ask, customer } from "../support/customer";
 import { mobileFiles } from "../support/mobile";
 import { join, owner } from "../support/server";
 import { standIns } from "../support/services";
+import { appleStandIn } from "../support/services/app-store-connect";
 import { awsWithLog } from "../support/services/decoys";
 import type { StandIn } from "../support/services/stand-in";
 
@@ -127,10 +128,12 @@ afterAll(async () => {
   for (const name of shop?.accounts ?? []) await ask(testDatabaseUrl(), `drop role if exists ${name}`);
 });
 
+let apple: Awaited<ReturnType<typeof appleStandIn>>;
 /** An app that both stores know, with one thing that ends soon, and a file among the other secrets. */
 async function mobile(project: string) {
   const files = await mobileFiles();
   const team = "AB12CD34EF";
+  apple = await appleStandIn(files, team);
   const place = { environment: "prod", path: "/shop-app" };
   const certificate = await files.certificate(team, 20, "local");
   const profiles = await Promise.all(
@@ -141,9 +144,13 @@ async function mobile(project: string) {
     project,
     body: {
       ...{ ...place, certificate: certificate.file, password: "local", profiles: profiles.map(({ file }) => file) },
-      ...{ storeKey: await files.storeKey("2X9R4HXF34"), storeIssuer: "69a6de70-0000-47e3-e053-5b8c7c11a4d1" },
+      ...{ storeKey: apple.key, storeIssuer: apple.issuer },
     },
   });
+  // Somebody made a newer one elsewhere, and there is an extension that nobody named here.
+  for (const { pem } of [certificate, await files.certificate(team, 300, "other")]) apple.certificate(pem);
+  for (const app of ["com.harborcoffee.shop", "com.harborcoffee.shop.widget", "com.harborcoffee.driver"])
+    apple.app(app);
   const { name, data } = await files.playAccount("robot@harbor.iam.gserviceaccount.com");
   await me.call(contract.secrets.write, {
     project,
@@ -550,7 +557,10 @@ for (const look of [looks[1], looks[2]])
     const visits = Object.entries(pages).filter(([name]) => name !== "device" && name !== "connect");
     // Some buttons try something out. What they ask for stays on this machine.
     const nobody = () => Response.json({ message: "Nobody is here" }, { status: 404 });
-    hirz.road.routes = new Proxy({}, { get: () => nobody });
+    hirz.road.routes = new Proxy(
+      {},
+      { get: (_, host) => (host === "api.appstoreconnect.apple.com" ? apple.route : nobody) },
+    );
     const visitor = async () => {
       for (let visit = visits.shift(); visit; visit = visits.shift()) {
         const [name, path] = visit;
