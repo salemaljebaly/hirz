@@ -14,6 +14,7 @@
     "dev": "bun tools/dev.ts",
     "contract": "bun tools/contract.ts",
     "docs": "bun tools/docs.ts",
+    "pictures": "bun tools/pictures.ts",
     "release": "bun tools/release.ts",
     "native": "cd native && cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked && cd .. && bun tools/native.ts screen --check",
     "guard": "bun tools/guard.ts && bun tools/licences.ts && bun tools/skills.ts",
