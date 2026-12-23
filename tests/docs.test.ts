@@ -75,8 +75,12 @@ test("the program in the guide knows a message of ours from any other", async ()
 });
 
 test("a sample is a script that runs, a file, or a language with a test of its own", () => {
-  // `text` is something to look at, such as a line of a file that exists already.
-  const known = "sh yaml jsonc json dockerfile hcl js ts python go java csharp ruby php rust text".split(" ");
+  // `text` is something to look at, such as a line of a file that exists already. `powershell` is for Windows only,
+  // where nothing was tried yet: the pages say so, and `bun run docs` lists it.
+  const known =
+    "sh yaml jsonc json dockerfile hcl js ts python go java csharp ruby php rust ini caddyfile powershell text".split(
+      " ",
+    );
   const odd = pages.flatMap((page) =>
     blocksOf(read(page))
       .filter(({ language }) => !known.includes(language))

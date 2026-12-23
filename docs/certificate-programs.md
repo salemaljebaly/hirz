@@ -10,7 +10,7 @@ The program gets what the [rule](certificates.md#rules) allows, and nothing else
 
 ## Caddy
 
-```
+```caddyfile
 # Caddyfile
 shop.internal {
   tls {
