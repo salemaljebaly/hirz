@@ -21,11 +21,11 @@ type Place = { orgId: string; projectId: string | null };
 /** Puts it in front of each person, and sends the mail with the transaction that made it happen. */
 export async function inform(
   { tx, jobs }: { tx: Queries; jobs: Jobs },
-  place: Place,
+  { orgId, projectId }: Place,
   people: Iterable<string>,
   news: News,
 ) {
-  const rows = [...new Set(people)].map((userId) => ({ ...place, userId, ...news }));
+  const rows = [...new Set(people)].map((userId) => ({ orgId, projectId, userId, ...news }));
   if (!rows.length) return;
   const made = await tx.insert(notices).values(rows).onConflictDoNothing().returning({ id: notices.id });
   for (const { id } of made) await jobs.send(tx, "mail.send", { id });

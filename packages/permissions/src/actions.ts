@@ -55,6 +55,7 @@ export const projectActions = {
   "dynamic.read": "See dynamic secrets",
   "dynamic.lease": "Get credentials from a dynamic secret",
   "dynamic.manage": "Make and change dynamic secrets",
+  "decoys.manage": "Plant decoys and see who tried them",
   "keys.read": "See encryption keys",
   "keys.use": "Encrypt, decrypt, sign and verify",
   "keys.manage": "Make and change encryption keys",
@@ -88,4 +89,5 @@ export const placedActions = new Set<Action>([
   "dynamic.read",
   "dynamic.lease",
   "dynamic.manage",
+  "decoys.manage",
 ]);

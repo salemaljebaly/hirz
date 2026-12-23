@@ -9,6 +9,7 @@ import { agentsModule } from "./modules/agents";
 import { approvalsModule } from "./modules/approvals";
 import { auditModule } from "./modules/audit";
 import { connectionsModule } from "./modules/connections";
+import { decoysModule } from "./modules/decoys";
 import { devicesModule } from "./modules/devices";
 import { directoriesModule } from "./modules/directories";
 import { dynamicModule } from "./modules/dynamic";
@@ -83,6 +84,7 @@ export function createApi(services: Services): Api {
   syncsModule(api);
   dynamicModule(api);
   rotationsModule(api);
+  decoysModule(api);
   migrationsModule(api);
   eventsModule(api);
   noticesModule(api);

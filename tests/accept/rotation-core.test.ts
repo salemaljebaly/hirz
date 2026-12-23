@@ -401,7 +401,8 @@ test("it comes on its day at the hour of the organisation, and not while it is p
 
 test("a rotation that fails tries again, tells people once, and changes nothing", async () => {
   const { boss, project } = bench;
-  const { id, path } = await make({ settings: { accounts: await accounts() } });
+  const both = await accounts();
+  const { id, path } = await make({ settings: { accounts: both } });
   await run(id);
   const good = await works(path);
   await over(id);
@@ -427,6 +428,17 @@ test("a rotation that fails tries again, tells people once, and changes nothing"
   await run(id);
   expect(await get(id)).toMatchObject({ state: "ready", problem: null, count: 2 });
   await works(path);
+
+  // Another time is another story, so it is told again.
+  for (const name of both) await ask(bench.shop.url, `alter role ${name} rename to ${name}_gone`);
+  roles.push(...both.map((name) => `${name}_gone`));
+  await set(id, { askedBy: "Test" });
+  for (let i = 0; i < 3; i++) {
+    await set(id, { nextTryAt: null });
+    await run(id);
+  }
+  const { items: again } = await boss.call(notices.list, {});
+  expect(again.filter((notice) => notice.kind === "rotation-failed")).toHaveLength(2);
 });
 /** The account whose turn comes next, or that has to end now. */
 const openedAccount = async (id: string) => {

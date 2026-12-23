@@ -433,10 +433,16 @@ function notManaged(ctx: Context, row: SecretRow) {
   if (row.managedBy && !ctx.actor.system)
     throw new Refusal(
       "protected",
-      `${row.name} is managed by ${row.managedBy.split(":")[0]}, so it is changed there.`,
-      { managedBy: row.managedBy },
+      byWhom(row.name, row.managedBy),
+      isDecoy(row.managedBy) ? {} : { managedBy: row.managedBy },
     );
 }
+export const isDecoy = (managedBy: string | null) => !!managedBy?.startsWith("decoy:");
+/** A decoy is not given away to whoever asks why it cannot be changed. */
+export const byWhom = (name: string, managedBy: string) =>
+  isDecoy(managedBy)
+    ? `${name} cannot be changed by hand.`
+    : `${name} is managed by ${managedBy.split(":")[0]}, so it is changed there.`;
 export function* chunks<T>(items: T[], size = 500) {
   for (let i = 0; i < items.length; i += size) yield items.slice(i, i + size);
 }

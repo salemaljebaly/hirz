@@ -1,6 +1,8 @@
 import type {
   ConnectionKind,
   ConnectionSettings,
+  DecoyKind,
+  DecoySettings,
   DynamicKind,
   DynamicSettings,
   RotationKind,
@@ -35,6 +37,7 @@ import { convexRotation, convexTeamConnection } from "../identities/convex";
 import { databricksRotation } from "../identities/databricks";
 import { datadogApplicationRotation, datadogConnection, datadogRotation } from "../identities/datadog";
 import { dbtConnection, dbtRotation } from "../identities/dbt";
+import { type Decoy, plantings } from "../identities/decoys";
 import { fireworksConnection, fireworksRotation } from "../identities/fireworks";
 import { githubDynamic } from "../identities/github";
 import { gitlabAccountRotation, gitlabGroupRotation } from "../identities/gitlab";
@@ -375,3 +378,6 @@ export const rotor = <K extends RotationKind>(kind: K, from: Service, settings: 
 export const rotationPassword = (kind: RotationKind) => rotations[kind].password;
 export const rotationChoices = (kind: RotationKind, from: Service, field: string, settings: object) =>
   choose(rotations[kind].choices, field, from, settings);
+/** A credential that opens nothing, and who tried it. */
+export const decoy = <K extends DecoyKind>(kind: K, from: Service, settings: DecoySettings<K>): Decoy =>
+  plantings[kind](from, settings);

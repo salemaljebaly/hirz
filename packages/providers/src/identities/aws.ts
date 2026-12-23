@@ -5,11 +5,11 @@ import type { AwsService } from "../services/aws";
 import { named } from "../sync";
 
 const version = "2010-05-08";
-const iamOf = (service: AwsService) => {
+export const iamOf = (service: AwsService) => {
   const api = service.service("iam", /^us-gov-/.test(service.region) ? "us-gov-west-1" : "us-east-1");
   return (action: string, fields: Record<string, string>) => api.form(action, version, fields);
 };
-const every = (xml: string, tag: string) =>
+export const every = (xml: string, tag: string) =>
   [...xml.matchAll(new RegExp(`<${tag}>([^<]*)</${tag}>`, "g"))].map(([, value]) => value!);
 /** Lists in forms are written `Name.member.1`. */
 const members = (name: string, values: string[]) =>
@@ -19,7 +19,7 @@ const orGone =
   (error: unknown) => {
     if (!(error instanceof ProviderError && codes.includes(error.code))) throw error;
   };
-const noEntity = orGone("NoSuchEntity");
+export const noEntity = orGone("NoSuchEntity");
 
 export const awsIamDynamic = issuing<AwsService, "aws-iam">("aws-iam", {
   issuer(service, settings) {

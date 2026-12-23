@@ -330,7 +330,8 @@ class Run {
       { id: row.id, name: `Rotation: ${row.name}`, action: "rotations.failed" },
       async (ctx) => {
         const { tx } = ctx;
-        await tx.update(rotations).set({ reportedAt: new Date() }).where(eq(rotations.id, row.id));
+        const reportedAt = new Date();
+        await tx.update(rotations).set({ reportedAt }).where(eq(rotations.id, row.id));
         const [environment] = await tx.select().from(environments).where(eq(environments.id, row.environmentId));
         const { name: project, slug } = ctx.project.row;
         const where = environment!.slug;
@@ -338,7 +339,7 @@ class Run {
         ctx.emit("rotation.failed", { ...about(row), environment: where, step, problem });
         await inform({ tx, jobs: services.jobs }, row, await adminsOf(tx, row.projectId), {
           kind: "rotation-failed",
-          about: row.id,
+          about: `${row.id}/${reportedAt.toISOString()}`,
           data: {
             name: row.name,
             project,

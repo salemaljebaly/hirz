@@ -34,7 +34,7 @@ import {
 } from "./places";
 import { type Found, mine, Reader, secretsIn, seen } from "./read";
 import { pattern } from "./rules";
-import { openContent, type Wish, writeCommit } from "./store";
+import { byWhom, isDecoy, openContent, type Wish, writeCommit } from "./store";
 
 type ShownSecret = AnswerInput<typeof contract.secrets.get>;
 const placeOf = (row: Found): Where => ({
@@ -65,7 +65,8 @@ async function show(
     comment: content && (content.comment ?? ""),
     metadata: content && (content.metadata ?? {}),
     reminder: row.reminder,
-    managedBy: row.managedBy,
+    // Whoever is not meant to know that it is a decoy does not learn it here.
+    managedBy: isDecoy(row.managedBy) && !ctx.project.can("decoys.manage", placeOf(row)) ? null : row.managedBy,
     from: row.from,
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -686,7 +687,7 @@ export function secretsModule(api: Api) {
             path: s.place.path,
             name: s.place.name,
           });
-        if (s.managedBy) throw new Refusal("protected", `${s.place.name} is managed by ${s.managedBy.split(":")[0]}.`);
+        if (s.managedBy) throw new Refusal("protected", byWhom(s.place.name, s.managedBy));
       }
       const makers = await makersIn(ctx.tx, environment.id, body.path);
       if (makers.length)

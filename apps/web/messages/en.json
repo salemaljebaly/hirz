@@ -969,6 +969,7 @@
     "dynamic_read": "See dynamic secrets",
     "dynamic_lease": "Get credentials from a dynamic secret",
     "dynamic_manage": "Make and change dynamic secrets",
+    "decoys_manage": "Plant decoys and see who tried them",
     "keys_read": "See encryption keys",
     "keys_use": "Encrypt, decrypt, sign and verify",
     "keys_manage": "Make and change encryption keys",

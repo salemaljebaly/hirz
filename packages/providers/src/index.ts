@@ -16,6 +16,7 @@ export {
 export type { Reach } from "./databases/sql";
 export * from "./gcp";
 export * from "./http";
+export type { Decoy, DecoyUse } from "./identities/decoys";
 export * from "./root-key";
 export type { AwsService } from "./services/aws";
 export { type Azure, vaultOf } from "./services/azure";

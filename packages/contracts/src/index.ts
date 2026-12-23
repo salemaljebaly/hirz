@@ -1,6 +1,7 @@
 import { policies, requests } from "./approvals";
 import { audit } from "./audit";
 import { connections } from "./connections";
+import { decoys } from "./decoys";
 import { dynamic } from "./dynamic";
 import { events, notices, webhooks } from "./events";
 import { gateways } from "./gateways";
@@ -17,6 +18,7 @@ import { groups, templates } from "./teams";
 export * from "./approvals";
 export * from "./audit";
 export * from "./connections";
+export * from "./decoys";
 export * from "./dynamic";
 export * from "./errors";
 export * from "./events";
@@ -61,6 +63,7 @@ export const contract = {
   syncs,
   rotations,
   dynamic,
+  decoys,
   migrations,
   webhooks,
   events,

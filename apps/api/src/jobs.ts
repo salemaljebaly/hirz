@@ -4,6 +4,7 @@ import { askOutsideFor } from "./modules/approvals";
 import { deliverAudit } from "./modules/audit/streams";
 import { cleanUp } from "./modules/cleanup";
 import { checkConnections } from "./modules/connections";
+import { checkDecoys } from "./modules/decoys/engine";
 import { syncDirectories } from "./modules/directories/github";
 import { endLease, sweepLeases } from "./modules/dynamic/engine";
 import { deliverWebhooks } from "./modules/events/deliver";
@@ -28,6 +29,7 @@ const handlers: { [N in JobName]?: Handler<N> } = {
   "leases.sweep": sweepLeases,
   "rotations.run": runRotation,
   "rotations.due": dueRotations,
+  "decoys.check": checkDecoys,
   "gateways.watch": watchGateways,
   "webhooks.deliver": deliverWebhooks,
 };
