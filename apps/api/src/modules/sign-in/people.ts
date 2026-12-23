@@ -9,7 +9,9 @@ import {
   type Transaction,
 } from "@hirz/db";
 import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import type { Services } from "../../core/context";
 import { wrong } from "../../core/proofs";
+import { needPlace } from "../billing/size";
 
 export type Connection = typeof signInConnections.$inferSelect;
 /** Who the outside system says is there. */
@@ -44,11 +46,12 @@ export async function makePerson(system: Queries, email: string, name: string) {
  */
 export async function arrive(
   tx: Transaction,
-  system: Queries,
+  services: Pick<Services, "system" | "settings">,
   connection: Connection,
   arrival: Arrival,
 ): Promise<string> {
   const { orgId } = connection;
+  const { system } = services;
   const email = arrival.email.trim().toLowerCase();
   if (!arrival.subject || !/^[^\s@]+@[^\s@]+$/.test(email)) wrong("There is no email address.");
   if (!(await ownsDomain(tx, email))) wrong(`The domain ${domainOf(email)} is not verified.`);
@@ -67,7 +70,10 @@ export async function arrive(
     .from(directoryPeople)
     .where(and(eq(directoryPeople.userId, userId), eq(directoryPeople.active, false)));
   if (gone) wrong("The directory says this person has left.");
-  if (!membership) await tx.insert(members).values({ orgId, userId, role: connection.role }).onConflictDoNothing();
+  if (!membership) {
+    await needPlace(services, tx);
+    await tx.insert(members).values({ orgId, userId, role: connection.role }).onConflictDoNothing();
+  }
   await followGroups(tx, connection, userId, arrival.groups);
   return userId;
 }

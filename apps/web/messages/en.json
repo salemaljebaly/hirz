@@ -61,7 +61,9 @@
     "unavailable": "Not available right now. Try again soon.",
     "unreachable": "The server cannot be reached. Check your connection.",
     "confirmation_needed": "This asks for a second yes. Try again.",
-    "organization_stopped": "Nobody gets into this organisation at the moment."
+    "organization_stopped": "Nobody gets into this organisation at the moment.",
+    "limit_reached": "Your plan has no more room for this. Choose a bigger one in the settings.",
+    "payment_needed": "A payment is needed first."
   },
   "shell": {
     "organizations": "Organisations",
@@ -206,7 +208,8 @@
       "other": "This did not work. Try again.",
       "unreachable": "The server cannot be reached. Check your connection.",
       "not_allowed": "This code does not work for this address.",
-      "BLOCKED": "This account is blocked on this server."
+      "BLOCKED": "This account is blocked on this server.",
+      "EMAIL_NOT_VERIFIED": "Your address is not confirmed yet. We sent you the link once more."
     },
     "organization": {
       "title": "Sign in with your organisation",
@@ -221,6 +224,10 @@
       "code": "Recovery code",
       "directoryText": "With the name and password you use at work.",
       "user": "Name"
+    },
+    "confirm": {
+      "title": "Look in your mail",
+      "text": "We sent a link to <email></email>. Open it, and you are in."
     }
   },
   "projects": {
@@ -738,7 +745,8 @@
       "general": "General",
       "signIn": "Signing in",
       "templates": "Project templates",
-      "programs": "Programs"
+      "programs": "Programs",
+      "plan": "Plan"
     },
     "subs": {
       "title": "Sub-organisations",
@@ -1001,7 +1009,8 @@
     "scanning_manage": "Manage scans and findings",
     "sessions_start": "Start recorded sessions",
     "sessions_read": "See recorded sessions",
-    "sessions_manage": "Manage accounts and session policies"
+    "sessions_manage": "Manage accounts and session policies",
+    "billing_manage": "See the plan and pay for it"
   },
   "events": {
     "organizations_update": "Settings changed",
@@ -1204,7 +1213,11 @@
     "server_closeOrganization": "Closed the organisation from the server",
     "server_openOrganization": "Opened the organisation from the server",
     "server_updatePerson": "Changed what a person may do on the server",
-    "server_signOutPerson": "Signed a person out everywhere"
+    "server_signOutPerson": "Signed a person out everywhere",
+    "billing_choose": "Chose a plan",
+    "billing_card": "Went to enter a card",
+    "billing_saveCard": "Entered a card",
+    "server_setPlan": "Agreed on a plan with the organisation"
   },
   "device": {
     "title": "Sign in a command line",
@@ -2293,7 +2306,10 @@
       "gateway-offline": "A gateway is offline",
       "gateway-online": "A gateway is back",
       "decoy-used": "Somebody tried a decoy",
-      "agent-asks": "An agent needs your approval"
+      "agent-asks": "An agent needs your approval",
+      "payment-failed": "A payment did not work",
+      "plan-ended": "Our plan ended because it was not paid",
+      "requests-over": "We send more requests than our plan has"
     },
     "says": {
       "request-open": "{who} asks to change secrets in {project}",
@@ -2314,7 +2330,10 @@
       "gateway-offline": "The gateway {name} is offline",
       "gateway-online": "The gateway {name} is back",
       "decoy-used": "Somebody tried the decoy {name} in {project}",
-      "agent-asks": "The agent {agent} needs your approval: {title}"
+      "agent-asks": "The agent {agent} needs your approval: {title}",
+      "payment-failed": "The payment for {place} did not work. Look at the card, or enter another one",
+      "plan-ended": "{place} is on the free plan now, because it was not paid. Nothing was deleted",
+      "requests-over": "{place} sent more than {max} requests this month. Everything goes on working"
     }
   },
   "migrate": {
@@ -2881,7 +2900,11 @@
       "ownerHint": "They come in by invitation. You do not become a member.",
       "made": "{name} is ready",
       "madeText": "Send this link to the owner. It works for seven days, for their address only.",
-      "copyLink": "Copy the link"
+      "copyLink": "Copy the link",
+      "plan": "Plan",
+      "setPlan": "Agree on a plan",
+      "setPlanText": "This holds for {name} at once. An empty field takes what the plan has.",
+      "price": "US dollars a month"
     },
     "people": {
       "title": "People",
@@ -2908,6 +2931,86 @@
       "who": "Who",
       "from": "From",
       "when": "When"
+    }
+  },
+  "plan": {
+    "names": {
+      "free": "Free",
+      "team": "Team",
+      "business": "Business",
+      "own": "Your own"
+    },
+    "text": "Every plan has every feature. They differ only in size, in support and in where it runs.",
+    "month": "{price} a month",
+    "agreed": "By agreement",
+    "current": "Your plan",
+    "people": "{count, plural, =-1 {Any number of people} one {# person} other {# people}}",
+    "projects": "{count, plural, =-1 {Any number of projects} one {# project} other {# projects}}",
+    "secrets": "{count, plural, =-1 {Any number of secrets} one {# secret} other {# secrets}}",
+    "requests": "{count, plural, =-1 {Any number of requests} one {# request a month} other {# requests a month}}",
+    "support": {
+      "community": "Help from the community",
+      "mail": "Help by mail",
+      "first": "Help by mail, answered first",
+      "person": "A person you can call"
+    },
+    "hosting": {
+      "shared": "On our servers",
+      "own": "On servers only for you"
+    },
+    "choose": "Choose",
+    "choosePlan": "Choose {plan}",
+    "write": "Write to us",
+    "until": "Paid until {date}",
+    "then": "On {date} you go to the plan {plan}.",
+    "keep": "Keep {plan}",
+    "sub": "The parent organisation pays for this one. The numbers below are for both together.",
+    "bigger": "You pay {price} a month from today. If a month is running already, you pay now only what is left of it.",
+    "smaller": "What you paid for stays until {date}. The new plan begins then. Nothing is deleted. If you use more than it has, you cannot add more until you are below it.",
+    "needCard": "First enter a card. This happens at Stripe, and we never see its number. Then you come back here.",
+    "toCard": "Enter a card",
+    "changed": "The plan is changed",
+    "paying": "We asked for the payment",
+    "used": "What you use",
+    "usedText": "When a plan is full you cannot add more. What is there goes on working. Requests are only counted and never stopped.",
+    "of": "{used} of {max}",
+    "sizes": {
+      "people": "People",
+      "projects": "Projects",
+      "secrets": "Secrets",
+      "requests": "Requests this month"
+    },
+    "daily": "Requests each day",
+    "dailyText": "The last 30 days, in UTC.",
+    "requestCount": "{count, plural, one {# request} other {# requests}}",
+    "card": "Card",
+    "cardText": "Stripe keeps the card. We see only its last four digits.",
+    "noCard": "No card yet. The free plan needs none.",
+    "cardIs": "<brand></brand> ending in {last4}, until <until></until>",
+    "otherCard": "Enter another card",
+    "cardSaved": "The card is saved",
+    "invoices": "Invoices",
+    "noInvoices": "No invoices yet",
+    "number": "Number",
+    "sum": "Sum",
+    "receipt": "Receipt",
+    "receiptFor": "Receipt for {number}",
+    "kinds": {
+      "start": "{plan}, first month",
+      "change": "Change to {plan}",
+      "period": "{plan}, one month"
+    },
+    "states": {
+      "open": "On its way",
+      "unknown": "Not known yet",
+      "failed": "Did not work",
+      "paid": "Paid",
+      "void": "Not taken"
+    },
+    "waiting": {
+      "open": "A payment of {price} is on its way.",
+      "unknown": "We do not know yet if the payment of {price} went through. We are asking Stripe. It is never taken twice.",
+      "failed": "The payment of {price} did not work. Enter another card, or we try this one again in a few days."
     }
   }
 }

@@ -49,6 +49,8 @@ export const Session = z.object({
   needsSecondFactor: z.boolean(),
   /** Runs this server. */
   administrator: z.boolean(),
+  /** This server sells plans. Without that there are no plans and no limits. */
+  plans: z.boolean(),
   /** The organisation that was chosen, when nobody gets in at the moment. */
   stopped: z.object({ name: z.string(), state: z.enum(["suspended", "closed"]) }).nullable(),
 });

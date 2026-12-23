@@ -9,6 +9,7 @@ import { agentAsksModule, agentBundlesModule, agentSessionsModule, brokerModule 
 import { agentsModule } from "./modules/agents";
 import { approvalsModule } from "./modules/approvals";
 import { auditModule } from "./modules/audit";
+import { billingModule } from "./modules/billing";
 import { connectionsModule } from "./modules/connections";
 import { decoysModule } from "./modules/decoys";
 import { devicesModule } from "./modules/devices";
@@ -95,5 +96,6 @@ export function createApi(services: Services): Api {
   eventsModule(api);
   noticesModule(api);
   serverModule(api);
+  billingModule(api);
   return api;
 }

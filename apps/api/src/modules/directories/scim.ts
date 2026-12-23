@@ -168,7 +168,7 @@ export function scim(api: Api) {
       .set({ userName, externalId, active, resource: withoutOurs(resource), updatedAt: new Date() })
       .where(eq(directoryPeople.id, old.id))
       .returning();
-    if (active && !old.active) await letIn(tx, directory, old.userId);
+    if (active && !old.active) await letIn(tx, services, directory, old.userId);
     if (!active && old.active) later(c).push(await sendAway(tx, services, old.userId));
     if (active) await tx.execute(attributesOf(old.userId, attributes));
     return (await showPeople(tx, directory, [row!]))[0];
@@ -243,7 +243,7 @@ export function scim(api: Api) {
         .returning();
       if (!row) throw new Refusal("already_exists", "This person is already here.");
       if (active) {
-        await letIn(tx, directory, userId);
+        await letIn(tx, services, directory, userId);
         await tx.execute(attributesOf(userId, attributes));
       } else later(c).push(await sendAway(tx, services, userId));
       return (await showPeople(tx, directory, [row]))[0];

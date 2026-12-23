@@ -13,6 +13,7 @@ import type { Services } from "../../core/context";
 import { cutOffLeases } from "../../core/cut-off";
 import { Refusal } from "../../core/errors";
 import { slugFor } from "../../core/slug";
+import { needPlace } from "../billing/size";
 import { keepAnOwner } from "../organizations";
 import { domainOf, makePerson, ownsDomain, personByEmail } from "../sign-in/people";
 
@@ -38,7 +39,9 @@ export async function sendAway(tx: Transaction, services: Services, userId: stri
   await cutOffLeases(services, tx);
   return () => services.system.execute(sql`delete from auth."session" where "userId"::text = ${userId}`);
 }
-export async function letIn(tx: Transaction, directory: Directory, userId: string) {
+export async function letIn(tx: Transaction, services: Services, directory: Directory, userId: string) {
+  const here = and(eq(members.userId, userId), isNull(members.suspendedAt));
+  if (!(await tx.$count(members, here))) await needPlace(services, tx);
   await tx
     .insert(members)
     .values({ orgId: directory.orgId, userId, role: directory.role })

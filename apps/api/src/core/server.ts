@@ -267,6 +267,7 @@ export class Api {
 
     const { actor, orgId } = caller!;
     if (!orgId) throw new Refusal("not_allowed", "Choose an organisation first.", { choose: "organization" });
+    services.usage.add(orgId);
     const event = (outcome: "allowed" | "refused" | "failed", details: Record<string, unknown>) => ({
       orgId,
       actor,

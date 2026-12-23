@@ -1,6 +1,7 @@
 import { agentAsks, agentServices, agentSessions, broker, bundles, proxies, skills } from "./agent-work";
 import { policies, requests } from "./approvals";
 import { audit } from "./audit";
+import { billing } from "./billing";
 import { connections } from "./connections";
 import { decoys } from "./decoys";
 import { dynamic } from "./dynamic";
@@ -20,6 +21,7 @@ import { groups, templates } from "./teams";
 export * from "./agent-work";
 export * from "./approvals";
 export * from "./audit";
+export * from "./billing";
 export * from "./connections";
 export * from "./decoys";
 export * from "./dynamic";
@@ -31,6 +33,7 @@ export * from "./machines";
 export * from "./migrations";
 export * from "./openapi";
 export * from "./organizations";
+export * from "./plans";
 export * from "./projects";
 export * from "./rotations";
 export * from "./route";
@@ -80,6 +83,7 @@ export const contract = {
   events,
   notices,
   server,
+  billing,
 };
 export type Contract = typeof contract;
 export * from "./client";

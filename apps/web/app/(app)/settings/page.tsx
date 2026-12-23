@@ -2,6 +2,7 @@
 import { contract } from "@hirz/contracts";
 import { useTranslations } from "next-intl";
 import { GeneralSettings } from "@/components/settings/general";
+import { PlanSettings } from "@/components/settings/plan";
 import { ProgramSettings } from "@/components/settings/programs";
 import { SignInSettings } from "@/components/settings/sign-in";
 import { TemplateSettings } from "@/components/settings/templates";
@@ -17,12 +18,13 @@ const views = {
   signIn: SignInSettings,
   templates: TemplateSettings,
   programs: ProgramSettings,
+  plan: PlanSettings,
 };
 type View = keyof typeof views;
 
 export default function SettingsPage() {
   const t = useTranslations("settings");
-  const { can } = useSession();
+  const { can, plans } = useSession();
   const [advanced] = useAdvanced();
   const [view, setView] = useView<View>("general");
   const mayPrograms = can("agents.manage");
@@ -31,6 +33,7 @@ export default function SettingsPage() {
   const { data: templates } = useApi(contract.templates.list, {}, { enabled: mayTemplates });
   const shown: Record<View, boolean> = {
     general: true,
+    plan: plans && can("billing.manage"),
     signIn: can("sign-in.manage"),
     templates: mayTemplates && (advanced || !!templates?.items.length),
     programs: mayPrograms && (advanced || !!programs?.items.length),

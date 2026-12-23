@@ -49,6 +49,13 @@ export async function peopleIn(tx: Queries, groupIds: string[]): Promise<string[
     .where(and(inArray(groupMembers.groupId, groupIds), eq(groupMembers.principalKind, "user")));
   return rows.map(({ id }) => id);
 }
+export async function ownersOf(tx: Queries, orgId: string): Promise<string[]> {
+  const rows = await tx
+    .select({ id: members.userId })
+    .from(members)
+    .where(and(eq(members.orgId, orgId), isNull(members.suspendedAt), eq(members.role, "owner")));
+  return rows.map(({ id }) => id);
+}
 /** Members whose role lets them manage the connections of the organisation. */
 export async function connectionKeepers(tx: Queries, orgId: string): Promise<string[]> {
   const own = await tx

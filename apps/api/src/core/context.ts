@@ -9,6 +9,7 @@ import type { Keys, ProjectKeys } from "./keys";
 import type { Log } from "./log";
 import type { SendMail } from "./mail";
 import type { Telemetry } from "./telemetry";
+import type { Usage } from "./usage";
 
 /** What the process has: made once at start. */
 export type Services = {
@@ -21,6 +22,7 @@ export type Services = {
   log: Log;
   mail: SendMail;
   telemetry: Telemetry;
+  usage: Usage;
   /** Every request to somebody else goes through here, so none reaches a private network by accident. */
   send: Fetch;
   /** The same for everything that does not speak HTTP. */

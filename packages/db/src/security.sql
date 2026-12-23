@@ -47,4 +47,6 @@ begin
   -- Whether an organisation is open is not for the organisation itself to say.
   revoke insert, update, delete on public.organizations from hirz_app;
   grant update (name, slug, time_zone, settings) on public.organizations to hirz_app;
+  -- What is paid and what is owed is written by the billing alone.
+  revoke insert, update, delete on public.accounts, public.invoices, public.usage_days from hirz_app;
 end $$;

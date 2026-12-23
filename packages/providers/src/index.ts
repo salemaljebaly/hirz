@@ -24,4 +24,5 @@ export type { Doppler } from "./services/doppler";
 export type { Google } from "./services/google-cloud";
 export type { Vault } from "./services/hashicorp-vault";
 export type { Infisical } from "./services/infisical";
+export * from "./stripe";
 export { type Change, type Choice, manyAtOnce, pages, type Service, type SyncPlace, type There } from "./sync";

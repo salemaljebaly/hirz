@@ -1,6 +1,8 @@
 import { z } from "zod";
+import { PlanSizes } from "./billing";
 import { timeZone } from "./organizations";
-import { done, flag, get, id, name, page, paging, patch, post, when } from "./route";
+import { planNames } from "./plans";
+import { done, flag, get, id, name, page, paging, patch, post, put, when } from "./route";
 
 /**
  * For the people who run a server. They manage its organisations and its
@@ -14,6 +16,8 @@ export const ServerOrganization = z.object({
   parentId: id.nullable(),
   state: z.enum(organizationStates),
   reason: z.string().nullable(),
+  /** Nothing on a server that sells no plans. */
+  plan: z.enum(planNames).nullable(),
   /** When a closed one is deleted for good. */
   deletedAt: when.nullable(),
   members: z.number(),
@@ -91,6 +95,16 @@ export const server = {
   openOrganization: post("/v1/server/organizations/{organization}/open", {
     summary: "Open an organisation again",
     access: "server",
+    response: ServerOrganization,
+  }),
+  setPlan: put("/v1/server/organizations/{organization}/plan", {
+    summary: "Agree on a plan, a price or a size with one organisation",
+    access: "server",
+    body: z.object({
+      plan: z.enum(planNames),
+      cents: z.number().int().min(0).nullable().default(null).describe("A month, instead of what the plan costs."),
+      size: PlanSizes.partial().default({}).describe("Instead of what the plan has. `null` is without an end."),
+    }),
     response: ServerOrganization,
   }),
   people: get("/v1/server/people", {

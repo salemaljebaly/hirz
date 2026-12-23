@@ -1,12 +1,14 @@
 import { version } from "@hirz/config";
-import { contract } from "@hirz/contracts";
-import { serverEvents, serverPeople } from "@hirz/db";
-import { desc, lt, type SQL, sql } from "drizzle-orm";
+import { contract, type PlanName } from "@hirz/contracts";
+import { accounts, serverEvents, serverPeople } from "@hirz/db";
+import { desc, eq, lt, type SQL, sql } from "drizzle-orm";
 import { record } from "../../core/audit";
 import type { Actor, OpenContextWithActor } from "../../core/context";
 import { done, notFound, Refusal } from "../../core/errors";
 import { jobsSchema } from "../../core/jobs";
 import { type Api, open } from "../../core/server";
+import { addInvoice, monthsAfter, priceOf } from "../billing/engine";
+import { sells } from "../billing/size";
 import { addOrganization, close, daysUntilGone, inviteTo, type Stop, stop } from "../organizations";
 
 type Visit = Omit<OpenContextWithActor, "actor"> & { actor: Actor | null };
@@ -21,6 +23,7 @@ type OrganizationRow = {
   members: number;
   projects: number;
   secrets: number;
+  plan: PlanName | null;
   createdAt: string;
 };
 type PersonRow = {
@@ -50,12 +53,14 @@ export function serverModule(api: Api) {
     const { rows } = await system.execute<OrganizationRow>(sql`
       select o.id, o.name, o.slug, o.parent_id as "parentId", o.state, o.state_reason as reason, o.state_since as since,
         o.created_at as "createdAt",
+        (select a.plan from accounts a where a.org_id = coalesce(o.parent_id, o.id)) as plan,
         (select count(*)::int from members m where m.org_id = o.id) as members,
         (select count(*)::int from projects p where p.org_id = o.id and p.deleted_at is null) as projects,
         (select count(*)::int from secrets s where s.org_id = o.id and s.deleted_at is null) as secrets
       from organizations o where ${where} order by o.id desc limit ${limit}`);
     return rows.map(({ since, ...row }) => ({
       ...row,
+      plan: sells(api.services) ? (row.plan ?? "free") : null,
       deletedAt: row.state === "closed" && since ? daysUntilGone(new Date(since)) : null,
       createdAt: at(row.createdAt),
     }));
@@ -177,6 +182,35 @@ export function serverModule(api: Api) {
     openOrganization: open((ctx, { params }) =>
       change(ctx as Visit, params.organization, "server.openOrganization", { state: "open", reason: null }),
     ),
+    setPlan: open(async (ctx, { params, body }) => {
+      const row = await organization(params.organization);
+      if (row.parentId) throw new Refusal("invalid_request", "The parent organisation has the plan.");
+      const { plan, cents, size } = body;
+      await system.transaction(async (tx) => {
+        await tx.insert(accounts).values({ orgId: row.id }).onConflictDoNothing();
+        const [account] = await tx.select().from(accounts).where(eq(accounts.orgId, row.id)).for("update");
+        const now = new Date();
+        // Whoever pays already goes on paying on the same day, with the new sum from then on.
+        const price = sells(api.services) ? priceOf({ cents }, plan) : 0;
+        const starts = price > 0 && !account!.startedAt;
+        await tx
+          .update(accounts)
+          .set({
+            plan,
+            cents,
+            size,
+            nextPlan: null,
+            ...(starts && { startedAt: now, periodEnd: monthsAfter(now, 1) }),
+            ...(!price && { startedAt: null, periodEnd: null }),
+          })
+          .where(eq(accounts.orgId, row.id));
+        if (starts)
+          await addInvoice(tx, row.id, { kind: "period", plan, cents: price, from: now, until: monthsAfter(now, 1) });
+      });
+      await tell(ctx as Visit, row.id, "server.setPlan", row.name, body);
+      ctx.note({ target: row.name, ...body });
+      return organization(row.id);
+    }),
     people: open(async (_, { query }) => {
       const where = all([
         sql`true`,

@@ -14,6 +14,7 @@ type Words = {
   test: string;
   password: { subject: string; text: string };
   code: { subject: string; text: string };
+  confirm: { subject: string; text: string };
   settings: string;
 };
 /** Keeps names such as PAYMENT_KEY readable inside a sentence that runs from right to left. */
@@ -41,6 +42,9 @@ export const words: Record<Language, Words> = {
       "gateway-online": ({ name }) => `The gateway ${name} is back`,
       "decoy-used": ({ name, project }) => `Somebody used the decoy ${name} in ${project}`,
       "agent-asks": ({ agent, title }) => `The agent ${agent} needs your approval: ${title}`,
+      "payment-failed": ({ place }) => `The payment for ${place} did not work. Look at the card, or enter another one`,
+      "plan-ended": ({ place }) => `${place} is on the free plan now, because it was not paid. Nothing was deleted`,
+      "requests-over": ({ place, max }) => `${place} used more than the ${max} requests of its plan this month`,
     },
     events: {
       "secrets.changed": ({ who, count: n, project, environment }) =>
@@ -75,6 +79,10 @@ export const words: Record<Language, Words> = {
       subject: "Choose a new password",
       text: "Open this link within 30 minutes to choose a new password:\n\n{url}\n\nIf you did not ask for this, do nothing.",
     },
+    confirm: {
+      subject: "Confirm your address",
+      text: "Open this link within an hour to finish your account:\n\n{url}\n\nIf you did not make an account, do nothing.",
+    },
     code: { subject: "Your sign-in code", text: "Your code is {code}. It works for three minutes." },
     settings: "Choose which mails you get",
   },
@@ -93,6 +101,9 @@ export const words: Record<Language, Words> = {
       "gateway-online": ({ name }) => `عادت البوابة ${x(name)} إلى الاتصال`,
       "decoy-used": ({ name, project }) => `أحدهم استعمل الفخ ${x(name)} في ${x(project)}`,
       "agent-asks": ({ agent, title }) => `الوكيل ${x(agent)} ينتظر موافقتك: ${x(title)}`,
+      "payment-failed": ({ place }) => `لم تنجح دفعة ${x(place)}. راجع البطاقة أو أدخل غيرها`,
+      "plan-ended": ({ place }) => `${x(place)} الآن على الخطة المجانية لأنها لم تُدفع. لم يُحذف شيء`,
+      "requests-over": ({ place, max }) => `استعملت ${x(place)} أكثر من ${x(max)} طلب في خطتها هذا الشهر`,
     },
     events: {
       "secrets.changed": ({ who, count: n, project, environment }) =>
@@ -126,6 +137,10 @@ export const words: Record<Language, Words> = {
     password: {
       subject: "اختر كلمة مرور جديدة",
       text: "افتح هذا الرابط خلال 30 دقيقة لاختيار كلمة مرور جديدة:\n\n{url}\n\nإن لم تطلب هذا فلا تفعل شيئًا.",
+    },
+    confirm: {
+      subject: "أكّد عنوانك",
+      text: "افتح هذا الرابط خلال ساعة لإكمال حسابك:\n\n{url}\n\nإن لم تنشئ حسابًا فلا تفعل شيئًا.",
     },
     code: { subject: "رمز الدخول", text: "رمزك هو {code}. يعمل لثلاث دقائق." },
     settings: "اختر الرسائل التي تصلك",

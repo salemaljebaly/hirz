@@ -25,6 +25,7 @@ export const organizationActions = {
   "audit.manage": "Send the audit log to other systems",
   "sign-in.manage": "Manage domains and single sign-on",
   "shares.create": "Share a secret by link",
+  "billing.manage": "See and change the plan and how it is paid",
   "agents.use": "Start agent sessions of your own",
   "agents.manage": "See and stop every agent session",
 } as const;

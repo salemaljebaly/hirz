@@ -14,6 +14,7 @@ import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { Context } from "../../core/context";
 import { Refusal } from "../../core/errors";
 import type { ProjectKeys } from "../../core/keys";
+import { needRoom } from "../billing/size";
 import { wakeSyncs } from "../syncs/engine";
 import { type Environment, type Folder, makeFolder } from "./places";
 import { checkRules } from "./rules";
@@ -367,6 +368,7 @@ export async function applyWishes(
       .update(secrets)
       .set(freed.length > 1 && !set.deletedAt && freed.includes(id) ? { ...set, deletedAt: null } : set)
       .where(eq(secrets.id, id));
+  await needRoom(ctx.services, tx, ctx.org, "secrets", inserts.length);
   for (const part of chunks(inserts)) await tx.insert(secrets).values(part);
   for (const part of chunks(versions)) await tx.insert(secretVersions).values(part);
   for (const part of chunks(changes)) await tx.insert(commitChanges).values(part);

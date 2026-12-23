@@ -51,6 +51,15 @@ const Settings = z.object({
   HIRZ_RELAY_SECRET: z.string().min(32, "has to be 32 characters or more").optional(),
   /** What the proxy for agents that comes with this server proves itself with. It serves every organisation. */
   HIRZ_PROXY_SECRET: z.string().min(32, "has to be 32 characters or more").optional(),
+  /** A key of Stripe. With it this server sells the plans, as the hosted service does. Without it there are no plans and no limits. */
+  STRIPE_SECRET_KEY: z
+    .string()
+    .regex(/^(sk|rk)_/, "is a secret or restricted key, and starts with sk_ or rk_")
+    .optional(),
+  /** Where people write to whoever runs the server. */
+  HIRZ_CONTACT: z.email().optional(),
+  /** Nobody gets in before they opened the link in the mail that was sent to them. Needs SMTP_URL. */
+  HIRZ_CONFIRM_EMAIL: yes.default(false),
   SMTP_URL: z.string().optional(),
   MAIL_FROM: z.string().default("Hirz <no-reply@localhost>"),
   GOOGLE_CLIENT_ID: z.string().optional(),
@@ -88,6 +97,8 @@ export function readSettings(source: Record<string, string | undefined> = proces
   const result = Settings.safeParse(values);
   if (!!values.HIRZ_RELAY_URL !== !!values.HIRZ_RELAY_SECRET)
     throw new WrongSettings("HIRZ_RELAY_URL and HIRZ_RELAY_SECRET belong together. One of them is missing.");
+  if (values.HIRZ_CONFIRM_EMAIL === "true" && !values.SMTP_URL)
+    throw new WrongSettings("HIRZ_CONFIRM_EMAIL needs SMTP_URL, or nobody can sign up.");
   if (result.success) return result.data;
   // The value itself is never repeated: it may be a password with a typing mistake.
   const lines = result.error.issues.map((issue) => `  ${issue.path.join(".")}: ${issue.message}`);

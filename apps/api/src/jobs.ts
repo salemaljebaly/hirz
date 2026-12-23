@@ -2,6 +2,7 @@ import type { Services } from "./core/context";
 import { type JobData, type JobName, queues } from "./core/jobs";
 import { askOutsideFor } from "./modules/approvals";
 import { deliverAudit } from "./modules/audit/streams";
+import { billingDue, collect } from "./modules/billing/engine";
 import { cleanUp } from "./modules/cleanup";
 import { checkConnections } from "./modules/connections";
 import { checkDecoys } from "./modules/decoys/engine";
@@ -32,6 +33,8 @@ const handlers: { [N in JobName]?: Handler<N> } = {
   "decoys.check": checkDecoys,
   "gateways.watch": watchGateways,
   "webhooks.deliver": deliverWebhooks,
+  "billing.due": billingDue,
+  "billing.collect": collect,
 };
 
 /** Starts taking jobs. A handler that throws is tried again, later and later, then lands in the dead letters. */

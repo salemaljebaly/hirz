@@ -28,6 +28,9 @@ export type JobData = {
   "decoys.check": Record<string, never>;
   /** One project, or all where something waits. */
   "webhooks.deliver": { projectId?: string };
+  "billing.due": Record<string, never>;
+  /** One invoice. */
+  "billing.collect": { id: string };
 };
 export type JobName = keyof JobData;
 
@@ -50,6 +53,9 @@ export const queues: Record<JobName, { schedule?: string; retries?: number; seco
   "gateways.watch": { schedule: "* * * * *", retries: 0 },
   "decoys.check": { schedule: "* * * * *", retries: 0, seconds: 600 },
   "webhooks.deliver": { schedule: "* * * * *", retries: 0, seconds: 600, atOnce: 4 },
+  "billing.due": { schedule: "* * * * *", retries: 0 },
+  // An invoice remembers itself when to try again.
+  "billing.collect": { retries: 0, seconds: 170, atOnce: 4 },
 };
 export const deadLetter = "dead-letters";
 export const jobsSchema = "jobs";

@@ -17,6 +17,7 @@ const known = [
   "INVITATION_NEEDED",
   "BLOCKED",
   "INVALID_PASSWORD",
+  "EMAIL_NOT_VERIFIED",
 ] as const;
 
 /** One question at a time: a heading, the fields, one button, and one place for what went wrong. */

@@ -233,6 +233,9 @@ export const noticeKinds = [
   "gateway-online",
   "decoy-used",
   "agent-asks",
+  "payment-failed",
+  "plan-ended",
+  "requests-over",
 ] as const;
 export type NoticeKind = (typeof noticeKinds)[number];
 const Notice = z.object({

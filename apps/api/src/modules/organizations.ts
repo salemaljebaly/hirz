@@ -20,7 +20,7 @@ import {
   projectRoles,
   type Rule,
 } from "@hirz/permissions";
-import { and, asc, eq, gt, isNull, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, isNull, ne, or, sql } from "drizzle-orm";
 import { allowed, needOpen, standing } from "../core/access";
 import { record } from "../core/audit";
 import type { Actor, Context, OpenContextWithActor, Organization, Services } from "../core/context";
@@ -30,6 +30,7 @@ import { mayGive, mayHandOver, organizationRole } from "../core/give";
 import { type Api, open } from "../core/server";
 import { runsServer } from "../core/server-people";
 import { slugFor } from "../core/slug";
+import { needRoom } from "./billing/size";
 
 type Shown = AnswerInput<typeof contract.organizations.create>;
 export const showOrganization = (row: Organization): Shown => ({
@@ -207,6 +208,7 @@ export function organizationsModule(api: Api) {
         actions: [],
         needsSecondFactor: false,
         administrator: !!actor.sessionId && !actor.assumedBy && (await runsServer(ctx.services.system, actor.id)),
+        plans: !!ctx.services.settings.STRIPE_SECRET_KEY,
         stopped: null,
       };
       if (!ctx.orgId) return nobody;
@@ -399,6 +401,7 @@ export function organizationsModule(api: Api) {
       if (row.role === "owner" && ((body.role && body.role !== "owner") || body.suspended))
         await keepAnOwner(ctx.tx, row.id);
       const { suspended, ...rest } = body;
+      if (suspended === false && row.suspendedAt) await needRoom(ctx.services, ctx.tx, ctx.org, "people");
       await ctx.tx
         .update(members)
         .set({
@@ -452,6 +455,13 @@ export function organizationsModule(api: Api) {
       mayGive(ctx, (await organizationRole(ctx.tx, body.role)).rules, "organization");
       const [already] = await memberQuery(ctx.tx).where(sql`person.email = ${body.email}`);
       if (already) throw new Refusal("already_exists", "This person is already a member.");
+      // Those who were invited and have not come yet need a place too.
+      const coming = and(
+        isNull(invitations.acceptedAt),
+        gt(invitations.expiresAt, sql`now()`),
+        ne(invitations.email, body.email),
+      );
+      await needRoom(ctx.services, ctx.tx, ctx.org, "people", 1 + (await ctx.tx.$count(invitations, coming)));
       const { row, link, send } = await inviteTo(ctx.services, ctx.tx, ctx.org, { ...body, by: ctx.actor.name });
       ctx.note({ target: body.email, role: body.role });
       ctx.after(send);
@@ -483,12 +493,14 @@ export function organizationsModule(api: Api) {
         if (!found) throw notFound("The invitation, or it has ended. It");
         if (found.email !== actor.email?.toLowerCase())
           throw new Refusal("not_allowed", "This invitation is for another email address.");
+        const [row] = await tx.select().from(organizations).where(eq(organizations.id, found.orgId));
+        needOpen(row!);
+        await needRoom(ctx.services, tx, row!, "people");
         await tx
           .insert(members)
           .values({ orgId: found.orgId, userId: actor.id, role: found.role })
           .onConflictDoNothing();
         await tx.update(invitations).set({ acceptedAt: new Date() }).where(eq(invitations.id, found.id));
-        const [row] = await tx.select().from(organizations).where(eq(organizations.id, found.orgId));
         await record(tx, {
           orgId: found.orgId,
           actor,

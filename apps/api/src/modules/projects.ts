@@ -20,6 +20,7 @@ import { done, notFound, Refusal } from "../core/errors";
 import { mayGive, projectRole } from "../core/give";
 import type { Api } from "../core/server";
 import { slugFor } from "../core/slug";
+import { needRoom } from "./billing/size";
 import { needOpenEnvironment, needOpenPath } from "./secrets/change";
 import { type Environment, environmentOf } from "./secrets/places";
 
@@ -93,6 +94,7 @@ export async function createProject(
     ? await tx.select().from(projectTemplates).where(eq(projectTemplates.id, body.template))
     : [];
   if (body.template && !template) throw notFound("The template");
+  await needRoom(ctx.services, tx, org, "projects");
   const slug = await projectSlug(tx, body);
   const [row] = await tx
     .insert(projects)
@@ -176,6 +178,7 @@ export function projectsModule(api: Api) {
     restore: async (ctx) => {
       const { row } = ctx.project;
       if (!row.deletedAt) throw new Refusal("invalid_request", "This project is not deleted.");
+      await needRoom(ctx.services, ctx.tx, ctx.org, "projects");
       const [next] = await ctx.tx.update(projects).set({ deletedAt: null }).where(eq(projects.id, row.id)).returning();
       ctx.note({ target: row.name });
       return showProject(next!, await environmentsOf(ctx.tx, [row.id]));

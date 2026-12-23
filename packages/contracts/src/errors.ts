@@ -8,6 +8,8 @@ export const errorCodes = {
   not_allowed: 403,
   organization_stopped: 403,
   approval_needed: 403,
+  limit_reached: 403,
+  payment_needed: 402,
   confirmation_needed: 409,
   network_not_allowed: 403,
   not_found: 404,

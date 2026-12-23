@@ -45,6 +45,29 @@ docker compose exec api bun server/administrators.js remove old@example.com
 
 `HIRZ_SIGN_UP=invited` lets nobody make an account without an invitation. The first account is the exception.
 
+`HIRZ_CONFIRM_EMAIL=true` lets nobody in before they opened a link in their mail. Set it when everybody can sign up. It needs `SMTP_URL`.
+
+## Sell it to others
+
+A server has no plans and no limits. To offer it to customers, as the hosted service does, set a secret key of Stripe and an address for questions:
+
+```bash
+STRIPE_SECRET_KEY=sk_live_…
+HIRZ_CONTACT=sales@example.com
+HIRZ_CONFIRM_EMAIL=true
+```
+
+Now every organisation is on a plan, and its owners find "Plan" in the settings. The plans are in `packages/contracts/src/plans.ts`. They differ in size, in support and in where the server runs. No feature belongs to a plan, and a test holds that.
+
+- A full plan refuses what would be added. What is there stays, and reading a secret never stops.
+- Requests are counted and shown. Going over them sends a notice and stops nothing.
+- Cards are entered at Stripe. This server keeps the last four digits.
+- Each invoice is one payment. When the answer of Stripe is lost, the server looks the payment up and does not ask for it again.
+- A renewal that fails is tried again on days 3, 5 and 7. After 14 days the organisation goes to the free plan, and nothing is deleted.
+- Whoever runs the server can agree on another price or size with one organisation, under "Organisations".
+
+The server does not work out taxes. Prices are in US dollars. The code was tested against a stand-in and against the mock that Stripe publishes, not yet with a live account.
+
 ## The root key
 
 The first start makes a root key. Every secret is sealed under it. Whoever has a backup and the root key can read everything; whoever has only one of them can read nothing. So keep it in another place:

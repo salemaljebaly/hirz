@@ -107,9 +107,20 @@ function options(settings: Settings, pool: Pool, system: Database, send: SendMai
       maxPasswordLength: 200,
       revokeSessionsOnPasswordReset: true,
       resetPasswordTokenExpiresIn: 30 * 60,
+      requireEmailVerification: settings.HIRZ_CONFIRM_EMAIL,
       sendResetPassword: async ({ user, url }: { user: { email: string }; url: string }) => {
         const { password } = wordsFor((user as { language?: string }).language);
         await send({ to: user.email, subject: password.subject, text: password.text.replace("{url}", url) });
+      },
+    },
+    emailVerification: {
+      sendOnSignUp: settings.HIRZ_CONFIRM_EMAIL,
+      sendOnSignIn: settings.HIRZ_CONFIRM_EMAIL,
+      autoSignInAfterVerification: true,
+      expiresIn: 3600,
+      sendVerificationEmail: async ({ user, url }: { user: { email: string }; url: string }) => {
+        const { confirm } = wordsFor((user as { language?: string }).language);
+        await send({ to: user.email, subject: confirm.subject, text: confirm.text.replace("{url}", url) });
       },
     },
     account: {

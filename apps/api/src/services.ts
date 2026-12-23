@@ -11,6 +11,7 @@ import { makeLog } from "./core/log";
 import { mailer, type SendMail } from "./core/mail";
 import { outside, reachOutside } from "./core/outside";
 import { Telemetry } from "./core/telemetry";
+import { Usage } from "./core/usage";
 
 /** The name of a local key says nothing about the key, but tells two of them apart. */
 const local = (text: string | undefined): RootKey => {
@@ -72,7 +73,8 @@ export async function start(
   const auth = makeAuth(settings, system, mail, log);
   const jobs = new Jobs(settings.DATABASE_URL, log, { worker: !!options.worker });
   await jobs.start();
-  const closing: Services["closing"] = [];
+  const usage = new Usage(system, log);
+  const closing: Services["closing"] = [() => usage.stop()];
   return {
     settings,
     app,
@@ -83,6 +85,7 @@ export async function start(
     log,
     mail,
     telemetry,
+    usage,
     send: options.send ?? outside(settings),
     reach: reachOutside(settings),
     closing,
