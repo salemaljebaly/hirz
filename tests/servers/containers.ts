@@ -154,7 +154,7 @@ async function moto(kind: "secretsmanager" | "ssm"): Promise<Stage> {
 export async function infisicalServer() {
   const port = 18_080;
   const base = `http://127.0.0.1:${port}`;
-  await container("redis", ["-p", "16379:6379"], "redis:8-alpine", [], async () => undefined);
+  await container("infisical-redis", ["-p", "16379:6379"], "redis:8-alpine", [], async () => undefined);
   await newDatabase("infisical_test");
   await container(
     "infisical",
