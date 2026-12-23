@@ -10,6 +10,7 @@ import { syncDirectories } from "./modules/directories/github";
 import { endLease, sweepLeases } from "./modules/dynamic/engine";
 import { deliverWebhooks } from "./modules/events/deliver";
 import { watchGateways } from "./modules/gateways";
+import { dueKeys } from "./modules/keys/engine";
 import { sendMail } from "./modules/notices";
 import { remind } from "./modules/reminders";
 import { dueRotations, runRotation } from "./modules/rotations/engine";
@@ -31,6 +32,7 @@ const handlers: { [N in JobName]?: Handler<N> } = {
   "rotations.run": runRotation,
   "rotations.due": dueRotations,
   "decoys.check": checkDecoys,
+  "keys.due": dueKeys,
   "gateways.watch": watchGateways,
   "webhooks.deliver": deliverWebhooks,
   "billing.due": billingDue,

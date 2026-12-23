@@ -45,6 +45,8 @@ export const eventData = {
     address: z.string().nullable(),
     what: z.string().nullable().describe("What was tried with it."),
   }),
+  "key.rotated": z.object({ id, name: z.string(), version: z.number() }),
+  "key.removing": z.object({ id, name: z.string(), at: when.describe("When it is gone for good.") }),
   "webhook.test": z.object({ webhook: z.string() }),
 } satisfies Record<string, z.ZodType>;
 export type EventKind = keyof typeof eventData;

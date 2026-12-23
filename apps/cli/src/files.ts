@@ -64,7 +64,7 @@ export function isSame(path: string, content: string, { mode, owner }: Wanted) {
  * step. Whoever reads sees the old file or the new one, also when the power
  * goes in between.
  */
-export function replaceFile(path: string, content: string, { mode, owner }: Wanted) {
+export function replaceFile(path: string, content: string | Buffer, { mode, owner }: Wanted) {
   const target = behind(path);
   const folder = dirname(target);
   mkdirSync(folder, { recursive: true });
@@ -72,7 +72,7 @@ export function replaceFile(path: string, content: string, { mode, owner }: Want
   try {
     const file = openSync(next, "wx", 0o600);
     try {
-      const bytes = Buffer.from(content);
+      const bytes = typeof content === "string" ? Buffer.from(content) : content;
       for (let at = 0; at < bytes.length; ) at += writeSync(file, bytes, at);
       const [now, own] = [seen(target), statSync(next)];
       const [uid, gid] = [owner?.uid ?? now?.uid ?? own.uid, owner?.gid ?? now?.gid ?? own.gid];

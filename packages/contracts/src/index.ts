@@ -8,6 +8,7 @@ import { dynamic } from "./dynamic";
 import { events, notices, webhooks } from "./events";
 import { gateways } from "./gateways";
 import { insights } from "./insights";
+import { keys } from "./keys";
 import { machines, machineTemplates } from "./machines";
 import { migrations } from "./migrations";
 import { agents, devices, jobs, organizations, tokens } from "./organizations";
@@ -29,6 +30,7 @@ export * from "./errors";
 export * from "./events";
 export * from "./gateways";
 export * from "./insights";
+export * from "./keys";
 export * from "./machines";
 export * from "./migrations";
 export * from "./openapi";
@@ -78,6 +80,7 @@ export const contract = {
   rotations,
   dynamic,
   decoys,
+  keys,
   migrations,
   webhooks,
   events,

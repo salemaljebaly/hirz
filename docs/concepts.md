@@ -30,6 +30,7 @@ In places where a **policy** says so, a change waits as a **request** until some
 | **Sync**           | [Copies secrets](syncs.md) into that service and keeps them the same            |
 | **Rotation**       | [Changes a credential](rotations.md) on a schedule                              |
 | **Dynamic secret** | [Makes a credential](dynamic-secrets.md) for one person or program, for a while |
+| **Encryption key** | [Encrypts and signs](keys.md) for your programs and never leaves                |
 | **Decoy**          | [Warns you](decoys.md) when somebody tries it                                   |
 | **Gateway**        | [Reaches a private network](gateways.md) without an open port                   |
 | **Webhook**        | [Tells other systems](syncs.md#tell-others-what-happens) what happened          |

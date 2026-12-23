@@ -17,10 +17,10 @@ import { appToken } from "./oauth-apps";
 import { hintOf } from "./tokens";
 
 const reading = [...Object.keys(organizationActions), ...Object.keys(projectActions)].filter((action) =>
-  /\.(read|list|use)$/.test(action),
+  /\.(read|list|use|verify)$/.test(action),
 );
 /** Everything that hands out a value or uses one in the agent's place. */
-const values = ["secrets.read", "dynamic.lease", "keys.use"];
+const values = ["secrets.read", "dynamic.lease", "keys.decrypt", "keys.sign"];
 /** What the person allows, as rules that only ever take away. */
 export const limitsOf = (may: { values: boolean; changes: boolean }): Rule[] => [
   { effect: "allow", actions: may.changes ? ["*"] : reading },

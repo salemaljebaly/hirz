@@ -186,6 +186,20 @@ Get a credential of your own for a short time. It ends together with the program
 
 For example `hirz lease orders --as url=DATABASE_URL -- npm run migrate`, `hirz lease servers --file privateKey=./id --file certificate=./id-cert.pub -- ssh -i ./id deploy@web-1`, `hirz lease orders --for 15m --reveal`.
 
+### hirz key
+
+Encrypt, decrypt and sign with a key that never leaves the server.
+
+`hirz key <list | encrypt | decrypt | sign | verify | mac | public> [<key>] [<file>]`
+
+| Option            | What it does                                              |
+| ----------------- | --------------------------------------------------------- |
+| `--context <…>`   | What it belongs to. Opening it needs the same words again |
+| `--signature <…>` | For verify: the signature as base64                       |
+| `--out <…>`       | For decrypt: the file to write                            |
+
+For example `hirz key list`, `hirz key encrypt backups notes.txt > notes.txt.hirz`, `hirz key decrypt backups notes.txt.hirz --out notes.txt`, `hirz key sign releases app.tar.gz > app.tar.gz.sig`, `hirz key verify releases app.tar.gz --signature "$(cat app.tar.gz.sig)"`, `hirz key public releases > releases.pem`.
+
 ### hirz agent
 
 Keep files with secrets up to date, and tell programs when they change.

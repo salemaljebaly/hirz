@@ -34,7 +34,7 @@ The secrets reach the app as environment variables. No file is written. There ar
 
 - [Move here](docs/migrate/README.md) from `.env` files or another tool
 - [Syncs, webhooks and notices](docs/syncs.md)
-- [Rotations](docs/rotations.md), [dynamic secrets](docs/dynamic-secrets.md) and [decoys](docs/decoys.md)
+- [Rotations](docs/rotations.md), [dynamic secrets](docs/dynamic-secrets.md), [encryption keys](docs/keys.md) and [decoys](docs/decoys.md)
 - [Agents](docs/agents.md) that use a credential and never see it
 - [Gateways](docs/gateways.md) into private networks
 - [Builds](docs/ci.md): GitHub, GitLab, Bitbucket, Jenkins
