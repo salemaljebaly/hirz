@@ -6,7 +6,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { Bars } from "@/components/ui/bars";
 import { Button, buttonStyle } from "@/components/ui/button";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { DialogActions, Drawer } from "@/components/ui/dialog";
 import { Badge, Card, Notice, Setting, Skeleton, type Tone } from "@/components/ui/parts";
 import { Table } from "@/components/ui/table";
 import { say } from "@/components/ui/toast";
@@ -229,7 +229,7 @@ function Choose({
   const card = bigger && !billing.card;
   const name = t(`names.${plan}`);
   return (
-    <Dialog
+    <Drawer
       open
       onClose={onClose}
       title={plan === billing.plan ? t("keep", { plan: name }) : t("choosePlan", { plan: name })}
@@ -253,7 +253,7 @@ function Choose({
           </Button>
         )}
       </DialogActions>
-    </Dialog>
+    </Drawer>
   );
 }
 

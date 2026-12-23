@@ -10,7 +10,7 @@ import { MethodDrawer } from "@/components/machines/method";
 import { AttributesField, readAttributes } from "@/components/ui/attributes";
 import { Button, IconButton } from "@/components/ui/button";
 import { Copy, CopyBlock } from "@/components/ui/copy";
-import { Confirm, Dialog, DialogActions, Drawer } from "@/components/ui/dialog";
+import { Confirm, DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input, Toggle } from "@/components/ui/field";
 import { Badge, Code, Empty, Notice, Page, Setting, Skeleton } from "@/components/ui/parts";
 import { Select } from "@/components/ui/select";
@@ -323,7 +323,7 @@ function NewSecret({ machine, onClose }: { machine: Machine; onClose: () => void
   };
   if (create.data)
     return (
-      <Dialog open wide onClose={onClose} title={t("secretReady")} description={t("shownOnce")}>
+      <Drawer open wide onClose={onClose} title={t("secretReady")} description={t("shownOnce")}>
         <div className="grid gap-4">
           <CopyBlock
             label={t("newSecret")}
@@ -333,7 +333,7 @@ function NewSecret({ machine, onClose }: { machine: Machine; onClose: () => void
             {common("done")}
           </Button>
         </div>
-      </Dialog>
+      </Drawer>
     );
   return (
     <Drawer open onClose={onClose} title={t("newSecret")}>

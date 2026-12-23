@@ -19,7 +19,7 @@ import { Roles } from "@/components/people/roles";
 import { AttributesField, readAttributes } from "@/components/ui/attributes";
 import { Button, IconButton } from "@/components/ui/button";
 import { CopyBlock } from "@/components/ui/copy";
-import { Confirm, Dialog, DialogActions, Drawer } from "@/components/ui/dialog";
+import { Confirm, DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
 import { Menu, MenuItem, MenuSeparator } from "@/components/ui/menu";
 import { Badge, Empty, Page } from "@/components/ui/parts";
@@ -212,7 +212,7 @@ function Members() {
         />
       )}
       {dialog?.kind === "assume" && (
-        <Dialog open onClose={close} title={t("assume")} description={t("assumeText", { name: dialog.member.name })}>
+        <Drawer open onClose={close} title={t("assume")} description={t("assumeText", { name: dialog.member.name })}>
           <form
             onSubmit={(event) => {
               event.preventDefault();
@@ -231,7 +231,7 @@ function Members() {
               </Button>
             </DialogActions>
           </form>
-        </Dialog>
+        </Drawer>
       )}
     </>
   );

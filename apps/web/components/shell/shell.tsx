@@ -219,7 +219,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </header>
       <Dialog.Root open={open} onOpenChange={setOpen}>
         <Dialog.Portal>
-          <Dialog.Backdrop className="fixed inset-0 z-40 bg-black/40" />
+          <Dialog.Backdrop className="overlay" />
           <Dialog.Popup className="fixed inset-y-0 start-0 z-40 w-72 max-w-[85vw] border-e border-line bg-page">
             <Dialog.Title className="sr-only">{t("menu")}</Dialog.Title>
             <Dialog.Close

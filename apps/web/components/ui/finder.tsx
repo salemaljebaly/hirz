@@ -34,7 +34,7 @@ export function Finder({ event, children }: { event: string; children: (close: (
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-40 bg-black/40" />
+        <Dialog.Backdrop className="overlay" />
         <Dialog.Popup className="popup fixed start-1/2 top-[12vh] z-40 w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-2xl rtl:translate-x-1/2">
           {children(() => setOpen(false))}
         </Dialog.Popup>

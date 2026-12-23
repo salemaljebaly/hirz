@@ -7,7 +7,7 @@ import { Place } from "@/components/place-fields";
 import { AskForAccess } from "@/components/requests/ask";
 import { Button, IconButton } from "@/components/ui/button";
 import { CopyBlock } from "@/components/ui/copy";
-import { Confirm, Dialog, DialogActions, Drawer } from "@/components/ui/dialog";
+import { Confirm, DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Textarea } from "@/components/ui/field";
 import { Letters } from "@/components/ui/gallery";
 import { Menu, MenuItem, MenuSeparator } from "@/components/ui/menu";
@@ -220,7 +220,7 @@ function Reason({
     start.mutate({ project: project.slug, account: account.id, body: { reason } });
   };
   return (
-    <Dialog open onClose={onClose} title={t("connectOne", { name: account.name })} description={t("reasonText")}>
+    <Drawer open onClose={onClose} title={t("connectOne", { name: account.name })} description={t("reasonText")}>
       <form onSubmit={submit}>
         <Field label={t("reason")}>
           <Textarea name="reason" required maxLength={1000} rows={2} />
@@ -231,7 +231,7 @@ function Reason({
           </Button>
         </DialogActions>
       </form>
-    </Dialog>
+    </Drawer>
   );
 }
 

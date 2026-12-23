@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 import { Button, IconButton } from "@/components/ui/button";
 import { CopyBlock } from "@/components/ui/copy";
-import { Confirm, Dialog, DialogActions, Drawer } from "@/components/ui/dialog";
+import { Confirm, DialogActions, Drawer } from "@/components/ui/dialog";
 import { Checkbox, Field, Input, Textarea, Toggle } from "@/components/ui/field";
 import { Empty, Setting } from "@/components/ui/parts";
 import { Pairs, RecordCard } from "@/components/ui/record";
@@ -60,14 +60,14 @@ export function ProgramSettings() {
         <ProgramDrawer program={open === "new" ? null : open} onClose={() => setOpen(undefined)} onReady={setReady} />
       )}
       {ready && (
-        <Dialog open wide onClose={() => setReady(undefined)} title={t("ready")} description={t("readyText")}>
+        <Drawer open wide onClose={() => setReady(undefined)} title={t("ready")} description={t("readyText")}>
           <Pairs
             items={[
               { name: t("clientId"), value: <CopyBlock value={ready.id} /> },
               { name: t("clientSecret"), value: <CopyBlock value={ready.secret} /> },
             ]}
           />
-        </Dialog>
+        </Drawer>
       )}
       {removing && (
         <Confirm

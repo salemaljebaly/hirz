@@ -56,7 +56,7 @@ export function DocsMenu(props: { titles: Titles }) {
       <IconButton label={t("menu")} onClick={() => setOpen(true)} icon={<Menu className="size-4" />} />
       <Dialog.Root open={open} onOpenChange={setOpen}>
         <Dialog.Portal>
-          <Dialog.Backdrop className="fixed inset-0 z-40 bg-black/40" />
+          <Dialog.Backdrop className="overlay" />
           <Dialog.Popup className="fixed inset-y-0 start-0 z-40 w-72 max-w-[85vw] overflow-y-auto border-e border-line bg-page p-4">
             <Dialog.Title className="sr-only">{t("menu")}</Dialog.Title>
             <Dialog.Close

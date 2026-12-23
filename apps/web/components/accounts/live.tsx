@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CopyBlock } from "@/components/ui/copy";
-import { Confirm, Dialog } from "@/components/ui/dialog";
+import { Confirm, Drawer } from "@/components/ui/dialog";
 import { Badge, Empty, Page, Skeleton } from "@/components/ui/parts";
 import { Pairs } from "@/components/ui/record";
 import { call, useChange } from "@/lib/api";
@@ -169,13 +169,13 @@ function Credential({ session, onClose }: { session: string; onClose: () => void
       />
     );
   return (
-    <Dialog open wide onClose={onClose} title={t("show")} description={t("shownText")}>
+    <Drawer open wide onClose={onClose} title={t("show")} description={t("shownText")}>
       <Pairs
         items={Object.entries(show.data.fields).map(([name, { value }]) => ({
           name: nameOf(name),
           value: <CopyBlock value={value} label={common("copyOne", { name: nameOf(name) })} />,
         }))}
       />
-    </Dialog>
+    </Drawer>
   );
 }

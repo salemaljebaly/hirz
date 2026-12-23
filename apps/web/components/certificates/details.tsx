@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, Fragment, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Copy } from "@/components/ui/copy";
-import { Confirm, Dialog, DialogActions, Drawer } from "@/components/ui/dialog";
+import { Confirm, DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input, Textarea, Toggle } from "@/components/ui/field";
 import { Badge, Code, Notice, Skeleton } from "@/components/ui/parts";
 import { Select } from "@/components/ui/select";
@@ -329,7 +329,7 @@ function Files({ of: one, onClose }: { of: Details; onClose: () => void }) {
     files.mutate({ project: project.slug, certificate: one.id, body: form === "pfx" ? { password } : {} });
   };
   return (
-    <Dialog open onClose={onClose} title={t("download")} description={t(mayKey ? "downloadText" : "downloadPublic")}>
+    <Drawer open onClose={onClose} title={t("download")} description={t(mayKey ? "downloadText" : "downloadPublic")}>
       {mayKey ? (
         <form onSubmit={submit} className="grid gap-4">
           <Field label={t("for")} hint={t(`formHints.${form}`, { name })}>
@@ -365,7 +365,7 @@ function Files({ of: one, onClose }: { of: Details; onClose: () => void }) {
           </Button>
         </DialogActions>
       )}
-    </Dialog>
+    </Drawer>
   );
 }
 
@@ -391,7 +391,7 @@ function Renew({ of: one, onClose }: { of: Details; onClose: () => void }) {
   };
   const problem = fieldProblem(renew.error, "request");
   return (
-    <Dialog
+    <Drawer
       open
       onClose={onClose}
       title={t("renewTitle", { name: one.name })}
@@ -410,7 +410,7 @@ function Renew({ of: one, onClose }: { of: Details; onClose: () => void }) {
           </Button>
         </DialogActions>
       </form>
-    </Dialog>
+    </Drawer>
   );
 }
 
@@ -425,7 +425,7 @@ function Revoke({ of: one, onClose }: { of: Details; onClose: () => void }) {
     },
   });
   return (
-    <Dialog open onClose={onClose} title={t("revokeTitle", { name: one.name })} description={t("revokeText")}>
+    <Drawer open onClose={onClose} title={t("revokeTitle", { name: one.name })} description={t("revokeText")}>
       <Field label={t("why")}>
         <Select
           label={t("why")}
@@ -443,7 +443,7 @@ function Revoke({ of: one, onClose }: { of: Details; onClose: () => void }) {
           {t("revoke")}
         </Button>
       </DialogActions>
-    </Dialog>
+    </Drawer>
   );
 }
 

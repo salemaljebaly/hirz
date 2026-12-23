@@ -149,9 +149,10 @@ test("every page in the menu is reached by keyboard alone", async () => {
   await page.getByRole("link", { name: "Quick" }).waitFor();
   const go = async (words: string, url: string) => {
     await page.keyboard.press("Control+K");
-    await page.getByRole("combobox", { name: "Find anything" }).waitFor();
+    // A person types once the cursor is there. On a busy computer the field is seen a moment before.
+    await page.getByRole("combobox", { name: "Find anything" }).and(page.locator(":focus")).waitFor();
     await page.keyboard.type(words);
-    // A person presses Enter on what they see, and the pages of a project come with the project.
+    // They press Enter on what they see, and the pages of a project come with the project.
     await page
       .getByRole("option", { selected: true })
       .or(page.locator("[role=option][data-highlighted]"))

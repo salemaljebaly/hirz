@@ -19,7 +19,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button, IconButton } from "@/components/ui/button";
 import { CopyBlock } from "@/components/ui/copy";
-import { Confirm, Dialog, DialogActions, Drawer } from "@/components/ui/dialog";
+import { Confirm, DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Toggle } from "@/components/ui/field";
 import { Menu, MenuItem, MenuSeparator } from "@/components/ui/menu";
 import { Badge, Code, Empty, Skeleton } from "@/components/ui/parts";
@@ -379,7 +379,7 @@ function Renew({ of: one, onClose }: { of: Authority; onClose: () => void }) {
     },
   });
   return (
-    <Dialog
+    <Drawer
       open
       onClose={onClose}
       title={t("renewTitle", { name: one.name })}
@@ -395,7 +395,7 @@ function Renew({ of: one, onClose }: { of: Authority; onClose: () => void }) {
           {t("renew")}
         </Button>
       </DialogActions>
-    </Dialog>
+    </Drawer>
   );
 }
 
