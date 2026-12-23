@@ -14,6 +14,7 @@ import { say } from "@/components/ui/toast";
 import { useApi, useChange, useErrorText } from "@/lib/api";
 import { useDates } from "@/lib/format";
 import { useSession } from "@/lib/session";
+import { apart } from "@/lib/text";
 import { useActionName } from "@/lib/words";
 
 type Details = Answer<typeof contract.requests.get>;
@@ -115,7 +116,7 @@ function View({
         <Setting title={t("wants")}>
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2.5">
             <dt className="text-muted">{t("rights")}</dt>
-            <dd>{request.access.actions.map(actionName).join(" · ")}</dd>
+            <dd>{request.access.actions.map((action) => apart(actionName(action))).join(" · ")}</dd>
             <dt className="text-muted">{t("folder")}</dt>
             <dd>
               <Code>{request.access.path}</Code>
@@ -199,7 +200,7 @@ function View({
                   {t("step", { number: step.step + 1, needed: step.needed })}
                 </span>
                 <span className="text-[13px] text-muted">
-                  {step.approvers.length ? step.approvers.map((a) => a.name).join(" · ") : t("administrators")}
+                  {step.approvers.length ? step.approvers.map((a) => apart(a.name)).join(" · ") : t("administrators")}
                 </span>
                 {reviews.map((r) => (
                   <span key={`${r.name}${r.at}`} className="flex flex-wrap items-center gap-2 text-[13px]">

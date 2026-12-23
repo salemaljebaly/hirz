@@ -49,6 +49,7 @@ export const projectPages = [
   { key: "syncs", href: "/syncs", icon: RefreshCw, needs: "syncs.read" },
   { key: "rotations", href: "/rotations", icon: RotateCw, needs: "rotations.read" },
   { key: "dynamic", href: "/dynamic", icon: Timer, needs: "dynamic.read" },
+  { key: "agents", href: "/agents", icon: Bot, needs: "bundles.read" },
   { key: "decoys", href: "/decoys", icon: Worm, needs: "decoys.manage" },
   { key: "history", href: "/history", icon: Clock, needs: "secrets.list" },
   { key: "events", href: "/events", icon: Radio, needs: "project.read" },

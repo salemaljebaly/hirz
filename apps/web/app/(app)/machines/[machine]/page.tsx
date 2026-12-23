@@ -19,6 +19,7 @@ import { Advanced, MoreOptions } from "@/lib/advanced";
 import { useApi, useChange, useErrorText } from "@/lib/api";
 import { useDates } from "@/lib/format";
 import { useSession } from "@/lib/session";
+import { apart } from "@/lib/text";
 import { useRoleName } from "@/lib/words";
 
 type Machine = Answer<typeof contract.machines.get>;
@@ -143,6 +144,7 @@ function Details({ machine }: { machine: Machine }) {
                       s.expiresAt ? t("ends", { when: ago(s.expiresAt) }) : t("noEnd"),
                     ]
                       .filter(Boolean)
+                      .map(apart)
                       .join(" · ")}
                   </span>
                   {manage && (

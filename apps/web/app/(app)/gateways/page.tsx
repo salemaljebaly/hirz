@@ -12,6 +12,7 @@ import { RecordCard, Records } from "@/components/ui/record";
 import { useApi, useChange } from "@/lib/api";
 import { useDates } from "@/lib/format";
 import { useSession } from "@/lib/session";
+import { apart } from "@/lib/text";
 
 type Gateway = Answer<typeof contract.gateways.list>["items"][number];
 type Open =
@@ -54,6 +55,7 @@ export default function GatewaysPage() {
                 t("token", { hint: gateway.hint }),
               ]
                 .filter(Boolean)
+                .map(apart)
                 .join(" · ")}
               actions={
                 manage && (
@@ -91,7 +93,9 @@ export default function GatewaysPage() {
                       <span className="text-muted">
                         {one.online ? t("since", { when: ago(one.connectedAt) }) : t("seen", { when: ago(one.seenAt) })}
                       </span>
-                      <bdi className="ms-auto text-muted">{[one.address, one.version].filter(Boolean).join(" · ")}</bdi>
+                      <bdi className="ms-auto text-muted">
+                        {[one.address, one.version].filter(Boolean).map(apart).join(" · ")}
+                      </bdi>
                     </li>
                   ))}
                 </ul>

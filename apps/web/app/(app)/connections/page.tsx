@@ -14,6 +14,7 @@ import { say } from "@/components/ui/toast";
 import { useApi, useChange, useErrorText } from "@/lib/api";
 import { useDates } from "@/lib/format";
 import { useSession } from "@/lib/session";
+import { apart } from "@/lib/text";
 
 export default function ConnectionsPage() {
   const t = useTranslations("connections");
@@ -76,6 +77,7 @@ export default function ConnectionsPage() {
                 one.checkedAt && t("checked", { when: ago(one.checkedAt) }),
               ]
                 .filter(Boolean)
+                .map(apart)
                 .join(" · ")}
               actions={
                 manage && (

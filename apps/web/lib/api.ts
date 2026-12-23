@@ -50,7 +50,7 @@ export function useApi<R extends Route>(route: R, input?: CallArguments<R>[0], o
 }
 
 /** Reads a long list page by page. */
-export function usePages<R extends Route>(route: R, input: Record<string, unknown> = {}) {
+export function usePages<R extends Route>(route: R, input: Record<string, unknown> = {}, refetchInterval?: number) {
   type Item = Answer<R> extends { items: (infer T)[] } ? T : never;
   const { query = {}, ...params } = input as { query?: Record<string, unknown> };
   const result = useInfiniteQuery({
@@ -63,6 +63,7 @@ export function usePages<R extends Route>(route: R, input: Record<string, unknow
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.next ?? undefined,
     placeholderData: keepPreviousData,
+    ...(refetchInterval && { refetchInterval }),
   });
   return {
     rows: result.data?.pages.flatMap((page) => page.items) ?? [],

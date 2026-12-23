@@ -24,7 +24,7 @@ export async function approved(proxy: Work, live: Live, question: Omit<Question,
     throw new No(
       403,
       "person_refused",
-      `A person refused this.${note ? ` They said: ${note}` : ""} Do not try it again.`,
+      `A person refused this${note ? ` and said: “${note}”` : ""}. Do not try it again.`,
     );
   throw new No(
     403,

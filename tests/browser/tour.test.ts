@@ -98,6 +98,7 @@ beforeAll(async () => {
   await teams(omar, project);
   await services(project);
   await credentials(project);
+  await agents(project);
   await omar
     .call(contract.organizations.createRole, {
       body: { scope: "project", slug: "x", name: "x", rules: [] },
@@ -288,6 +289,50 @@ async function teams(omar: Awaited<ReturnType<typeof join>>, project: string) {
   );
 }
 
+/** Agents that reach something, one of them waiting for a yes. */
+async function agents(project: string) {
+  const { agentServices, bundles, skills, agentSessions, proxies, broker } = contract;
+  const value = { environment: "prod", secret: "STRIPE_KEY" };
+  const service = (name: string, kind: "http" | "postgresql", settings: object, ask: object | null = null) =>
+    me.call(agentServices.create, { project, body: { name, kind, settings, ask } as never });
+  const writes = { methods: ["POST", "PUT", "PATCH", "DELETE"] };
+  const stripe = await service(
+    "stripe",
+    "http",
+    { hosts: ["api.stripe.com"], credential: { type: "bearer", value } },
+    writes,
+  );
+  const orders = await service("orders", "postgresql", {
+    ...{ host: "db.internal", database: "shop", username: "agent", password: { dynamic: "orders", part: "password" } },
+  });
+  const skill = await me.call(skills.create, {
+    project,
+    body: { name: "refunds", description: "A customer wants their money back", text: "Look at the order first." },
+  });
+  const body = { services: [stripe.id, orders.id], skills: [skill.id] };
+  await me.call(bundles.create, { project, body: { name: "support", description: "Answers customers", ...body } });
+  await me.call(bundles.create, { project, body: { name: "reports", services: [orders.id], elsewhere: "open" } });
+  const office = await me.call(proxies.create, { body: { name: "Office" } });
+  const hello = { address: "http://10.0.0.7:4180", version: "0.1.0", fingerprint: "ab:cd" };
+  await me.call(broker.hello, { body: { proof: office.token, ...hello } });
+  const start = (bundle: string, name: string, task: string) =>
+    me.call(agentSessions.start, { body: { project, bundle, name, task } });
+  const session = await start("support", "Ticket helper", "Answer ticket 4711");
+  await start("reports", "Night report", "Numbers of yesterday");
+  const request = {
+    ...{ method: "POST", url: "https://api.stripe.com/v1/refunds", bodyIsText: true },
+    ...{ headers: [["content-type", "application/x-www-form-urlencoded"]] as [string, string][] },
+    body: "payment_intent=pi_3QK2&amount=2500&reason=requested_by_customer",
+  };
+  const asked = await me.call(broker.ask, {
+    body: {
+      ...{ proof: office.token, token: session.token, service: stripe.id, title: "POST api.stripe.com/v1/refunds" },
+      request,
+    },
+  });
+  pages.approval = `/approvals/${asked.id}`;
+}
+
 const pages: Record<string, string> = {
   projects: "/",
   matrix: "/projects/web-shop",
@@ -313,6 +358,12 @@ const pages: Record<string, string> = {
   "shared-settings": "/machines?view=shared",
   shares: "/shares",
   agents: "/agents",
+  "agents-asks": "/agents?view=asks",
+  "agents-connected": "/agents?view=connected",
+  "agents-proxies": "/agents?view=proxies",
+  "project-agents": "/projects/web-shop/agents",
+  "project-agent-services": "/projects/web-shop/agents?view=services",
+  "project-agent-skills": "/projects/web-shop/agents?view=skills",
   audit: "/audit",
   streams: "/audit?view=streams",
   settings: "/settings",

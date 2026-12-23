@@ -13,6 +13,7 @@ import { Code, Notice, Skeleton } from "@/components/ui/parts";
 import { useChange, useErrorText, usePages } from "@/lib/api";
 import { useDates } from "@/lib/format";
 import { useProject } from "@/lib/project";
+import { apart } from "@/lib/text";
 
 export type Decoy = Answer<typeof contract.decoys.list>["items"][number];
 
@@ -117,7 +118,7 @@ export function DecoyUses({ decoy, onClose }: { decoy: Decoy; onClose: () => voi
                   </time>
                 </span>
                 <bdi className="text-[13px] break-all text-muted">
-                  {[use.what, use.client].filter(Boolean).join(" · ")}
+                  {[use.what, use.client].filter(Boolean).map(apart).join(" · ")}
                 </bdi>
               </li>
             ))}
