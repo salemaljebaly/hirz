@@ -153,7 +153,7 @@ Delete secrets.
 
 ### hirz run
 
-Start a program with the secrets as environment variables. No file is written.
+Start a program with the secrets as environment variables.
 
 `hirz run -- <program> [arguments]`
 

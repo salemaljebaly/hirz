@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { path } from "./projects";
+import { path, SecretFile } from "./projects";
 import { del, done, get, id, name, page, paging, patch, post, secret, slug, when } from "./route";
 
 /** An outside system that may say yes instead of a person. Only a clear yes counts; silence, an error and a no leave the request open. */
@@ -139,6 +139,9 @@ export const ApprovalRequestDetails = ApprovalRequest.extend({
       kind: z.enum(["create", "update", "delete"]),
       before: secret(z.string()).nullable(),
       after: secret(z.string()).nullable(),
+      files: z
+        .object({ before: SecretFile.nullable(), after: SecretFile.nullable() })
+        .describe("Set for a side that is a file. Its value is then in base64."),
       changedMeanwhile: z.boolean(),
     }),
   ),

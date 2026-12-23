@@ -32,7 +32,7 @@ import { adminsOf, inform, peopleIn } from "./notices";
 import { beginApproved } from "./rotations/engine";
 import type { Listed, StoredChange } from "./secrets/change";
 import { environmentOf, folderAt } from "./secrets/places";
-import { applyWishes, openContent, type Wish } from "./secrets/store";
+import { applyWishes, fileOf, openContent, type Wish } from "./secrets/store";
 
 type Row = typeof requests.$inferSelect;
 type Policy = typeof policies.$inferSelect;
@@ -650,6 +650,7 @@ async function changesOf(ctx: Context, row: Row, reveal: boolean) {
       newName: null,
       before: null,
       after: null,
+      files: { before: null, after: null },
       changedMeanwhile: false,
     }));
   for (const wish of wishes as Exclude<Wish, { kind: "put" }>[]) {
@@ -660,18 +661,20 @@ async function changesOf(ctx: Context, row: Row, reveal: boolean) {
       { name: wish.name, tags: old?.secret.tags ?? [] },
       ...(wish.kind === "write" ? [{ name: wish.newName ?? wish.name, tags: wish.tags ?? [] }] : []),
     ];
-    const readable =
-      reveal &&
-      places.every((one) =>
-        ctx.project.can("secrets.read", { environment: environment.slug, path: wish.path, ...one }),
-      );
+    // That it is a file, and which, is no value: whoever may read it sees that much without asking for it.
+    const readable = places.every((one) =>
+      ctx.project.can("secrets.read", { environment: environment.slug, path: wish.path, ...one }),
+    );
+    const before = readable && old?.sealed ? openContent(keys, old.secret, old.version!, old.sealed) : null;
+    const after = readable && wish.kind === "write" && wish.value !== undefined ? { ...wish, value: wish.value } : null;
     items.push({
       path: wish.path,
       name: wish.name,
       newName: (wish.kind === "write" && wish.newName) || null,
       kind: wish.kind === "delete" ? "delete" : wish.expected === 0 ? "create" : "update",
-      before: readable && old?.sealed ? openContent(keys, old.secret, old.version!, old.sealed).value : null,
-      after: readable && wish.kind === "write" ? (wish.value ?? null) : null,
+      before: reveal ? (before?.value ?? null) : null,
+      after: reveal ? (after?.value ?? null) : null,
+      files: { before: before && fileOf(before), after: after && fileOf(after) },
       changedMeanwhile: open && wish.kind === "write" && (old?.secret.version ?? 0) !== wish.expected,
     });
   }

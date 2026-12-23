@@ -13,6 +13,20 @@ export const secretName = z
   .max(512)
   .regex(/^[^\s/=:]+$/, "A name has no spaces and none of / = :");
 const value = z.string().max(1_000_000);
+/** The name that a file had. It becomes the name of a file again, so it holds no path. */
+export const fileName = z
+  .string()
+  .min(1)
+  .max(200)
+  .regex(/^(?!\.{1,2}$)[^/\\\p{Cc}]+$/u, "Only the name of the file, without its folder.");
+/** In bytes. In base64 it is a third longer, and a value has room for that. */
+export const largestFile = 750_000;
+export const base64 = z
+  .string()
+  .max(1_000_000)
+  .regex(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/, "This is not base64.");
+export const SecretFile = z.object({ name: z.string(), size: z.number().describe("In bytes.") });
+const file = SecretFile.nullable().describe("Set when it is a file. Its value is then what is in it, in base64.");
 
 export const Environment = z.object({
   id,
@@ -282,27 +296,37 @@ export const Secret = z.object({
   metadata: Metadata.nullable().describe("As with the comment."),
   reminder: z.object({ everyDays: z.number(), note: z.string().optional() }).nullable(),
   managedBy: z.string().nullable(),
+  file,
   from: z.string().nullable().describe("The folder it is imported from."),
   updatedAt: when,
 });
-export const SecretWrite = z.object({
-  name: secretName,
-  value: value.optional(),
-  comment: z.string().max(5000).optional(),
-  metadata: Metadata.optional(),
-  tags: z.array(z.string().max(60)).max(20).optional(),
-  reminder: z
-    .object({ everyDays: z.number().int().min(1).max(3650), note: z.string().max(300).optional() })
-    .nullable()
-    .optional(),
-  newName: secretName.optional(),
-  version: z
-    .number()
-    .int()
-    .min(0)
-    .optional()
-    .describe("The version you saw. 0 means it must not exist yet. A newer one is a conflict."),
-});
+export const SecretWrite = z
+  .object({
+    name: secretName,
+    value: value.optional(),
+    file: z
+      .object({ name: fileName })
+      .optional()
+      .describe("Makes it a file. The value is what is in it, in base64. A new value without this is text."),
+    comment: z.string().max(5000).optional(),
+    metadata: Metadata.optional(),
+    tags: z.array(z.string().max(60)).max(20).optional(),
+    reminder: z
+      .object({ everyDays: z.number().int().min(1).max(3650), note: z.string().max(300).optional() })
+      .nullable()
+      .optional(),
+    newName: secretName.optional(),
+    version: z
+      .number()
+      .int()
+      .min(0)
+      .optional()
+      .describe("The version you saw. 0 means it must not exist yet. A newer one is a conflict."),
+  })
+  .refine((it) => !it.file || (!!it.value && base64.safeParse(it.value).success), {
+    path: ["value"],
+    message: "What is in a file is sent in base64, and it is not empty.",
+  });
 const Written = z.object({
   commit: id.nullable(),
   secrets: z.array(z.object({ name: z.string(), version: z.number() })),
@@ -312,6 +336,7 @@ const VersionInfo = z.object({
   version: z.number(),
   current: z.boolean(),
   value: secret(z.string()).nullable(),
+  file,
   commit: id,
   actor: z.string(),
   createdAt: when,
@@ -455,6 +480,9 @@ export const secrets = {
         Change.extend({
           before: secret(z.string()).nullable(),
           after: secret(z.string()).nullable(),
+          files: z
+            .object({ before: SecretFile.nullable(), after: SecretFile.nullable() })
+            .describe("Set for a side that is a file, when values were asked for. Its value is then in base64."),
           renamedFrom: z.string().nullable(),
         }),
       ),

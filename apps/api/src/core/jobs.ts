@@ -11,6 +11,8 @@ export type JobData = {
   /** One directory, or all of them when none is named. */
   "directories.sync": { id?: string };
   "secrets.remind": Record<string, never>;
+  /** Certificates and profiles of mobile apps that end. */
+  "mobile.endings": Record<string, never>;
   "cleanup.run": Record<string, never>;
   "audit.deliver": Record<string, never>;
   /** With `check` the other side is looked at even when nothing changed here. */
@@ -56,6 +58,8 @@ export const queues: Record<JobName, { schedule?: string; retries?: number; seco
   "requests.ask-outside": { retries: 0, seconds: 60 },
   "directories.sync": { schedule: "23 * * * *", retries: 1 },
   "secrets.remind": { schedule: "*/15 * * * *" },
+  // They are opened to be read, and none ends from one hour to the next.
+  "mobile.endings": { schedule: "17 */6 * * *", seconds: 900 },
   "cleanup.run": { schedule: "7 * * * *", seconds: 900 },
   "audit.deliver": { schedule: "* * * * *", retries: 0, seconds: 600 },
   // The sync itself remembers when to try again.

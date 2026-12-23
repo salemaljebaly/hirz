@@ -37,7 +37,7 @@ import {
 } from "./places";
 import { type Found, mine, Reader, secretsIn, seen } from "./read";
 import { pattern } from "./rules";
-import { byWhom, isDecoy, openContent, type Wish, writeCommit } from "./store";
+import { byWhom, type Content, fileOf, isDecoy, openContent, type Wish, writeCommit } from "./store";
 
 type ShownSecret = AnswerInput<typeof contract.secrets.get>;
 const placeOf = (row: Found): Where => ({
@@ -70,6 +70,7 @@ async function show(
     reminder: row.reminder,
     // Whoever is not meant to know that it is a decoy does not learn it here.
     managedBy: isDecoy(row.managedBy) && !ctx.project.can("decoys.manage", placeOf(row)) ? null : row.managedBy,
+    file: row.file,
     from: row.from,
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -136,6 +137,21 @@ const personalOwner = (ctx: Context, personal: boolean) => {
   if (!me) throw new Refusal("not_allowed", "Personal values belong to a person who is signed in as themselves.");
   return me;
 };
+
+/** Writes shared secrets for a module that knows what they are, with the rights and the approvals of any other change. */
+export async function writeShared(
+  ctx: Context,
+  environment: Environment,
+  path: string,
+  list: { name: string; value?: string | undefined; file?: { name: string } | undefined }[],
+  message: string,
+) {
+  const names = list.map(({ name }) => name);
+  await needEach(ctx, "secrets.write", environment, path, names, null);
+  ctx.note({ target: `${environment.slug}:${path}`, names, count: names.length });
+  const wishes = list.map((one): Wish => ({ ...one, kind: "write", path, ownerId: null }));
+  return written(await change(ctx, environment, wishes, message));
+}
 
 export function secretsModule(api: Api) {
   const answers = new Answers();
@@ -324,16 +340,22 @@ export function secretsModule(api: Api) {
         .orderBy(desc(secretVersions.version))
         .limit(500);
       const keys = await ctx.project.keys();
+      const readable = ctx.project.can("secrets.read", placeOf(row));
       ctx.note({ target: params.name, revealed: query.reveal });
       return {
-        items: rows.map(({ version: v, actor }) => ({
-          version: v.version,
-          current: v.version === row.version,
-          commit: v.commitId,
-          actor,
-          createdAt: v.createdAt.toISOString(),
-          value: query.reveal ? openContent(keys, row, v.version, v.sealed).value : null,
-        })),
+        items: rows.map(({ version: v, actor }) => {
+          const content = readable ? openContent(keys, row, v.version, v.sealed) : null;
+          return {
+            version: v.version,
+            current: v.version === row.version,
+            commit: v.commitId,
+            actor,
+            createdAt: v.createdAt.toISOString(),
+            value: query.reveal ? (content?.value ?? null) : null,
+            // The list of secrets tells the same about the newest one.
+            file: content && fileOf(content),
+          };
+        }),
       };
     },
     restore: async (ctx, { params, body }) => {
@@ -451,7 +473,7 @@ export function secretsModule(api: Api) {
         .where(and(eq(commitChanges.commitId, commit.id), ownChanges(ctx, commitChanges)));
       const keys = await ctx.project.keys();
       type Row = (typeof rows)[number];
-      const value = async (place: Place | null, { secret, path }: Row) => {
+      const contentAt = async (place: Place | null, { secret, path }: Row) => {
         if (!query.reveal || !place || !secret) return null;
         // It may have been closed since. The value from before is often the one of today.
         const now = { environment: environment.slug, path: path!, name: secret.name, tags: secret.tags };
@@ -461,19 +483,25 @@ export function secretsModule(api: Api) {
           .select()
           .from(secretVersions)
           .where(and(eq(secretVersions.secretId, secret.id), eq(secretVersions.version, place.version)));
-        return v ? openContent(keys, secret, v.version, v.sealed).value : null;
+        return v ? openContent(keys, secret, v.version, v.sealed) : null;
       };
+      const sideOf = (content: Content | null) => ({
+        value: content?.value ?? null,
+        file: content && fileOf(content),
+      });
       const differences = [];
       for (const row of rows) {
         const c = row.change;
         const place = (c.after ?? c.before)!;
         if (!ctx.project.can("secrets.list", { environment: environment.slug, ...place })) continue;
+        const [before, after] = [sideOf(await contentAt(c.before, row)), sideOf(await contentAt(c.after, row))];
         differences.push({
           name: place.name,
           path: place.path,
           kind: kindOf(c.before, c.after),
-          before: await value(c.before, row),
-          after: await value(c.after, row),
+          before: before.value,
+          after: after.value,
+          files: { before: before.file, after: after.file },
           renamedFrom:
             c.before && c.after && (c.before.name !== c.after.name || c.before.path !== c.after.path)
               ? `${c.before.path === "/" ? "" : c.before.path}/${c.before.name}`

@@ -27,6 +27,7 @@ const ids = {
   aes256: "2.16.840.1.101.3.4.1.42",
   sha256: "2.16.840.1.101.3.4.2.1",
   localKey: "1.2.840.113549.1.9.21",
+  friendlyName: "1.2.840.113549.1.9.20",
 };
 const nothing = new Uint8Array([5, 0]).buffer;
 
@@ -55,11 +56,13 @@ async function lockedKey(key: string, password: string) {
 
 /**
  * A certificate, its private key and everybody above it in one file (PKCS #12),
- * the way Windows and Java want them. The key is locked with AES-256.
+ * the way Windows and Java want them. The key is locked with AES-256. Java finds
+ * the key by the alias.
  */
 export async function pfxOf(
   { certificate, chain, key }: Record<"certificate" | "chain" | "key", string>,
   password: string,
+  alias?: string,
 ) {
   // So a program knows which of the certificates the key belongs to.
   // Assigned afterwards, because the constructor of this one forgets what it is given.
@@ -67,18 +70,26 @@ export async function pfxOf(
     attrId: ids.localKey,
     attrValues: [der(octets(createHash("sha1").update(bytesOf(certificate)).digest())).buffer],
   });
+  const about = [own];
+  if (alias)
+    about.push(
+      Object.assign(new PKCS12Attribute(), {
+        attrId: ids.friendlyName,
+        attrValues: [new Uint8Array(written(0x1e, Buffer.from(alias, "utf16le").swap16())).buffer],
+      }),
+    );
   const certificates = [certificate, ...certificatesIn(chain).map(({ pem }) => pem)].map(
     (pem, at) =>
       new SafeBag({
         bagId: id_certBag,
         bagValue: der(new CertBag({ certId: id_x509Certificate, certValue: der(octets(bytesOf(pem))).buffer })).buffer,
-        ...(at === 0 && { bagAttributes: [own] }),
+        ...(at === 0 && { bagAttributes: about }),
       }),
   );
   const locked = new SafeBag({
     bagId: id_pkcs8ShroudedKeyBag,
     bagValue: der(await lockedKey(key, password)).buffer,
-    bagAttributes: [own],
+    bagAttributes: about,
   });
   const plain = (content: object) =>
     new ContentInfo({ contentType: id_data, content: der(octets(der(content))).buffer });

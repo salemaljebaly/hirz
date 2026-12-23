@@ -25,6 +25,7 @@ import { keysModule } from "./modules/keys";
 import { kmipModule } from "./modules/kmip";
 import { machinesModule } from "./modules/machines";
 import { migrationsModule } from "./modules/migrations";
+import { mobileModule } from "./modules/mobile";
 import { noticesModule } from "./modules/notices";
 import { oauthAppsModule } from "./modules/oauth-apps";
 import { organizationsModule } from "./modules/organizations";
@@ -102,6 +103,7 @@ export function createApi(services: Services): Api {
   certificatesModule(api);
   kmipModule(api);
   migrationsModule(api);
+  mobileModule(api);
   accountsModule(api);
   eventsModule(api);
   noticesModule(api);

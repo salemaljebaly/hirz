@@ -1172,6 +1172,8 @@
     "syncs_delete": "Removed a sync",
     "migrations_compare": "Looked at a move from another tool",
     "migrations_write": "Moved secrets over from another tool",
+    "mobile_android": "Signing of the Android app changed",
+    "mobile_ios": "Signing of the iOS app changed",
     "webhooks_create": "Added a webhook",
     "webhooks_update": "Changed a webhook",
     "webhooks_test": "Tested a webhook",
@@ -2662,6 +2664,8 @@
       "certificate-ending": {
         "certificate": "The certificate for {name} in {project} {days, plural, =0 {has ended} one {ends in a day} other {ends in # days}}",
         "authority": "The authority {name} in {project} {days, plural, =0 {has ended} one {ends in a day} other {ends in # days}}",
+        "signing": "The signing certificate {name} in {project} {days, plural, =0 {has ended} one {ends in a day} other {ends in # days}}",
+        "profile": "The provisioning profile {name} in {project} {days, plural, =0 {has ended} one {ends in a day} other {ends in # days}}",
         "many": "{count} certificates in {project} end soon, or have ended"
       },
       "delivery-failed": "The certificate for {name} in {project} does not arrive at {to}",

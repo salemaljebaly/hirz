@@ -1172,6 +1172,8 @@
     "syncs_delete": "حذف مزامنة",
     "migrations_compare": "راجع نقلًا من أداة أخرى",
     "migrations_write": "نقل الأسرار من أداة أخرى",
+    "mobile_android": "تغيّر توقيع تطبيق أندرويد",
+    "mobile_ios": "تغيّر توقيع تطبيق iOS",
     "webhooks_create": "أضاف خطاف ويب",
     "webhooks_update": "عدّل خطاف ويب",
     "webhooks_test": "جرّب خطاف ويب",
@@ -2662,6 +2664,8 @@
       "certificate-ending": {
         "certificate": "شهادة {name} في {project} {days, plural, =0 {انتهت} one {تنتهي بعد يوم} two {تنتهي بعد يومين} few {تنتهي بعد # أيام} other {تنتهي بعد # يومًا}}",
         "authority": "سلطة الشهادات {name} في {project} {days, plural, =0 {انتهت} one {تنتهي بعد يوم} two {تنتهي بعد يومين} few {تنتهي بعد # أيام} other {تنتهي بعد # يومًا}}",
+        "signing": "شهادة التوقيع {name} في {project} {days, plural, =0 {انتهت} one {تنتهي بعد يوم} two {تنتهي بعد يومين} few {تنتهي بعد # أيام} other {تنتهي بعد # يومًا}}",
+        "profile": "ملف التزويد {name} في {project} {days, plural, =0 {انتهى} one {ينتهي بعد يوم} two {ينتهي بعد يومين} few {ينتهي بعد # أيام} other {ينتهي بعد # يومًا}}",
         "many": "{count} شهادة في {project} تنتهي قريبًا أو انتهت"
       },
       "delivery-failed": "شهادة {name} في {project} لا تصل إلى {to}",
