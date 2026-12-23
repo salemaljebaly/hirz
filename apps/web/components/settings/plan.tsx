@@ -24,14 +24,12 @@ const tones: Record<Invoice["state"], Tone> = {
   paid: "good",
   void: "neutral",
 };
-/** The plan that was chosen before the page of Stripe, to go on with it after. */
+/** The plan that was chosen before the page of Stripe, to go on with it after, however often this page is made anew. */
 const wanted = {
   keep: (plan: Sold) => sessionStorage.setItem("hirz-plan", plan),
-  take: () => {
-    const plan = sessionStorage.getItem("hirz-plan") as Sold | null;
-    sessionStorage.removeItem("hirz-plan");
-    return plan;
-  },
+  read: () =>
+    typeof sessionStorage === "undefined" ? undefined : ((sessionStorage.getItem("hirz-plan") as Sold) ?? undefined),
+  drop: () => sessionStorage.removeItem("hirz-plan"),
 };
 
 export function PlanSettings() {
@@ -40,19 +38,14 @@ export function PlanSettings() {
   const router = useRouter();
   const pathname = usePathname();
   const card = useSearchParams().get("card");
-  const [chosen, setChosen] = useState<Sold>();
+  const [chosen, setChosen] = useState<Sold | undefined>(wanted.read);
   const { data, error } = useApi(
     contract.billing.get,
     {},
     { refetchInterval: (answer) => (answer?.waiting && answer.waiting.state !== "failed" ? 3000 : false) },
   );
   const enter = useChange(contract.billing.card, { onDone: ({ url }) => location.assign(url) });
-  const save = useChange(contract.billing.saveCard, {
-    onDone: () => {
-      say(t("cardSaved"));
-      setChosen(wanted.take() ?? undefined);
-    },
-  });
+  const save = useChange(contract.billing.saveCard, { onDone: () => say(t("cardSaved")) });
   const taken = useRef<string>(undefined);
   useEffect(() => {
     if (!card || taken.current === card) return;
@@ -98,8 +91,11 @@ export function PlanSettings() {
         <Choose
           plan={chosen}
           billing={data}
-          onClose={() => setChosen(undefined)}
-          entering={enter.isPending}
+          onClose={() => {
+            wanted.drop();
+            setChosen(undefined);
+          }}
+          entering={enter.isPending || save.isPending || !!card}
           onCard={() => {
             wanted.keep(chosen);
             enter.mutate({});

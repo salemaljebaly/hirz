@@ -58,7 +58,10 @@ test("from the free plan to a paid one: a card at Stripe, one payment, a receipt
   await fine(page, "plan-choose");
   await dialog.getByRole("button", { name: "Enter a card" }).click();
   await page.getByRole("link", { name: "Save card" }).click();
-  // Back here, what was chosen before is still chosen.
+  // Back here, what was chosen before is still chosen, also when the page is loaded once more.
+  await dialog.getByRole("button", { name: "Choose Team" }).waitFor();
+  await page.waitForURL((url) => !url.search.includes("card="));
+  await page.reload();
   await dialog.getByRole("button", { name: "Choose Team" }).click();
   await page.getByText("Paid until").waitFor();
   await page.getByText("Team, first month").waitFor();
