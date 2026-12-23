@@ -1,6 +1,7 @@
 "use client";
 import { contract, rotationKinds } from "@hirz/contracts";
 import { Ellipsis, History, Pause, PencilLine, Play, Plus, RotateCw, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Place } from "@/components/place-fields";
@@ -94,7 +95,13 @@ function RotationCard({
       badges={
         <>
           {rotation.name !== title && <Badge>{title}</Badge>}
-          <Badge tone={toneOf(state)}>{t(`states.${state}`)}</Badge>
+          {rotation.request ? (
+            <Link href={`/requests/${project.slug}/${rotation.request}`}>
+              <Badge tone={toneOf(state)}>{t(`states.${state}`)}</Badge>
+            </Link>
+          ) : (
+            <Badge tone={toneOf(state)}>{t(`states.${state}`)}</Badge>
+          )}
         </>
       }
       text={
@@ -112,7 +119,7 @@ function RotationCard({
               size="sm"
               icon={<RotateCw className="size-3.5" />}
               busy={moves(rotation)}
-              disabled={paused}
+              disabled={paused || !!rotation.request}
               onClick={() => onOpen("rotate")}
             >
               {t("rotate")}

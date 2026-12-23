@@ -6,7 +6,14 @@ import { Refusal } from "../../core/errors";
 import { type Environment, folderAt } from "./places";
 import { type Applied, applyWishes, openContent, type Wish } from "./store";
 
-export type StoredChange = { environmentId: string; message: string; wishes: Wish[] };
+export type StoredChange = {
+  environmentId: string;
+  message: string;
+  wishes: Wish[];
+  /** Instead of values: a rotation that writes them from then on. */
+  rotation?: string;
+};
+export type Listed = { path: string; name: string; kind: "create" | "update" | "delete" };
 export type Outcome = Applied & { requestId: string | null };
 const pathOf = (wish: Wish) => (wish.kind === "put" ? wish.place.path : wish.path);
 
@@ -28,13 +35,31 @@ export async function change(
   if (!policy) return { ...(await applyWishes(ctx, environment, wishes, message)), requestId: null };
   if (shared.length !== wishes.length)
     throw new Refusal("invalid_request", "Change personal and shared values in separate requests.");
+  const exact = await freeze(ctx, environment, wishes);
+  const listed = exact.map(
+    (w): Listed => ({
+      path: pathOf(w),
+      name: w.kind === "put" ? w.place.name : w.name,
+      kind: w.kind === "delete" ? "delete" : w.kind === "write" && w.expected === 0 ? "create" : "update",
+    }),
+  );
+  const requestId = await ask(ctx, environment, policy, { message, wishes: exact }, listed);
+  return { commitId: null, written: [], requestId };
+}
+
+/** Puts a change in front of the people who decide about this path. */
+export async function ask(
+  ctx: Context,
+  environment: Environment,
+  policy: typeof policies.$inferSelect,
+  what: Omit<StoredChange, "environmentId">,
+  changes: Listed[],
+): Promise<string> {
   if (!ctx.project.can("requests.create"))
     throw new Refusal("approval_needed", "Changes here need an approval, and you may not ask for one.");
-
-  const exact = await freeze(ctx, environment, wishes);
   const id = Bun.randomUUIDv7();
   const keys = await ctx.project.keys();
-  const content: StoredChange = { environmentId: environment.id, message, wishes: exact };
+  const content: StoredChange = { environmentId: environment.id, ...what };
   await ctx.tx.insert(requests).values({
     id,
     orgId: ctx.org.id,
@@ -45,22 +70,15 @@ export async function change(
     requesterKind: ctx.actor.principal.kind,
     requesterId: ctx.actor.principal.id,
     requesterName: ctx.actor.name,
-    reason: message,
+    reason: what.message,
     content: keys.seal(JSON.stringify(content), { request: id }),
-    summary: {
-      environment: environment.slug,
-      changes: exact.map((w) => ({
-        path: pathOf(w),
-        name: w.kind === "put" ? w.place.name : w.name,
-        kind: w.kind === "delete" ? "delete" : w.kind === "write" && w.expected === 0 ? "create" : "update",
-      })),
-    },
+    summary: { environment: environment.slug, changes },
     expiresAt: new Date(Date.now() + 30 * 86_400_000),
   });
   const { opened } = await import("../approvals");
   await opened(ctx, id);
   ctx.note({ request: id, policy: policy.name });
-  return { commitId: null, written: [], requestId: id };
+  return id;
 }
 
 export async function policyFor(ctx: Context, environment: Environment, paths: string[]) {

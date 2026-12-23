@@ -12,6 +12,7 @@ const steps: Record<string, ReturnType<typeof sql>> = {
   "ended links": sql`delete from shares where expires_at < now() - interval '7 days'`,
   "old invitations": sql`delete from invitations where accepted_at is null and expires_at < now() - interval '30 days'`,
   "requests nobody answered": sql`update requests set status = 'expired', closed_at = now() where status = 'open' and expires_at < now()`,
+  "rotations nobody approved": sql`delete from rotations r using requests q where q.id = r.request_id and q.status not in ('open', 'merged')`,
   "projects deleted 30 days ago": sql`delete from projects where deleted_at < now() - interval '30 days'`,
   "ended tokens": sql`delete from tokens t where coalesce(revoked_at, expires_at) < now() - interval '90 days'
     and not exists (select from leases l where l.token_id = t.id and l.state <> 'ended')`,

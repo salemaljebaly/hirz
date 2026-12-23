@@ -1,15 +1,16 @@
 import { type AnswerInput, contract, type RotationKind, rotationKinds } from "@hirz/contracts";
 import { connections, environments, isDuplicate, rotationRuns, rotations, secrets } from "@hirz/db";
 import { rotationChoices } from "@hirz/providers/services";
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { refuse } from "../../core/access";
 import type { Context } from "../../core/context";
 import { done, notFound, Refusal } from "../../core/errors";
 import { readSettingsOf } from "../../core/hidden";
 import type { Api } from "../../core/server";
 import { connectionFor, patient, serviceOf, toRefusal } from "../connections";
+import { ask, needOpenPath, policyFor } from "../secrets/change";
 import { environmentOf, needFolder } from "../secrets/places";
-import { managed, nextTime, type RotationRow } from "./engine";
+import { heldAmong, managed, nextTime, type RotationRow } from "./engine";
 
 type Found = { row: RotationRow; environment: string; connection: { id: string; name: string } };
 type Action = "rotations.read" | "rotations.manage";
@@ -46,7 +47,8 @@ export function rotationsModule(api: Api) {
     days: row.days,
     at: row.at,
     overlap: row.overlap,
-    state: row.pausedAt && !row.step && !row.failures ? "paused" : row.state,
+    state: row.requestId ? "asked" : row.pausedAt && !row.step && !row.failures ? "paused" : row.state,
+    request: row.requestId,
     problem: row.problem,
     gap: hasGap(row),
     count: row.count,
@@ -96,22 +98,7 @@ export function rotationsModule(api: Api) {
       const { settings: type, fields, title } = rotationKinds[kind];
       const settings = readSettingsOf(type, body.settings);
       const names = namesOf(title, fields, body.names);
-      const taken = await ctx.tx
-        .select({ name: secrets.name, managedBy: secrets.managedBy })
-        .from(secrets)
-        .where(
-          and(
-            eq(secrets.folderId, folder.id),
-            inArray(secrets.name, Object.values(names)),
-            isNull(secrets.ownerId),
-            isNull(secrets.deletedAt),
-          ),
-        );
-      const held = taken.find(({ managedBy }) => managedBy);
-      if (held)
-        throw new Refusal("conflict", `${held.name} is managed by ${held.managedBy!.split(":")[0]} already.`, {
-          name: held.name,
-        });
+      const taken = await heldAmong(ctx.tx, folder.id, Object.values(names));
       const [row] = await ctx.tx
         .insert(rotations)
         .values({
@@ -131,14 +118,27 @@ export function rotationsModule(api: Api) {
         })
         .returning({ id: rotations.id })
         .catch(sameName);
-      await start(ctx, row!.id);
+      const policy = await policyFor(ctx, environment, [path]);
+      if (policy) {
+        const known = new Set(taken.map(({ name }) => name));
+        const requestId = await ask(
+          ctx,
+          environment,
+          policy,
+          { message: `Rotation "${name}": ${title}, every ${days} days`, wishes: [], rotation: row!.id },
+          Object.values(names).map((name) => ({ path, name, kind: known.has(name) ? "update" : "create" })),
+        );
+        await ctx.tx.update(rotations).set({ requestId }).where(eq(rotations.id, row!.id));
+      } else await start(ctx, row!.id);
       ctx.note({ target: name, kind, environment: slug, path, connection: connection.name, names, days, overlap });
       ctx.note({ replaces: taken.map(({ name }) => name) });
       return show((await find(ctx, row!.id))[0]!);
     },
     update: async (ctx, { params, body: { paused, connection: other, ...body } }) => {
-      const { row } = await one(ctx, params.rotation, "rotations.manage");
+      const { row, environment: slug } = await one(ctx, params.rotation, "rotations.manage");
       const connection = other ? await fitting(ctx, other, row.kind as RotationKind) : undefined;
+      // Another server would write other values than those that somebody approved.
+      if (connection && !row.requestId) await needOpenPath(ctx, await environmentOf(ctx, slug), [row.path]);
       const next = { ...row, ...body };
       const planned = body.days !== undefined || body.at !== undefined;
       const late = paused === false && row.nextAt && row.nextAt < new Date();
@@ -160,6 +160,10 @@ export function rotationsModule(api: Api) {
     },
     rotate: async (ctx, { params, body: { cut } }) => {
       const { row } = await one(ctx, params.rotation, "rotations.manage");
+      if (row.requestId)
+        throw new Refusal("approval_needed", "This rotation begins once its request is approved.", {
+          request: row.requestId,
+        });
       if (row.oldEndsAt && row.oldEndsAt > new Date() && !cut)
         throw new Refusal(
           "conflict",

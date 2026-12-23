@@ -13,7 +13,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { bytes, createdAt, id, time } from "./columns";
 import { connections } from "./delivery";
-import { environments, projects } from "./projects";
+import { environments, projects, requests } from "./projects";
 
 /** Where in a project something lives. Everything here goes when the project or the environment goes. */
 const place = () => ({
@@ -129,6 +129,8 @@ export const rotations = pgTable(
     problem: text(),
     /** Asked for by a person, and by whom. */
     askedBy: text(),
+    /** It writes to a protected path, so nothing happens until this request is approved. */
+    requestId: uuid().references(() => requests.id, { onDelete: "set null" }),
     /** The old one ends as soon as the new one is there. */
     cut: boolean().notNull().default(false),
     pausedAt: time(),
@@ -148,6 +150,7 @@ export const rotations = pgTable(
     foreignKey({ columns: [t.orgId, t.connectionId], foreignColumns: [connections.orgId, connections.id] }),
     uniqueIndex().on(t.projectId, t.name).where(sql`not removing`),
     index().on(t.connectionId),
+    index().on(t.requestId).where(sql`request_id is not null`),
   ],
 );
 export const rotationRuns = pgTable(

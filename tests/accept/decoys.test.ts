@@ -193,3 +193,24 @@ test("it never takes the place of a real one, and leaves nothing behind", async 
   expect(openai.live().map(({ id }) => id)).toEqual(["proj_real"]);
   expect(await bench.server.services.system.$count(decoyRows)).toBe(0);
 });
+
+test("it is not planted in a protected folder without the people who protect it", async () => {
+  const { boss, project } = bench;
+  await boss.call(contract.folders.create, { project, body: { environment: "dev", path: "/guarded" } });
+  await boss.call(contract.policies.create, {
+    project,
+    body: {
+      kind: "change",
+      name: "Guard",
+      environments: ["dev"],
+      path: "/guarded",
+      steps: [{ approvers: [{ kind: "user", id: boss.person.id }], needed: 1 }],
+    },
+  });
+  const before = aws.users.size;
+  const body = { name: "Bait", kind: "aws-iam", environment: "dev", path: "/guarded", connection: ids.aws } as const;
+  expect((await refused(boss.call(decoys.create, { project, body: { ...body, settings: {} } }))).code).toBe(
+    "approval_needed",
+  );
+  expect(aws.users.size).toBe(before);
+});

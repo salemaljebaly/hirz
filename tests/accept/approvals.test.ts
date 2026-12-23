@@ -199,6 +199,12 @@ test("no route, import, CLI command or agent writes to a protected path without 
     ...["requests.ask", "requests.review", "requests.breakGlass", "requests.cancel"],
     // They send secrets away and change none here. The one that brings some in has its own test in sync-core.
     ...["create", "update", "plan", "start", "run", "delete", "choices", "bring"].map((name) => `syncs.${name}`),
+    // What they give out is in no secret.
+    ...["create", "update", "delete", "lease", "renew", "end", "choices"].map((name) => `dynamic.${name}`),
+    // Making one, or giving it another connection, has its own test in rotation-core. The rest changes when, not what.
+    ...["create", "update", "rotate", "delete", "choices"].map((name) => `rotations.${name}`),
+    // Planting one has its own test in decoys. Deleting one takes away only what it planted itself.
+    ...["create", "delete"].map((name) => `decoys.${name}`),
     ...["create", "update", "test", "renewKey", "replay", "delete"].map((name) => `webhooks.${name}`),
   ];
   const unknown = [...server.api.entries.values()]

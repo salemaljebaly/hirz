@@ -13,11 +13,12 @@ import { type Handle, newName, newPassword, ProviderError, type Rotor, type Turn
 import { rotationPassword, rotor } from "@hirz/providers/services";
 import { and, eq, inArray, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
 import { asSystem } from "../../core/as-system";
-import type { Services } from "../../core/context";
+import type { Context, Services } from "../../core/context";
 import { Refusal } from "../../core/errors";
 import { reasonOf, serviceOf } from "../connections";
 import { adminsOf, inform } from "../notices";
 import { change } from "../secrets/change";
+import { folderAt } from "../secrets/places";
 
 export type RotationRow = typeof rotations.$inferSelect;
 type Credential = { fields: Record<string, string> } & (
@@ -47,6 +48,7 @@ const hasWork = or(
   rotations.removing,
   and(
     projectIsThere,
+    isNull(rotations.requestId),
     or(
       isNotNull(rotations.step),
       and(
@@ -351,6 +353,35 @@ class Run {
       },
     );
   }
+}
+/** Secrets that something else writes already. */
+export async function heldAmong(tx: Queries, folderId: string, names: string[]) {
+  const taken = await tx
+    .select({ name: secrets.name, managedBy: secrets.managedBy, version: secrets.version })
+    .from(secrets)
+    .where(
+      and(
+        eq(secrets.folderId, folderId),
+        inArray(secrets.name, names),
+        isNull(secrets.ownerId),
+        isNull(secrets.deletedAt),
+      ),
+    );
+  const held = taken.find(({ managedBy }) => managedBy);
+  if (held)
+    throw new Refusal("conflict", `${held.name} is managed by ${held.managedBy!.split(":")[0]} already.`, {
+      name: held.name,
+    });
+  return taken;
+}
+/** The request was approved. From here on it does what it does on any other path. */
+export async function beginApproved(ctx: Context, environmentId: string, id: string) {
+  const [row] = await ctx.tx.select().from(rotations).where(eq(rotations.id, id)).for("update");
+  const folder = row && !row.removing && (await folderAt(ctx.tx, environmentId, row.path));
+  if (!folder) throw new Refusal("not_found", "The rotation or its folder is gone.");
+  await heldAmong(ctx.tx, folder.id, Object.values(row.names));
+  await ctx.tx.update(rotations).set({ requestId: null }).where(eq(rotations.id, id));
+  await ctx.services.jobs.send(ctx.tx, "rotations.run", { id });
 }
 const about = ({ id, name, kind, path }: RotationRow) => ({ id, name, kind, path });
 const retryAfter = (error: unknown) => (error instanceof ProviderError && error.wait) || 0;

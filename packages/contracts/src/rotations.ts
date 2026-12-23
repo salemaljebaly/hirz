@@ -348,7 +348,7 @@ const plan = {
     .default(86_400)
     .describe("How many seconds the old credential goes on working after the new one is there."),
 };
-export const rotationStates = ["new", "ready", "rotating", "overlap", "failing", "paused"] as const;
+export const rotationStates = ["asked", "new", "ready", "rotating", "overlap", "failing", "paused"] as const;
 export type RotationState = (typeof rotationStates)[number];
 export const Rotation = z.object({
   id,
@@ -363,6 +363,7 @@ export const Rotation = z.object({
   at: z.string(),
   overlap: z.number(),
   state: z.enum(rotationStates),
+  request: id.nullable().describe("The request that has to be approved before it begins, on a protected path."),
   problem: z.string().nullable(),
   /** One account can only have one password, so a rotation leaves a moment without one that works. */
   gap: z.boolean(),
@@ -391,7 +392,8 @@ export const rotations = {
     response: z.object({ items: z.array(Rotation) }),
   }),
   create: post(base, {
-    summary: "Rotate a credential on a schedule. The first one is made at once",
+    summary:
+      "Rotate a credential on a schedule. The first one is made at once, or once it is approved on a protected path",
     access: "rotations.manage",
     agent: "write",
     status: 201,

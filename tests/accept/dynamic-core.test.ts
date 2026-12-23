@@ -4,7 +4,7 @@ import { leases } from "@hirz/db";
 import { and, eq, sql } from "drizzle-orm";
 import { cleanUp } from "../../apps/api/src/modules/cleanup";
 import { endLease, sweepLeases } from "../../apps/api/src/modules/dynamic/engine";
-import { ask, customerBench, fails } from "../support/customer";
+import { ask, customerBench, fails, madeIn } from "../support/customer";
 import { Client, join, refused } from "../support/server";
 
 const { dynamic, machines, notices, events } = contract;
@@ -55,12 +55,7 @@ const queued = async (name: string) => {
 
 test("setting one up tries it out and leaves nothing behind", async () => {
   const { boss, project, shop } = bench;
-  expect(
-    await ask(
-      shop.url,
-      "select rolname from pg_roles where rolname like 'hirz\\_%' and rolvaliduntil < now() + interval '6 minutes'",
-    ),
-  ).toEqual([]);
+  expect(await madeIn(shop.url)).toEqual([]);
   expect(await system().$count(leases)).toBe(0);
   const wrong = await refused(make("broken", { settings: { schema: "not_there", rights: "read" } }));
   expect(wrong).toMatchObject({ code: "provider_failed" });
@@ -91,6 +86,7 @@ test("a lease works for what it was made for, and nothing of it is kept", async 
   await bench.boss.call(dynamic.end, { project: bench.project, lease: other.id, body: {} });
   expect(await fails(other.reads())).toMatch(/authentication failed|does not exist/);
   expect(await made.reads()).toHaveLength(1);
+  expect(await madeIn(bench.shop.url)).toContain(made.name);
 });
 
 test("it ends on time, at the database too, and the time can be moved up to the longest", async () => {

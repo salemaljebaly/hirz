@@ -25724,6 +25724,7 @@
                           "state": {
                             "type": "string",
                             "enum": [
+                              "asked",
                               "new",
                               "ready",
                               "rotating",
@@ -25731,6 +25732,19 @@
                               "failing",
                               "paused"
                             ]
+                          },
+                          "request": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The request that has to be approved before it begins, on a protected path."
                           },
                           "problem": {
                             "type": [
@@ -25801,6 +25815,7 @@
                           "at",
                           "overlap",
                           "state",
+                          "request",
                           "problem",
                           "gap",
                           "count",
@@ -25838,7 +25853,7 @@
         "tags": [
           "rotations"
         ],
-        "summary": "Rotate a credential on a schedule. The first one is made at once",
+        "summary": "Rotate a credential on a schedule. The first one is made at once, or once it is approved on a protected path",
         "x-permission": "rotations.manage",
         "x-agent": "write",
         "parameters": [
@@ -26076,6 +26091,7 @@
                     "state": {
                       "type": "string",
                       "enum": [
+                        "asked",
                         "new",
                         "ready",
                         "rotating",
@@ -26083,6 +26099,19 @@
                         "failing",
                         "paused"
                       ]
+                    },
+                    "request": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The request that has to be approved before it begins, on a protected path."
                     },
                     "problem": {
                       "type": [
@@ -26153,6 +26182,7 @@
                     "at",
                     "overlap",
                     "state",
+                    "request",
                     "problem",
                     "gap",
                     "count",
@@ -26314,6 +26344,7 @@
                     "state": {
                       "type": "string",
                       "enum": [
+                        "asked",
                         "new",
                         "ready",
                         "rotating",
@@ -26321,6 +26352,19 @@
                         "failing",
                         "paused"
                       ]
+                    },
+                    "request": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The request that has to be approved before it begins, on a protected path."
                     },
                     "problem": {
                       "type": [
@@ -26391,6 +26435,7 @@
                     "at",
                     "overlap",
                     "state",
+                    "request",
                     "problem",
                     "gap",
                     "count",
@@ -26589,6 +26634,7 @@
                     "state": {
                       "type": "string",
                       "enum": [
+                        "asked",
                         "new",
                         "ready",
                         "rotating",
@@ -26596,6 +26642,19 @@
                         "failing",
                         "paused"
                       ]
+                    },
+                    "request": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The request that has to be approved before it begins, on a protected path."
                     },
                     "problem": {
                       "type": [
@@ -26666,6 +26725,7 @@
                     "at",
                     "overlap",
                     "state",
+                    "request",
                     "problem",
                     "gap",
                     "count",
@@ -26903,6 +26963,7 @@
                     "state": {
                       "type": "string",
                       "enum": [
+                        "asked",
                         "new",
                         "ready",
                         "rotating",
@@ -26910,6 +26971,19 @@
                         "failing",
                         "paused"
                       ]
+                    },
+                    "request": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The request that has to be approved before it begins, on a protected path."
                     },
                     "problem": {
                       "type": [
@@ -26980,6 +27054,7 @@
                     "at",
                     "overlap",
                     "state",
+                    "request",
                     "problem",
                     "gap",
                     "count",

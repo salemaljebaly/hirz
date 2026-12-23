@@ -2418,6 +2418,7 @@
     "cut": "It has leaked: end the old one at once",
     "removeText": "It does not change any more. The secrets stay as they are, and you can change them by hand again.",
     "states": {
+      "asked": "Waits for approval",
       "new": "Begins",
       "ready": "In order",
       "rotating": "Rotating",

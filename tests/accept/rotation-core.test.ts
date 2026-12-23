@@ -446,6 +446,68 @@ const openedAccount = async (id: string) => {
   return old && "account" in old ? old.account : undefined;
 };
 
+test("on a protected path it begins when somebody has approved it, and goes when nobody did", async () => {
+  const { boss, project, server } = bench;
+  const reviewer = await join(server, boss, "Reviewer");
+  const principal = { kind: "user" as const, id: reviewer.person.id };
+  await boss.call(contract.projects.grant, { project, body: { principal, role: "viewer" } });
+  await boss.call(contract.policies.create, {
+    project,
+    body: {
+      kind: "change",
+      name: "Guard",
+      environments: ["prod"],
+      steps: [{ approvers: [principal], needed: 1 }],
+    },
+  });
+  const place = { environment: "prod", path: "/" };
+  const names = await accounts();
+  const list = async () =>
+    (await boss.call(secrets.list, { project, query: { ...place, reveal: "true" } })).items.map((one) => one.name);
+  const review = (request: string, decision: "approve" | "refuse") =>
+    reviewer.call(contract.requests.review, { project, request, body: { decision } });
+
+  const no = await make({ ...place, name: "Refused", settings: { accounts: names } });
+  expect(no).toMatchObject({ state: "asked", request: expect.any(String) });
+  const shown = await reviewer.call(contract.requests.get, { project, request: no.request! });
+  expect(shown.changes.map(({ name, kind }) => [name, kind])).toEqual([
+    ["POSTGRES_USER", "create"],
+    ["POSTGRES_PASSWORD", "create"],
+  ]);
+  // Neither the clock nor a person can begin it early.
+  await set(no.id, { nextAt: new Date(0) });
+  await run(no.id);
+  expect((await refused(boss.call(routes.rotate, { project, rotation: no.id, body: {} }))).code).toBe(
+    "approval_needed",
+  );
+  expect(await list()).toEqual([]);
+  await login(names[0]!, "typed-by-hand");
+  await review(no.request!, "refuse");
+  expect((await refused(get(no.id))).status).toBe(404);
+
+  const yes = await make({ ...place, name: "Approved", settings: { accounts: names } });
+  expect((await review(yes.request!, "approve")).status).toBe("merged");
+  await run(yes.id);
+  expect(await get(yes.id)).toMatchObject({ state: "overlap", request: null, count: 1 });
+  expect(await list()).toEqual(["POSTGRES_PASSWORD", "POSTGRES_USER"]);
+  expect(
+    (await refused(boss.call(routes.update, { project, rotation: yes.id, body: { connection: bench.connection.id } })))
+      .code,
+  ).toBe("approval_needed");
+
+  const old = await make({
+    ...place,
+    name: "Forgotten",
+    settings: { accounts: names },
+    names: { username: "U", password: "P" },
+  });
+  await server.database.system.execute(
+    sql`update requests set expires_at = now() - interval '1 second' where id = ${old.request}`,
+  );
+  await cleanUp(server.services);
+  expect((await refused(get(old.id))).status).toBe(404);
+});
+
 test("only whoever may, and only with a connection that fits", async () => {
   const { boss, project, server } = bench;
   const dev = await join(server, boss, "Reader");

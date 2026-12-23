@@ -3,6 +3,7 @@ import type { Tone } from "@/components/ui/parts";
 
 export type Rotation = Answer<typeof contract.rotations.list>["items"][number];
 const tones: Record<RotationState, Tone> = {
+  asked: "warn",
   new: "neutral",
   ready: "good",
   rotating: "info",

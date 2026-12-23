@@ -5,7 +5,7 @@
 
 The first one is made at once. From then on each rotation makes a new credential, tries it, writes it into the secrets and ends the old one later. When a step fails, the secrets stay as they were and it is tried again. After three failures, or at once when the service refuses, the administrators of the project are told.
 
-A rotation writes its secrets without asking for an approval, also where changes need one. Nobody can change these secrets by hand while it exists.
+Where changes need an approval, somebody approves the rotation once, and until then nothing happens. After that it writes its secrets without asking again. Nobody can change these secrets by hand while it exists.
 
 ## Why nothing stops working
 

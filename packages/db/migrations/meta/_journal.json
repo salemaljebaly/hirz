@@ -8,6 +8,13 @@
       "when": 1797987725526,
       "tag": "0000_start",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797989686762,
+      "tag": "0001_rotation-approval",
+      "breakpoints": true
     }
   ]
 }

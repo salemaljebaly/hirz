@@ -10,7 +10,7 @@ import { readSettingsOf } from "../../core/hidden";
 import { limit } from "../../core/limits";
 import type { Api } from "../../core/server";
 import { connectionFor, patient, toRefusal } from "../connections";
-import { change } from "../secrets/change";
+import { change, needOpenPath } from "../secrets/change";
 import { environmentOf, needFolder } from "../secrets/places";
 import { type DecoyRow, planted, sideOf, tried } from "./engine";
 
@@ -110,6 +110,7 @@ export function decoysModule(api: Api) {
       const environment = await environmentOf(ctx, slug);
       ctx.project.need("decoys.manage", { environment: slug, path });
       ctx.project.need("secrets.write", { environment: slug, path });
+      await needOpenPath(ctx, environment, [path]);
       const folder = await needFolder(ctx.tx, environment.id, path);
       const connection = await connectionFor(ctx, body.connection);
       if (!(facts.connection as readonly string[]).includes(connection.kind))

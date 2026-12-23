@@ -24,6 +24,18 @@ export const fails = async (work: Promise<unknown>) =>
     (error: Error) => error.message,
   );
 
+/** The users that were made for this database and have rights in it. Other tests make some at the same time. */
+export const madeIn = async (as: string | ClientConfig) =>
+  (
+    await ask(
+      as,
+      `select distinct r.rolname as name from pg_shdepend d join pg_roles r on r.oid = d.refobjid
+       where d.refclassid = 'pg_authid'::regclass and r.rolname like 'hirz\\_%' and not r.rolname = any('{hirz_app,hirz_system}')
+         and (d.dbid = (select oid from pg_database where datname = current_database())
+           or d.classid = 'pg_database'::regclass and d.objid = (select oid from pg_database where datname = current_database()))`,
+    )
+  ).map(({ name }) => name as string);
+
 /** A database that belongs to somebody else, with one table, and a way to count who may sign in to it. */
 export async function customer() {
   const name = `shop_${crypto.randomUUID().slice(0, 8)}`;
@@ -40,12 +52,9 @@ export async function customer() {
       (await ask(admin.href, `select from pg_roles where rolname = '${role.replaceAll("'", "''")}'`)).length > 0,
     async drop() {
       const url = testDatabaseUrl();
-      const left = await ask(
-        admin.href,
-        "select grantee::text as name from information_schema.role_table_grants where table_name = 'orders' and grantee like 'hirz\\_%'",
-      );
+      const left = await madeIn(admin.href);
       await ask(url, `drop database ${name} with (force)`);
-      for (const { name } of new Set(left)) await ask(url, `drop role if exists "${name}"`).catch(() => undefined);
+      for (const name of left) await ask(url, `drop role if exists "${name}"`).catch(() => undefined);
     },
   };
 }

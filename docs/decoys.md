@@ -5,6 +5,8 @@ A decoy is a real key that opens nothing and that nobody uses. When somebody tri
 1. In the project open **Decoys** and plant one: an AWS access key or an OpenAI key.
 2. Put it in a folder that no program of yours reads. A program that uses it sets it off.
 
+A folder where changes need an approval takes no decoy, because the request would tell everybody what it is. Choose another folder.
+
 Others in the project see ordinary secrets. Only those with the right to plant decoys see that they are none.
 
 ## When it is tried

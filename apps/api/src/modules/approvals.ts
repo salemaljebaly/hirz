@@ -11,6 +11,7 @@ import {
   type Rule,
   requests,
   reviews,
+  rotations,
   secrets,
   secretVersions,
 } from "@hirz/db";
@@ -25,14 +26,15 @@ import type { JobData } from "../core/jobs";
 import type { Api } from "../core/server";
 import { askOutside } from "./auto-approval";
 import { adminsOf, inform, peopleIn } from "./notices";
-import type { StoredChange } from "./secrets/change";
+import { beginApproved } from "./rotations/engine";
+import type { Listed, StoredChange } from "./secrets/change";
 import { environmentOf, folderAt } from "./secrets/places";
 import { applyWishes, openContent, type Wish } from "./secrets/store";
 
 type Row = typeof requests.$inferSelect;
 type Policy = typeof policies.$inferSelect;
 type StoredAccess = { rules: Rule[]; hours: number; path: string; actions: string[] };
-type Summary = { environment: string } & Record<string, unknown>;
+type Summary = { environment: string; changes?: Listed[] } & Record<string, unknown>;
 
 const showPolicy = (row: Policy): AnswerInput<typeof contract.policies.create> => ({
   ...row,
@@ -169,6 +171,7 @@ const close = async (ctx: Context, row: Row, status: Row["status"], more: Partia
     .set({ ...more, status, closedAt: new Date() })
     .where(eq(requests.id, row.id))
     .returning();
+  if (status !== "merged") await ctx.tx.delete(rotations).where(eq(rotations.requestId, row.id));
   ctx.note({ request: row.id, status });
   ctx.emit("request.closed", { ...reported(next!), status, emergency: next!.brokeGlass });
   if (row.requesterKind === "user") await tell(ctx, "request-closed", next!, [row.requesterId]);
@@ -223,17 +226,19 @@ async function carryOut(ctx: Context, row: Row, more: Partial<Row> = {}): Promis
       tags: wish.kind === "write" ? (wish.tags ?? []) : [],
     });
   });
-  if (!environment || !stillMay) return close(ctx, row, "refused", more);
+  const mayRotate = change.rotation
+    ? (row.summary as Summary).changes!.every(({ path }) =>
+        requester.project.can("rotations.manage", { environment: environment?.slug ?? "", path }),
+      )
+    : true;
+  if (!environment || !stillMay || !mayRotate) return close(ctx, row, "refused", more);
   try {
     // A savepoint: when the target changed meanwhile nothing is written, and the request still closes.
-    await ctx.tx.transaction((tx) =>
-      applyWishes(
-        { ...ctx, tx, actor: requester.actor, project: ctx.project },
-        environment,
-        change.wishes,
-        change.message,
-      ),
-    );
+    await ctx.tx.transaction(async (tx) => {
+      const own = { ...ctx, tx, actor: requester.actor, project: ctx.project };
+      if (change.rotation) await beginApproved(own, environment.id, change.rotation);
+      else await applyWishes(own, environment, change.wishes, change.message);
+    });
   } catch (error) {
     if (!(error instanceof Refusal)) throw error;
     ctx.note({ outdated: error.code });
@@ -529,7 +534,7 @@ const weight = (steps: PolicyStep[]) => steps.reduce((sum, step) => sum + step.n
 
 /** Each value before and after. Whoever may not read a value there sees that it changes, and not what it is. */
 async function changesOf(ctx: Context, row: Row, reveal: boolean) {
-  const { environmentId, wishes } = await contentOf<StoredChange>(ctx, row);
+  const { environmentId, wishes, rotation } = await contentOf<StoredChange>(ctx, row);
   const [environment] = await ctx.tx.select().from(environments).where(eq(environments.id, environmentId));
   if (!environment) return [];
   const keys = await ctx.project.keys();
@@ -554,6 +559,15 @@ async function changesOf(ctx: Context, row: Row, reveal: boolean) {
     return found;
   };
   const items: AnswerInput<typeof contract.requests.get>["changes"] = [];
+  if (rotation)
+    // The values do not exist yet. The rotation makes them.
+    return (row.summary as Summary).changes!.map((one) => ({
+      ...one,
+      newName: null,
+      before: null,
+      after: null,
+      changedMeanwhile: false,
+    }));
   for (const wish of wishes as Exclude<Wish, { kind: "put" }>[]) {
     if (!("name" in wish)) continue;
     const now = await nowAt(wish.path, wish.name);
