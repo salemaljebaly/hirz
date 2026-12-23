@@ -4,7 +4,7 @@ import { ChevronRight, Folder, FolderInput, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type FormEvent, Fragment, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Confirm, Dialog, DialogActions, Drawer } from "@/components/ui/dialog";
+import { Confirm, DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
 import { Menu, MenuItem } from "@/components/ui/menu";
 import { useChange } from "@/lib/api";
@@ -92,7 +92,7 @@ export function FolderRow({ folders }: { folders: { id: string; path: string }[]
           </MenuItem>
         </Menu>
       )}
-      <Dialog open={dialog === "move"} onClose={() => setDialog(null)} title={t("move")} description={t("moveText")}>
+      <Drawer open={dialog === "move"} onClose={() => setDialog(null)} title={t("move")} description={t("moveText")}>
         <form onSubmit={submit}>
           <Field label={t("newPath")}>
             <Input
@@ -110,7 +110,7 @@ export function FolderRow({ folders }: { folders: { id: string; path: string }[]
             </Button>
           </DialogActions>
         </form>
-      </Dialog>
+      </Drawer>
       <Confirm
         open={dialog === "delete"}
         onClose={() => setDialog(null)}

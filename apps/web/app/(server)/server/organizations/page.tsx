@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, useDeferredValue, useState } from "react";
 import { Button, IconButton } from "@/components/ui/button";
 import { CopyBlock } from "@/components/ui/copy";
-import { Confirm, Dialog, DialogActions, Drawer } from "@/components/ui/dialog";
+import { Confirm, DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
 import { Menu, MenuItem, MenuSeparator } from "@/components/ui/menu";
 import { Badge, Empty, Page } from "@/components/ui/parts";
@@ -143,7 +143,7 @@ export default function ServerOrganizationsPage() {
       {dialog === "new" && <NewOrganization onClose={close} />}
       {typeof dialog === "object" && dialog.kind === "plan" && <SetPlan row={dialog.row} onClose={close} />}
       {typeof dialog === "object" && dialog.kind === "suspend" && (
-        <Dialog open onClose={close} title={t("suspend")} description={t("suspendText", { name: dialog.row.name })}>
+        <Drawer open onClose={close} title={t("suspend")} description={t("suspendText", { name: dialog.row.name })}>
           <form
             onSubmit={(event) => {
               event.preventDefault();
@@ -160,7 +160,7 @@ export default function ServerOrganizationsPage() {
               </Button>
             </DialogActions>
           </form>
-        </Dialog>
+        </Drawer>
       )}
       {typeof dialog === "object" && dialog.kind === "close" && (
         <Confirm

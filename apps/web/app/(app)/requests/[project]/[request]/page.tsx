@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 import { Status } from "@/components/requests/status";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Textarea } from "@/components/ui/field";
 import { Badge, Card, Code, Empty, Notice, Page, Setting, Skeleton } from "@/components/ui/parts";
 import { say } from "@/components/ui/toast";
@@ -260,7 +260,7 @@ function View({
         </ol>
       </Setting>
       {asking && (
-        <Dialog
+        <Drawer
           open
           onClose={close}
           title={t(asking)}
@@ -283,7 +283,7 @@ function View({
               </Button>
             </DialogActions>
           </form>
-        </Dialog>
+        </Drawer>
       )}
     </Page>
   );

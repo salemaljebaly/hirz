@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 import { Button, IconButton } from "@/components/ui/button";
 import { CopyBlock } from "@/components/ui/copy";
-import { Dialog, DialogActions, Drawer } from "@/components/ui/dialog";
+import { DialogActions, Drawer } from "@/components/ui/dialog";
 import { Checkbox, Field, Input, Textarea } from "@/components/ui/field";
 import { Badge, Empty, Notice, Page } from "@/components/ui/parts";
 import { Select } from "@/components/ui/select";
@@ -119,9 +119,9 @@ export default function SharesPage() {
         ]}
       />
       {making && <NewShare kind={making} onClose={() => setMaking(undefined)} />}
-      <Dialog open={answer !== undefined} onClose={() => setAnswer(undefined)} title={t("answer")}>
+      <Drawer open={answer !== undefined} onClose={() => setAnswer(undefined)} title={t("answer")}>
         <CopyBlock value={answer ?? ""} />
-      </Dialog>
+      </Drawer>
     </Page>
   );
 }

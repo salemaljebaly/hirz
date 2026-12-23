@@ -134,15 +134,7 @@ export async function accessibilityProblems(page: Page) {
   });
   if (blanks?.length) return blanks.map((blank) => `not filled in: ${blank}`);
   await page.evaluate(axe.source);
-  // Half faded out is not what anybody reads. What turns for ever is not waited for.
-  await page.evaluate(() =>
-    Promise.allSettled(
-      document
-        .getAnimations()
-        .filter((one) => Number.isFinite(one.effect?.getComputedTiming().endTime))
-        .map((one) => one.finished),
-    ),
-  );
+  await settled(page);
   const { violations } = await page.evaluate(() =>
     (window as unknown as { axe: typeof axe }).axe.run(document, { resultTypes: ["violations"] }),
   );
@@ -162,9 +154,21 @@ export const sidewaysScroll = (page: Page) =>
 /** A window over the page. The short notes in the corner have the same role, and a type. */
 export const windows = "[role=dialog]:not([data-type]), [role=alertdialog]:not([data-type])";
 
+/** Half faded out or half way in is not what anybody looks at. What turns for ever is not waited for. */
+const settled = (page: Page) =>
+  page.evaluate(() =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((one) => Number.isFinite(one.effect?.getComputedTiming().endTime))
+        .map((one) => one.finished),
+    ),
+  );
+
 /** What is out of order in the form or the question that is open: seen by eye at once, and by no other test. */
-export const formProblems = (page: Page) =>
-  page.evaluate((windows) => {
+export const formProblems = async (page: Page) => {
+  await settled(page);
+  return page.evaluate((windows) => {
     const open = [...document.querySelectorAll<HTMLElement>(windows)].at(-1);
     if (!open) return ["it is not open"];
     const found: string[] = [];
@@ -194,7 +198,14 @@ export const formProblems = (page: Page) =>
       if (e.tagName === "BUTTON" && e.scrollWidth > e.clientWidth + 1 && !e.querySelector(".truncate"))
         found.push(`cut off: ${nameOf(e)}`);
     }
+    // Every window is the same one: at the end of the screen, as high as it, with the page shaded behind it.
+    const end =
+      document.dir === "rtl" || getComputedStyle(open).direction === "rtl" ? edge.left : innerWidth - edge.right;
+    if (Math.abs(end) > 1 || edge.top > 1 || Math.abs(edge.height - innerHeight) > 1) found.push("not at the side");
+    const shade = document.querySelectorAll(".overlay");
+    if (shade.length < document.querySelectorAll(windows).length) found.push("no overlay behind it");
     if (document.activeElement?.matches("[data-close]")) found.push("one starts at the button that closes it");
     if (!open.contains(document.activeElement)) found.push("one starts outside of it");
     return [...new Set(found)];
   }, windows);
+};

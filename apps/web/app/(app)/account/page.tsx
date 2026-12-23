@@ -9,7 +9,7 @@ import { AuthForm } from "@/components/auth-form";
 import { SetUpSecondFactor } from "@/components/second-factor";
 import { Button, IconButton } from "@/components/ui/button";
 import { CopyBlock } from "@/components/ui/copy";
-import { Dialog, DialogActions, Drawer } from "@/components/ui/dialog";
+import { DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
 import { Badge, Code, Page, Setting } from "@/components/ui/parts";
 import { Select } from "@/components/ui/select";
@@ -74,7 +74,7 @@ function Profile() {
           </Field>
         </div>
       </Setting>
-      <Dialog open={changing} onClose={() => setChanging(false)} title={t("changePassword")}>
+      <Drawer open={changing} onClose={() => setChanging(false)} title={t("changePassword")}>
         <AuthForm
           title=""
           description={t("passwordText")}
@@ -105,7 +105,7 @@ function Profile() {
             />
           </Field>
         </AuthForm>
-      </Dialog>
+      </Drawer>
     </form>
   );
 }
@@ -135,10 +135,10 @@ function SecondFactor() {
         </Button>
       }
     >
-      <Dialog open={open === "on"} onClose={close} title="">
+      <Drawer open={open === "on"} onClose={close} title={t("setUp")}>
         <SetUpSecondFactor onDone={close} />
-      </Dialog>
-      <Dialog open={open === "off"} onClose={close} title={t("turnOff")}>
+      </Drawer>
+      <Drawer open={open === "off"} onClose={close} title={t("turnOff")}>
         <AuthForm
           title=""
           description={t("offText")}
@@ -155,7 +155,7 @@ function SecondFactor() {
             <Input name="password" type="password" required autoComplete="current-password" dir="ltr" />
           </Field>
         </AuthForm>
-      </Dialog>
+      </Drawer>
     </Setting>
   );
 }

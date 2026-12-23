@@ -6,7 +6,7 @@ import { type FormEvent, useState } from "react";
 import { KindForm } from "@/components/kind-form";
 import { Button, IconButton } from "@/components/ui/button";
 import { CopyBlock } from "@/components/ui/copy";
-import { Confirm, Dialog, DialogActions, Drawer } from "@/components/ui/dialog";
+import { Confirm, DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input, Toggle } from "@/components/ui/field";
 import { Badge, Notice, Setting } from "@/components/ui/parts";
 import { Pairs, RecordCard } from "@/components/ui/record";
@@ -134,9 +134,9 @@ function Domains() {
         />
       )}
       {codes && (
-        <Dialog open onClose={() => setCodes(undefined)} title={t("codes")} description={t("codesText")}>
+        <Drawer open onClose={() => setCodes(undefined)} title={t("codes")} description={t("codesText")}>
           <CopyBlock value={codes.join("\n")} />
-        </Dialog>
+        </Drawer>
       )}
       {removing && (
         <Confirm
@@ -265,14 +265,14 @@ function ConnectionDrawer({ connection, onClose }: { connection: Connection | nu
   );
   if (made)
     return (
-      <Dialog open wide onClose={onClose} title={made.name} description={t("made")}>
+      <Drawer open wide onClose={onClose} title={made.name} description={t("made")}>
         {addresses}
         <DialogActions onCancel={onClose}>
           <Button look="primary" onClick={onClose}>
             {common("done")}
           </Button>
         </DialogActions>
-      </Dialog>
+      </Drawer>
     );
   return (
     <Drawer open wide onClose={onClose} title={connection?.name ?? t("new")} description={t("newText")}>
@@ -447,14 +447,14 @@ function Directories() {
         </Drawer>
       )}
       {token && (
-        <Dialog open wide onClose={() => setToken(undefined)} title={t("token")} description={t("tokenText")}>
+        <Drawer open wide onClose={() => setToken(undefined)} title={t("token")} description={t("tokenText")}>
           <Pairs
             items={[
               { name: t("address"), value: <CopyBlock value={token.address ?? ""} /> },
               { name: t("tokenName"), value: <CopyBlock value={token.token} /> },
             ]}
           />
-        </Dialog>
+        </Drawer>
       )}
       {removing && (
         <Confirm

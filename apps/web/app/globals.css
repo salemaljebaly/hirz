@@ -148,6 +148,20 @@
   }
 }
 
+/* Behind every window. The blur shows it on a dark page too, where a shade alone is hard to see. */
+@utility overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgb(0 0 0 / 0.5);
+  backdrop-filter: blur(3px);
+  transition: opacity 200ms;
+  &[data-starting-style],
+  &[data-ending-style] {
+    opacity: 0;
+  }
+}
+
 @utility drawer {
   --away: 100%;
   background: var(--raised);

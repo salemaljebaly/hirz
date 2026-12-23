@@ -6,7 +6,7 @@ import { useState } from "react";
 import { KindForm } from "@/components/kind-form";
 import { Button, IconButton } from "@/components/ui/button";
 import { CopyBlock } from "@/components/ui/copy";
-import { Confirm, Dialog, Drawer } from "@/components/ui/dialog";
+import { Confirm, Drawer } from "@/components/ui/dialog";
 import { Checkbox, Field, Input } from "@/components/ui/field";
 import { Menu, MenuItem, MenuSeparator } from "@/components/ui/menu";
 import { Badge, Empty, Notice, Skeleton } from "@/components/ui/parts";
@@ -73,9 +73,9 @@ export function Webhooks() {
         />
       )}
       {open?.what === "remove" && <RemoveHook hook={open.hook} onClose={close} />}
-      <Dialog open={!!key} onClose={() => setKey(undefined)} title={t("key")} description={t("keyText")}>
+      <Drawer open={!!key} onClose={() => setKey(undefined)} title={t("key")} description={t("keyText")}>
         <CopyBlock value={key ?? ""} />
-      </Dialog>
+      </Drawer>
     </>
   );
 }
