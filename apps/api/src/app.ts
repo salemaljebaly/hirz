@@ -21,6 +21,7 @@ import { noticesModule } from "./modules/notices";
 import { oauthAppsModule } from "./modules/oauth-apps";
 import { organizationsModule } from "./modules/organizations";
 import { projectsModule } from "./modules/projects";
+import { rotationsModule } from "./modules/rotations";
 import { secretsModule } from "./modules/secrets";
 import { sharesModule } from "./modules/shares";
 import { signInModule } from "./modules/sign-in";
@@ -79,6 +80,7 @@ export function createApi(services: Services): Api {
   connectionsModule(api);
   syncsModule(api);
   dynamicModule(api);
+  rotationsModule(api);
   migrationsModule(api);
   eventsModule(api);
   noticesModule(api);

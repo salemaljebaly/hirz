@@ -21,7 +21,17 @@ import { done, notFound, Refusal } from "../../core/errors";
 import type { Api } from "../../core/server";
 import { wakeSyncs } from "../syncs/engine";
 import { change, needOpenPath, type Outcome } from "./change";
-import { type Environment, environmentOf, folderAt, inFolderTree, isInside, makeFolder, needFolder } from "./places";
+import {
+  type Environment,
+  environmentOf,
+  folderAt,
+  inFolderTree,
+  isInside,
+  makeFolder,
+  makersIn,
+  moveMakers,
+  needFolder,
+} from "./places";
 import { type Found, mine, Reader, secretsIn, seen } from "./read";
 import { pattern } from "./rules";
 import { openContent, type Wish, writeCommit } from "./store";
@@ -647,6 +657,7 @@ export function secretsModule(api: Api) {
           sourcePath: sql`${body.to}::text || substr(${imports.sourcePath}, ${body.path.length + 1})`,
         })
         .where(and(eq(imports.sourceEnvironmentId, environment.id), inFolderTree(imports.sourcePath, body.path)));
+      await moveMakers(ctx.tx, environment.id, body.path, body.to);
       await folderCommit(
         ctx,
         environment,
@@ -677,6 +688,11 @@ export function secretsModule(api: Api) {
           });
         if (s.managedBy) throw new Refusal("protected", `${s.place.name} is managed by ${s.managedBy.split(":")[0]}.`);
       }
+      const makers = await makersIn(ctx.tx, environment.id, body.path);
+      if (makers.length)
+        throw new Refusal("in_use", `Something in this folder still makes credentials: ${makers.join(", ")}.`, {
+          makers,
+        });
       await folderCommit(ctx, environment, affected.secrets, () => null, `Deleted ${body.path}`);
       const ids = affected.folders.map((f) => f.id);
       await ctx.tx

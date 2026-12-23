@@ -2,6 +2,7 @@ import { testDatabaseUrl } from "@hirz/config";
 import { contract } from "@hirz/contracts";
 import { type ClientConfig, Client as Pg } from "pg";
 import { owner, testServer } from "./server";
+import { Road } from "./syncs";
 
 /** Statements as somebody at the test database server, on a connection of their own. */
 export async function ask(as: string | ClientConfig, ...statements: string[]) {
@@ -51,7 +52,8 @@ export async function customer() {
 
 /** A server, an owner with a project, and a database of a customer that both know. */
 export async function customerBench() {
-  const server = await testServer({ HIRZ_ALLOW_PRIVATE_TARGETS: "true" });
+  const road = new Road();
+  const server = await testServer({ HIRZ_ALLOW_PRIVATE_TARGETS: "true" }, { send: road.send });
   const shop = await customer();
   const boss = await owner(server, "Boss");
   const { slug: project } = await boss.call(contract.projects.create, { body: { name: "Shop" } });
@@ -59,6 +61,7 @@ export async function customerBench() {
     body: { kind: "postgresql", name: "Shop database", settings: shop.settings },
   });
   return {
+    road,
     server,
     shop,
     boss,

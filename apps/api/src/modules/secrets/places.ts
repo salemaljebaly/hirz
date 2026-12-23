@@ -1,4 +1,4 @@
-import { environments, folders, type Transaction } from "@hirz/db";
+import { decoys, dynamicSecrets, environments, folders, rotations, type Transaction } from "@hirz/db";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { isUuid } from "../../core/access";
 import type { Context } from "../../core/context";
@@ -63,3 +63,21 @@ export const isInside = (path: string, parent: string) =>
   parent === "/" || path === parent || path.startsWith(`${parent}/`);
 export const inFolderTree = (column: any, parent: string) =>
   parent === "/" ? undefined : sql`(${column} = ${parent} or starts_with(${column}, ${`${parent}/`}))`;
+
+/** What makes credentials and lives in a folder without being a secret. */
+const makers = [dynamicSecrets, rotations, decoys] as const;
+export async function makersIn(tx: Transaction, environmentId: string, path: string): Promise<string[]> {
+  const names: string[] = [];
+  for (const table of makers) {
+    const there = and(eq(table.environmentId, environmentId), inFolderTree(table.path, path));
+    names.push(...(await tx.select({ name: table.name }).from(table).where(there)).map(({ name }) => name));
+  }
+  return names;
+}
+export async function moveMakers(tx: Transaction, environmentId: string, from: string, to: string) {
+  for (const table of makers)
+    await tx
+      .update(table)
+      .set({ path: sql`${to}::text || substr(${table.path}, ${from.length + 1})` })
+      .where(and(eq(table.environmentId, environmentId), inFolderTree(table.path, from)));
+}

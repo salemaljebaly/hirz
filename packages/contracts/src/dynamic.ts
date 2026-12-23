@@ -575,8 +575,12 @@ const seconds = z
   .min(60)
   .max(365 * 86_400);
 const times = {
-  usual: seconds.default(3600).describe("How many seconds a lease lasts when nobody says otherwise."),
-  longest: seconds.default(86_400).describe("The most seconds that a lease may reach, renewals included."),
+  usual: seconds
+    .optional()
+    .describe("How many seconds a lease lasts when nobody says otherwise. An hour, or the longest when that is less."),
+  longest: seconds
+    .optional()
+    .describe("The most seconds that a lease may reach, renewals included. A day, or what the service allows."),
 };
 export const leaseStates = ["issuing", "active", "ending", "ended", "failed"] as const;
 export type LeaseState = (typeof leaseStates)[number];
@@ -665,8 +669,8 @@ export const dynamic = {
         name: slug,
         connection: id,
         settings: secret(settings),
-        usual: times.usual.unwrap(),
-        longest: times.longest.unwrap(),
+        usual: seconds,
+        longest: seconds,
       })
       .partial(),
     response: DynamicSecret,

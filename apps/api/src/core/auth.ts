@@ -1,3 +1,4 @@
+import "reflect-metadata";
 import { passkey } from "@better-auth/passkey";
 import type { Settings } from "@hirz/config";
 import { languages } from "@hirz/contracts";

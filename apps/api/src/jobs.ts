@@ -9,6 +9,7 @@ import { endLease, sweepLeases } from "./modules/dynamic/engine";
 import { deliverWebhooks } from "./modules/events/deliver";
 import { sendMail } from "./modules/notices";
 import { remind } from "./modules/reminders";
+import { dueRotations, runRotation } from "./modules/rotations/engine";
 import { dueSyncs, runSync } from "./modules/syncs/engine";
 
 type Handler<N extends JobName> = (services: Services, data: JobData[N]) => Promise<void>;
@@ -24,6 +25,8 @@ const handlers: { [N in JobName]?: Handler<N> } = {
   "connections.check": checkConnections,
   "leases.end": endLease,
   "leases.sweep": sweepLeases,
+  "rotations.run": runRotation,
+  "rotations.due": dueRotations,
   "webhooks.deliver": deliverWebhooks,
 };
 

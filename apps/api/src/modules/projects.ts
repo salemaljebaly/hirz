@@ -8,6 +8,7 @@ import {
   outer,
   projects,
   projectTemplates,
+  rotations,
   type Transaction,
 } from "@hirz/db";
 import { projectActions, type Rule } from "@hirz/permissions";
@@ -216,6 +217,15 @@ export function projectsModule(api: Api) {
       );
       if (!ctx.project.can("secrets.delete", { environment: row.slug, path: "/", name: "", tags: [] }))
         refuse("secrets.delete", { environment: row.slug });
+      const rotating = await ctx.tx
+        .select({ name: rotations.name })
+        .from(rotations)
+        .where(and(eq(rotations.environmentId, row.id), eq(rotations.removing, false)));
+      // Without it nobody would end the credentials that it made.
+      if (rotating.length)
+        throw new Refusal("in_use", "Stop the rotations that write into this environment first.", {
+          rotations: rotating.map(({ name }) => name),
+        });
       await ctx.tx.delete(environments).where(eq(environments.id, row.id));
       await cutOffLeases(ctx.services, ctx.tx);
       ctx.note({ target: row.slug });

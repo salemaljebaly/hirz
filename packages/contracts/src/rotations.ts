@@ -11,7 +11,7 @@ const list = z.array(text).max(100);
  * password, and then there is a moment without one that works.
  */
 const accounts = picked(z.array(text).min(1).max(2)).describe(
-  "Two accounts with the same rights, one in each line. They take turns, so nothing ever stops working. With only one there is a short gap.",
+  "Two accounts with the same rights, one in each line. The one in use now comes first. They take turns, so nothing ever stops working. With only one there is a short gap.",
 );
 const turns = z.object({ accounts });
 
@@ -23,6 +23,8 @@ export type RotationFacts = {
   fields: Record<string, string>;
   /** `turns`: two accounts take turns. `keys`: a new key is made beside the old one, and the old one is deleted later. */
   how: "turns" | "keys";
+  /** One account can have two passwords at once, so it needs no other to take turns with. */
+  beside?: boolean;
   /** The old one works for this many seconds longer than we say, because the service is slow to forget. */
   slow?: number;
 };
@@ -75,9 +77,12 @@ export const rotationKinds = {
   "redis-credentials": {
     title: "Redis user",
     connection: ["redis"],
-    settings: turns,
+    settings: z.object({
+      accounts: picked(z.array(text).length(1)).describe("One user. It has both passwords until the overlap is over."),
+    }),
     fields: login("REDIS"),
     how: "turns",
+    beside: true,
   },
   "ldap-password": {
     title: "LDAP password",

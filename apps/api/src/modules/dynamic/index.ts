@@ -155,7 +155,7 @@ export function dynamicModule(api: Api) {
     }),
     get: async (ctx, { params }) => show(await one(ctx, params.dynamic, "dynamic.read")),
     create: async (ctx, { body }) => {
-      const { name, kind, environment: slug, path, usual, longest } = body;
+      const { name, kind, environment: slug, path } = body;
       const environment = await environmentOf(ctx, slug);
       ctx.project.need("dynamic.manage", { environment: slug, path });
       await needFolder(ctx.tx, environment.id, path);
@@ -167,6 +167,9 @@ export function dynamicModule(api: Api) {
         .then(() => prepared(kind, typed))
         .catch(toRefusal);
       const { shown, hidden } = split(type, made?.settings ?? typed);
+      const { longest: most = 86_400, shortest = 0 } = dynamicFacts(kind, shown);
+      const longest = body.longest ?? Math.max(shortest, Math.min(86_400, most));
+      const usual = body.usual ?? Math.min(3600, longest);
       needTimes(kind, shown, usual, longest);
       const id = Bun.randomUUIDv7();
       const connectionId = connection?.id ?? null;

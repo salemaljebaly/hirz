@@ -24,6 +24,8 @@ const steps: Record<string, ReturnType<typeof sql>> = {
   "events of the last weeks": sql`delete from project_events where at < now() - interval '14 days'`,
   "old tries of webhooks": sql`delete from webhook_tries t where t.id <=
     (select id from webhook_tries o where o.webhook_id = t.webhook_id order by id desc offset 100 limit 1)`,
+  "old runs of rotations": sql`delete from rotation_runs r where r.id <=
+    (select id from rotation_runs o where o.rotation_id = r.rotation_id order by id desc offset 200 limit 1)`,
   "old notices": sql`delete from notices where created_at < now() - interval '90 days'`,
   "old versions": sql`delete from secret_versions v using secrets s, projects p where s.id = v.secret_id and p.id = s.project_id and p.keep_versions > 0
     and v.version <= s.version - p.keep_versions and v.created_at < now() - interval '1 day'`,

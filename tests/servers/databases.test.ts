@@ -1,71 +1,21 @@
-import { expect, test } from "bun:test";
-import type { ConnectionKind, DynamicKind, RotationKind } from "@hirz/contracts";
-import { dynamicKinds } from "@hirz/contracts";
-import { type Grant, newName, newPassword, type ProviderError } from "@hirz/providers";
-import { issuer, rotor, service } from "@hirz/providers/services";
+import { expect } from "bun:test";
+import type { DynamicKind } from "@hirz/contracts";
 import { container } from "./containers";
-
-/**
- * Databases themselves say whether a credential works, may do what was asked
- * and nothing else, and is gone afterwards. Needs Docker. `ONLY=redis,kafka`
- * runs some of them.
- */
-const only = Bun.env.ONLY?.split(",");
-const reach = async (host: string, port: number) => ({ host, port });
-const password = "correct-horse-1";
-const host = "127.0.0.1";
-type Fields = Record<string, string>;
-type Story = {
-  connection: ConnectionKind;
-  start(): Promise<Record<string, unknown>>;
-  /** Tables and accounts that the story needs. */
-  prepare?(settings: any): Promise<unknown>;
-  target: Record<string, unknown>;
-  may(fields: Fields, settings: any): Promise<unknown>;
-  mayNot(fields: Fields, settings: any): Promise<unknown>;
-  /** The database itself ends the user when the time is over. */
-  ends?: boolean;
-  rotation?: { kind: RotationKind; settings: Record<string, unknown> };
-};
-const connect = (kind: ConnectionKind, settings: any): any => service(kind, settings, fetch, reach);
-const as = (kind: ConnectionKind, settings: any, fields: Fields = {}) =>
-  connect(kind, { ...settings, ...(fields.username && { user: fields.username, password: fields.password }) });
-/** Statements as somebody, each on its own. */
-const sql =
-  (kind: ConnectionKind, database?: string) =>
-  async (settings: any, fields: Fields, ...statements: string[]) => {
-    for (const statement of statements)
-      await as(kind, settings, fields).as(database ? { database } : {}, (run: any) => run.run(statement));
-  };
-/** What was there from the run before. */
-const quietly = (work: Promise<unknown>) => work.catch(() => undefined);
-const port = (from: number, to: number) => ["-p", `${host}:${from}:${to}`];
-const env = (values: Fields) => Object.entries(values).flatMap(([name, value]) => ["-e", `${name}=${value}`]);
-/** Runs a container until our own check says yes. */
-const running = async (
-  kind: ConnectionKind,
-  name: string,
-  options: string[],
-  image: string,
-  command: string[],
-  settings: Record<string, unknown>,
-) => {
-  await container(name, options, image, command, () => connect(kind, settings).check());
-  return settings;
-};
-const rest = async (url: string, fields: Fields, method = "GET", body?: unknown) => {
-  const response = await fetch(url, {
-    method,
-    headers: {
-      authorization: `Basic ${btoa(`${fields.username}:${fields.password}`)}`,
-      ...(body !== undefined && { "content-type": "application/json" }),
-    },
-    ...(body !== undefined && { body: JSON.stringify(body) }),
-  });
-  const text = await response.text();
-  if (!response.ok) throw new Error(`${response.status} ${text.slice(0, 200)}`);
-  return text;
-};
+import {
+  as,
+  connect,
+  env,
+  type Fields,
+  host,
+  password,
+  port,
+  quietly,
+  rest,
+  running,
+  type Story,
+  sql,
+  tell,
+} from "./story";
 
 const [pg, my, ms, ora, ch, ca, ase] = [
   sql("postgresql", "hirz_story"),
@@ -512,89 +462,4 @@ const stories: { [K in DynamicKind]?: Story } = {
     },
   },
 };
-const refused = async (work: () => Promise<unknown>) => {
-  try {
-    await work();
-  } catch (error) {
-    return error as ProviderError;
-  }
-  throw new Error("It was let in.");
-};
-
-for (const [name, story] of Object.entries(stories).filter(([kind]) => !only || only.includes(kind))) {
-  const kind = name as DynamicKind;
-  test(`${kind}, the real thing`, async () => {
-    const settings = await story.start();
-    await story.prepare?.(settings);
-    const from = connect(story.connection, settings);
-    expect(await from.check()).toBeString();
-    const wrong = await refused(() => connect(story.connection, { ...settings, password: "Wrong_1234" }).check());
-    expect([401, wrong.message]).toEqual([wrong.status, wrong.message]);
-    const nowhere = { ...settings, port: 1, url: `http://${host}:1`, hosts: [`${host}:1`], brokers: [`${host}:1`] };
-    expect((await refused(() => connect(story.connection, nowhere).check())).code).toBe("unreachable");
-
-    const target = dynamicKinds[kind].settings.parse(story.target);
-    const { naming, ...makes } = issuer(kind, from, target as never);
-    const grant = (seconds: number): Grant => ({
-      name: newName(naming),
-      password: newPassword(naming?.password),
-      until: new Date(Date.now() + seconds * 1000),
-    });
-    const [one, other] = [grant(600), grant(600)];
-    const { fields, handle } = await makes.issue(one);
-    expect(Object.keys(fields).sort()).toEqual([...dynamicKinds[kind].fields].sort());
-    await makes.issue(other);
-    await story.may(fields, settings);
-    expect((await refused(() => story.mayNot(fields, settings))).message).not.toContain(one.password);
-    await makes.renew?.({ name: one.name, handle }, new Date(Date.now() + 1_200_000));
-    await story.may(fields, settings);
-    await makes.remove({ name: one.name, handle });
-    // Some look at the password again only after two seconds.
-    for (let i = 0; ; i++) {
-      const works = await story.may(fields, settings).then(
-        () => true,
-        () => false,
-      );
-      if (!works) break;
-      if (i === 20) throw new Error("It works after its end.");
-      await Bun.sleep(500);
-    }
-    // Once more is fine, without a handle too, and so is one that never was.
-    await makes.remove({ name: one.name });
-    await makes.remove({ name: other.name });
-    await makes.remove({ name: newName(naming) });
-    if (story.ends) {
-      const short = grant(3);
-      const { fields } = await makes.issue(short);
-      await story.may(fields, settings);
-      await Bun.sleep(4000);
-      await refused(() => story.may(fields, settings));
-      await makes.remove(short);
-    }
-    if ("create" in dynamicKinds[kind].settings.shape) {
-      const own = { ...story.target, rights: "own", create: "selec '{{password}}' oops;" };
-      const bad = grant(60);
-      const { message } = await refused(() => issuer(kind, from, own as never).issue(bad));
-      expect(message).not.toContain(bad.password);
-      expect(message).toContain("refused");
-    }
-
-    if (!story.rotation) return;
-    const turns = rotor(story.rotation.kind, from, story.rotation.settings as never);
-    if (turns.how !== "turns") throw new Error("Accounts take turns here.");
-    const [account] = story.rotation.settings.accounts as [string];
-    const [first, second] = [newPassword(), newPassword()];
-    await turns.set(account, first);
-    await turns.check(account, first);
-    expect((await refused(() => turns.check(account, second))).status).toBe(401);
-    if (turns.add && turns.drop) {
-      await turns.add(account, second);
-      await turns.check(account, first);
-      await turns.check(account, second);
-      await turns.drop(account, first);
-      await turns.drop(account, first);
-    } else await turns.set(account, second);
-    await turns.check(account, second);
-    expect((await refused(() => turns.check(account, first))).status).toBe(401);
-  }, 280_000);
-}
+for (const [kind, story] of Object.entries(stories)) tell(kind, story);

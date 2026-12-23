@@ -26739,15 +26739,13 @@
                     "x-secret": true
                   },
                   "usual": {
-                    "default": 3600,
-                    "description": "How many seconds a lease lasts when nobody says otherwise.",
+                    "description": "How many seconds a lease lasts when nobody says otherwise. An hour, or the longest when that is less.",
                     "type": "integer",
                     "minimum": 60,
                     "maximum": 31536000
                   },
                   "longest": {
-                    "default": 86400,
-                    "description": "The most seconds that a lease may reach, renewals included.",
+                    "description": "The most seconds that a lease may reach, renewals included. A day, or what the service allows.",
                     "type": "integer",
                     "minimum": 60,
                     "maximum": 31536000

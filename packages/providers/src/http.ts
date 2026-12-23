@@ -100,14 +100,18 @@ export async function ask<T>(
     answer = { code: /<Code>([^<]{1,100})<\/Code>/.exec(text)?.[1] };
   }
   const code = readCode(answer, response.status);
+  // AWS says 403 also when it does not know who asks.
+  const status = /^(InvalidClientTokenId|UnrecognizedClient|SignatureDoesNotMatch|InvalidAccessKeyId)/.test(code)
+    ? 401
+    : response.status;
   // GitHub and others say 403 when they mean "too often".
   const limited =
     response.status === 429 || (response.status === 403 && response.headers.get("x-ratelimit-remaining") === "0");
   throw new ProviderError(
     provider,
-    limited ? 429 : response.status,
+    limited ? 429 : status,
     code,
-    limited ? `${provider} asks to wait.` : refusal(provider, response.status, code),
+    limited ? `${provider} asks to wait.` : refusal(provider, status, code),
     limited || response.status === 503 ? waitOf(response) : undefined,
   );
 }

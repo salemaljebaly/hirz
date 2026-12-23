@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { drizzle, type NodePgDatabase, type NodePgTransaction } from "drizzle-orm/node-postgres";
 import type { PgColumn } from "drizzle-orm/pg-core";
-import { Pool } from "pg";
+import { Pool, type PoolClient } from "pg";
 import * as schema from "./schema";
 
 /**
@@ -22,9 +22,42 @@ export function connect(url: string, role: DatabaseRole, max = 10): Database {
     options: `-c role=hirz_${role} -c statement_timeout=30000 -c idle_in_transaction_session_timeout=30000`,
     application_name: `hirz-${role}`,
   });
-  // Without a listener, a connection the database closes would stop the process.
+  // Without a listener, a connection the database closes would stop the process. The pool only
+  // listens to those that rest. Whoever has one out learns of it from their next query.
   pool.on("error", () => {});
-  return drizzle({ client: pool, schema, casing: "snake_case" }) as Database;
+  pool.on("connect", (client) => void client.on("error", () => {}));
+  const over = (client: Pool | PoolClient) => drizzle({ client, schema, casing: "snake_case" }) as Database;
+  return Object.assign(over(pool), { transaction: transactions(pool, over) });
+}
+
+/**
+ * Drizzle's own keeps a connection forever when the database goes away just
+ * as a transaction begins, and after ten of those nothing answers any more.
+ */
+function transactions(pool: Pool, over: (client: PoolClient) => Database): Database["transaction"] {
+  const known = new WeakMap<PoolClient, Database>();
+  return async (work, options) => {
+    const client = await pool.connect();
+    const db = known.get(client) ?? over(client);
+    known.set(client, db);
+    let refused: unknown;
+    try {
+      const result = await db.transaction(
+        (tx) =>
+          work(tx).catch((error) => {
+            refused = error;
+            throw error;
+          }),
+        options,
+      );
+      client.release();
+      return result;
+    } catch (error) {
+      // When its beginning or its end failed, nobody knows in which state the connection is.
+      client.release(error !== refused);
+      throw error;
+    }
+  };
 }
 
 /** Runs work as one organisation. Every query inside sees only its rows. */

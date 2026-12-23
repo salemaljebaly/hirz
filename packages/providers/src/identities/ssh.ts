@@ -21,6 +21,16 @@ const signer = (key: string) => {
     throw new ProviderError("SSH", 400, "bad_key", "This is not a private key without a passphrase.");
   return one;
 };
+/** Two numbers after each other: OpenSSL writes them the ASN.1 way, OpenSSH with a length before each. */
+const pairOf = (signature: Buffer) => {
+  let at = signature[1]! & 0x80 ? 3 : 2;
+  const next = () => {
+    const from = at + 2;
+    at = from + signature[at + 1]!;
+    return text(signature.subarray(from, at));
+  };
+  return Buffer.concat([next(), next()]);
+};
 const lineOf = (key: ReturnType<typeof signer>, comment: string) =>
   `${key.type} ${key.getPublicSSH().toString("base64")} ${comment}`;
 
@@ -64,7 +74,12 @@ export function sshCertificate(
   const rsa = by.type === "ssh-rsa";
   const signature = by.sign(body, rsa ? "sha512" : undefined) as Buffer | Error;
   if (signature instanceof Error) throw new ProviderError("SSH", 400, "bad_key", "This key cannot sign.");
-  const signed = text(Buffer.concat([text(rsa ? "rsa-sha2-512" : by.type), text(signature)]));
+  const signed = text(
+    Buffer.concat([
+      text(rsa ? "rsa-sha2-512" : by.type),
+      text(by.type.startsWith("ecdsa") ? pairOf(signature) : signature),
+    ]),
+  );
   return `${type} ${Buffer.concat([body, signed]).toString("base64")} ${wants.id}`;
 }
 export const sshDynamic = issuing<undefined, "ssh">("ssh", {
