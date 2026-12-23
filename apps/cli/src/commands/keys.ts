@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { contract, keyFacts, longestText } from "@hirz/contracts";
 import { type Context, command } from "../command";
 import { replaceFile } from "../files";
-import { exits, Stop, usage } from "../output";
+import { exits, put, Stop, usage } from "../output";
 import { untilStopped } from "../service";
 import { serveClusterKeys } from "./cluster-keys";
 
@@ -70,7 +70,7 @@ const works: Record<string, { about: string; work: Work }> = {
         return out.print({ file: to, version: answer.version }, `Written to ${to}.`);
       }
       if (out.json) return out.print(answer, "");
-      process.stdout.write(content);
+      await put("stdout", content);
     },
   },
   sign: {

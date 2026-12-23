@@ -1,7 +1,7 @@
 import { type AnyContract, contract, cover, type Route } from "@hirz/contracts";
 import { z } from "zod";
 import { command, readInput } from "../command";
-import { usage } from "../output";
+import { put, usage } from "../output";
 
 const routes = Object.entries(contract as AnyContract).flatMap(([group, list]) =>
   Object.entries(list).map(([name, route]) => ({ id: `${group}.${name}`, route: route as Route })),
@@ -96,7 +96,7 @@ export const call = command({
     if (Object.keys(given).length) input.body = { ...(input.body as object | undefined), ...given };
     const answer = await (send as (route: Route, input: unknown) => Promise<unknown>)(route, input);
     if (answer instanceof Response) {
-      for await (const part of answer.body ?? []) process.stdout.write(part);
+      for await (const part of answer.body ?? []) await put("stdout", part);
       return;
     }
     const shown = reveal ? answer : cover(route.response, answer);

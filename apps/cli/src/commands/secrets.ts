@@ -3,7 +3,7 @@ import { contract, cover, type SecretWrite } from "@hirz/contracts";
 import { type Format, formatOf, formats, parse, print } from "@hirz/formats";
 import type { z } from "zod";
 import { type Context, command, readInput } from "../command";
-import { exits, Stop, usage } from "../output";
+import { exits, put, Stop, usage } from "../output";
 
 type Write = z.input<typeof SecretWrite>;
 const say = (request: string | null, text: string) => (request ? "Sent for approval." : text);
@@ -85,7 +85,7 @@ export const set = command({
   },
 });
 async function askHidden(question: string): Promise<string> {
-  process.stderr.write(question);
+  put("stderr", question);
   process.stdin.setRawMode(true);
   let text = "";
   const decoder = new TextDecoder();
@@ -101,7 +101,7 @@ async function askHidden(question: string): Promise<string> {
   } finally {
     process.stdin.setRawMode(false);
     process.stdin.pause();
-    process.stderr.write("\n");
+    put("stderr", "\n");
   }
 }
 export const remove = command({

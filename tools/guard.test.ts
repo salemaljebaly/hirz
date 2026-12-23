@@ -22,3 +22,7 @@ test("refuses process.env outside the config package", () => {
 test("refuses @ts-ignore", () => {
   expect(rules("apps/web/a.tsx", "// @ts-ignore")).toHaveLength(1);
 });
+test("refuses Bun.write to a pipe", () => {
+  expect(rules("apps/cli/src/a.ts", "await Bun.write(Bun.stdout, text)")).toHaveLength(1);
+  expect(rules("apps/cli/src/a.ts", "await Bun.write(file, text)")).toHaveLength(0);
+});

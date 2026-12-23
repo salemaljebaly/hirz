@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { type CommandLine, signedIn, until } from "../support/cli";
+import { type CommandLine, commandFile, signedIn, until } from "../support/cli";
 import { owner, type TestServer, testServer } from "../support/server";
 
 let server: TestServer;
@@ -81,3 +81,24 @@ test("with --watch it starts again when a secret changes, and not otherwise", as
   child.kill("SIGTERM");
   expect(await child.exited).toBe(143);
 }, 40_000);
+
+test("a reader that is slower than the output gets all of it, and once", async () => {
+  // Longer than any pipe, and still short enough to come out of the program in a moment.
+  const lines = 'for (let i = 0; i < 30000; i++) console.log(i.toString(2).padStart(16, "0"))';
+  await cli.json(["set", `LONG=${"0123456789".repeat(6000)}`, `LONGER=${"abcdefghij".repeat(6000)}`]);
+  const through = async (args: string[], then: string) => {
+    const words = [bun, commandFile, ...args].map((word) => `'${word}'`).join(" ");
+    const child = Bun.spawn(["sh", "-c", `${words} | { sleep 1; ${then}; }`], {
+      cwd: cli.folder,
+      env: cli.env,
+      stdout: "pipe",
+    });
+    return new Response(child.stdout).text();
+  };
+  const masked = await through(["run", "--mask", "--", bun, "-e", lines], "cat");
+  expect(masked).toBe(Array.from({ length: 30_000 }, (_, i) => `${i.toString(2).padStart(16, "0")}\n`).join(""));
+  const listed = JSON.parse(await through(["list", "--reveal", "--json"], "cat"));
+  expect(JSON.stringify(listed)).toContain("abcdefghij".repeat(6000));
+  // Whoever has seen enough goes away, and that is no accident.
+  expect(await through(["list", "--reveal", "--json"], "head -c 1; echo; echo $?")).toBe("[\n0\n");
+}, 30_000);

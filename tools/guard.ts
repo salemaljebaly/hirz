@@ -37,6 +37,12 @@ const rules: { rule: string; applies: (file: string) => boolean; pattern: RegExp
       /^(apps|packages)\/(?!(config|sdk)\/|web\/next\.config\.ts$).*\.tsx?$/.test(file) && !testFile.test(file),
     pattern: /\bprocess\.env\b|\bBun\.env\b/,
   },
+  {
+    // Bun 1.5.0 sends the beginning twice when the pipe is full. `put` of the command line does it right.
+    rule: "writes to a pipe with Bun.write",
+    applies: (file) => /\.tsx?$/.test(file) && !file.startsWith("tools/"),
+    pattern: /Bun\.write\(Bun\.std/,
+  },
 ];
 
 export function check(file: string, text: string): Problem[] {

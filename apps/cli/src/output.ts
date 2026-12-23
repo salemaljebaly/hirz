@@ -1,5 +1,24 @@
 import { ApiError } from "@hirz/contracts";
 
+const waiting = new Set<Promise<void>>();
+/**
+ * Writes to whoever reads, and is done when they have taken it. A pipe holds
+ * a few kilobytes only: what Bun.write sends to a full one arrives twice (Bun
+ * 1.5.0), and what waits when the program ends does not arrive at all.
+ */
+export function put(to: "stdout" | "stderr", part: string | Uint8Array): Promise<void> {
+  const { promise, resolve } = Promise.withResolvers<void>();
+  // Somebody who stops reading, such as `head`, has seen enough.
+  process[to].write(part, () => resolve());
+  waiting.add(promise);
+  return promise.finally(() => waiting.delete(promise));
+}
+/** Ends the program after everything was read. */
+export async function end(code: number): Promise<never> {
+  while (waiting.size) await Promise.all(waiting);
+  process.exit(code);
+}
+
 /** What a script can rely on: these numbers never change their meaning. */
 export const exits = {
   ok: 0,
@@ -45,15 +64,15 @@ export class Output {
   dim = (text: string) => this.#paint(2, text);
   /** `data` for programs, `text` for people. */
   print(data: unknown, text: string | (() => string)) {
-    if (this.json) process.stdout.write(`${JSON.stringify(data, null, 2)}\n`);
+    if (this.json) put("stdout", `${JSON.stringify(data, null, 2)}\n`);
     else {
       const lines = typeof text === "string" ? text : text();
-      if (lines) process.stdout.write(lines.endsWith("\n") ? lines : `${lines}\n`);
+      if (lines) put("stdout", lines.endsWith("\n") ? lines : `${lines}\n`);
     }
   }
   /** Something worth knowing that is not the answer. */
   note(text: string) {
-    process.stderr.write(`${this.json ? JSON.stringify({ note: text }) : text}\n`);
+    put("stderr", `${this.json ? JSON.stringify({ note: text }) : text}\n`);
   }
   problem(error: unknown) {
     const known = error instanceof Stop || error instanceof ApiError;
@@ -69,13 +88,11 @@ export class Output {
           ? "Run `hirz login`."
           : undefined;
     if (this.json)
-      return void process.stderr.write(
-        `${JSON.stringify({ error: { code, message, ...(hint && { hint }), details } })}\n`,
-      );
-    process.stderr.write(`${this.#paint(31, "error")} ${message}\n`);
+      return void put("stderr", `${JSON.stringify({ error: { code, message, ...(hint && { hint }), details } })}\n`);
+    put("stderr", `${this.#paint(31, "error")} ${message}\n`);
     for (const { field, problem } of (details as { problems?: { field: string; problem: string }[] }).problems ?? [])
-      process.stderr.write(`  ${field}: ${problem}\n`);
-    if (hint) process.stderr.write(`${hint}\n`);
+      put("stderr", `  ${field}: ${problem}\n`);
+    if (hint) put("stderr", `${hint}\n`);
   }
   table(rows: string[][], titles: string[]): string {
     if (!rows.length) return this.dim("Nothing here.");
