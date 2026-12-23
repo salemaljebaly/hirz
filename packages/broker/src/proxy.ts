@@ -42,12 +42,12 @@ export type Options = {
   extra?: ReturnType<typeof readRule>[];
   /** Certificates of authorities that it trusts besides the public ones. */
   trust?: string[];
+  /** Seconds that sessions go on while the server cannot be reached. */
+  patience?: number;
   /** How names are looked up, for tests. */
   find?: Lookup;
   log(text: string, problem?: boolean): void;
 };
-/** Seconds that a session goes on while the server cannot be reached. */
-const patience = 60;
 /** After so many seconds what a session may do is read again, so a changed secret is used. */
 const fresh = 30;
 const internet = readRule("internet");
@@ -113,7 +113,7 @@ export type Work = {
  * whatever comes back.
  */
 export function startProxy(options: Options) {
-  const { source, authority } = options;
+  const { source, authority, patience = 60 } = options;
   const lives = new Map<string, Live>();
   const opening = new Map<string, Promise<Live>>();
   let entries: Entry[] = [];
@@ -148,6 +148,7 @@ export function startProxy(options: Options) {
       const asked =
         opening.get(key) ??
         source.open(token).then((session) => {
+          reachedAt = Date.now();
           const made = new Live(token, session);
           lives.set(key, made);
           return made;

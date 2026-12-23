@@ -15,7 +15,8 @@ export async function ownCertificate(folder: string, name: string) {
   const made = ["-nodes", "-days", "2", "-subj", `/CN=${name}`, "-addext", `subjectAltName=DNS:${name}`];
   const kept = ["-keyout", join(folder, "key.pem"), "-out", join(folder, "certificate.pem")];
   await $`openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 ${made} ${kept}`.quiet();
-  await $`chmod 644 ${join(folder, "key.pem")}`.quiet();
+  // The program in a container is somebody else there.
+  await $`chmod 755 ${folder} && chmod 644 ${join(folder, "key.pem")}`.quiet();
   return readFileSync(join(folder, "certificate.pem"), "utf8");
 }
 

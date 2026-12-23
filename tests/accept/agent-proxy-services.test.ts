@@ -10,8 +10,11 @@ import { AwsV4Signer } from "aws4fetch";
 import { $ } from "bun";
 import { z } from "zod";
 import { type AgentBench, agentBench, canary, strangeApi } from "../support/agents";
+import { until } from "../support/cli";
+import { ownCertificate } from "../support/composed";
 import { container } from "../support/container";
 import { ask } from "../support/customer";
+import { scratch } from "../support/scratch";
 
 const { agentSessions } = contract;
 const stops: (() => unknown)[] = [];
@@ -351,6 +354,57 @@ test("MySQL: signs in with the real password, and big answers pass", async () =>
   expect(answer.problems).toBe("");
   expect(answer.out).toStartWith("shop\troot@");
   expect(answer.out.length).toBeGreaterThan(20_000_000);
+}, 90_000);
+
+test("MySQL over TLS: a server with another certificate gets no password", async () => {
+  const { service, bundle, start, door, write, from } = bench;
+  const password = canary();
+  await write({ MY_TLS_PASSWORD: password });
+  const folder = scratch("hirz-mysql");
+  const ca = await ownCertificate(folder, "localhost");
+  const other = await ownCertificate(scratch("hirz-mysql-other"), "localhost");
+  const server = await container("mysql:9", {
+    port: 3306,
+    args: ["-v", `${folder}:/tls:ro`],
+    command: [
+      "--ssl-cert=/tls/certificate.pem",
+      "--ssl-key=/tls/key.pem",
+      "--ssl-ca=/tls/certificate.pem",
+      "--require-secure-transport=ON",
+    ],
+    env: { MYSQL_ROOT_PASSWORD: password, MYSQL_DATABASE: "shop" },
+    ready: async (_, id) =>
+      (await $`docker exec ${id} mysql -h127.0.0.1 -uroot -p${password} -e ${"select 1"} shop`.quiet().nothrow())
+        .exitCode === 0,
+  });
+  stops.push(server.stop);
+  const settings = {
+    ...{ host: "localhost", port: Number(server.address.split(":")[1]), database: "shop", username: "root" },
+    password: from("MY_TLS_PASSWORD"),
+  };
+  // This one is asked about before anybody gets in.
+  const ask = { methods: ["POST" as const] };
+  const right = await service("my-tls", { kind: "mysql", settings: { ...settings, ca }, ask });
+  const wrong = await service("my-wrong", { kind: "mysql", settings: { ...settings, ca: other } });
+  await bundle("my-tls", [right.id, wrong.id]);
+  const { token } = await start("my-tls");
+  const query = async (name: string) => {
+    const way = await door(token, name);
+    const args = ["-h127.0.0.1", `-P${way.port}`, "-uagent", "-N", "-e", "show session status like 'Ssl_cipher'"];
+    const answer = await onHost("mysql:9", [], "mysql", ...args);
+    way.close();
+    return answer;
+  };
+  const refused = await query("my-wrong");
+  expect(refused.out).toBe("");
+  expect(refused.problems).toMatch(/certificate/i);
+
+  const { boss } = bench;
+  const waiting = query("my-tls");
+  const open = await until(async () => (await boss.call(contract.agentAsks.list, { query: {} })).items[0]);
+  expect(open.title).toContain("my-tls");
+  await boss.call(contract.agentAsks.decide, { ask: open.id, body: { decision: "approve" } });
+  expect((await waiting).out).toMatch(/Ssl_cipher\tTLS_/);
 }, 90_000);
 
 test("Redis: signs in with the real password, and big values pass", async () => {

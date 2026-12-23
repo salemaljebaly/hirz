@@ -97,7 +97,7 @@ export async function agentBench(options: { api?: Api; trust?: string[]; server?
   const { token: proof } = await boss.call(proxies.create, { body: { name: "Office" } });
   const said: string[] = [];
   const identity = await newIdentity();
-  const makeProxy = (proof: string) =>
+  const makeProxy = (proof: string, more: Partial<Parameters<typeof startProxy>[0]> = {}) =>
     startProxy({
       ...identity,
       source: fromServer({ url: server.url, proof, version: "test" }),
@@ -106,6 +106,7 @@ export async function agentBench(options: { api?: Api; trust?: string[]; server?
       trust: [api.trust, ...(options.trust ?? [])],
       find: async (name) => [/\.shop\.test$|^localhost$/.test(name) ? "127.0.0.1" : name],
       log: (text) => void said.push(text),
+      ...more,
     });
   const proxy = makeProxy(proof);
   const port = await proxy.ready;

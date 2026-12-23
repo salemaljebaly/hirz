@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { join as pathTo } from "node:path";
+import { fromServer } from "@hirz/broker";
 import { contract } from "@hirz/contracts";
 import { leases, agentSessions as rows, tokens } from "@hirz/db";
+import { $ } from "bun";
 import { eq, sql } from "drizzle-orm";
 import { cleanUp } from "../../apps/api/src/modules/cleanup";
 import { type AgentBench, agentBench } from "../support/agents";
@@ -199,6 +201,37 @@ test("a proxy that serves one session gets only that one", async () => {
   await proxy.ready;
   await proxy.stop();
 });
+
+test("without the server agents go on for a moment, and then nothing does", async () => {
+  const { start, server, api, boss, certificate } = bench;
+  const { token: proof } = await boss.call(contract.proxies.create, { body: { name: "Far away" } });
+  const real = fromServer({ url: server.url, proof, version: "test" });
+  let gone = false;
+  const source = new Proxy(real, {
+    get: (all, name: keyof typeof real) =>
+      name === "isOver"
+        ? all.isOver
+        : (...args: never[]) => (gone ? Promise.reject(new Error("no way there")) : (all[name] as Function)(...args)),
+  });
+  const proxy = bench.makeProxy(proof, { source, patience: 3 });
+  const port = await proxy.ready;
+  const { token } = await start("helper");
+  const ask = async () => {
+    const to = `http://agent:${token}@127.0.0.1:${port}`;
+    const run = $`curl -s -o /dev/null -w "%{http_code}" -x ${to} --cacert ${certificate} https://${api.host}/v1/orders`;
+    return (await run.quiet().nothrow()).stdout.toString();
+  };
+  expect(await ask()).toBe("200");
+  gone = true;
+  await Bun.sleep(1200);
+  expect(await ask()).toBe("200");
+  await Bun.sleep(3500);
+  expect(await ask()).toBe("000");
+  // When the server is back, so is the agent.
+  gone = false;
+  expect(await ask()).toBe("200");
+  await proxy.stop();
+}, 20_000);
 
 test("each session has a database credential of its own, which ends with it", async () => {
   const { boss, project, service, bundle, start, door, server, write } = bench;

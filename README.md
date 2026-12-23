@@ -48,6 +48,7 @@ docker run -d -p 54329:5432 -e POSTGRES_PASSWORD=postgres postgres:19
 bun run dev         # everything, on http://localhost:3000
 bun run verify      # guards, contract, lint, types and unit tests
 bun test tests      # the real server, browser, command line and containers
+bun tests/evals/run.ts --agent 'my-agent --print "$TASK"'   # an agent and one hundred tasks
 ```
 
 The rules for changes are in [AGENTS.md](AGENTS.md), and the reasons behind them in [docs/decisions](docs/decisions/README.md).
