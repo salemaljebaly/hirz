@@ -135,7 +135,17 @@ export async function clusterWithNode(images: string[], args: string[] = []) {
   await made.kubectl("wait", "--for=condition=Ready", "node", "--all", "--timeout=90s");
   // Where a pod reaches what listens on this machine.
   const gateway = await $`docker network inspect bridge -f ${"{{(index .IPAM.Config 0).Gateway}}"}`.quiet().text();
-  return { ...made, outside: gateway.trim() };
+  return {
+    ...made,
+    outside: gateway.trim(),
+    /** A `helm` for a guide, which works on this cluster. */
+    async helm() {
+      const config = join(folder, "kubeconfig");
+      const text = await made.run("cat", "/etc/rancher/k3s/k3s.yaml");
+      writeFileSync(config, text.replace("https://127.0.0.1:6443", made.host), { mode: 0o600 });
+      return `exec ${process.env.HELM ?? Bun.which("helm")} --kubeconfig ${config} "$@"`;
+    },
+  };
 }
 
 /** Builds one of our images the way `docker build` does for everybody. */
@@ -151,13 +161,6 @@ export async function ownImage(target: string) {
     .quiet();
   return tag;
 }
-/** What `helm template` makes of our chart. */
-export const chart = async (name: string, namespace: string, values: string[]) =>
-  $`${process.env.HELM ?? "helm"} template ${name} deploy/kubernetes/operator --include-crds -n ${namespace} --set ${values.join(",")}`
-    .cwd(join(import.meta.dir, "../.."))
-    .quiet()
-    .text();
-
 const spireVersion = "1.14.2";
 const spireHash = "28edd141ed6a176f8459cc33af52bc38546bdd647dde1c8fcd2f448ca0c108e8";
 /** A real SPIRE server: it makes the identities and publishes the trust bundle. */

@@ -1,0 +1,234 @@
+#!/bin/sh
+# The command of a server that install.sh made. Without anything behind it, it says what it can do.
+set -eu
+home=/opt/hirz
+
+say() { printf '%s\n' "$*"; }
+stop() { printf '%s\n' "$*" >&2; exit 1; }
+of() { sed -n "s/^$1=//p" $home/.env | tail -n 1 | sed "s/^'\(.*\)'\$/\1/; s/\\\\'/'/g"; }
+# From its folder, so that a compose.override.yaml of yours counts too.
+compose() { (cd $home && docker compose "$@"); }
+tools() { compose run --rm -T --quiet-pull tools "$@"; }
+machine() { compose run --rm -T --quiet-pull machine "$@"; }
+# The same, with patience: a right that was just given is not known everywhere at once at a cloud.
+machine_waits() {
+  tries=0
+  until machine "$@" 2>$home/machine.log; do
+    tries=$((tries + 1))
+    [ $tries -lt "${HIRZ_TRIES:-40}" ] || { cat $home/machine.log >&2; return 1; }
+    [ $tries != 1 ] || say "Waiting for the cloud to know this server…" >&2
+    sleep 15
+  done
+}
+
+usage() {
+  cat <<'END'
+hirz-server status                 what runs, and where
+hirz-server backup                 make a backup now. One is made every night
+hirz-server restore FILE           put a backup back. "newest" takes the last one from the storage
+hirz-server update                 bring the server to the newest version
+hirz-server set NAME=VALUE …       change settings, such as SMTP_URL. NAME= takes one away,
+                                   and NAME alone asks for the value
+hirz-server root-key               show the root key. Keep it away from the backups
+hirz-server administrators …       list, add EMAIL or remove EMAIL: who runs the server
+hirz-server logs [PART]            what the parts say
+hirz-server start | stop
+hirz-server remove [--with-data]   take Hirz away. The data and the backups stay, unless you say so
+END
+}
+
+# Waits for the parts first and for the certificate after that, which needs the internet to reach this server.
+start() {
+  say "Starting…"
+  compose up -d --wait --quiet-pull --no-build --remove-orphans 2>$home/start.log || {
+    tail -n 5 $home/start.log >&2
+    return 1
+  }
+  rm -f $home/start.log
+}
+certificate() {
+  tries=0
+  until curl -fs --noproxy '*' --max-time 5 -o /dev/null "$(of HIRZ_URL)/sign-in"; do
+    tries=$((tries + 1))
+    [ $tries -lt 45 ] || return 1
+    sleep 2
+  done
+}
+
+put_files() { # folder with the files of a version
+  cp "$1/compose.yaml" $home/compose.yaml
+  install -m 755 "$1/hirz-server" $home/hirz-server
+  ln -sf $home/hirz-server /usr/local/bin/hirz-server
+  cp "$1"/hirz-*.service "$1"/hirz-*.timer /etc/systemd/system/
+  systemctl daemon-reload
+}
+every_night() {
+  systemctl enable --now hirz-backup.timer >/dev/null 2>&1
+  [ -z "$(of HIRZ_BACKUPS_TO)" ] || systemctl enable --now hirz-last-backup.service >/dev/null 2>&1
+}
+# Images are asked for by their digest, so Docker knows no version of them, only an id.
+in_use() { docker image inspect --format '{{.Id}}' $(compose --profile '*' config --images) 2>/dev/null | sort -u; }
+# Ours of every version, without those whose ids are given.
+images() {
+  docker images --no-trunc --format '{{.ID}} {{.Repository}}' | grep " $(of HIRZ_IMAGES)/" | cut -d ' ' -f 1 | sort -u |
+    grep -vxF "${1:-none}" || true
+}
+write() { # NAME VALUE, in the settings
+  value=$2
+  # A password may hold a $ or a #, and only quotes keep Compose from reading more into them.
+  case $value in *[!A-Za-z0-9_./:@%+,=?\&~-]*) value="'$(printf %s "$value" | sed "s/'/\\\\'/g")'" ;; esac
+  (
+    umask 077
+    grep -v "^$1=" $home/.env >$home/.env.new || true
+    [ -z "$2" ] || printf '%s=%s\n' "$1" "$value" >>$home/.env.new
+    mv $home/.env.new $home/.env
+  )
+}
+
+case ${1:-} in '' | help | --help) usage; exit ;; esac
+[ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
+what=$1
+shift
+[ -f $home/.env ] || stop "There is no Hirz on this machine."
+
+case $what in
+  status)
+    compose ps --format 'table {{.Service}}\t{{.Status}}'
+    say "" "Address   $(of HIRZ_URL)" "Version   $(of HIRZ_VERSION)"
+    say "Backups   $(ls $home/backups 2>/dev/null | grep -c '\.dump$' || true) here, in $home/backups"
+    [ -z "$(of HIRZ_BACKUPS_TO)" ] || say "          copies go to $(of HIRZ_BACKUPS_TO)"
+    ;;
+  start) start && say "Hirz runs at $(of HIRZ_URL)." ;;
+  stop) compose stop ;;
+  logs) compose logs --tail 200 "$@" ;;
+  root-key) tools root-key "$@" ;;
+  administrators) compose exec -T api bun server/administrators.js "$@" ;;
+  set)
+    for each; do
+      case $each in
+        [A-Z]*=*) write "${each%%=*}" "${each#*=}" ;;
+        [A-Z]*)
+          # Asked for, so that it stands in no history of commands.
+          [ ! -t 0 ] || { printf '%s: ' "$each"; stty -echo; }
+          read -r value
+          [ ! -t 0 ] || { stty echo; say ""; }
+          write "$each" "$value"
+          ;;
+        *) stop "Write NAME=VALUE, or a NAME to be asked for its value." ;;
+      esac
+    done
+    every_night
+    start && say "Saved."
+    ;;
+  backup)
+    tools backup
+    [ -z "$(of HIRZ_BACKUPS_TO)" ] || machine send
+    ;;
+  restore)
+    [ $# = 1 ] || stop "Which one? $(ls $home/backups 2>/dev/null)"
+    file=$1
+    if [ -n "$(of HIRZ_BACKUPS_TO)" ] && [ ! -f "$home/backups/$file" ]; then
+      [ "$file" != newest ] || file=''
+      file=$(machine fetch ${file:+"$file"})
+    elif [ "$file" = newest ]; then
+      file=$(ls $home/backups | grep '\.dump$' | tail -n 1)
+    fi
+    [ "$file" ] || stop "There is no backup yet."
+    compose stop api worker 2>/dev/null
+    tools restore "$file" || { start; exit 1; }
+    start
+    ;;
+  update)
+    latest=${HIRZ_LATEST:-https://github.com/salemaljebaly/hirz/releases/latest/download}
+    script=$(mktemp)
+    trap 'rm -f "$script"' EXIT
+    curl -fsSL "$latest/install.sh" -o "$script" || stop "$latest cannot be reached."
+    sh "$script"
+    ;;
+  remove)
+    kept=$(of HIRZ_BACKUPS_TO)
+    systemctl disable --now hirz-backup.timer hirz-last-backup.service >/dev/null 2>&1 || true
+    all="$(in_use) $(images)"
+    if [ "${1:-}" = --with-data ]; then
+      compose --profile '*' down --volumes --remove-orphans 2>/dev/null
+    else
+      compose --profile '*' down --remove-orphans 2>/dev/null
+    fi
+    # Shared ones, such as that of PostgreSQL, stay when something else uses them.
+    for image in $all; do docker image rm "$image" >/dev/null 2>&1 || true; done
+    rm -f /etc/systemd/system/hirz-*.service /etc/systemd/system/hirz-*.timer
+    systemctl daemon-reload
+    if [ "${1:-}" = --with-data ]; then
+      rm -rf $home /usr/local/bin/hirz-server
+      say "Hirz and its data are gone from this server. Docker stays."
+      [ -z "$kept" ] || say "The copies at $kept stay."
+    else
+      say "Hirz is gone. Its data stays in Docker, and its settings and backups in $home: installing it again goes on with them, and hirz-server remove --with-data deletes them too."
+    fi
+    ;;
+
+  # What install.sh calls.
+  first-start)
+    printf %s "${HIRZ_NEW_SETTINGS:-}" | while IFS= read -r each; do write "${each%%=*}" "${each#*=}"; done
+    put_files "$HIRZ_NEW_FILES"
+    mkdir -p $home/backups
+    say "Getting the parts…"
+    compose --profile tools pull --quiet 2>$home/pull.log || {
+      tail -n 3 $home/pull.log >&2
+      stop "The images cannot be loaded. Run the same command again."
+    }
+    if [ -n "$(of HIRZ_ROOT_KEY_AT)" ]; then
+      key=$(machine_waits read-root-key)
+      [ -z "$key" ] || printf '%s\n' "$key" | compose run --rm -T --no-deps first-keys root-key set >/dev/null
+    fi
+    if [ "${1:-}" = --restore ]; then
+      file=$(machine_waits fetch)
+      if [ "$file" ]; then
+        [ -z "$(of HIRZ_ROOT_KEY_AT)" ] || [ "$key" ] || stop "There is a backup, but its root key is not at $(of HIRZ_ROOT_KEY_AT)."
+        compose up -d --wait --quiet-pull --no-build database 2>/dev/null
+        tools restore "$file"
+        restored=1
+      fi
+    fi
+    start || stop "Something did not start. See: hirz-server logs"
+    touch $home/started
+    [ -z "$(of HIRZ_ROOT_KEY_AT)" ] || tools root-key | machine keep-root-key
+    every_night
+    say "Getting a certificate…"
+    certificate || say "" "There is no certificate yet. Open the ports 80 and 443 for everybody in the firewall of your provider." "The server tries again by itself."
+    if [ "${restored:-}" ]; then
+      say "" "Hirz runs again, with everything from $file:" "" "  $(of HIRZ_URL)"
+    else
+      say "" "Hirz runs. Make the first account here, it runs the server:" "" "  $(of HIRZ_URL)/sign-up#setup=$(of HIRZ_SETUP_CODE)"
+      [ -n "$(of HIRZ_ROOT_KEY_AT)" ] || say "" "Then keep the root key in another place. Without it no backup can be read: hirz-server root-key"
+    fi
+    ;;
+  take-over)
+    old=$(of HIRZ_VERSION)
+    say "Bringing version $old to $HIRZ_NEW_VERSION…"
+    before=$(mktemp -d)
+    cp $home/compose.yaml $home/hirz-server $home/.env "$before/"
+    cp /etc/systemd/system/hirz-*.service /etc/systemd/system/hirz-*.timer "$before/" 2>/dev/null || true
+    sh $home/hirz-server backup
+    kept=$(in_use)
+    put_files "$HIRZ_NEW_FILES"
+    write HIRZ_VERSION "$HIRZ_NEW_VERSION"
+    write HIRZ_IMAGES "$HIRZ_NEW_IMAGES"
+    if compose --profile tools pull --quiet 2>$home/pull.log && start; then
+      rm -rf "$before"
+      every_night
+      # The one from before stays, for the way back. Older ones only fill the disk.
+      for image in $(images "$kept
+$(in_use)"); do docker image rm "$image" >/dev/null 2>&1 || true; done
+      say "Hirz $HIRZ_NEW_VERSION runs at $(of HIRZ_URL)."
+    else
+      # The version from before runs on a newer database, so going back loses nothing.
+      put_files "$before"
+      cp -p "$before/.env" $home/.env
+      start
+      rm -rf "$before"
+      stop "Version $HIRZ_NEW_VERSION did not start here, so $old runs again. Nothing is lost."
+    fi
+    ;;
+  *) usage >&2; exit 2 ;;
+esac

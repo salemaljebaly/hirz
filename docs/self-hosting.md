@@ -1,8 +1,15 @@
 # Run it yourself
 
+| Where                                                    | How                                            |
+| -------------------------------------------------------- | ---------------------------------------------- |
+| A Linux server, at Hetzner, DigitalOcean or anywhere     | [One command](deploy/server.md)                |
+| AWS, Google Cloud, Azure                                 | [One server in your account](deploy/clouds.md) |
+| Kubernetes, with more than one copy of each part         | [The Helm chart](deploy/kubernetes.md)         |
+| Your own machine, or anywhere you like to do it yourself | This page                                      |
+
 One machine with Docker is enough. The compose file starts PostgreSQL, the API, the worker, the dashboard and one door in front of them.
 
-```bash
+```sh
 docker compose up -d --wait
 ```
 
@@ -10,12 +17,13 @@ docker compose up -d --wait
 
 Point the domain at the machine, put two lines in a file named `.env` beside `compose.yaml`, and start it with the `https` profile. The certificate is made and renewed by itself.
 
-```bash
+```sh
+# .env
 HIRZ_DOMAIN=secrets.example.com
 HIRZ_URL=https://secrets.example.com
 ```
 
-```bash
+```sh
 docker compose --profile https up -d --wait
 ```
 
@@ -37,11 +45,13 @@ They cannot read a secret, the name of a secret or the name of a project, and ca
 
 When nobody who runs the server can sign in, use its command line:
 
-```bash
+```sh
 docker compose exec api bun server/administrators.js add you@example.com
 docker compose exec api bun server/administrators.js list
 docker compose exec api bun server/administrators.js remove old@example.com
 ```
+
+On a server that everybody can reach, set `HIRZ_SETUP_CODE` to a long random text before the first start. Then only `/sign-up#setup=<the code>` makes the first account.
 
 `HIRZ_SIGN_UP=invited` lets nobody make an account without an invitation. The first account is the exception.
 
@@ -51,7 +61,8 @@ docker compose exec api bun server/administrators.js remove old@example.com
 
 A server has no plans and no limits. To offer it to customers, as the hosted service does, set a secret key of Stripe and an address for questions:
 
-```bash
+```sh
+# .env
 STRIPE_SECRET_KEY=sk_live_…
 HIRZ_CONTACT=sales@example.com
 HIRZ_CONFIRM_EMAIL=true
@@ -72,7 +83,7 @@ The server does not work out taxes. Prices are in US dollars. The code was teste
 
 The first start makes a root key. Every secret is sealed under it. Whoever has a backup and the root key can read everything; whoever has only one of them can read nothing. So keep it in another place:
 
-```bash
+```sh
 docker compose run --rm tools root-key
 ```
 
@@ -91,7 +102,7 @@ When a key service is down, keys that were used in the last hour go on working. 
 
 ## Back up and put back
 
-```bash
+```sh
 docker compose run --rm tools backup
 docker compose stop api worker
 docker compose run --rm tools restore hirz-20261222-201500.dump
@@ -104,13 +115,13 @@ A backup is loaded beside the database that is in use and takes its place only w
 
 On a new machine, give the old root key back first:
 
-```bash
+```sh
 docker compose run --rm -T tools root-key set < root-key.txt
 ```
 
 ## Update
 
-```bash
+```sh
 docker compose run --rm tools backup
 git pull
 docker compose up -d --build --wait
@@ -120,7 +131,7 @@ The database is brought to the new version when the API starts. Two servers that
 
 ## Agents
 
-```bash
+```sh
 docker compose --profile agents up -d --wait
 ```
 

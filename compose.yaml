@@ -18,7 +18,7 @@
 name: hirz
 
 x-server: &server
-  image: hirz/server
+  image: ${HIRZ_IMAGES:-hirz}/server:${HIRZ_VERSION:-latest}
   build: { context: ., target: server, secrets: &ca [ca] }
   restart: unless-stopped
   user: "1000:1000"
@@ -44,9 +44,11 @@ x-server: &server
 
 services:
   first-keys:
-    image: hirz/tools
+    image: ${HIRZ_IMAGES:-hirz}/tools:${HIRZ_VERSION:-latest}
     build: &tools { context: ., target: tools }
     command: first-keys
+    # The image is that of PostgreSQL and would ask for a place for a database.
+    tmpfs: [/var/lib/postgresql]
     network_mode: none
     environment:
       HIRZ_ROOT_KEY: ${HIRZ_ROOT_KEY:-}
@@ -56,7 +58,7 @@ services:
       - proxy-keys:/keys/proxy
 
   database:
-    image: postgres:19-alpine
+    image: postgres:19-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
     restart: unless-stopped
     environment:
       POSTGRES_USER: hirz
@@ -80,10 +82,14 @@ services:
   worker:
     <<: *server
     command: [bun, server/worker.js]
-    healthcheck: { disable: true }
+    healthcheck:
+      test: wget -q -O /dev/null http://127.0.0.1:4001/ready
+      interval: 10s
+      start_period: 60s
+      start_interval: 1s
 
   web:
-    image: hirz/web
+    image: ${HIRZ_IMAGES:-hirz}/web:${HIRZ_VERSION:-latest}
     build: { context: ., target: web, secrets: *ca }
     restart: unless-stopped
     read_only: true
@@ -98,14 +104,18 @@ services:
   # The only door. It writes the caller's real address into X-Forwarded-For and
   # throws away what the caller claims, so limits by network can be trusted.
   door: &door
-    image: caddy:2-alpine
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     restart: unless-stopped
     cap_drop: [ALL]
     cap_add: [NET_BIND_SERVICE]
     environment:
       SITE: ":3000"
+      NAME: localhost
+      CERTIFICATE: domain
+      AUTHORITY: &authority ${HIRZ_CERTIFICATE_AUTHORITY:-https://acme-v02.api.letsencrypt.org/directory}
     configs: [{ source: door, target: /etc/caddy/Caddyfile }]
     volumes: [certificates:/data]
+    tmpfs: [/config]
     ports:
       - "${HIRZ_WEB_ADDRESS:-127.0.0.1}:${HIRZ_WEB_PORT:-3000}:3000"
     depends_on:
@@ -116,17 +126,21 @@ services:
       start_period: 30s
       start_interval: 1s
 
-  # The same for a domain, with a certificate that is made and renewed by itself.
+  # The same with a certificate that is made and renewed by itself. `HIRZ_DOMAIN` can also be the
+  # public address of the machine, together with `HIRZ_CERTIFICATE=address`.
   https:
     <<: *door
     profiles: [https]
     environment:
       SITE: ${HIRZ_DOMAIN:-localhost}
+      NAME: ${HIRZ_DOMAIN:-localhost}
+      CERTIFICATE: ${HIRZ_CERTIFICATE:-domain}
+      AUTHORITY: *authority
     ports: ["80:80", "443:443", "443:443/udp"]
 
   # Agents get out through here only. It puts the credentials in, so they never have them.
   proxy:
-    image: hirz/cli
+    image: ${HIRZ_IMAGES:-hirz}/cli:${HIRZ_VERSION:-latest}
     build: { context: ., target: cli, secrets: *ca }
     command: proxy --folder /keys/proxy
     profiles: [agents]
@@ -154,9 +168,10 @@ services:
   # docker compose run --rm tools backup
   # docker compose stop api worker && docker compose run --rm tools restore <file>
   tools:
-    image: hirz/tools
+    image: ${HIRZ_IMAGES:-hirz}/tools:${HIRZ_VERSION:-latest}
     build: *tools
     command: backup
+    tmpfs: [/var/lib/postgresql]
     profiles: [tools]
     volumes:
       - server-keys:/keys/server
@@ -167,10 +182,37 @@ services:
     depends_on:
       database: { condition: service_healthy }
 
+  # Copies backups to a storage, and keeps the root key at a cloud. What `hirz-server` calls.
+  machine:
+    <<: *server
+    entrypoint: [bun, server/machine.js]
+    profiles: [tools]
+    restart: "no"
+    user: "0:0"
+    volumes:
+      - ${HIRZ_BACKUPS:-./backups}:/backups
+    healthcheck: { disable: true }
+    depends_on: {}
+
 configs:
   door:
     content: |
+      {
+        # Browsers do not say which address they asked for when it is a number.
+        default_sni {$$NAME}
+        acme_ca {$$AUTHORITY}
+      }
+      (domain) {
+      }
+      (address) {
+        tls {
+          issuer acme {
+            profile shortlived
+          }
+        }
+      }
       {$$SITE} {
+        import {$$CERTIFICATE}
         reverse_proxy /v1/relay/* api:4000
         reverse_proxy web:3000
         @secure protocol https

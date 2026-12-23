@@ -1,0 +1,10 @@
+[Unit]
+Description=A backup of Hirz every night
+
+[Timer]
+OnCalendar=*-*-* 02:15
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

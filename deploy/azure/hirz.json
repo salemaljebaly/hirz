@@ -1,0 +1,543 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2018-05-01/subscriptionDeploymentTemplate.json#",
+  "languageVersion": "2.0",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.50.24.23643",
+      "templateHash": "5560696387227860289"
+    }
+  },
+  "parameters": {
+    "name": {
+      "type": "string",
+      "defaultValue": "hirz",
+      "minLength": 3,
+      "maxLength": 20,
+      "metadata": {
+        "description": "The name of the two groups: this one for the server, and <name>-backups for what stays."
+      }
+    },
+    "domain": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "A domain of yours, or empty: then the server has its address as its name. Point the domain at the address in the outputs."
+      }
+    },
+    "size": {
+      "type": "string",
+      "defaultValue": "Standard_B2als_v2",
+      "metadata": {
+        "description": "2 processors and 4 GB of memory are enough for a team."
+      }
+    },
+    "setupCode": {
+      "type": "string",
+      "defaultValue": "[newGuid()]",
+      "metadata": {
+        "description": "Only whoever has the link with this code can make the first account. Leave it as it is."
+      }
+    },
+    "password": {
+      "type": "securestring",
+      "defaultValue": "[newGuid()]",
+      "metadata": {
+        "description": "Azure wants a password for a server, and there is no way to use it: SSH is closed. Leave it as it is."
+      }
+    },
+    "location": {
+      "type": "string",
+      "defaultValue": "[deployment().location]"
+    }
+  },
+  "resources": {
+    "servers": {
+      "type": "Microsoft.Resources/resourceGroups",
+      "apiVersion": "2025-04-01",
+      "name": "[parameters('name')]",
+      "location": "[parameters('location')]"
+    },
+    "kept": {
+      "type": "Microsoft.Resources/resourceGroups",
+      "apiVersion": "2025-04-01",
+      "name": "[format('{0}-backups', parameters('name'))]",
+      "location": "[parameters('location')]"
+    },
+    "identity": {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "[format('identity-{0}', uniqueString('identity', deployment().name))]",
+      "resourceGroup": "[parameters('name')]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "name": {
+            "value": "[parameters('name')]"
+          },
+          "location": {
+            "value": "[parameters('location')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.50.24.23643",
+              "templateHash": "14260355456774940635"
+            }
+          },
+          "parameters": {
+            "name": {
+              "type": "string"
+            },
+            "location": {
+              "type": "string"
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+              "apiVersion": "2024-11-30",
+              "name": "[parameters('name')]",
+              "location": "[parameters('location')]"
+            }
+          ],
+          "outputs": {
+            "id": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', parameters('name'))]"
+            },
+            "principalId": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', parameters('name')), '2024-11-30').principalId]"
+            }
+          }
+        }
+      },
+      "dependsOn": ["servers"]
+    },
+    "backups": {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "[format('backups-{0}', uniqueString('backups', deployment().name))]",
+      "resourceGroup": "[format('{0}-backups', parameters('name'))]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "name": {
+            "value": "[parameters('name')]"
+          },
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "principalId": {
+            "value": "[reference('identity').outputs.principalId.value]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.50.24.23643",
+              "templateHash": "14923795087017296284"
+            }
+          },
+          "parameters": {
+            "name": {
+              "type": "string"
+            },
+            "location": {
+              "type": "string"
+            },
+            "principalId": {
+              "type": "string"
+            }
+          },
+          "variables": {
+            "own": "[uniqueString(subscription().id, parameters('name'))]",
+            "blobContributor": "ba92f5b4-2d11-453d-a403-e96b0029c9fe",
+            "secretsOfficer": "b86a8fe4-44ce-4948-aee5-eccb2c155cd7"
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Storage/storageAccounts/blobServices/containers",
+              "apiVersion": "2025-01-01",
+              "name": "[format('{0}/{1}/{2}', format('hirz{0}', variables('own')), 'default', 'backups')]",
+              "dependsOn": [
+                "[resourceId('Microsoft.Storage/storageAccounts/blobServices', format('hirz{0}', variables('own')), 'default')]"
+              ]
+            },
+            {
+              "type": "Microsoft.Storage/storageAccounts/blobServices",
+              "apiVersion": "2025-01-01",
+              "name": "[format('{0}/{1}', format('hirz{0}', variables('own')), 'default')]",
+              "properties": {
+                "deleteRetentionPolicy": {
+                  "enabled": true,
+                  "days": 30
+                }
+              },
+              "dependsOn": ["[resourceId('Microsoft.Storage/storageAccounts', format('hirz{0}', variables('own')))]"]
+            },
+            {
+              "type": "Microsoft.Storage/storageAccounts",
+              "apiVersion": "2025-01-01",
+              "name": "[format('hirz{0}', variables('own'))]",
+              "location": "[parameters('location')]",
+              "sku": {
+                "name": "Standard_LRS"
+              },
+              "kind": "StorageV2",
+              "properties": {
+                "allowBlobPublicAccess": false,
+                "allowSharedKeyAccess": false,
+                "minimumTlsVersion": "TLS1_2",
+                "supportsHttpsTrafficOnly": true
+              }
+            },
+            {
+              "type": "Microsoft.KeyVault/vaults",
+              "apiVersion": "2024-11-01",
+              "name": "[format('hirz-{0}', variables('own'))]",
+              "location": "[parameters('location')]",
+              "properties": {
+                "tenantId": "[subscription().tenantId]",
+                "sku": {
+                  "family": "A",
+                  "name": "standard"
+                },
+                "enableRbacAuthorization": true,
+                "enableSoftDelete": true
+              }
+            },
+            {
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[resourceId('Microsoft.Storage/storageAccounts', format('hirz{0}', variables('own')))]",
+              "name": "[guid(resourceId('Microsoft.Storage/storageAccounts', format('hirz{0}', variables('own'))), parameters('principalId'), variables('blobContributor'))]",
+              "properties": {
+                "principalId": "[parameters('principalId')]",
+                "principalType": "ServicePrincipal",
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('blobContributor'))]"
+              },
+              "dependsOn": ["[resourceId('Microsoft.Storage/storageAccounts', format('hirz{0}', variables('own')))]"]
+            },
+            {
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[resourceId('Microsoft.KeyVault/vaults', format('hirz-{0}', variables('own')))]",
+              "name": "[guid(resourceId('Microsoft.KeyVault/vaults', format('hirz-{0}', variables('own'))), parameters('principalId'), variables('secretsOfficer'))]",
+              "properties": {
+                "principalId": "[parameters('principalId')]",
+                "principalType": "ServicePrincipal",
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('secretsOfficer'))]"
+              },
+              "dependsOn": ["[resourceId('Microsoft.KeyVault/vaults', format('hirz-{0}', variables('own')))]"]
+            }
+          ],
+          "outputs": {
+            "backupsTo": {
+              "type": "string",
+              "value": "[format('{0}backups', reference(resourceId('Microsoft.Storage/storageAccounts', format('hirz{0}', variables('own'))), '2025-01-01').primaryEndpoints.blob)]"
+            },
+            "rootKeyAt": {
+              "type": "string",
+              "value": "[format('{0}secrets/root-key', reference(resourceId('Microsoft.KeyVault/vaults', format('hirz-{0}', variables('own'))), '2024-11-01').vaultUri)]"
+            }
+          }
+        }
+      },
+      "dependsOn": ["identity", "kept"]
+    },
+    "server": {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "[format('server-{0}', uniqueString('server', deployment().name))]",
+      "resourceGroup": "[parameters('name')]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "name": {
+            "value": "[parameters('name')]"
+          },
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "domain": {
+            "value": "[parameters('domain')]"
+          },
+          "size": {
+            "value": "[parameters('size')]"
+          },
+          "setupCode": {
+            "value": "[replace(parameters('setupCode'), '-', '')]"
+          },
+          "password": {
+            "value": "[format('Aa1!{0}', parameters('password'))]"
+          },
+          "identityId": {
+            "value": "[reference('identity').outputs.id.value]"
+          },
+          "backupsTo": {
+            "value": "[reference('backups').outputs.backupsTo.value]"
+          },
+          "rootKeyAt": {
+            "value": "[reference('backups').outputs.rootKeyAt.value]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.50.24.23643",
+              "templateHash": "15245629365479386793"
+            }
+          },
+          "parameters": {
+            "name": {
+              "type": "string"
+            },
+            "location": {
+              "type": "string"
+            },
+            "domain": {
+              "type": "string"
+            },
+            "size": {
+              "type": "string"
+            },
+            "setupCode": {
+              "type": "string"
+            },
+            "password": {
+              "type": "securestring"
+            },
+            "identityId": {
+              "type": "string"
+            },
+            "backupsTo": {
+              "type": "string"
+            },
+            "rootKeyAt": {
+              "type": "string"
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Compute/virtualMachines/extensions",
+              "apiVersion": "2025-04-01",
+              "name": "[format('{0}/{1}', parameters('name'), 'install')]",
+              "location": "[parameters('location')]",
+              "properties": {
+                "publisher": "Microsoft.Azure.Extensions",
+                "type": "CustomScript",
+                "typeHandlerVersion": "2.1",
+                "autoUpgradeMinorVersion": true,
+                "protectedSettings": {
+                  "script": "[base64(format('#!/bin/sh\ncd /root\ncurl -fsSL --retry 10 --retry-all-errors -o install.sh https://github.com/salemaljebaly/hirz/releases/latest/download/install.sh &&\n  HIRZ_SETUP_CODE=''{0}'' sh install.sh {1} --restore --backups-to ''{2}'' --root-key-at ''{3}''\n', parameters('setupCode'), if(empty(parameters('domain')), format('--address {0}', reference(resourceId('Microsoft.Network/publicIPAddresses', parameters('name')), '2025-01-01').ipAddress), format('--domain {0}', parameters('domain'))), parameters('backupsTo'), parameters('rootKeyAt')))]"
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/publicIPAddresses', parameters('name'))]",
+                "[resourceId('Microsoft.Compute/virtualMachines', parameters('name'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Network/networkSecurityGroups",
+              "apiVersion": "2025-01-01",
+              "name": "[parameters('name')]",
+              "location": "[parameters('location')]",
+              "properties": {
+                "copy": [
+                  {
+                    "name": "securityRules",
+                    "count": "[length(createArray(createObject('name', 'http', 'port', '80', 'protocol', 'Tcp'), createObject('name', 'https', 'port', '443', 'protocol', 'Tcp'), createObject('name', 'http3', 'port', '443', 'protocol', 'Udp')))]",
+                    "input": {
+                      "name": "[createArray(createObject('name', 'http', 'port', '80', 'protocol', 'Tcp'), createObject('name', 'https', 'port', '443', 'protocol', 'Tcp'), createObject('name', 'http3', 'port', '443', 'protocol', 'Udp'))[copyIndex('securityRules')].name]",
+                      "properties": {
+                        "priority": "[add(100, copyIndex('securityRules'))]",
+                        "direction": "Inbound",
+                        "access": "Allow",
+                        "protocol": "[createArray(createObject('name', 'http', 'port', '80', 'protocol', 'Tcp'), createObject('name', 'https', 'port', '443', 'protocol', 'Tcp'), createObject('name', 'http3', 'port', '443', 'protocol', 'Udp'))[copyIndex('securityRules')].protocol]",
+                        "sourceAddressPrefix": "*",
+                        "sourcePortRange": "*",
+                        "destinationAddressPrefix": "*",
+                        "destinationPortRange": "[createArray(createObject('name', 'http', 'port', '80', 'protocol', 'Tcp'), createObject('name', 'https', 'port', '443', 'protocol', 'Tcp'), createObject('name', 'http3', 'port', '443', 'protocol', 'Udp'))[copyIndex('securityRules')].port]"
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "Microsoft.Network/virtualNetworks",
+              "apiVersion": "2025-01-01",
+              "name": "[parameters('name')]",
+              "location": "[parameters('location')]",
+              "properties": {
+                "addressSpace": {
+                  "addressPrefixes": ["10.77.0.0/24"]
+                },
+                "subnets": [
+                  {
+                    "name": "server",
+                    "properties": {
+                      "addressPrefix": "10.77.0.0/28",
+                      "networkSecurityGroup": {
+                        "id": "[resourceId('Microsoft.Network/networkSecurityGroups', parameters('name'))]"
+                      }
+                    }
+                  }
+                ]
+              },
+              "dependsOn": ["[resourceId('Microsoft.Network/networkSecurityGroups', parameters('name'))]"]
+            },
+            {
+              "type": "Microsoft.Network/publicIPAddresses",
+              "apiVersion": "2025-01-01",
+              "name": "[parameters('name')]",
+              "location": "[parameters('location')]",
+              "sku": {
+                "name": "Standard"
+              },
+              "properties": {
+                "publicIPAllocationMethod": "Static"
+              }
+            },
+            {
+              "type": "Microsoft.Network/networkInterfaces",
+              "apiVersion": "2025-01-01",
+              "name": "[parameters('name')]",
+              "location": "[parameters('location')]",
+              "properties": {
+                "ipConfigurations": [
+                  {
+                    "name": "server",
+                    "properties": {
+                      "subnet": {
+                        "id": "[reference(resourceId('Microsoft.Network/virtualNetworks', parameters('name')), '2025-01-01').subnets[0].id]"
+                      },
+                      "publicIPAddress": {
+                        "id": "[resourceId('Microsoft.Network/publicIPAddresses', parameters('name'))]"
+                      }
+                    }
+                  }
+                ]
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/publicIPAddresses', parameters('name'))]",
+                "[resourceId('Microsoft.Network/virtualNetworks', parameters('name'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Compute/virtualMachines",
+              "apiVersion": "2025-04-01",
+              "name": "[parameters('name')]",
+              "location": "[parameters('location')]",
+              "identity": {
+                "type": "UserAssigned",
+                "userAssignedIdentities": {
+                  "[format('{0}', parameters('identityId'))]": {}
+                }
+              },
+              "properties": {
+                "hardwareProfile": {
+                  "vmSize": "[parameters('size')]"
+                },
+                "storageProfile": {
+                  "imageReference": {
+                    "publisher": "Canonical",
+                    "offer": "ubuntu-26_04-lts",
+                    "sku": "server",
+                    "version": "latest"
+                  },
+                  "osDisk": {
+                    "createOption": "FromImage",
+                    "deleteOption": "Delete",
+                    "managedDisk": {
+                      "storageAccountType": "StandardSSD_LRS"
+                    }
+                  }
+                },
+                "osProfile": {
+                  "computerName": "[parameters('name')]",
+                  "adminUsername": "hirz",
+                  "adminPassword": "[parameters('password')]"
+                },
+                "networkProfile": {
+                  "networkInterfaces": [
+                    {
+                      "id": "[resourceId('Microsoft.Network/networkInterfaces', parameters('name'))]",
+                      "properties": {
+                        "deleteOption": "Delete"
+                      }
+                    }
+                  ]
+                },
+                "securityProfile": {
+                  "securityType": "TrustedLaunch",
+                  "uefiSettings": {
+                    "secureBootEnabled": true,
+                    "vTpmEnabled": true
+                  }
+                }
+              },
+              "dependsOn": ["[resourceId('Microsoft.Network/networkInterfaces', parameters('name'))]"]
+            }
+          ],
+          "outputs": {
+            "address": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Network/publicIPAddresses', parameters('name')), '2025-01-01').ipAddress]"
+            },
+            "open": {
+              "type": "string",
+              "value": "[format('https://{0}/sign-up#setup={1}', if(empty(parameters('domain')), reference(resourceId('Microsoft.Network/publicIPAddresses', parameters('name')), '2025-01-01').ipAddress, parameters('domain')), parameters('setupCode'))]"
+            }
+          }
+        }
+      },
+      "dependsOn": ["backups", "identity", "servers"]
+    }
+  },
+  "outputs": {
+    "open": {
+      "type": "string",
+      "metadata": {
+        "description": "Open this. On a new server it makes the first account, which runs the server."
+      },
+      "value": "[reference('server').outputs.open.value]"
+    },
+    "address": {
+      "type": "string",
+      "metadata": {
+        "description": "Where a domain has to point."
+      },
+      "value": "[reference('server').outputs.address.value]"
+    },
+    "backups": {
+      "type": "string",
+      "metadata": {
+        "description": "These stay when the group of the server is deleted. The next one goes on from them."
+      },
+      "value": "[reference('backups').outputs.backupsTo.value]"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+# When the machine goes, perhaps for ever, its newest state goes to the storage first.
+[Unit]
+Description=A last backup of Hirz when the machine stops
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/true
+ExecStop=/opt/hirz/hirz-server backup
+TimeoutStopSec=5m
+
+[Install]
+WantedBy=multi-user.target

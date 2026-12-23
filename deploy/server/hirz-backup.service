@@ -1,0 +1,8 @@
+[Unit]
+Description=A backup of Hirz
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/hirz/hirz-server backup

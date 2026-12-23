@@ -19,7 +19,7 @@ ingress:
 ```
 
 ```sh
-helm install hirz deploy/kubernetes/server --namespace hirz --create-namespace --values values.yaml
+helm install hirz https://github.com/salemaljebaly/hirz/releases/latest/download/hirz-chart.tgz --namespace hirz --create-namespace --values values.yaml
 kubectl rollout status statefulset/hirz-database --namespace hirz
 kubectl rollout status deployment/hirz-api --namespace hirz
 kubectl rollout status deployment/hirz-web --namespace hirz
@@ -68,14 +68,14 @@ kubectl logs job/backup-now --namespace hirz
 To put one back, name it. The server stops, and the backup takes the place of the database when all of it is there:
 
 ```sh
-helm upgrade hirz deploy/kubernetes/server --namespace hirz --values values.yaml --set backup.restore=hirz-20261222-021500.dump
+helm upgrade hirz https://github.com/salemaljebaly/hirz/releases/latest/download/hirz-chart.tgz --namespace hirz --values values.yaml --set backup.restore=hirz-20261222-021500.dump
 kubectl wait --for=condition=complete job --selector app.kubernetes.io/instance=hirz --namespace hirz --timeout=10m
 ```
 
 Then start the server again, without that value:
 
 ```sh
-helm upgrade hirz deploy/kubernetes/server --namespace hirz --values values.yaml
+helm upgrade hirz https://github.com/salemaljebaly/hirz/releases/latest/download/hirz-chart.tgz --namespace hirz --values values.yaml
 kubectl rollout status deployment/hirz-api --namespace hirz
 ```
 

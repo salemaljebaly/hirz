@@ -47,6 +47,7 @@ async function run(folder: string, database: string) {
     DATABASE_URL: database,
     HIRZ_URL: "http://localhost",
     HIRZ_PORT: String(port),
+    HIRZ_WORKER_PORT: "0",
   };
   const said: string[] = [];
   const programs = ["server", "worker"].map((name) => {

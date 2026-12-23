@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { contract } from "@hirz/contracts";
 import { $ } from "bun";
+import { files } from "../../tools/release";
 import { until } from "../support/cli";
 import { clusterWithNode, nameServer, ownImage, provisioner } from "../support/emulators";
 import { runGuide } from "../support/guide";
@@ -14,7 +15,7 @@ const door = 20_000 + Math.floor(Math.random() * 20_000);
 const url = `http://localhost:${door}`;
 let cluster: Awaited<ReturnType<typeof clusterWithNode>>;
 let boss: Client;
-let config: string;
+let helm: string;
 const small = { requests: { cpu: "10m", memory: "64Mi" } };
 const values = {
   url,
@@ -27,17 +28,17 @@ const values = {
   database: { size: "1Gi", resources: small },
   backup: { size: "1Gi" },
 };
-const helm = process.env.HELM ?? Bun.which("helm")!;
 const page = "docs/deploy/kubernetes.md";
 const folder = scratch("hirz-helm");
+const release = scratch("hirz-release");
 /** Runs one part of the guide against this cluster. */
 const follow = (part: string, replace: Record<string, string> = {}) => {
   const programs = {
-    helm: `exec ${helm} --kubeconfig ${config} "$@"`,
+    helm,
     kubectl: `exec ${Bun.which("docker")} exec ${cluster.id} kubectl "$@"`,
   };
   const chart: Record<string, string> =
-    part === "Remove it" ? {} : { "deploy/kubernetes/server": join(root, "deploy/kubernetes/server") };
+    part === "Remove it" ? {} : { "https://github.com/salemaljebaly/hirz/releases/latest/download": release };
   return runGuide(page, { part, folder, programs, replace: { ...chart, ...replace } });
 };
 const install = () => {
@@ -45,10 +46,11 @@ const install = () => {
   const mine = Object.entries(others).map(([key, value]) => `${key}: ${JSON.stringify(value)}`);
   return follow("Install", { "url: https://secrets.example.com": [`url: ${url}`, ...mine].join("\n") });
 };
+const run = (...args: string[]) => $`sh -c ${helm} helm -n hirz ${args}`.cwd(root).quiet();
 const deploy = async (more: object = {}) => {
   const file = join(scratch("hirz-values"), "values.json");
   writeFileSync(file, JSON.stringify({ ...values, ...more }));
-  await $`${helm} --kubeconfig ${config} -n hirz upgrade hirz deploy/kubernetes/server -f ${file}`.cwd(root).quiet();
+  await run("upgrade", "hirz", "deploy/kubernetes/server", "-f", file);
 };
 const ready = (what: string) => cluster.kubectl("rollout", "status", what, "-n", "hirz", "--timeout=150s");
 const pods = async (part: string): Promise<any[]> => {
@@ -62,9 +64,8 @@ const primary = async () =>
 beforeAll(async () => {
   const images = await Promise.all(["server", "web", "tools", "database"].map(ownImage));
   cluster = await clusterWithNode([...images, nameServer, ...provisioner], ["-p", `127.0.0.1:${door}:30080`]);
-  config = join(scratch("hirz-kubeconfig"), "config");
-  const text = await cluster.run("cat", "/etc/rancher/k3s/k3s.yaml");
-  writeFileSync(config, text.replace("https://127.0.0.1:6443", cluster.host), { mode: 0o600 });
+  helm = await cluster.helm();
+  await files(release);
   await install();
   expect(readFileSync(join(folder, "root-key.txt"), "utf8")).toMatch(/^[0-9a-f]{64}$/);
   await ready("deployment/hirz-worker");
@@ -189,7 +190,7 @@ test("a backup is put back as the guide says, and a removal leaves the data, the
     );
   expect(await until(day, 30)).toBe("one");
 
-  await $`${helm} --kubeconfig ${config} -n hirz uninstall hirz --wait`.quiet();
+  await run("uninstall", "hirz", "--wait");
   const left = await cluster.kubectl("get", "secret,pvc", "-n", "hirz", "-o", "name");
   for (const name of ["secret/hirz-keys", "hirz-backups", "data-hirz-database-0"]) expect(left).toContain(name);
   await install();

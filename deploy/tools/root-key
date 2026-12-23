@@ -4,7 +4,8 @@ set -eu
 file=/keys/server/root-key
 if [ "${1:-}" = set ]; then
   umask 077
-  read -r key
+  # The last line of a file may end without a break.
+  read -r key || [ "$key" ]
   printf %s "$key" >"$file.new"
   chown 1000:1000 "$file.new"
   mv "$file.new" "$file"

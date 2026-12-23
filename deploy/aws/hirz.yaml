@@ -1,0 +1,211 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Hirz on one server of yours, with a certificate and a backup every night. Deleting the stack makes a
+  last backup first, and leaves only the bucket with the backups and the root key for them.
+
+Metadata:
+  AWS::CloudFormation::Interface:
+    ParameterGroups:
+      - Label: { default: Nothing here has to be changed }
+        Parameters: [Domain, Size, ContinueFrom]
+    ParameterLabels:
+      Domain: { default: A domain of yours }
+      Size: { default: Size of the server }
+      ContinueFrom: { default: Go on with the backups in this bucket }
+
+Parameters:
+  Domain:
+    Type: String
+    Default: ""
+    AllowedPattern: "^$|^([a-z0-9-]+\\.)+[a-z]{2,}$"
+    ConstraintDescription: a name such as secrets.example.com, or nothing
+    Description: >-
+      Empty is fine: then the server has its address as its name. With a domain, point it at the address
+      in the outputs as soon as it is there. The certificate comes a moment after that.
+  Size:
+    Type: String
+    Default: t3.small
+    AllowedValues: [t3.small, t3.medium, t3.large, m7i.large, m7i.xlarge]
+    Description: t3.small, with 2 GB of memory, is enough for a team.
+  ContinueFrom:
+    Type: String
+    Default: ""
+    Description: >-
+      Empty for a new start. The name of the bucket that an earlier stack left brings everything back from
+      its newest backup.
+
+Conditions:
+  Fresh: !Equals [!Ref ContinueFrom, ""]
+  Named: !Not [!Equals [!Ref Domain, ""]]
+
+Resources:
+  # What stays when the stack is deleted. Nobody can read a backup without the root key, which is not here.
+  Backups:
+    Type: AWS::S3::Bucket
+    Condition: Fresh
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules: [{ ObjectOwnership: BucketOwnerEnforced }]
+      # The server deletes old backups. For 30 days they can still be brought back, also when somebody broke into it.
+      VersioningConfiguration: { Status: Enabled }
+      LifecycleConfiguration:
+        Rules:
+          - Id: deleted-backups
+            Status: Enabled
+            NoncurrentVersionExpiration: { NoncurrentDays: 30 }
+            AbortIncompleteMultipartUpload: { DaysAfterInitiation: 1 }
+
+  Network:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.77.0.0/24
+      Tags: [{ Key: Name, Value: !Ref AWS::StackName }]
+  Gateway:
+    Type: AWS::EC2::InternetGateway
+  GatewayOfNetwork:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties: { VpcId: !Ref Network, InternetGatewayId: !Ref Gateway }
+  Subnet:
+    Type: AWS::EC2::Subnet
+    Properties: { VpcId: !Ref Network, CidrBlock: 10.77.0.0/28 }
+  Routes:
+    Type: AWS::EC2::RouteTable
+    Properties: { VpcId: !Ref Network }
+  RouteOut:
+    Type: AWS::EC2::Route
+    DependsOn: GatewayOfNetwork
+    Properties: { RouteTableId: !Ref Routes, DestinationCidrBlock: 0.0.0.0/0, GatewayId: !Ref Gateway }
+  RoutesOfSubnet:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref Subnet, RouteTableId: !Ref Routes }
+  Door:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Hirz answers on 80 and 443. There is no way in for SSH.
+      VpcId: !Ref Network
+      SecurityGroupIngress:
+        - {
+            IpProtocol: tcp,
+            FromPort: 80,
+            ToPort: 80,
+            CidrIp: 0.0.0.0/0,
+            Description: certificates and the way to https,
+          }
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: https }
+        - { IpProtocol: udp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: http 3 }
+
+  # The address belongs to the plug and not to the server, so it is there when the server starts.
+  Plug:
+    Type: AWS::EC2::NetworkInterface
+    Properties: { SubnetId: !Ref Subnet, GroupSet: [!Ref Door] }
+  Address:
+    Type: AWS::EC2::EIP
+    DependsOn: GatewayOfNetwork
+    Properties: { Domain: vpc }
+  AddressOfPlug:
+    Type: AWS::EC2::EIPAssociation
+    Properties: { AllocationId: !GetAtt Address.AllocationId, NetworkInterfaceId: !Ref Plug }
+
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement: [{ Effect: Allow, Principal: { Service: ec2.amazonaws.com }, Action: sts:AssumeRole }]
+      # For a command line on the server, from the console of AWS: Session Manager.
+      ManagedPolicyArns: [!Sub "arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore"]
+      Policies:
+        - PolicyName: hirz
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [s3:PutObject, s3:GetObject, s3:DeleteObject, s3:AbortMultipartUpload]
+                Resource: !Sub
+                  - arn:${AWS::Partition}:s3:::${Bucket}/*
+                  - Bucket: !If [Fresh, !Ref Backups, !Ref ContinueFrom]
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !Sub
+                  - arn:${AWS::Partition}:s3:::${Bucket}
+                  - Bucket: !If [Fresh, !Ref Backups, !Ref ContinueFrom]
+              - Effect: Allow
+                Action: [ssm:GetParameter, ssm:PutParameter]
+                Resource: !Sub
+                  - arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/hirz/${Bucket}/root-key
+                  - Bucket: !If [Fresh, !Ref Backups, !Ref ContinueFrom]
+  Profile:
+    Type: AWS::IAM::InstanceProfile
+    Properties: { Roles: [!Ref Role] }
+
+  # The image is looked up when the server is made. An update of the stack does not make a new server because of it.
+  Template:
+    Type: AWS::EC2::LaunchTemplate
+    Properties:
+      LaunchTemplateData:
+        ImageId: resolve:ssm:/aws/service/canonical/ubuntu/server/26.04/stable/current/amd64/hvm/ebs-gp3/ami-id
+        MetadataOptions: { HttpTokens: required, HttpPutResponseHopLimit: 2 }
+  Server:
+    Type: AWS::EC2::Instance
+    # The other way round when the stack is deleted: the last backup still finds its way out.
+    DependsOn: [AddressOfPlug, RouteOut, RoutesOfSubnet]
+    Properties:
+      LaunchTemplate: { LaunchTemplateId: !Ref Template, Version: "1" }
+      InstanceType: !Ref Size
+      IamInstanceProfile: !Ref Profile
+      NetworkInterfaces: [{ DeviceIndex: "0", NetworkInterfaceId: !Ref Plug }]
+      BlockDeviceMappings:
+        - DeviceName: /dev/sda1
+          Ebs: { VolumeType: gp3, VolumeSize: 20, Encrypted: true, DeleteOnTermination: true }
+      Tags: [{ Key: Name, Value: !Ref AWS::StackName }]
+      UserData:
+        Fn::Base64: !Sub
+          - |
+            #!/bin/sh
+            say() { # status, what
+              curl -sS --retry 5 -X PUT -H 'Content-Type:' \
+                --data "{\"Status\":\"$1\",\"Reason\":\"Hirz\",\"UniqueId\":\"hirz\",\"Data\":\"$2\"}" '${Handle}'
+            }
+            cd /root
+            curl -fsSL --retry 10 --retry-all-errors -o install.sh \
+              https://github.com/salemaljebaly/hirz/releases/latest/download/install.sh &&
+              sh install.sh ${Named} --region '${AWS::Region}' --restore \
+                --backups-to 's3://${Bucket}' --root-key-at 'aws:/hirz/${Bucket}/root-key' >/var/log/hirz.log 2>&1 &&
+              say SUCCESS "$(grep -o 'https://.*' /var/log/hirz.log | tail -n 1)" ||
+              say FAILURE "$(tail -n 3 /var/log/hirz.log | tr -d '\\"' | tr '\n' ' ')"
+          - Bucket: !If [Fresh, !Ref Backups, !Ref ContinueFrom]
+            Named: !If [Named, !Sub "--domain '${Domain}'", !Sub "--address '${Address}'"]
+
+  Handle:
+    Type: AWS::CloudFormation::WaitConditionHandle
+  # The stack is ready when somebody can sign in, not before.
+  Ready:
+    Type: AWS::CloudFormation::WaitCondition
+    DependsOn: Server
+    Properties: { Handle: !Ref Handle, Timeout: "1200", Count: 1 }
+
+Outputs:
+  Open:
+    Description: Open this. On a new server it makes the first account, which runs the server.
+    Value: !Select [3, !Split ['"', !GetAtt Ready.Data]]
+  Address:
+    Description: Where a domain has to point
+    Value: !Ref Address
+  Backups:
+    Description: This bucket stays when the stack is deleted. With its name in ContinueFrom, a new stack goes on from it.
+    Value: !If [Fresh, !Ref Backups, !Ref ContinueFrom]
+  RootKey:
+    Description: The parameter that opens the backups. It stays too, and costs nothing.
+    Value: !Sub
+      - /hirz/${Bucket}/root-key
+      - Bucket: !If [Fresh, !Ref Backups, !Ref ContinueFrom]
