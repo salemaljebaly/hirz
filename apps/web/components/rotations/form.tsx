@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { ServicePicker } from "@/components/connections/service-picker";
 import { WithConnection } from "@/components/connections/with-connection";
-import { KindDialog } from "@/components/kind-dialog";
+import { KindDrawer } from "@/components/kind-drawer";
 import { PlaceFields, usePlace } from "@/components/place-fields";
 import { SettingsFields, useSettingsForm } from "@/components/settings-form";
 import { Button } from "@/components/ui/button";
@@ -24,7 +24,7 @@ const usual = { days: 30, at: "03:00", overlap: day };
 export function RotationForm({ current = null, onClose }: Props) {
   const t = useTranslations("rotations");
   return (
-    <KindDialog
+    <KindDrawer
       kinds={rotationKinds}
       current={current}
       titles={{
@@ -42,7 +42,7 @@ export function RotationForm({ current = null, onClose }: Props) {
           {(given) => <Details kind={kind} current={current} onClose={onClose} {...given} />}
         </WithConnection>
       )}
-    </KindDialog>
+    </KindDrawer>
   );
 }
 
@@ -85,7 +85,7 @@ function Details({
   return (
     <form onSubmit={submit} className="grid gap-4">
       {!!error && <Notice tone="bad">{text(error)}</Notice>}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="fields">
         <Field label={common("name")}>
           <Input name="name" defaultValue={current?.name ?? facts.title} required maxLength={100} />
         </Field>
@@ -109,7 +109,7 @@ function Details({
           )}
         />
       )}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="fields">
         <Field label={t("every")}>
           <DurationSelect
             label={t("every")}
@@ -140,7 +140,7 @@ function Details({
             />
           </Field>
           {!current && (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="fields">
               {Object.keys(facts.fields).map((part) => (
                 <Field key={part} label={t("nameOf", { part })}>
                   <Input

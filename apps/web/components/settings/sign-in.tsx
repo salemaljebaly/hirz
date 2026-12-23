@@ -6,7 +6,7 @@ import { type FormEvent, useState } from "react";
 import { KindForm } from "@/components/kind-form";
 import { Button, IconButton } from "@/components/ui/button";
 import { CopyBlock } from "@/components/ui/copy";
-import { Confirm, Dialog, DialogActions } from "@/components/ui/dialog";
+import { Confirm, Dialog, DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input, Toggle } from "@/components/ui/field";
 import { Badge, Notice, Setting } from "@/components/ui/parts";
 import { Pairs, RecordCard } from "@/components/ui/record";
@@ -204,7 +204,7 @@ function Connections() {
       <Button className="justify-self-start" icon={<Plus className="size-4" />} onClick={() => setOpen("new")}>
         {t("new")}
       </Button>
-      {open && <ConnectionDialog connection={open === "new" ? null : open} onClose={() => setOpen(undefined)} />}
+      {open && <ConnectionDrawer connection={open === "new" ? null : open} onClose={() => setOpen(undefined)} />}
       {removing && (
         <Confirm
           open
@@ -236,7 +236,7 @@ function RoleSelect({ value, onChange }: { value: string; onChange: (role: strin
   );
 }
 
-function ConnectionDialog({ connection, onClose }: { connection: Connection | null; onClose: () => void }) {
+function ConnectionDrawer({ connection, onClose }: { connection: Connection | null; onClose: () => void }) {
   const t = useTranslations("settings.signIn.connections");
   const common = useTranslations("common");
   const [made, setMade] = useState<Connection>();
@@ -275,7 +275,7 @@ function ConnectionDialog({ connection, onClose }: { connection: Connection | nu
       </Dialog>
     );
   return (
-    <Dialog open wide onClose={onClose} title={connection?.name ?? t("new")} description={t("newText")}>
+    <Drawer open wide onClose={onClose} title={connection?.name ?? t("new")} description={t("newText")}>
       {addresses}
       <KindForm
         kinds={signInSettings}
@@ -336,7 +336,7 @@ function ConnectionDialog({ connection, onClose }: { connection: Connection | nu
           </fieldset>
         </Advanced>
       </KindForm>
-    </Dialog>
+    </Drawer>
   );
 }
 
@@ -412,7 +412,7 @@ function Directories() {
         {t("new")}
       </Button>
       {open && (
-        <Dialog
+        <Drawer
           open
           wide
           onClose={() => setOpen(undefined)}
@@ -444,7 +444,7 @@ function Directories() {
               </Button>
             )}
           </KindForm>
-        </Dialog>
+        </Drawer>
       )}
       {token && (
         <Dialog open wide onClose={() => setToken(undefined)} title={t("token")} description={t("tokenText")}>

@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 import { Button, IconButton } from "@/components/ui/button";
 import { CopyBlock } from "@/components/ui/copy";
-import { Dialog } from "@/components/ui/dialog";
+import { Drawer } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
 import { Notice, Skeleton } from "@/components/ui/parts";
 import { Select } from "@/components/ui/select";
@@ -48,7 +48,7 @@ export function SignSoftware({ of: key, onClose }: { of: Key; onClose: () => voi
   const { data } = useApi(contract.keys.signers, { project: project.slug });
   const signer = data?.items.find(({ id }) => id === key.id);
   return (
-    <Dialog open wide onClose={onClose} title={t("title")} description={t("text")}>
+    <Drawer open wide onClose={onClose} title={t("title")} description={t("text")}>
       <div className="grid gap-5">
         <Field label={t("what")}>
           <Select
@@ -66,7 +66,7 @@ export function SignSoftware({ of: key, onClose }: { of: Key; onClose: () => voi
           <CopyBlock value={commands(tool, project.slug, key.name)} />
         </section>
       </div>
-    </Dialog>
+    </Drawer>
   );
 }
 
@@ -186,7 +186,7 @@ function AskElsewhere({ of: key }: { of: Key }) {
   return (
     <form onSubmit={submit} className="grid gap-3">
       {!!error && <Notice tone="bad">{text(error)}</Notice>}
-      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_8rem]">
+      <div className="fields [--columns:minmax(0,1fr)_8rem]">
         <Field label={t("signer")} hint={t("signerElsewhereHint")}>
           <Input name="organization" required maxLength={64} defaultValue={organization?.name.slice(0, 64) ?? ""} />
         </Field>
@@ -265,7 +265,7 @@ function Permits({ of: key }: { of: Key }) {
               <Input name="reason" required maxLength={500} placeholder={t("reasonExample")} />
             </Field>
             <Advanced>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="fields">
                 <Field label={t("signatures")}>
                   <Input name="signatures" type="number" min={1} max={1000} placeholder="1" dir="ltr" />
                 </Field>

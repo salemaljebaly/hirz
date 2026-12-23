@@ -9,7 +9,7 @@ import { AuthForm } from "@/components/auth-form";
 import { SetUpSecondFactor } from "@/components/second-factor";
 import { Button, IconButton } from "@/components/ui/button";
 import { CopyBlock } from "@/components/ui/copy";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { Dialog, DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
 import { Badge, Code, Page, Setting } from "@/components/ui/parts";
 import { Select } from "@/components/ui/select";
@@ -65,7 +65,7 @@ function Profile() {
           </>
         }
       >
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="fields">
           <Field label={common("name")}>
             <Input name="name" defaultValue={actor.name} required maxLength={100} />
           </Field>
@@ -249,7 +249,7 @@ function Tokens() {
           ))}
         </ul>
       )}
-      <Dialog
+      <Drawer
         open={making}
         onClose={close}
         title={create.data ? t("ready") : t("new")}
@@ -298,7 +298,7 @@ function Tokens() {
             </DialogActions>
           </form>
         )}
-      </Dialog>
+      </Drawer>
     </Setting>
   );
 }

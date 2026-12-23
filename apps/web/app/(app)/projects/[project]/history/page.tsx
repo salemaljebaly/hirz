@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Changes } from "@/components/secrets/changes";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { DialogActions, Drawer } from "@/components/ui/dialog";
 import { Badge, Empty, Page, Skeleton } from "@/components/ui/parts";
 import { Table } from "@/components/ui/table";
 import { Tabs } from "@/components/ui/tabs";
@@ -87,12 +87,12 @@ export default function HistoryPage() {
           },
         ]}
       />
-      {open && <CommitDialog commit={open} onClose={() => setOpen(undefined)} />}
+      {open && <CommitDrawer commit={open} onClose={() => setOpen(undefined)} />}
     </Page>
   );
 }
 
-function CommitDialog({ commit, onClose }: { commit: Commit; onClose: () => void }) {
+function CommitDrawer({ commit, onClose }: { commit: Commit; onClose: () => void }) {
   const t = useTranslations("history");
   const secrets = useTranslations("secrets");
   const project = useProject();
@@ -112,7 +112,7 @@ function CommitDialog({ commit, onClose }: { commit: Commit; onClose: () => void
     },
   });
   return (
-    <Dialog
+    <Drawer
       open
       wide
       onClose={onClose}
@@ -185,6 +185,6 @@ function CommitDialog({ commit, onClose }: { commit: Commit; onClose: () => void
           </div>
         </>
       )}
-    </Dialog>
+    </Drawer>
   );
 }

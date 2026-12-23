@@ -3,11 +3,11 @@ import { type Answer, contract, type DecoyKind, decoyKinds } from "@hirz/contrac
 import { useTranslations } from "next-intl";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { WithConnection } from "@/components/connections/with-connection";
-import { KindDialog } from "@/components/kind-dialog";
+import { KindDrawer } from "@/components/kind-drawer";
 import { PlaceFields, usePlace } from "@/components/place-fields";
 import { SettingsFields, useSettingsForm } from "@/components/settings-form";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
 import { Code, Notice, Skeleton } from "@/components/ui/parts";
 import { useChange, useErrorText, usePages } from "@/lib/api";
@@ -20,7 +20,7 @@ export type Decoy = Answer<typeof contract.decoys.list>["items"][number];
 export function DecoyForm({ onClose }: { onClose: () => void }) {
   const t = useTranslations("decoys");
   return (
-    <KindDialog
+    <KindDrawer
       kinds={decoyKinds}
       titles={{
         ...{ new: t("new"), choose: t("chooseText"), find: t("new"), text: t("newText") },
@@ -33,7 +33,7 @@ export function DecoyForm({ onClose }: { onClose: () => void }) {
           {(given) => <Details kind={kind} onClose={onClose} {...given} />}
         </WithConnection>
       )}
-    </KindDialog>
+    </KindDrawer>
   );
 }
 
@@ -71,7 +71,7 @@ function Details({
   return (
     <form onSubmit={submit} className="grid gap-4">
       {!!create.error && <Notice tone="bad">{text(create.error)}</Notice>}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="fields">
         <Field label={common("name")} hint={t("nameHint")}>
           <Input value={name} onValueChange={(next) => setName(String(next))} required maxLength={100} />
         </Field>
@@ -101,7 +101,7 @@ export function DecoyUses({ decoy, onClose }: { decoy: Decoy; onClose: () => voi
     decoy: decoy.id,
   });
   return (
-    <Dialog open wide onClose={onClose} title={decoy.name} description={t("usesText")}>
+    <Drawer open wide onClose={onClose} title={decoy.name} description={t("usesText")}>
       {loading ? (
         <Skeleton className="h-32 rounded-lg" />
       ) : !rows.length ? (
@@ -130,6 +130,6 @@ export function DecoyUses({ decoy, onClose }: { decoy: Decoy; onClose: () => voi
           )}
         </div>
       )}
-    </Dialog>
+    </Drawer>
   );
 }

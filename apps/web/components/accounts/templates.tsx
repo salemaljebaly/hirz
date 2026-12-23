@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 import { SettingsFields, useSettingsForm } from "@/components/settings-form";
 import { Button, IconButton } from "@/components/ui/button";
-import { Confirm, Dialog, DialogActions } from "@/components/ui/dialog";
+import { Confirm, DialogActions, Drawer } from "@/components/ui/dialog";
 import { useLasts } from "@/components/ui/duration";
 import { Field, Input } from "@/components/ui/field";
 import { Badge, Notice } from "@/components/ui/parts";
@@ -119,7 +119,7 @@ function TemplateForm({ current, onClose }: { current?: Template; onClose: () =>
     else create.mutate({ project: project.slug, body });
   };
   return (
-    <Dialog
+    <Drawer
       open
       onClose={onClose}
       title={current ? common("editOne", { name: current.name }) : t("newTemplate")}
@@ -138,6 +138,6 @@ function TemplateForm({ current, onClose }: { current?: Template; onClose: () =>
           </Button>
         </DialogActions>
       </form>
-    </Dialog>
+    </Drawer>
   );
 }

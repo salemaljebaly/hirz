@@ -7,7 +7,7 @@ import { ServicePicker } from "@/components/connections/service-picker";
 import { WithConnection } from "@/components/connections/with-connection";
 import { SettingsFields, useSettingsForm } from "@/components/settings-form";
 import { Button, IconButton } from "@/components/ui/button";
-import { Confirm, Dialog, DialogActions } from "@/components/ui/dialog";
+import { Confirm, DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
 import { Gallery } from "@/components/ui/gallery";
 import { Badge, Notice, type Tone } from "@/components/ui/parts";
@@ -167,14 +167,14 @@ export function SendCertificate({
       .filter(({ keyKinds }) => keyKinds.includes(of.keyKind))
       .map(({ key, title }) => ({ key, title }));
     return (
-      <Dialog open wide onClose={onClose} title={t("add")} description={t("addText")}>
+      <Drawer open wide onClose={onClose} title={t("add")} description={t("addText")}>
         <Gallery label={t("find")} tiles={tiles} onPick={setKind} />
-      </Dialog>
+      </Drawer>
     );
   }
   const { title, connection: needed } = deliveryFacts(kind);
   return (
-    <Dialog open onClose={onClose} title={<bdi>{title}</bdi>} description={t(`kinds.${kind}`)}>
+    <Drawer open onClose={onClose} title={<bdi>{title}</bdi>} description={t(`kinds.${kind}`)}>
       <WithConnection title={title} needed={needed} current={current?.connection.id}>
         {({ connection, field, another }) => (
           <div className="grid gap-4">
@@ -184,7 +184,7 @@ export function SendCertificate({
           </div>
         )}
       </WithConnection>
-    </Dialog>
+    </Drawer>
   );
 }
 

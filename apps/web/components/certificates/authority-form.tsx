@@ -4,7 +4,7 @@ import { Download } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { Notice } from "@/components/ui/parts";
 import { Select } from "@/components/ui/select";
@@ -54,10 +54,10 @@ export function NewAuthority({ authorities, onClose }: { authorities: Authority[
   const problem = (name: string) => fieldProblem(create.error, name);
   const atField = ["permitted", "excluded", "pathLength", "parent"].some(problem);
   return (
-    <Dialog open wide onClose={onClose} title={t("newAuthority")}>
+    <Drawer open wide onClose={onClose} title={t("newAuthority")}>
       <form onSubmit={submit} className="grid gap-4">
         {!!create.error && !atField && <Notice tone="bad">{text(create.error)}</Notice>}
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="fields">
           <Field label={common("name")}>
             <Input name="name" required maxLength={64} />
           </Field>
@@ -117,7 +117,7 @@ export function NewAuthority({ authorities, onClose }: { authorities: Authority[
           </Field>
         </div>
         <Advanced>
-          <fieldset className="grid gap-4 sm:grid-cols-2">
+          <fieldset className="fields">
             <legend className="mb-3 font-medium">{t("about")}</legend>
             {about.map((name) => (
               <Field key={name} label={t(`subject.${name}`)} optional={common("optional")}>
@@ -136,7 +136,7 @@ export function NewAuthority({ authorities, onClose }: { authorities: Authority[
           </Button>
         </DialogActions>
       </form>
-    </Dialog>
+    </Drawer>
   );
 }
 
@@ -163,7 +163,7 @@ export function BringAuthority({ onClose }: { onClose: () => void }) {
   };
   const problem = (name: string) => fieldProblem(bring.error, name);
   return (
-    <Dialog open onClose={onClose} title={t("bringAuthority")} description={t("bringAuthorityText")}>
+    <Drawer open onClose={onClose} title={t("bringAuthority")} description={t("bringAuthorityText")}>
       <form onSubmit={submit} className="grid gap-4">
         {!!bring.error && !problem("certificate") && !problem("key") && <Notice tone="bad">{text(bring.error)}</Notice>}
         <Field label={common("name")}>
@@ -181,7 +181,7 @@ export function BringAuthority({ onClose }: { onClose: () => void }) {
           </Button>
         </DialogActions>
       </form>
-    </Dialog>
+    </Drawer>
   );
 }
 
@@ -206,7 +206,7 @@ export function InstallCertificate({ of: one, onClose }: { of: Authority; onClos
   };
   const problem = fieldProblem(install.error, "certificate");
   return (
-    <Dialog open onClose={onClose} title={t("install")} description={t("installText")}>
+    <Drawer open onClose={onClose} title={t("install")} description={t("installText")}>
       <form onSubmit={submit} className="grid gap-4">
         {!!install.error && !problem && <Notice tone="bad">{text(install.error)}</Notice>}
         <Button
@@ -226,6 +226,6 @@ export function InstallCertificate({ of: one, onClose }: { of: Authority; onClos
           </Button>
         </DialogActions>
       </form>
-    </Dialog>
+    </Drawer>
   );
 }

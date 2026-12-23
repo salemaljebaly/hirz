@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Button, IconButton } from "@/components/ui/button";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { DialogActions, Drawer } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/parts";
 import { Select } from "@/components/ui/select";
@@ -36,7 +36,7 @@ export function Imports({ onClose }: { onClose: () => void }) {
   const swap = (i: number, j: number) =>
     setList((now) => now!.map((item, n) => (n === i ? now![j]! : n === j ? now![i]! : item)));
   return (
-    <Dialog open wide onClose={onClose} title={t("title")} description={t("text")}>
+    <Drawer open wide onClose={onClose} title={t("title")} description={t("text")}>
       <div className="grid gap-4">
         <div className="flex items-center gap-3">
           <span>{t("into")}</span>
@@ -127,6 +127,6 @@ export function Imports({ onClose }: { onClose: () => void }) {
           {common("save")}
         </Button>
       </DialogActions>
-    </Dialog>
+    </Drawer>
   );
 }

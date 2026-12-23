@@ -3,7 +3,7 @@ import { contract, type SyncKind, syncKinds } from "@hirz/contracts";
 import { useTranslations } from "next-intl";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { WithConnection } from "@/components/connections/with-connection";
-import { KindDialog } from "@/components/kind-dialog";
+import { KindDrawer } from "@/components/kind-drawer";
 import { PlaceFields, usePlace } from "@/components/place-fields";
 import { useSettingsForm } from "@/components/settings-form";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,7 @@ type Props = { current?: Sync | null; onClose: () => void; onDone: (sync: Sync) 
 export function SyncForm({ current = null, ...rest }: Props) {
   const t = useTranslations("syncs");
   return (
-    <KindDialog
+    <KindDrawer
       kinds={syncKinds}
       current={current}
       titles={{
@@ -34,7 +34,7 @@ export function SyncForm({ current = null, ...rest }: Props) {
           {(given) => <Details kind={kind} current={current} {...given} {...rest} />}
         </WithConnection>
       )}
-    </KindDialog>
+    </KindDrawer>
   );
 }
 
@@ -69,7 +69,7 @@ function Details({
   return (
     <form onSubmit={submit} className="grid gap-4">
       {!!error && <Notice tone="bad">{text(error)}</Notice>}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="fields">
         <Field label={common("name")}>
           <Input name="name" defaultValue={current?.name ?? title} required maxLength={100} />
         </Field>

@@ -7,7 +7,6 @@ import { Picker } from "@/components/ui/picker";
 import { Select } from "@/components/ui/select";
 import { useAdvanced } from "@/lib/advanced";
 import { useApi, useErrorText } from "@/lib/api";
-import { cn } from "@/lib/cn";
 import { useProject } from "@/lib/project";
 
 /** A secret by its name, a name that is no secret, or a new value that becomes a secret when the form is sent. */
@@ -91,7 +90,7 @@ export function GivenField({
   // Hardly anybody keeps a plain name in a secret, so in easy mode nobody is asked.
   const single = from === plain && !advanced;
   return (
-    <div className={cn("grid gap-4", !single && "sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]")}>
+    <div className={single ? undefined : "fields [--columns:minmax(0,3fr)_minmax(0,2fr)]"}>
       <Field label={label} {...words} {...(!required && { optional: common("optional") })}>
         {from === fresh && lines ? (
           <Textarea

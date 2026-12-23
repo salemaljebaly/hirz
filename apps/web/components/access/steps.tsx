@@ -79,7 +79,7 @@ function StepFields({
         ))}
         {!step.approvers.length && <span className="text-[13px] text-muted">{t("administrators")}</span>}
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="fields">
         <Field label={t("addApprover")}>
           <Select
             label={t("addApprover")}

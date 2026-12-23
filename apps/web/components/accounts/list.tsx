@@ -7,7 +7,7 @@ import { Place } from "@/components/place-fields";
 import { AskForAccess } from "@/components/requests/ask";
 import { Button, IconButton } from "@/components/ui/button";
 import { CopyBlock } from "@/components/ui/copy";
-import { Confirm, Dialog, DialogActions } from "@/components/ui/dialog";
+import { Confirm, Dialog, DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Textarea } from "@/components/ui/field";
 import { Letters } from "@/components/ui/gallery";
 import { Menu, MenuItem, MenuSeparator } from "@/components/ui/menu";
@@ -257,7 +257,7 @@ function FromComputer({ account, onClose }: { account: Account; onClose: () => v
     ...(program ? [{ title: t("withProgram"), code: `${own} -- ${program.replace("{name}", account.name)}` }] : []),
   ];
   return (
-    <Dialog open wide onClose={onClose} title={t("connectOne", { name: account.name })} description={t("computerText")}>
+    <Drawer open wide onClose={onClose} title={t("connectOne", { name: account.name })} description={t("computerText")}>
       <ol className="grid gap-4">
         {steps.map((step, i) => (
           <li key={step.code} className="grid gap-1.5">
@@ -268,7 +268,7 @@ function FromComputer({ account, onClose }: { account: Account; onClose: () => v
           </li>
         ))}
       </ol>
-    </Dialog>
+    </Drawer>
   );
 }
 

@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 import { SettingsFields, useSettingsForm } from "@/components/settings-form";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { Notice } from "@/components/ui/parts";
 import { Select } from "@/components/ui/select";
@@ -17,7 +17,7 @@ type Method = Machine["signIn"][number];
 const own = "-";
 
 /** How a machine proves who it is: what it is asked for, and how long the token it gets works. */
-export function MethodDialog({
+export function MethodDrawer({
   machine,
   method,
   onClose,
@@ -33,7 +33,7 @@ export function MethodDialog({
     method?.kind ?? (["universal", "oidc", "kubernetes"] as const).find((k) => !taken.includes(k)) ?? "aws",
   );
   return (
-    <Dialog open wide onClose={onClose} title={method ? kindName(kind) : t("addMethod")} description={t("methodText")}>
+    <Drawer open wide onClose={onClose} title={method ? kindName(kind) : t("addMethod")} description={t("methodText")}>
       <div className="grid gap-4">
         {!method && (
           <Field label={t("kind")}>
@@ -43,7 +43,7 @@ export function MethodDialog({
         <p className="text-muted">{t(`kindHints.${kind}`)}</p>
         <MethodForm key={kind} machine={machine} method={method} kind={kind} onClose={onClose} />
       </div>
-    </Dialog>
+    </Drawer>
   );
 }
 
@@ -108,7 +108,7 @@ function MethodForm({
             className="font-mono text-[13px]"
           />
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="fields">
           <Field label={t("minutes")} hint={t("minutesHint")}>
             <Input
               name="minutes"

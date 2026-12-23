@@ -19,7 +19,7 @@ import { Roles } from "@/components/people/roles";
 import { AttributesField, readAttributes } from "@/components/ui/attributes";
 import { Button, IconButton } from "@/components/ui/button";
 import { CopyBlock } from "@/components/ui/copy";
-import { Confirm, Dialog, DialogActions } from "@/components/ui/dialog";
+import { Confirm, Dialog, DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
 import { Menu, MenuItem, MenuSeparator } from "@/components/ui/menu";
 import { Badge, Empty, Page } from "@/components/ui/parts";
@@ -259,7 +259,7 @@ function ChangeRole({
   const [role, setRole] = useState(member.role);
   const options = useOrganizationRoles();
   return (
-    <Dialog open onClose={onClose} title={t("changeRole")} description={member.name}>
+    <Drawer open onClose={onClose} title={t("changeRole")} description={member.name}>
       <form
         className="grid gap-4"
         onSubmit={(event) => {
@@ -280,7 +280,7 @@ function ChangeRole({
           </Button>
         </DialogActions>
       </form>
-    </Dialog>
+    </Drawer>
   );
 }
 
@@ -352,18 +352,18 @@ function Invite({ onClose }: { onClose: () => void }) {
   };
   if (invite.data) {
     return (
-      <Dialog open onClose={onClose} title={t("invited")} description={t("invitedText", { email: invite.data.email })}>
+      <Drawer open onClose={onClose} title={t("invited")} description={t("invitedText", { email: invite.data.email })}>
         <CopyBlock value={invite.data.link} label={t("copyLink")} />
         <div className="mt-6 flex justify-end">
           <Button look="primary" onClick={onClose}>
             {common("done")}
           </Button>
         </div>
-      </Dialog>
+      </Drawer>
     );
   }
   return (
-    <Dialog open onClose={onClose} title={t("invite")}>
+    <Drawer open onClose={onClose} title={t("invite")}>
       <form onSubmit={submit} className="grid gap-4">
         <Field label={t("email")}>
           <Input name="email" type="email" required dir="ltr" autoFocus />
@@ -377,6 +377,6 @@ function Invite({ onClose }: { onClose: () => void }) {
           </Button>
         </DialogActions>
       </form>
-    </Dialog>
+    </Drawer>
   );
 }

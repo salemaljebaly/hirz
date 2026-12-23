@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 import { Button, IconButton } from "@/components/ui/button";
 import { CopyBlock } from "@/components/ui/copy";
-import { Confirm, Dialog, DialogActions } from "@/components/ui/dialog";
+import { Confirm, Dialog, DialogActions, Drawer } from "@/components/ui/dialog";
 import { Checkbox, Field, Input, Textarea, Toggle } from "@/components/ui/field";
 import { Empty, Setting } from "@/components/ui/parts";
 import { Pairs, RecordCard } from "@/components/ui/record";
@@ -57,7 +57,7 @@ export function ProgramSettings() {
         </>
       )}
       {open && (
-        <ProgramDialog program={open === "new" ? null : open} onClose={() => setOpen(undefined)} onReady={setReady} />
+        <ProgramDrawer program={open === "new" ? null : open} onClose={() => setOpen(undefined)} onReady={setReady} />
       )}
       {ready && (
         <Dialog open wide onClose={() => setReady(undefined)} title={t("ready")} description={t("readyText")}>
@@ -84,7 +84,7 @@ export function ProgramSettings() {
   );
 }
 
-function ProgramDialog({
+function ProgramDrawer({
   program,
   onClose,
   onReady,
@@ -120,7 +120,7 @@ function ProgramDialog({
     else create.mutate({ body });
   };
   return (
-    <Dialog open wide onClose={onClose} title={program?.name ?? t("new")} description={t("newText")}>
+    <Drawer open wide onClose={onClose} title={program?.name ?? t("new")} description={t("newText")}>
       <form onSubmit={submit} className="grid gap-4">
         <Field label={common("name")}>
           <Input name="name" required maxLength={100} defaultValue={program?.name} />
@@ -174,6 +174,6 @@ function ProgramDialog({
           </Button>
         </DialogActions>
       </form>
-    </Dialog>
+    </Drawer>
   );
 }

@@ -2,11 +2,11 @@
 import { useTranslations } from "next-intl";
 import { type ReactNode, useMemo, useState } from "react";
 import { useConnections } from "@/components/connections/with-connection";
-import { Dialog } from "@/components/ui/dialog";
+import { Drawer } from "@/components/ui/dialog";
 import { Gallery } from "@/components/ui/gallery";
 
 /** Choose what it is first, then the rest. What is connected already comes first. */
-export function KindDialog<K extends string>({
+export function KindDrawer<K extends string>({
   kinds,
   current,
   titles,
@@ -41,7 +41,7 @@ export function KindDialog<K extends string>({
     [items, kinds, t],
   );
   return (
-    <Dialog
+    <Drawer
       open
       wide
       onClose={onClose}
@@ -49,6 +49,6 @@ export function KindDialog<K extends string>({
       description={kind ? titles.text : titles.choose}
     >
       {kind ? children(kind) : <Gallery label={titles.find} tiles={tiles} onPick={setKind} />}
-    </Dialog>
+    </Drawer>
   );
 }

@@ -4,7 +4,7 @@ import { ChevronRight, Folder, FolderInput, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type FormEvent, Fragment, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Confirm, Dialog, DialogActions } from "@/components/ui/dialog";
+import { Confirm, Dialog, DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
 import { Menu, MenuItem } from "@/components/ui/menu";
 import { useChange } from "@/lib/api";
@@ -141,7 +141,7 @@ export function NewFolder({ onClose }: { onClose: () => void }) {
     go({ path: target });
   };
   return (
-    <Dialog
+    <Drawer
       open
       onClose={onClose}
       title={t("new")}
@@ -157,6 +157,6 @@ export function NewFolder({ onClose }: { onClose: () => void }) {
           </Button>
         </DialogActions>
       </form>
-    </Dialog>
+    </Drawer>
   );
 }

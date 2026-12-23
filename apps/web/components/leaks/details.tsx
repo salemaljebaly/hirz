@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 import { Place } from "@/components/place-fields";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { Code, Notice, Skeleton } from "@/components/ui/parts";
 import { useApi, useChange, useErrorText } from "@/lib/api";
@@ -31,7 +31,7 @@ export function LeakDetails({ id, onClose }: { id: string; onClose: () => void }
   );
   const reopen = useChange(contract.leaks.reopen);
   return (
-    <Dialog
+    <Drawer
       open
       wide
       onClose={onClose}
@@ -120,7 +120,7 @@ export function LeakDetails({ id, onClose }: { id: string; onClose: () => void }
           )}
         </div>
       )}
-    </Dialog>
+    </Drawer>
   );
 }
 

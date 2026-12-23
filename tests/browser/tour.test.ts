@@ -4,10 +4,18 @@ import { testDatabaseUrl } from "@hirz/config";
 import { contract } from "@hirz/contracts";
 import { gatewayInstances } from "@hirz/db";
 import { sql } from "drizzle-orm";
+import type { Page } from "playwright-core";
 import { checkDecoys } from "../../apps/api/src/modules/decoys/engine";
 import { runRotation } from "../../apps/api/src/modules/rotations/engine";
 import { runSync } from "../../apps/api/src/modules/syncs/engine";
-import { accessibilityProblems, sidewaysScroll, type TestBrowser, testBrowser } from "../support/browser";
+import {
+  accessibilityProblems,
+  formProblems,
+  sidewaysScroll,
+  type TestBrowser,
+  testBrowser,
+  windows,
+} from "../support/browser";
 import { ask, customer } from "../support/customer";
 import { join, owner } from "../support/server";
 import { standIns } from "../support/services";
@@ -437,3 +445,101 @@ for (const look of looks) {
     expect(hirz.problems.splice(0)).toEqual([]);
   }, 400_000);
 }
+
+/** Everything that a button or a menu of a page opens, one after the other. */
+async function* opened(tab: Page, path: string) {
+  const dialog = tab.locator(windows).last();
+  const isOpen = () =>
+    dialog.waitFor({ timeout: 700 }).then(
+      () => true,
+      () => false,
+    );
+  const start = async () => {
+    await tab.goto(path);
+    await tab.locator("h1").first().waitFor();
+    await tab.waitForLoadState("networkidle");
+  };
+  const close = async () => {
+    for (let i = 0; i < 4 && (await dialog.count()); i++) {
+      await tab.keyboard.press("Escape");
+      await tab.waitForTimeout(250);
+    }
+    if ((await dialog.count()) || new URL(tab.url()).pathname + new URL(tab.url()).search !== path) await start();
+  };
+  await start();
+  const buttons = tab.locator("main button:visible:not([disabled]):not([role=tab]):not([role=combobox])");
+  const done = new Set<string>();
+  for (let i = 0; i < Math.min(await buttons.count(), 60); i++) {
+    const button = buttons.nth(i);
+    const name = await button.evaluate((e) => (e.getAttribute("aria-label") || e.textContent || "").trim());
+    const kind = name.replace(/[A-Z0-9_]{4,}|\d+/g, "#");
+    if (done.has(kind)) continue;
+    done.add(kind);
+    await button.click({ timeout: 2000 }).catch(() => undefined);
+    const items = tab.getByRole("menuitem");
+    if (await items.count()) {
+      const names = await items.allInnerTexts();
+      for (const [j, item] of names.entries()) {
+        if (!(await items.count())) await button.click({ timeout: 2000 }).catch(() => undefined);
+        await items
+          .nth(j)
+          .click({ timeout: 2000 })
+          .catch(() => undefined);
+        if (await isOpen()) yield `${name} › ${item}`;
+        await close();
+      }
+      continue;
+    }
+    if (!(await isOpen())) {
+      await close();
+      continue;
+    }
+    yield name;
+    const tiles = dialog.locator("ul button:has(.line-clamp-2)");
+    const count = await tiles.count();
+    // There are hundreds of kinds and they share their fields, so some of them are enough, unless pictures are taken.
+    for (let j = 0; j < count; j += pictures ? 1 : 9) {
+      if (!(await tiles.count())) {
+        await close();
+        await button.click();
+        await tiles.first().waitFor();
+      }
+      const tile = (await tiles.nth(j).innerText()).split("\n")[0];
+      await tiles.nth(j).click();
+      await tab.waitForTimeout(150);
+      yield `${name} › ${tile}`;
+    }
+    await close();
+  }
+}
+
+for (const look of [looks[1], looks[2]])
+  test(`every form that can be opened is in order: ${look.name}`, async () => {
+    const found: Record<string, string[]> = {};
+    let forms = 0;
+    const visits = Object.entries(pages).filter(([name]) => name !== "device" && name !== "connect");
+    // Some buttons try something out. What they ask for stays on this machine.
+    const nobody = () => Response.json({ message: "Nobody is here" }, { status: 404 });
+    hirz.road.routes = new Proxy({}, { get: () => nobody });
+    const visitor = async () => {
+      for (let visit = visits.shift(); visit; visit = visits.shift()) {
+        const [name, path] = visit;
+        const tab = await hirz.open({ as: me, ...look });
+        for await (const form of opened(tab, path)) {
+          forms++;
+          await tab.waitForTimeout(260);
+          const problems = await formProblems(tab);
+          if (pictures) {
+            const file = `${name} ${form}`.replace(/[^\p{L}\p{N}]+/gu, "-").slice(0, 90);
+            await tab.screenshot({ path: `${pictures}/form-${look.name}-${file}.jpg`, type: "jpeg", quality: 60 });
+          }
+          if (problems.length) found[`${name}: ${form}`] = problems;
+        }
+        await tab.context().close();
+      }
+    };
+    await Promise.all([visitor(), visitor(), visitor(), visitor()]);
+    console.info(`${look.name}: ${forms} forms`);
+    expect(forms).toBeGreaterThan(80);
+    expect(found).toEqual({});
+  }, 600_000);

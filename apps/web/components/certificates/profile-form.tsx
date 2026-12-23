@@ -11,7 +11,7 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 import { type Step, Steps } from "@/components/access/steps";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input, Textarea, Toggle } from "@/components/ui/field";
 import { Notice } from "@/components/ui/parts";
 import { Select } from "@/components/ui/select";
@@ -81,10 +81,10 @@ export function ProfileForm({
     else create.mutate({ ...place, body });
   };
   return (
-    <Dialog open wide onClose={onClose} title={current ? <bdi>{current.name}</bdi> : t("newRule")}>
+    <Drawer open wide onClose={onClose} title={current ? <bdi>{current.name}</bdi> : t("newRule")}>
       <form onSubmit={submit} className="grid gap-5">
         {!!error && !["permitted", "excluded", "days"].some(problem) && <Notice tone="bad">{text(error)}</Notice>}
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="fields">
           <Field label={common("name")} hint={t("ruleNameHint")}>
             <Input
               name="name"
@@ -139,7 +139,7 @@ export function ProfileForm({
         {steps.length > 0 && <Steps steps={steps} onChange={setSteps} />}
         <Advanced>
           <Toggle label={t("wildcards")} hint={t("wildcardsHint")} checked={wildcards} onCheckedChange={setWildcards} />
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="fields">
             <Field label={t("excluded")} hint={t("excludedHint")} error={problem("excluded")}>
               <Textarea
                 name="excluded"
@@ -196,6 +196,6 @@ export function ProfileForm({
           </Button>
         </DialogActions>
       </form>
-    </Dialog>
+    </Drawer>
   );
 }

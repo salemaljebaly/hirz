@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CopyBlock } from "@/components/ui/copy";
-import { Dialog } from "@/components/ui/dialog";
+import { Drawer } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
 import { Notice } from "@/components/ui/parts";
 import { Tabs } from "@/components/ui/tabs";
@@ -28,7 +28,7 @@ export function RunAgent({
   const token = start.data?.token;
   const load = `eval "$(curl -fsS -H "x-hirz-session: $HIRZ_AGENT_TOKEN" "$HIRZ_AGENT_PROXY/setup.sh")"`;
   return (
-    <Dialog open wide onClose={onClose} title={t("runTitle", { name: bundle.name })} description={t("runText")}>
+    <Drawer open wide onClose={onClose} title={t("runTitle", { name: bundle.name })} description={t("runText")}>
       <div className="grid gap-4">
         <Tabs
           label={t("where")}
@@ -77,6 +77,6 @@ export function RunAgent({
           </div>
         )}
       </div>
-    </Dialog>
+    </Drawer>
   );
 }

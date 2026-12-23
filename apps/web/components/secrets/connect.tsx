@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CopyBlock } from "@/components/ui/copy";
-import { Dialog } from "@/components/ui/dialog";
+import { Drawer } from "@/components/ui/dialog";
 import { Notice } from "@/components/ui/parts";
 import { Select } from "@/components/ui/select";
 import { useChange } from "@/lib/api";
@@ -28,7 +28,7 @@ export function ConnectApp({ onClose }: { onClose: () => void }) {
     },
   ];
   return (
-    <Dialog open wide onClose={onClose} title={t("title")} description={t("text")}>
+    <Drawer open wide onClose={onClose} title={t("title")} description={t("text")}>
       <div className="grid gap-5">
         <div className="flex items-center gap-3">
           <span>{t("environment")}</span>
@@ -84,6 +84,6 @@ export function ConnectApp({ onClose }: { onClose: () => void }) {
           )}
         </div>
       </div>
-    </Dialog>
+    </Drawer>
   );
 }

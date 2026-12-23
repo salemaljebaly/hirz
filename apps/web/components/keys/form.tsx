@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 import { type Step, Steps } from "@/components/access/steps";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input, Textarea, Toggle } from "@/components/ui/field";
 import { Notice } from "@/components/ui/parts";
 import { Select } from "@/components/ui/select";
@@ -80,7 +80,7 @@ export function KeyForm({ current, onClose }: { current?: Key; onClose: () => vo
       });
   };
   return (
-    <Dialog
+    <Drawer
       open
       onClose={onClose}
       title={current ? current.name : t("new")}
@@ -194,6 +194,6 @@ export function KeyForm({ current, onClose }: { current?: Key; onClose: () => vo
           </Button>
         </DialogActions>
       </form>
-    </Dialog>
+    </Drawer>
   );
 }

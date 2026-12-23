@@ -25,10 +25,10 @@ export function Field({
   optional?: string;
 }) {
   return (
-    <Base.Root invalid={!!error} className={cn("grid content-start gap-1.5", className)}>
-      <Base.Label className="flex items-baseline gap-2 text-[13px] font-medium">
+    <Base.Root invalid={!!error} className={cn("field grid content-start gap-1.5", className)}>
+      <Base.Label className="text-[13px] font-medium">
         {label}
-        {optional && <span className="font-normal text-faint">{optional}</span>}
+        {optional && <span className="ms-2 inline-block font-normal text-faint">{optional}</span>}
       </Base.Label>
       {children}
       {error ? (

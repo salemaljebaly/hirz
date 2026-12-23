@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { KindForm } from "@/components/kind-form";
 import { Button, IconButton } from "@/components/ui/button";
-import { Confirm, Dialog } from "@/components/ui/dialog";
+import { Confirm, Drawer } from "@/components/ui/dialog";
 import { Badge, Empty, Notice } from "@/components/ui/parts";
 import { RecordCard } from "@/components/ui/record";
 import { say } from "@/components/ui/toast";
@@ -98,7 +98,7 @@ export function Streams() {
         </>
       )}
       {open && (
-        <Dialog open wide onClose={close} title={current?.name ?? t("new")} description={t("newText")}>
+        <Drawer open wide onClose={close} title={current?.name ?? t("new")} description={t("newText")}>
           <KindForm
             kinds={streamSettings}
             kindName={(kind) => t(`kinds.${kind}`)}
@@ -113,7 +113,7 @@ export function Streams() {
                 : create.mutate({ body: { kind, name, settings } })
             }
           />
-        </Dialog>
+        </Drawer>
       )}
       {removing && (
         <Confirm

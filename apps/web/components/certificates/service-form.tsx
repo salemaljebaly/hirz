@@ -14,7 +14,7 @@ import { ServicePicker } from "@/components/connections/service-picker";
 import { useConnections, WithConnection } from "@/components/connections/with-connection";
 import { SettingsFields, useSettingsForm } from "@/components/settings-form";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
 import { Gallery } from "@/components/ui/gallery";
 import { Notice } from "@/components/ui/parts";
@@ -33,13 +33,13 @@ export function ServiceAuthority({ current, onClose }: { current?: Authority; on
   const [kind, setKind] = useState(current?.service?.kind);
   if (!kind)
     return (
-      <Dialog open wide onClose={onClose} title={t("add")} description={t("text")}>
+      <Drawer open wide onClose={onClose} title={t("add")} description={t("text")}>
         <Gallery label={t("find")} tiles={tiles} onPick={setKind} />
-      </Dialog>
+      </Drawer>
     );
   const { title, connection: needed } = certificateServiceFacts(kind);
   return (
-    <Dialog
+    <Drawer
       open
       onClose={onClose}
       title={current ? <bdi>{current.name}</bdi> : t("from", { name: title })}
@@ -54,7 +54,7 @@ export function ServiceAuthority({ current, onClose }: { current?: Authority; on
           </div>
         )}
       </WithConnection>
-    </Dialog>
+    </Drawer>
   );
 }
 

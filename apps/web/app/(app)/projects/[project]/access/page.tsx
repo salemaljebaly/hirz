@@ -7,7 +7,7 @@ import { Policies } from "@/components/access/policies";
 import { type Principal, PrincipalSelect, usePrincipals } from "@/components/people/principals";
 import { type Rule, RulesEditor } from "@/components/people/rules";
 import { Button, IconButton } from "@/components/ui/button";
-import { Confirm, Dialog, DialogActions } from "@/components/ui/dialog";
+import { Confirm, DialogActions, Drawer } from "@/components/ui/dialog";
 import { Checkbox, Field, Input } from "@/components/ui/field";
 import { Badge, Empty, Page } from "@/components/ui/parts";
 import { Select } from "@/components/ui/select";
@@ -190,7 +190,7 @@ function Give({ onClose }: { onClose: () => void }) {
     });
   };
   return (
-    <Dialog open wide={!!rules} onClose={onClose} title={t("give")}>
+    <Drawer open wide={!!rules} onClose={onClose} title={t("give")}>
       <form onSubmit={submit} className="grid gap-4">
         <Field label={t("who")}>
           <PrincipalSelect label={t("who")} choices={choices} value={person} onChange={setPerson} />
@@ -252,6 +252,6 @@ function Give({ onClose }: { onClose: () => void }) {
           </Button>
         </DialogActions>
       </form>
-    </Dialog>
+    </Drawer>
   );
 }

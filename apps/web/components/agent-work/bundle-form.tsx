@@ -6,7 +6,7 @@ import { MemberFields } from "@/components/agent-work/members";
 import { lines, readVariables, ServiceIcon, showVariables } from "@/components/agent-work/service-form";
 import { type Principal, usePrincipals } from "@/components/people/principals";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { DialogActions, Drawer } from "@/components/ui/dialog";
 import { DurationSelect } from "@/components/ui/duration";
 import { Checkbox, Field, Input, Textarea, Toggle } from "@/components/ui/field";
 import { Notice } from "@/components/ui/parts";
@@ -63,11 +63,11 @@ export function BundleForm({ current, onClose }: { current?: Bundle; onClose: ()
     else create.mutate({ ...place, body });
   };
   return (
-    <Dialog open wide onClose={onClose} title={current?.name ?? t("newBundle")} description={t("bundleText")}>
+    <Drawer open wide onClose={onClose} title={current?.name ?? t("newBundle")} description={t("bundleText")}>
       <form onSubmit={submit} className="grid gap-5">
         {!!error && <Notice tone="bad">{text(error)}</Notice>}
         {!!current?.running && <Notice>{t("runsNow", { count: current.running })}</Notice>}
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="fields">
           <Field label={common("name")} hint={t("bundleNameHint")}>
             <Input
               value={name}
@@ -127,7 +127,7 @@ export function BundleForm({ current, onClose }: { current?: Bundle; onClose: ()
         />
         <Toggle label={t("elsewhere")} hint={t("elsewhereHint")} checked={open} onCheckedChange={setOpen} />
         <Advanced used={!!current?.hosts.length || !!variables}>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="fields">
             <Field label={t("letThrough")} hint={t("letThroughHint")} optional={common("optional")}>
               <Textarea {...mono} value={hosts} onChange={(event) => setHosts(event.target.value)} />
             </Field>
@@ -145,6 +145,6 @@ export function BundleForm({ current, onClose }: { current?: Bundle; onClose: ()
           </Button>
         </DialogActions>
       </form>
-    </Dialog>
+    </Drawer>
   );
 }

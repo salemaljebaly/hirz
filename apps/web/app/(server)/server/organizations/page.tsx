@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, useDeferredValue, useState } from "react";
 import { Button, IconButton } from "@/components/ui/button";
 import { CopyBlock } from "@/components/ui/copy";
-import { Confirm, Dialog, DialogActions } from "@/components/ui/dialog";
+import { Confirm, Dialog, DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
 import { Menu, MenuItem, MenuSeparator } from "@/components/ui/menu";
 import { Badge, Empty, Page } from "@/components/ui/parts";
@@ -204,9 +204,9 @@ function SetPlan({ row, onClose }: { row: Row; onClose: () => void }) {
     });
   };
   return (
-    <Dialog open onClose={onClose} title={t("setPlan")} description={t("setPlanText", { name: row.name })}>
+    <Drawer open onClose={onClose} title={t("setPlan")} description={t("setPlanText", { name: row.name })}>
       <form onSubmit={submit} className="grid gap-4">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="fields">
           <Field label={t("plan")}>
             <Select
               label={t("plan")}
@@ -230,7 +230,7 @@ function SetPlan({ row, onClose }: { row: Row; onClose: () => void }) {
           </Button>
         </DialogActions>
       </form>
-    </Dialog>
+    </Drawer>
   );
 }
 
@@ -251,7 +251,7 @@ function NewOrganization({ onClose }: { onClose: () => void }) {
   };
   if (make.data)
     return (
-      <Dialog
+      <Drawer
         open
         onClose={onClose}
         title={t("made", { name: make.data.organization.name })}
@@ -263,10 +263,10 @@ function NewOrganization({ onClose }: { onClose: () => void }) {
             {common("done")}
           </Button>
         </div>
-      </Dialog>
+      </Drawer>
     );
   return (
-    <Dialog open onClose={onClose} title={t("new")}>
+    <Drawer open onClose={onClose} title={t("new")}>
       <form onSubmit={submit} className="grid gap-4">
         <Field label={common("name")}>
           <Input name="name" required maxLength={100} autoFocus />
@@ -280,6 +280,6 @@ function NewOrganization({ onClose }: { onClose: () => void }) {
           </Button>
         </DialogActions>
       </form>
-    </Dialog>
+    </Drawer>
   );
 }

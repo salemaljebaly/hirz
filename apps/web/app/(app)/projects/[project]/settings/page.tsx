@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 import { Button, IconButton } from "@/components/ui/button";
 import { Copy } from "@/components/ui/copy";
-import { Confirm, Dialog, DialogActions } from "@/components/ui/dialog";
+import { Confirm, DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input, Toggle } from "@/components/ui/field";
 import { Badge, Code, Page, Setting } from "@/components/ui/parts";
 import { Select } from "@/components/ui/select";
@@ -68,7 +68,7 @@ function General() {
           )
         }
       >
-        <fieldset disabled={!mine} className="grid gap-4 sm:grid-cols-2">
+        <fieldset disabled={!mine} className="fields">
           <Field label={common("name")} error={fieldProblem(update.error, "name")}>
             <Input name="name" defaultValue={project.name} required maxLength={100} />
           </Field>
@@ -189,7 +189,7 @@ function Environments() {
           </li>
         ))}
       </ul>
-      <Dialog
+      <Drawer
         open={dialog?.kind === "add" || dialog?.kind === "edit"}
         onClose={close}
         title={dialog?.id ? t("edit", { name: dialog.name ?? "" }) : t("add")}
@@ -214,7 +214,7 @@ function Environments() {
             </Button>
           </DialogActions>
         </form>
-      </Dialog>
+      </Drawer>
       {dialog?.kind === "delete" && (
         <Confirm
           open
@@ -309,8 +309,8 @@ function Rules() {
             ))}
           </ul>
         )}
-        <Dialog open={adding} wide onClose={() => setAdding(false)} title={t("add")} description={t("addText")}>
-          <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
+        <Drawer open={adding} wide onClose={() => setAdding(false)} title={t("add")} description={t("addText")}>
+          <form onSubmit={submit} className="fields">
             <Field label={common("name")}>
               <Input name="name" required maxLength={100} autoFocus />
             </Field>
@@ -340,7 +340,7 @@ function Rules() {
             <Field label={t("prefix")}>
               <Input name="prefix" placeholder="sk_live_" dir="ltr" className="font-mono text-[13px]" />
             </Field>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="fields">
               <Field label={t("minLength")}>
                 <Input name="minLength" type="number" min={0} dir="ltr" />
               </Field>
@@ -364,7 +364,7 @@ function Rules() {
               </DialogActions>
             </div>
           </form>
-        </Dialog>
+        </Drawer>
       </Setting>
     </Advanced>
   );

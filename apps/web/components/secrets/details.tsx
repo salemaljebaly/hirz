@@ -4,7 +4,7 @@ import { Eye, RotateCcw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { Badge, Notice, Skeleton } from "@/components/ui/parts";
 import { Select } from "@/components/ui/select";
@@ -24,7 +24,7 @@ export function SecretDetails({ row, onClose }: { row: SecretRow; onClose: () =>
   const t = useTranslations("secrets.details");
   const [tab, setTab] = useState<(typeof tabs)[number]>("settings");
   return (
-    <Dialog
+    <Drawer
       open
       wide
       onClose={onClose}
@@ -55,7 +55,7 @@ export function SecretDetails({ row, onClose }: { row: SecretRow; onClose: () =>
       ) : (
         <Personal row={row} onClose={onClose} />
       )}
-    </Dialog>
+    </Drawer>
   );
 }
 
@@ -155,7 +155,7 @@ function SettingsForm({ row, onClose }: { row: SecretRow; onClose: () => void })
             <p className="text-[13px] text-muted">{t("noTags")}</p>
           )}
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="fields">
           <Field label={t("reminder")} hint={t("reminderHint")}>
             <Select
               label={t("reminder")}

@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type FormEvent, Suspense, useState } from "react";
 import { Button, buttonStyle } from "@/components/ui/button";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
 import { Badge, Card, Empty, Page, Skeleton } from "@/components/ui/parts";
 import { Select } from "@/components/ui/select";
@@ -143,7 +143,7 @@ function NewProject({ onClose }: { onClose: () => void }) {
     create.mutate({ body: { name: name!, description, ...(template !== blank && { template }) } });
   };
   return (
-    <Dialog open onClose={onClose} title={t("new")} description={t("newText")}>
+    <Drawer open onClose={onClose} title={t("new")} description={t("newText")}>
       <form onSubmit={submit} className="grid gap-4">
         <Field label={common("name")} error={fieldProblem(create.error, "name")}>
           <Input name="name" required maxLength={100} autoFocus placeholder={t("namePlaceholder")} />
@@ -170,7 +170,7 @@ function NewProject({ onClose }: { onClose: () => void }) {
           </Button>
         </DialogActions>
       </form>
-    </Dialog>
+    </Drawer>
   );
 }
 export default function ProjectsPage() {

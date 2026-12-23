@@ -3,7 +3,7 @@ import { contract } from "@hirz/contracts";
 import { useTranslations } from "next-intl";
 import type { FormEvent } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { Notice } from "@/components/ui/parts";
 import { say } from "@/components/ui/toast";
@@ -35,7 +35,7 @@ export function Start({ onClose }: { onClose: () => void }) {
     });
   };
   return (
-    <Dialog open onClose={onClose} title={t("start")} description={t("startText")}>
+    <Drawer open onClose={onClose} title={t("start")} description={t("startText")}>
       <form onSubmit={submit} className="grid gap-4">
         {!!start.error && !fieldProblem(start.error, "permitted") && <Notice tone="bad">{text(start.error)}</Notice>}
         <Field label={common("name")} hint={t("startNameHint")}>
@@ -55,6 +55,6 @@ export function Start({ onClose }: { onClose: () => void }) {
           </Button>
         </DialogActions>
       </form>
-    </Dialog>
+    </Drawer>
   );
 }

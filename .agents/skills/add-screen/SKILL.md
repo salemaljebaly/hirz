@@ -14,8 +14,12 @@ description: Use when adding or changing a page, a dialog or a form of the dashb
 6. Every word goes to both files in `apps/web/messages`. Names, commands and codes
    are `dir="ltr"`. Use `start` and `end`, never left and right.
 7. Colours come from the tokens in `apps/web/app/globals.css`.
-8. Add the page to `tests/browser/tour.test.ts`. It checks both languages, both
-   themes, a phone, and accessibility.
+8. A form or the details of one thing opens in a `Drawer`. A question, a password
+   and what is shown once open in a `Dialog`. A flow stays in the one it began in.
+9. Put fields side by side with the class `fields`. It keeps them on one line when a
+   name needs two.
+10. Add the page to `tests/browser/tour.test.ts`. It checks both languages, both
+    themes, a phone, accessibility, and every form that the page opens.
 
 One main action per screen. Say what happens, not how it is built.
 

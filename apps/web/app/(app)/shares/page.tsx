@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 import { Button, IconButton } from "@/components/ui/button";
 import { CopyBlock } from "@/components/ui/copy";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { Dialog, DialogActions, Drawer } from "@/components/ui/dialog";
 import { Checkbox, Field, Input, Textarea } from "@/components/ui/field";
 import { Badge, Empty, Notice, Page } from "@/components/ui/parts";
 import { Select } from "@/components/ui/select";
@@ -157,18 +157,18 @@ function NewShare({ kind, onClose }: { kind: "send" | "request"; onClose: () => 
   };
   if (link) {
     return (
-      <Dialog open onClose={onClose} title={t("ready")} description={t("readyText")}>
+      <Drawer open onClose={onClose} title={t("ready")} description={t("readyText")}>
         <CopyBlock value={link} label={t("copyLink")} />
         <div className="mt-6 flex justify-end">
           <Button look="primary" onClick={onClose}>
             {common("done")}
           </Button>
         </div>
-      </Dialog>
+      </Drawer>
     );
   }
   return (
-    <Dialog open onClose={onClose} title={t(kind)} description={kind === "send" ? t("sendText") : t("requestText")}>
+    <Drawer open onClose={onClose} title={t(kind)} description={kind === "send" ? t("sendText") : t("requestText")}>
       <form onSubmit={submit} className="grid gap-4">
         {kind === "send" && (
           <Field label={t("content")}>
@@ -185,7 +185,7 @@ function NewShare({ kind, onClose }: { kind: "send" | "request"; onClose: () => 
         <Field label={t("label")} optional={common("optional")} hint={t("labelHint")}>
           <Input name="title" maxLength={100} />
         </Field>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="fields">
           <Field label={t("lasts")}>
             <Select
               label={t("lasts")}
@@ -214,6 +214,6 @@ function NewShare({ kind, onClose }: { kind: "send" | "request"; onClose: () => 
           </Button>
         </DialogActions>
       </form>
-    </Dialog>
+    </Drawer>
   );
 }

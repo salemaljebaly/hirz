@@ -127,6 +127,42 @@
 }
 
 /* Popups share one entrance, so everything that opens feels the same. */
+/* Fields side by side. A name that needs two lines, or a hint under one of them, moves every field of the row alike. */
+@utility fields {
+  display: grid;
+  gap: 1rem;
+  @media (width >= 40rem) {
+    grid-template-columns: var(--columns, repeat(2, minmax(0, 1fr)));
+    row-gap: 0.375rem;
+    margin-bottom: -0.625rem;
+    & > * {
+      grid-row: span 3;
+      padding-bottom: 0.25rem;
+    }
+    & > .field {
+      grid-template-rows: subgrid;
+      & > label {
+        align-self: end;
+      }
+    }
+  }
+}
+
+@utility drawer {
+  --away: 100%;
+  background: var(--raised);
+  border-inline-start: 1px solid var(--line);
+  box-shadow: 0 0 40px -12px rgb(0 0 0 / 0.3);
+  transition: transform 200ms cubic-bezier(0.32, 0.72, 0, 1);
+  &:dir(rtl) {
+    --away: -100%;
+  }
+  &[data-starting-style],
+  &[data-ending-style] {
+    transform: translateX(var(--away));
+  }
+}
+
 @utility popup {
   background: var(--raised);
   border: 1px solid var(--line);

@@ -3,7 +3,7 @@ import { certificateKeys, contract } from "@hirz/contracts";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { DialogActions, Drawer } from "@/components/ui/dialog";
 import { Field, Input, Textarea, Toggle } from "@/components/ui/field";
 import { Notice } from "@/components/ui/parts";
 import { Select } from "@/components/ui/select";
@@ -66,7 +66,7 @@ export function NewCertificate({
   const problem = (field: string) => fieldProblem(error, field);
   const shownAtField = ["names", "days", "request", "commonName"].some(problem);
   return (
-    <Dialog open onClose={onClose} title={t("new")} description={t("newText")}>
+    <Drawer open onClose={onClose} title={t("new")} description={t("newText")}>
       <form onSubmit={submit} className="grid gap-4">
         {!!error && !shownAtField && <Notice tone="bad">{text(error)}</Notice>}
         <Field
@@ -139,7 +139,7 @@ export function NewCertificate({
               </Field>
             </>
           )}
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="fields">
             <Field label={t("days")} hint={t("daysHint", { days: profile.maxDays })} error={problem("days")}>
               <Input
                 name="days"
@@ -169,7 +169,7 @@ export function NewCertificate({
           </Button>
         </DialogActions>
       </form>
-    </Dialog>
+    </Drawer>
   );
 }
 
@@ -191,7 +191,7 @@ export function BringCertificate({ onClose, onMade }: { onClose: () => void; onM
   };
   const problem = (field: string) => fieldProblem(bring.error, field);
   return (
-    <Dialog open onClose={onClose} title={t("bring")} description={t("bringText")}>
+    <Drawer open onClose={onClose} title={t("bring")} description={t("bringText")}>
       <form onSubmit={submit} className="grid gap-4">
         {!!bring.error && !problem("certificate") && !problem("key") && <Notice tone="bad">{text(bring.error)}</Notice>}
         <Field label={t("certificate")} hint={t("bringHint")} error={problem("certificate")}>
@@ -213,6 +213,6 @@ export function BringCertificate({ onClose, onMade }: { onClose: () => void; onM
           </Button>
         </DialogActions>
       </form>
-    </Dialog>
+    </Drawer>
   );
 }

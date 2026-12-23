@@ -39,7 +39,7 @@ export function GeneralSettings() {
     <>
       <form onSubmit={(event) => update.mutate({ body: { name: form(event).name!, timeZone: zone } })}>
         <Setting title={t("general")} footer={footer}>
-          <fieldset disabled={!mine} className="grid gap-4 sm:grid-cols-2">
+          <fieldset disabled={!mine} className="fields">
             <Field label={common("name")}>
               <Input name="name" defaultValue={organization.name} required maxLength={100} />
             </Field>
@@ -118,7 +118,7 @@ export function GeneralSettings() {
         }}
       >
         <Setting title={t("limits")} footer={footer}>
-          <fieldset disabled={!mine} className="grid gap-4 sm:grid-cols-2">
+          <fieldset disabled={!mine} className="fields">
             <Field label={t("audit")} hint={t("auditHint")}>
               <Input
                 name="days"
