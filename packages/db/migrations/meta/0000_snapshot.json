@@ -1,5 +1,5 @@
 {
-  "id": "e2a389ee-3d74-4fd0-9fed-2979e6ba5f3b",
+  "id": "5bb75fa5-0d2a-4c3b-be28-bcca86e5a789",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -2997,6 +2997,18 @@
         "hint": {
           "name": "hint",
           "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "public_key": {
+          "name": "public_key",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sealed": {
+          "name": "sealed",
+          "type": "bytea",
           "primaryKey": false,
           "notNull": true
         },

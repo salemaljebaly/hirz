@@ -350,6 +350,8 @@ CREATE TABLE "gateways" (
 	"name" text NOT NULL,
 	"hash" text NOT NULL,
 	"hint" text NOT NULL,
+	"public_key" "bytea" NOT NULL,
+	"sealed" "bytea" NOT NULL,
 	"offline_since" timestamp with time zone,
 	"reported_at" timestamp with time zone,
 	"seen_at" timestamp with time zone,

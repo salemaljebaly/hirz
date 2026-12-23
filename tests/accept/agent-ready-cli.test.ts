@@ -44,7 +44,9 @@ const uses: Record<string, string[]> = {
   logout: ["logout"],
 };
 test("every command answers with JSON, and no value shows unless it is asked for", async () => {
-  expect(Object.keys(uses).sort()).toEqual(commands.map((c) => c.name).sort());
+  // These two run until somebody stops them. Their own test does.
+  const lasting = ["gateway", "relay"];
+  expect([...Object.keys(uses), ...lasting].sort()).toEqual(commands.map((c) => c.name).sort());
   for (const [name, args] of Object.entries(uses)) {
     const at = args.indexOf("--");
     const all = at < 0 ? [...args, "--json"] : [...args.slice(0, at), "--json", ...args.slice(at)];

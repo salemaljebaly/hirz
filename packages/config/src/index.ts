@@ -43,6 +43,9 @@ const Settings = z.object({
   HIRZ_OWN_DOMAINS: list,
   /** Name servers to ask for the records that prove a domain. Empty means those of the system. */
   HIRZ_NAME_SERVERS: list,
+  /** A relay for gateways that runs on its own, and the secret it shares with this server. Without them the server is the relay. */
+  HIRZ_RELAY_URL: z.url().optional(),
+  HIRZ_RELAY_SECRET: z.string().min(32, "has to be 32 characters or more").optional(),
   SMTP_URL: z.string().optional(),
   MAIL_FROM: z.string().default("Hirz <no-reply@localhost>"),
   GOOGLE_CLIENT_ID: z.string().optional(),
@@ -75,6 +78,8 @@ export function readSettings(source: Record<string, string | undefined> = proces
     if (value) values[name] = value;
   }
   const result = Settings.safeParse(values);
+  if (!!values.HIRZ_RELAY_URL !== !!values.HIRZ_RELAY_SECRET)
+    throw new WrongSettings("HIRZ_RELAY_URL and HIRZ_RELAY_SECRET belong together. One of them is missing.");
   if (result.success) return result.data;
   // The value itself is never repeated: it may be a password with a typing mistake.
   const lines = result.error.issues.map((issue) => `  ${issue.path.join(".")}: ${issue.message}`);

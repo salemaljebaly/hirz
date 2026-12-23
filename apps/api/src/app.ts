@@ -13,6 +13,7 @@ import { devicesModule } from "./modules/devices";
 import { directoriesModule } from "./modules/directories";
 import { dynamicModule } from "./modules/dynamic";
 import { eventsModule } from "./modules/events";
+import { gatewaysModule } from "./modules/gateways";
 import { groupsModule } from "./modules/groups";
 import { insightsModule } from "./modules/insights";
 import { machinesModule } from "./modules/machines";
@@ -78,6 +79,7 @@ export function createApi(services: Services): Api {
   sharesModule(api);
   insightsModule(api);
   connectionsModule(api);
+  gatewaysModule(api);
   syncsModule(api);
   dynamicModule(api);
   rotationsModule(api);

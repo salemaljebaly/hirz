@@ -3,6 +3,7 @@ import { audit } from "./audit";
 import { connections } from "./connections";
 import { dynamic } from "./dynamic";
 import { events, notices, webhooks } from "./events";
+import { gateways } from "./gateways";
 import { insights } from "./insights";
 import { machines, machineTemplates } from "./machines";
 import { migrations } from "./migrations";
@@ -19,6 +20,7 @@ export * from "./connections";
 export * from "./dynamic";
 export * from "./errors";
 export * from "./events";
+export * from "./gateways";
 export * from "./insights";
 export * from "./machines";
 export * from "./migrations";
@@ -55,6 +57,7 @@ export const contract = {
   shares,
   insights,
   connections,
+  gateways,
   syncs,
   rotations,
   dynamic,

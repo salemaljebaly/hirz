@@ -12,6 +12,7 @@ import {
 import { sha256 } from "@hirz/crypto";
 import { idempotencyKeys, inOrganization, type Transaction, violated } from "@hirz/db";
 import { ProviderError } from "@hirz/providers";
+import { callerAddress, inNetworks } from "@hirz/tunnel/network";
 import { sql } from "drizzle-orm";
 import { Hono, type Context as Http } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -33,7 +34,6 @@ import { addressHeader } from "./auth";
 import type { Actor, Context, Services } from "./context";
 import { Refusal } from "./errors";
 import { byActor, type Pending, storeEvents } from "./events";
-import { callerAddress, inNetworks } from "./network";
 
 type Input<R extends Route> = { params: Params<R>; query: Query<R>; body: Body<R> };
 export type Handler<R extends Route> = (ctx: Context, input: Input<R>) => Promise<AnswerInput<R>>;

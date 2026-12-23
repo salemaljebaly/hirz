@@ -21,6 +21,7 @@ import {
   tokens,
   usedProofs,
 } from "@hirz/db";
+import { inNetworks } from "@hirz/tunnel/network";
 import { and, asc, desc, eq, gt, isNull, or, sql } from "drizzle-orm";
 import { record } from "../../core/audit";
 import type { Actor, Context, Services } from "../../core/context";
@@ -29,7 +30,6 @@ import { done, notFound, Refusal } from "../../core/errors";
 import { mayGive, mayHandOver, organizationRole } from "../../core/give";
 import { keepHidden, openHidden, readSettingsOf, sealHidden, split } from "../../core/hidden";
 import { limit } from "../../core/limits";
-import { inNetworks } from "../../core/network";
 import { WrongProof, wrong } from "../../core/proofs";
 import { type Api, type OpenContext, open } from "../../core/server";
 import { hintOf } from "../tokens";

@@ -5,6 +5,7 @@ import { testDatabase } from "@hirz/db/testing";
 import type { Fetch } from "@hirz/providers";
 import { createApi } from "../../apps/api/src/app";
 import type { Mail } from "../../apps/api/src/core/mail";
+import { listen } from "../../apps/api/src/listen";
 import { migrate, start } from "../../apps/api/src/services";
 import { collector, keep, plant, spill } from "./canaries";
 
@@ -135,11 +136,7 @@ export async function testServer(settings: Record<string, string> = {}, options:
     },
   });
   const api = createApi(services);
-  const server = Bun.serve({
-    port: 0,
-    idleTimeout: 60,
-    fetch: (request, self) => api.http.fetch(request, self),
-  });
+  const server = listen(services, api.http, 0);
   const url = `http://localhost:${server.port}`;
   return {
     url,

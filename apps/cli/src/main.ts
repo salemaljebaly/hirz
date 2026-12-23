@@ -4,13 +4,14 @@ import { type Command, Context, everywhere, type Options, parse } from "./comman
 import { login, logout, whoami } from "./commands/account";
 import { agent } from "./commands/agent";
 import { call } from "./commands/call";
+import { gateway, relay } from "./commands/gateway";
 import { migrate } from "./commands/migrate";
 import { history, link, projects, rollback } from "./commands/places";
 import { run } from "./commands/run";
 import { exported, get, imported, list, remove, set, types } from "./commands/secrets";
 import { exitOf, exits, Output, usage } from "./output";
+import { version } from "./version";
 
-export const version = "0.0.0";
 export const commands: Command[] = [
   login,
   logout,
@@ -29,6 +30,8 @@ export const commands: Command[] = [
   history,
   rollback,
   types,
+  gateway,
+  relay,
   call,
 ];
 const other: Record<string, string> = { ls: "list", rm: "delete", unset: "delete" };

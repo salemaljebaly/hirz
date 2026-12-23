@@ -29,6 +29,9 @@ export const gateways = pgTable(
     name: text().notNull(),
     hash: text().notNull().unique(),
     hint: text().notNull(),
+    /** What the server proves itself with to this gateway, and to no other. */
+    publicKey: bytes().notNull(),
+    sealed: bytes().notNull(),
     /** Since when none of its instances answers. Null also before the first one came. */
     offlineSince: time(),
     reportedAt: time(),
@@ -48,7 +51,7 @@ export const gatewayInstances = pgTable(
     version: text().notNull(),
     /** What it proves at the start of every connection that it is itself. */
     publicKey: bytes().notNull(),
-    /** Which relay holds its connection. */
+    /** Which relay holds its call. Empty until one does. */
     relay: text().notNull(),
     address: text(),
     connectedAt: createdAt(),

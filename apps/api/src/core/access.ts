@@ -25,10 +25,10 @@ import {
   type Rule,
   withAttributes,
 } from "@hirz/permissions";
+import { inNetworks } from "@hirz/tunnel/network";
 import { and, eq, gt, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
 import type { Actor, Context, ProjectContext } from "./context";
 import { notFound, Refusal } from "./errors";
-import { inNetworks } from "./network";
 
 const isUuid = (text: string) => /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(text);
 

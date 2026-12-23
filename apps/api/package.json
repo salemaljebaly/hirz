@@ -21,6 +21,7 @@
     "@hirz/migrate": "workspace:*",
     "@hirz/permissions": "workspace:*",
     "@hirz/providers": "workspace:*",
+    "@hirz/tunnel": "workspace:*",
     "@modelcontextprotocol/server": "2.6.0",
     "@node-saml/node-saml": "5.2.0",
     "better-auth": "1.7.31",

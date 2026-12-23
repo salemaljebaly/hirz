@@ -243,7 +243,7 @@ export function organizationsModule(api: Api) {
     update: async (ctx, { body }) => {
       const { settings, ...rest } = body;
       if (settings?.allowedNetworks?.length) {
-        const { inNetworks } = await import("../core/network");
+        const { inNetworks } = await import("@hirz/tunnel/network");
         if (!inNetworks(ctx.request.ip, settings.allowedNetworks)) {
           throw new Refusal("protected", "Your own network is not on this list, so you would lock yourself out.", {
             yours: ctx.request.ip,

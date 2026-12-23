@@ -139,6 +139,7 @@ configs:
   door:
     content: |
       {$$SITE} {
+        reverse_proxy /v1/relay/* api:4000
         reverse_proxy web:3000
         @secure protocol https
         header @secure Strict-Transport-Security max-age=31536000
