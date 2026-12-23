@@ -57,7 +57,7 @@ export function mount(home: string, allowed: string[]): Method {
     try {
       const token = machineToken({ way: "kubernetes", machine, makeToken: async () => found.token }, server);
       const call = client({ url: server, token: () => token(), agent: agentName });
-      const { values, items } = await readValues(call, { project, environment, path }, true);
+      const { values, items, files: kept } = await readValues(call, { project, environment, path }, true);
       wanted ??= Object.keys(values).map((name) => ({ file: name, secret: name }));
       const versions: Out[] = [];
       const files: Out[] = [];
@@ -77,7 +77,7 @@ export function mount(home: string, allowed: string[]): Method {
           [
             [1, one.file],
             [2, mode],
-            [3, value],
+            [3, one.secret && kept.has(one.secret) ? Buffer.from(value, "base64") : value],
           ],
         ]);
       }

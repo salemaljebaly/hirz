@@ -29,14 +29,25 @@ const count = (n: string, one: string, two: string, few: string, many: string) =
 const ends: Record<Language, Sentence> = {
   en: ({ kind, name, count: n, days, project }) => {
     if (kind === "many") return `${n} certificates in ${project} end soon, or have ended`;
-    const what = kind === "authority" ? `The authority ${name}` : `The certificate for ${name}`;
+    const whats: Record<string, string> = {
+      authority: `The authority ${name}`,
+      signing: `The signing certificate ${name}`,
+      profile: `The provisioning profile ${name}`,
+    };
+    const what = whats[kind!] ?? `The certificate for ${name}`;
     return `${what} in ${project} ${days === "0" ? "has ended" : `ends in ${days === "1" ? "a day" : `${days} days`}`}`;
   },
   ar: ({ kind, name, count: n, days, project }) => {
     if (kind === "many") return `${n} شهادة في ${x(project)} تنتهي قريبًا أو انتهت`;
-    const what = kind === "authority" ? `سلطة الشهادات ${x(name)}` : `شهادة ${x(name)}`;
+    const whats: Record<string, string> = {
+      authority: `سلطة الشهادات ${x(name)}`,
+      signing: `شهادة التوقيع ${x(name)}`,
+      profile: `ملف التزويد ${x(name)}`,
+    };
+    const what = whats[kind!] ?? `شهادة ${x(name)}`;
     const left = count(days!, "يوم واحد", "يومين", "أيام", "يومًا");
-    return `${what} في ${x(project)} ${days === "0" ? "انتهت" : `تنتهي بعد ${left}`}`;
+    const [ended, ending] = kind === "profile" ? ["انتهى", "ينتهي"] : ["انتهت", "تنتهي"];
+    return `${what} في ${x(project)} ${days === "0" ? ended : `${ending} بعد ${left}`}`;
   },
 };
 const asks: Record<Language, Sentence> = {

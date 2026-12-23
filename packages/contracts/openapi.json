@@ -21479,6 +21479,31 @@
                               "null"
                             ]
                           },
+                          "file": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "size": {
+                                    "type": "number",
+                                    "description": "In bytes."
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "size"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Set when it is a file. Its value is then what is in it, in base64."
+                          },
                           "from": {
                             "description": "The folder it is imported from.",
                             "type": [
@@ -21505,6 +21530,7 @@
                           "metadata",
                           "reminder",
                           "managedBy",
+                          "file",
                           "from",
                           "updatedAt"
                         ],
@@ -21607,6 +21633,21 @@
                         "value": {
                           "type": "string",
                           "maxLength": 1000000
+                        },
+                        "file": {
+                          "description": "Makes it a file. The value is what is in it, in base64. A new value without this is text.",
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200,
+                              "pattern": "^(?!\\.{1,2}$)[^/\\\\\\p{Cc}]+$"
+                            }
+                          },
+                          "required": [
+                            "name"
+                          ]
                         },
                         "comment": {
                           "type": "string",
@@ -21959,6 +22000,31 @@
                         "null"
                       ]
                     },
+                    "file": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "size": {
+                              "type": "number",
+                              "description": "In bytes."
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "size"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Set when it is a file. Its value is then what is in it, in base64."
+                    },
                     "from": {
                       "description": "The folder it is imported from.",
                       "type": [
@@ -21985,6 +22051,7 @@
                     "metadata",
                     "reminder",
                     "managedBy",
+                    "file",
                     "from",
                     "updatedAt"
                   ],
@@ -22442,6 +22509,31 @@
                               }
                             ]
                           },
+                          "file": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "size": {
+                                    "type": "number",
+                                    "description": "In bytes."
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "size"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Set when it is a file. Its value is then what is in it, in base64."
+                          },
                           "commit": {
                             "type": "string",
                             "format": "uuid",
@@ -22460,6 +22552,7 @@
                           "version",
                           "current",
                           "value",
+                          "file",
                           "commit",
                           "actor",
                           "createdAt"
@@ -23032,6 +23125,65 @@
                               }
                             ]
                           },
+                          "files": {
+                            "type": "object",
+                            "properties": {
+                              "before": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "size": {
+                                        "type": "number",
+                                        "description": "In bytes."
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "size"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "after": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "size": {
+                                        "type": "number",
+                                        "description": "In bytes."
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "size"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "before",
+                              "after"
+                            ],
+                            "additionalProperties": false,
+                            "description": "Set for a side that is a file, when values were asked for. Its value is then in base64."
+                          },
                           "renamedFrom": {
                             "type": [
                               "string",
@@ -23045,6 +23197,7 @@
                           "kind",
                           "before",
                           "after",
+                          "files",
                           "renamedFrom"
                         ],
                         "additionalProperties": false
@@ -25536,6 +25689,65 @@
                               }
                             ]
                           },
+                          "files": {
+                            "type": "object",
+                            "properties": {
+                              "before": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "size": {
+                                        "type": "number",
+                                        "description": "In bytes."
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "size"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "after": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "size": {
+                                        "type": "number",
+                                        "description": "In bytes."
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "size"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "before",
+                              "after"
+                            ],
+                            "additionalProperties": false,
+                            "description": "Set for a side that is a file. Its value is then in base64."
+                          },
                           "changedMeanwhile": {
                             "type": "boolean"
                           }
@@ -25547,6 +25759,7 @@
                           "kind",
                           "before",
                           "after",
+                          "files",
                           "changedMeanwhile"
                         ],
                         "additionalProperties": false
@@ -62371,6 +62584,1209 @@
                     "leftovers",
                     "written",
                     "requests"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/mobile": {
+      "get": {
+        "operationId": "mobile.show",
+        "tags": [
+          "mobile"
+        ],
+        "summary": "The signing files of the mobile apps: what they sign, until when, and what is wrong",
+        "x-permission": "secrets.list",
+        "x-agent": "read",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "environment",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                },
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "apps": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "android": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "file": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "name": {
+                                            "type": "string"
+                                          },
+                                          "size": {
+                                            "type": "number",
+                                            "description": "In bytes."
+                                          }
+                                        },
+                                        "required": [
+                                          "name",
+                                          "size"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "key": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "alias": {
+                                            "type": [
+                                              "string",
+                                              "null"
+                                            ]
+                                          },
+                                          "owner": {
+                                            "type": "string",
+                                            "description": "Whose certificate it is."
+                                          },
+                                          "team": {
+                                            "description": "The team at Apple. Null for Android.",
+                                            "type": [
+                                              "string",
+                                              "null"
+                                            ]
+                                          },
+                                          "sha1": {
+                                            "type": "string"
+                                          },
+                                          "sha256": {
+                                            "type": "string"
+                                          },
+                                          "until": {
+                                            "type": "string",
+                                            "format": "date-time",
+                                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                          }
+                                        },
+                                        "required": [
+                                          "alias",
+                                          "owner",
+                                          "team",
+                                          "sha1",
+                                          "sha256",
+                                          "until"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "The one that signs the app."
+                                  },
+                                  "aliases": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "play": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "file": {
+                                            "type": "object",
+                                            "properties": {
+                                              "name": {
+                                                "type": "string"
+                                              },
+                                              "size": {
+                                                "type": "number",
+                                                "description": "In bytes."
+                                              }
+                                            },
+                                            "required": [
+                                              "name",
+                                              "size"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          "account": {
+                                            "type": [
+                                              "string",
+                                              "null"
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "file",
+                                          "account"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "problems": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "code": {
+                                          "type": "string",
+                                          "enum": [
+                                            "not-allowed",
+                                            "not-a-file",
+                                            "unreadable",
+                                            "needs-password",
+                                            "wrong-password",
+                                            "wrong-key-password",
+                                            "needs-alias",
+                                            "no-such-key",
+                                            "no-key",
+                                            "ended",
+                                            "ends-soon",
+                                            "other-certificate",
+                                            "other-team",
+                                            "needs-key-id",
+                                            "needs-issuer"
+                                          ]
+                                        },
+                                        "secret": {
+                                          "type": "string",
+                                          "description": "The name of the secret it is about."
+                                        }
+                                      },
+                                      "required": [
+                                        "code",
+                                        "secret"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "file",
+                                  "key",
+                                  "aliases",
+                                  "play",
+                                  "problems"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "ios": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "file": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "name": {
+                                            "type": "string"
+                                          },
+                                          "size": {
+                                            "type": "number",
+                                            "description": "In bytes."
+                                          }
+                                        },
+                                        "required": [
+                                          "name",
+                                          "size"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "certificate": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "alias": {
+                                            "type": [
+                                              "string",
+                                              "null"
+                                            ]
+                                          },
+                                          "owner": {
+                                            "type": "string",
+                                            "description": "Whose certificate it is."
+                                          },
+                                          "team": {
+                                            "description": "The team at Apple. Null for Android.",
+                                            "type": [
+                                              "string",
+                                              "null"
+                                            ]
+                                          },
+                                          "sha1": {
+                                            "type": "string"
+                                          },
+                                          "sha256": {
+                                            "type": "string"
+                                          },
+                                          "until": {
+                                            "type": "string",
+                                            "format": "date-time",
+                                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                          }
+                                        },
+                                        "required": [
+                                          "alias",
+                                          "owner",
+                                          "team",
+                                          "sha1",
+                                          "sha256",
+                                          "until"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "profiles": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "secret": {
+                                          "type": "string"
+                                        },
+                                        "file": {
+                                          "type": "object",
+                                          "properties": {
+                                            "name": {
+                                              "type": "string"
+                                            },
+                                            "size": {
+                                              "type": "number",
+                                              "description": "In bytes."
+                                            }
+                                          },
+                                          "required": [
+                                            "name",
+                                            "size"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        "profile": {
+                                          "anyOf": [
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "name": {
+                                                  "type": "string"
+                                                },
+                                                "uuid": {
+                                                  "type": "string"
+                                                },
+                                                "app": {
+                                                  "type": "string",
+                                                  "description": "The bundle id. `com.example.*` is every app that begins so."
+                                                },
+                                                "kind": {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "app-store",
+                                                    "ad-hoc",
+                                                    "enterprise",
+                                                    "development"
+                                                  ]
+                                                },
+                                                "team": {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "id": {
+                                                      "type": "string"
+                                                    },
+                                                    "name": {
+                                                      "type": "string"
+                                                    }
+                                                  },
+                                                  "required": [
+                                                    "id",
+                                                    "name"
+                                                  ],
+                                                  "additionalProperties": false
+                                                },
+                                                "devices": {
+                                                  "type": "number"
+                                                },
+                                                "until": {
+                                                  "type": "string",
+                                                  "format": "date-time",
+                                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                                }
+                                              },
+                                              "required": [
+                                                "name",
+                                                "uuid",
+                                                "app",
+                                                "kind",
+                                                "team",
+                                                "devices",
+                                                "until"
+                                              ],
+                                              "additionalProperties": false
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "secret",
+                                        "file",
+                                        "profile"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "store": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "file": {
+                                            "type": "object",
+                                            "properties": {
+                                              "name": {
+                                                "type": "string"
+                                              },
+                                              "size": {
+                                                "type": "number",
+                                                "description": "In bytes."
+                                              }
+                                            },
+                                            "required": [
+                                              "name",
+                                              "size"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          "keyId": {
+                                            "type": [
+                                              "string",
+                                              "null"
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "file",
+                                          "keyId"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "problems": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "code": {
+                                          "type": "string",
+                                          "enum": [
+                                            "not-allowed",
+                                            "not-a-file",
+                                            "unreadable",
+                                            "needs-password",
+                                            "wrong-password",
+                                            "wrong-key-password",
+                                            "needs-alias",
+                                            "no-such-key",
+                                            "no-key",
+                                            "ended",
+                                            "ends-soon",
+                                            "other-certificate",
+                                            "other-team",
+                                            "needs-key-id",
+                                            "needs-issuer"
+                                          ]
+                                        },
+                                        "secret": {
+                                          "type": "string",
+                                          "description": "The name of the secret it is about."
+                                        }
+                                      },
+                                      "required": [
+                                        "code",
+                                        "secret"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "file",
+                                  "certificate",
+                                  "profiles",
+                                  "store",
+                                  "problems"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "android",
+                          "ios"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "apps"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/mobile/check": {
+      "post": {
+        "operationId": "mobile.check",
+        "tags": [
+          "mobile"
+        ],
+        "summary": "Look into a signing file without keeping it",
+        "x-permission": "secrets.write",
+        "x-agent": "never",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "pattern": "^(?!\\.{1,2}$)[^/\\\\\\p{Cc}]+$"
+                      },
+                      "data": {
+                        "type": "string",
+                        "minLength": 4,
+                        "maxLength": 1000000,
+                        "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                        "x-secret": true,
+                        "description": "What is in it, in base64."
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "data"
+                    ]
+                  },
+                  "password": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "x-secret": true
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "keystore",
+                        "certificate",
+                        "profile",
+                        "store-key",
+                        "play-account",
+                        "unknown"
+                      ]
+                    },
+                    "opened": {
+                      "type": "boolean",
+                      "description": "False when the password is missing or wrong."
+                    },
+                    "keys": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "alias": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "owner": {
+                            "type": "string",
+                            "description": "Whose certificate it is."
+                          },
+                          "team": {
+                            "description": "The team at Apple. Null for Android.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "sha1": {
+                            "type": "string"
+                          },
+                          "sha256": {
+                            "type": "string"
+                          },
+                          "until": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          }
+                        },
+                        "required": [
+                          "alias",
+                          "owner",
+                          "team",
+                          "sha1",
+                          "sha256",
+                          "until"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "profile": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "uuid": {
+                              "type": "string"
+                            },
+                            "app": {
+                              "type": "string",
+                              "description": "The bundle id. `com.example.*` is every app that begins so."
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "app-store",
+                                "ad-hoc",
+                                "enterprise",
+                                "development"
+                              ]
+                            },
+                            "team": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "devices": {
+                              "type": "number"
+                            },
+                            "until": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "uuid",
+                            "app",
+                            "kind",
+                            "team",
+                            "devices",
+                            "until"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "account": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "keyId": {
+                      "description": "The key id that is in the name of a key of App Store Connect.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "opened",
+                    "keys",
+                    "profile",
+                    "account",
+                    "keyId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/mobile/android": {
+      "put": {
+        "operationId": "mobile.android",
+        "tags": [
+          "mobile"
+        ],
+        "summary": "Keep what signs an Android app. What is left out stays as it is",
+        "x-permission": "secrets.write",
+        "x-agent": "never",
+        "x-sensitive": true,
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "environment": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                      },
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      }
+                    ]
+                  },
+                  "path": {
+                    "default": "/",
+                    "type": "string",
+                    "maxLength": 500,
+                    "pattern": "^\\/$|^(\\/[A-Za-z0-9_-]+)+$"
+                  },
+                  "message": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "keystore": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "pattern": "^(?!\\.{1,2}$)[^/\\\\\\p{Cc}]+$"
+                      },
+                      "data": {
+                        "type": "string",
+                        "minLength": 4,
+                        "maxLength": 1000000,
+                        "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                        "x-secret": true,
+                        "description": "What is in it, in base64."
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "data"
+                    ]
+                  },
+                  "make": {
+                    "description": "Make a new keystore for an app that is in no store yet, with a password nobody has to know.",
+                    "type": "object",
+                    "properties": {
+                      "owner": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      }
+                    },
+                    "required": [
+                      "owner"
+                    ]
+                  },
+                  "password": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "x-secret": true
+                  },
+                  "alias": {
+                    "x-main": true,
+                    "description": "May be left out when there is only one key.",
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "keyPassword": {
+                    "description": "Left out, it is the password of the keystore.",
+                    "type": "string",
+                    "maxLength": 1000,
+                    "x-secret": true
+                  },
+                  "play": {
+                    "description": "The JSON of a Google service account that may upload to Google Play.",
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "pattern": "^(?!\\.{1,2}$)[^/\\\\\\p{Cc}]+$"
+                      },
+                      "data": {
+                        "type": "string",
+                        "minLength": 4,
+                        "maxLength": 1000000,
+                        "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                        "x-secret": true,
+                        "description": "What is in it, in base64."
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "data"
+                    ]
+                  }
+                },
+                "required": [
+                  "environment"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "commit": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "secrets": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "version": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "version"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "request": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Set when the change waits for approval."
+                    }
+                  },
+                  "required": [
+                    "commit",
+                    "secrets",
+                    "request"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/mobile/ios": {
+      "put": {
+        "operationId": "mobile.ios",
+        "tags": [
+          "mobile"
+        ],
+        "summary": "Keep what signs an iOS app. What is left out stays as it is",
+        "x-permission": "secrets.write",
+        "x-agent": "never",
+        "x-sensitive": true,
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "environment": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                      },
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      }
+                    ]
+                  },
+                  "path": {
+                    "default": "/",
+                    "type": "string",
+                    "maxLength": 500,
+                    "pattern": "^\\/$|^(\\/[A-Za-z0-9_-]+)+$"
+                  },
+                  "message": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "certificate": {
+                    "description": "A .p12 with the certificate and its private key.",
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "pattern": "^(?!\\.{1,2}$)[^/\\\\\\p{Cc}]+$"
+                      },
+                      "data": {
+                        "type": "string",
+                        "minLength": 4,
+                        "maxLength": 1000000,
+                        "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                        "x-secret": true,
+                        "description": "What is in it, in base64."
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "data"
+                    ]
+                  },
+                  "password": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "x-secret": true
+                  },
+                  "profiles": {
+                    "default": [],
+                    "description": "One for the app and one for each extension.",
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200,
+                          "pattern": "^(?!\\.{1,2}$)[^/\\\\\\p{Cc}]+$"
+                        },
+                        "data": {
+                          "type": "string",
+                          "minLength": 4,
+                          "maxLength": 1000000,
+                          "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                          "x-secret": true,
+                          "description": "What is in it, in base64."
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "data"
+                      ]
+                    }
+                  },
+                  "storeKey": {
+                    "description": "The .p8 of App Store Connect.",
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "pattern": "^(?!\\.{1,2}$)[^/\\\\\\p{Cc}]+$"
+                      },
+                      "data": {
+                        "type": "string",
+                        "minLength": 4,
+                        "maxLength": 1000000,
+                        "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+                        "x-secret": true,
+                        "description": "What is in it, in base64."
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "data"
+                    ]
+                  },
+                  "storeKeyId": {
+                    "type": "string",
+                    "maxLength": 50
+                  },
+                  "storeIssuer": {
+                    "type": "string",
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "environment"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "commit": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "secrets": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "version": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "version"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "request": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Set when the change waits for approval."
+                    }
+                  },
+                  "required": [
+                    "commit",
+                    "secrets",
+                    "request"
                   ],
                   "additionalProperties": false
                 }

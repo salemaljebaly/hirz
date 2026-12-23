@@ -39,6 +39,7 @@ const uses: Record<string, string[]> = {
   set: ["set", "OTHER=1"],
   delete: ["delete", "OTHER"],
   import: ["import", ".env"],
+  mobile: ["mobile", "new", "--owner", "Shop"],
   migrate: ["migrate", ".env", "--name", "Moved"],
   history: ["history"],
   sign: ["sign", "list"],

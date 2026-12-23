@@ -6,7 +6,13 @@ import type { Context } from "./command";
 import { exits, Stop } from "./output";
 import { cacheFolder, forget, writePrivate } from "./store";
 
-export type Loaded = { values: Record<string, string>; etag: string; from: "server" | "cache" };
+export type Loaded = {
+  values: Record<string, string>;
+  /** Which of them are files, and their names. Such a value is in base64. */
+  files: Record<string, string>;
+  etag: string;
+  from: "server" | "cache";
+};
 export const defaultHours = 24;
 
 /**
@@ -29,9 +35,15 @@ export async function load(
       { signal: AbortSignal.timeout(20_000) },
     );
     const values: Record<string, string> = {};
-    for (const item of items) if (item.value !== null) values[item.name] = item.value;
-    if (hours > 0 && secret) writePrivate(file, seal(key, 1, JSON.stringify({ at: Date.now(), etag, values }), about));
-    return { values, etag, from: "server" };
+    const files: Record<string, string> = {};
+    for (const { name, value, file } of items) {
+      if (value === null) continue;
+      values[name] = value;
+      if (file) files[name] = file.name;
+    }
+    if (hours > 0 && secret)
+      writePrivate(file, seal(key, 1, JSON.stringify({ at: Date.now(), etag, values, files }), about));
+    return { values, files, etag, from: "server" };
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
     const down = error.status === 0 || error.status >= 500;
@@ -45,6 +57,7 @@ export async function load(
       at: number;
       etag: string;
       values: Record<string, string>;
+      files?: Record<string, string>;
     };
     // Turning the clock back must not make old values young again.
     const age = Date.now() - Math.max(kept.at, 0);
@@ -56,6 +69,6 @@ export async function load(
         exits.unavailable,
       );
     }
-    return { values: kept.values, etag: kept.etag, from: "cache" };
+    return { values: kept.values, files: kept.files ?? {}, etag: kept.etag, from: "cache" };
   }
 }

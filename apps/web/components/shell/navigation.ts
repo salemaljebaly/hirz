@@ -19,6 +19,7 @@ import {
   ScanSearch,
   ScrollText,
   Settings,
+  Smartphone,
   SquareTerminal,
   Timer,
   Users,
@@ -50,6 +51,7 @@ export const organizationPages = [
 
 export const projectPages = [
   { key: "secrets", href: "", icon: KeyRound, needs: "secrets.list" },
+  { key: "mobile", href: "/mobile", icon: Smartphone, needs: "secrets.list" },
   { key: "syncs", href: "/syncs", icon: RefreshCw, needs: "syncs.read" },
   { key: "rotations", href: "/rotations", icon: RotateCw, needs: "rotations.read" },
   { key: "dynamic", href: "/dynamic", icon: Timer, needs: "dynamic.read" },

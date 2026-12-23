@@ -1,7 +1,7 @@
 /** The pages of the documentation in the order they are read. The words for the groups are in the messages. */
 export const pages = {
   start: ["", "concepts", "secrets", "command-line"],
-  use: ["libraries", "ci", "kubernetes", "terraform", "agent", "syncs", "scanning"],
+  use: ["libraries", "mobile", "ci", "kubernetes", "terraform", "agent", "syncs", "scanning"],
   agents: [
     "agents",
     "agents/containers",

@@ -12,6 +12,7 @@ import { gateway, relay } from "./commands/gateway";
 import { key } from "./commands/keys";
 import { lease } from "./commands/lease";
 import { migrate } from "./commands/migrate";
+import { mobileCommand } from "./commands/mobile";
 import { history, link, projects, rollback } from "./commands/places";
 import { run } from "./commands/run";
 import { scan } from "./commands/scan";
@@ -38,6 +39,7 @@ export const commands: Command[] = [
   cert,
   sign,
   scan,
+  mobileCommand,
   agent,
   withBundle,
   start,

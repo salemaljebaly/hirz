@@ -1,8 +1,10 @@
 "use client";
-import { type Answer, contract } from "@hirz/contracts";
+import { type Answer, contract, largestFile } from "@hirz/contracts";
 import {
+  Download,
   Eye,
   EyeOff,
+  FileUp,
   Import,
   KeyRound,
   MoreHorizontal,
@@ -13,23 +15,25 @@ import {
   UserRound,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, IconButton } from "@/components/ui/button";
 import { Copy } from "@/components/ui/copy";
 import { control, Input } from "@/components/ui/field";
+import { FileName } from "@/components/ui/file";
 import { Menu, MenuItem, MenuSeparator } from "@/components/ui/menu";
 import { Badge, Empty } from "@/components/ui/parts";
 import { SearchBox, Table } from "@/components/ui/table";
 import { complain, say } from "@/components/ui/toast";
 import { call, useApi, useChange, useErrorText } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { type GivenFile, readFile, saveHeld } from "@/lib/files";
 import { useDates } from "@/lib/format";
 import { useProject } from "@/lib/project";
 import { SecretDetails } from "./details";
 import { usePlace } from "./place";
 
 export type SecretRow = Answer<typeof contract.secrets.list>["items"][number];
-type Draft = { value?: string; deleted?: boolean };
+type Draft = { value?: string; deleted?: boolean; file?: GivenFile };
 
 /**
  * The secrets of one folder in one environment. Edits wait at the bottom of the
@@ -99,6 +103,20 @@ export function EnvironmentTable({
     const value = shown[row.id] ?? (await show(row));
     if (value !== null) setDrafts((now) => ({ ...now, [row.name]: { value } }));
   };
+  const replaced = useRef<{ input: HTMLInputElement | null; name: string }>({ input: null, name: "" });
+  const replace = async (chosen: File | undefined) => {
+    if (!chosen) return;
+    if (chosen.size > largestFile) return complain(t("add.tooLargeToKeep"));
+    const file = await readFile(chosen);
+    setDrafts((now) => ({ ...now, [replaced.current.name]: { value: file.data, file } }));
+  };
+  const download = async (row: SecretRow) => {
+    try {
+      saveHeld(row.file!.name, await reveal(row));
+    } catch (error) {
+      complain(text(error));
+    }
+  };
   const undo = (name: string) => setDrafts(({ [name]: _, ...rest }) => rest);
 
   const rows = useMemo(
@@ -109,7 +127,12 @@ export function EnvironmentTable({
     const versions = new Map(list.data?.items.map((row) => [row.name, row.version]));
     const writes = changes
       .filter(([, draft]) => !draft.deleted)
-      .map(([name, draft]) => ({ name, value: draft.value ?? "", version: versions.get(name) }));
+      .map(([name, { value = "", file }]) => ({
+        name,
+        value,
+        version: versions.get(name),
+        ...(file && { file: { name: file.name } }),
+      }));
     const names = changes.filter(([, draft]) => draft.deleted).map(([name]) => name);
     try {
       let waiting = false;
@@ -133,6 +156,7 @@ export function EnvironmentTable({
   const valueCell = (row: SecretRow) => {
     const draft = drafts[row.name];
     if (draft?.deleted) return <span className="text-bad">{t("willBeDeleted")}</span>;
+    if (draft?.file ?? row.file) return <FileName file={(draft?.file ?? row.file)!} />;
     if (draft) {
       return (
         <textarea
@@ -274,18 +298,41 @@ export function EnvironmentTable({
               const visible = shown[row.id] !== undefined;
               return (
                 <div className="flex justify-end">
-                  <IconButton
-                    label={visible ? t("hideValue", { name: row.name }) : t("showValue", { name: row.name })}
-                    icon={visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                    onClick={() => (visible ? hide(row) : show(row))}
-                  />
-                  <Copy value={() => reveal(row)} label={t("copyValue", { name: row.name })} />
+                  {row.file ? (
+                    <IconButton
+                      label={t("download", { name: row.file.name })}
+                      icon={<Download className="size-4" />}
+                      onClick={() => download(row)}
+                    />
+                  ) : (
+                    <>
+                      <IconButton
+                        label={visible ? t("hideValue", { name: row.name }) : t("showValue", { name: row.name })}
+                        icon={visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                        onClick={() => (visible ? hide(row) : show(row))}
+                      />
+                      <Copy value={() => reveal(row)} label={t("copyValue", { name: row.name })} />
+                    </>
+                  )}
                   <Menu trigger={<IconButton label={common("more")} icon={<MoreHorizontal className="size-4" />} />}>
-                    {mayWrite && !row.from && !row.personal && (
-                      <MenuItem icon={<PencilLine />} onSelect={() => edit(row)}>
-                        {t("editValue")}
-                      </MenuItem>
-                    )}
+                    {mayWrite &&
+                      !row.from &&
+                      !row.personal &&
+                      (row.file ? (
+                        <MenuItem
+                          icon={<FileUp />}
+                          onSelect={() => {
+                            replaced.current.name = row.name;
+                            replaced.current.input?.click();
+                          }}
+                        >
+                          {t("replaceFile")}
+                        </MenuItem>
+                      ) : (
+                        <MenuItem icon={<PencilLine />} onSelect={() => edit(row)}>
+                          {t("editValue")}
+                        </MenuItem>
+                      ))}
                     <MenuItem icon={<KeyRound />} onSelect={() => setDetails(row)}>
                       {t("details.open")}
                     </MenuItem>
@@ -307,6 +354,17 @@ export function EnvironmentTable({
             },
           },
         ]}
+      />
+      <input
+        ref={(input) => {
+          replaced.current.input = input;
+        }}
+        type="file"
+        hidden
+        onChange={(event) => {
+          void replace(event.target.files?.[0]);
+          event.target.value = "";
+        }}
       />
       {changes.length > 0 && (
         <section

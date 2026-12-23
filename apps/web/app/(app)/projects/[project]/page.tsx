@@ -1,6 +1,17 @@
 "use client";
 import { contract } from "@hirz/contracts";
-import { ChevronDown, CopyPlus, Download, FolderPlus, GitCompare, Import, Plus, Terminal, Upload } from "lucide-react";
+import {
+  ChevronDown,
+  CopyPlus,
+  Download,
+  FileKey2,
+  FolderPlus,
+  GitCompare,
+  Import,
+  Plus,
+  Terminal,
+  Upload,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Suspense, useState } from "react";
 import { AddSecrets } from "@/components/secrets/add";
@@ -20,7 +31,7 @@ import { Advanced } from "@/lib/advanced";
 import { useApi } from "@/lib/api";
 import { useProject } from "@/lib/project";
 
-type Panel = "add" | "file" | "connect" | "export" | "folder" | "imports" | "replicate" | null;
+type Panel = "add" | "file" | "keep" | "connect" | "export" | "folder" | "imports" | "replicate" | null;
 
 function Secrets() {
   const t = useTranslations("secrets");
@@ -81,6 +92,9 @@ function Secrets() {
                 <MenuItem icon={<Upload />} onSelect={() => setPanel("file")}>
                   {t("fromFile")}
                 </MenuItem>
+                <MenuItem icon={<FileKey2 />} onSelect={() => setPanel("keep")}>
+                  {t("keepFile")}
+                </MenuItem>
                 <MenuItem icon={<Download />} onSelect={() => setPanel("export")}>
                   {t("export.button")}
                 </MenuItem>
@@ -118,7 +132,9 @@ function Secrets() {
       ) : (
         <Matrix onAdd={() => setPanel("add")} />
       )}
-      {(panel === "add" || panel === "file") && <AddSecrets onClose={close} fromFile={panel === "file"} />}
+      {panel === "add" && <AddSecrets onClose={close} />}
+      {panel === "file" && <AddSecrets onClose={close} way="read" />}
+      {panel === "keep" && <AddSecrets onClose={close} way="keep" />}
       {panel === "connect" && <ConnectApp onClose={close} />}
       {panel === "export" && <ExportFile onClose={close} />}
       {panel === "folder" && <NewFolder onClose={close} />}

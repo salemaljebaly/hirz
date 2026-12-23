@@ -1,35 +1,45 @@
 "use client";
-import { contract } from "@hirz/contracts";
+import { contract, largestFile } from "@hirz/contracts";
 import { type Format, FormatError, formatOf, type Item, parse } from "@hirz/formats";
-import { FileUp, Plus, X } from "lucide-react";
+import { FileKey2, FileUp, Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ClipboardEvent, type DragEvent, type FormEvent, useRef, useState } from "react";
 import { Button, IconButton } from "@/components/ui/button";
 import { DialogActions, Drawer } from "@/components/ui/dialog";
 import { Checkbox, Input, Textarea } from "@/components/ui/field";
+import { FileDrop, FileName } from "@/components/ui/file";
 import { Badge, Notice } from "@/components/ui/parts";
 import { complain, say } from "@/components/ui/toast";
 import { call, useChange, useErrorText } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { type GivenFile, readFile } from "@/lib/files";
 import { useProject } from "@/lib/project";
 import { usePlace } from "./place";
 
-type Line = Item & { id: number };
+type Line = Item & { id: number; file?: GivenFile };
 let ids = 0;
-const line = (item: Partial<Item> = {}): Line => ({ name: "", value: "", ...item, id: ids++ });
+const line = (item: Partial<Line> = {}): Line => ({ name: "", value: "", ...item, id: ids++ });
 const fileLimit = 5_000_000;
+/** `upload-keystore.jks` is offered as `UPLOAD_KEYSTORE`. */
+const nameFor = (file: string) =>
+  file
+    .replace(/(?<=.)\.[^.]*$/, "")
+    .replace(/[^A-Za-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .toUpperCase();
 
 /**
  * One form for one secret or a whole file. Pasting several lines into a name
  * fills the form, and before anything is written it says what is new and what changes.
+ * A file is read for the secrets in it, or kept whole as one secret.
  */
 export function AddSecrets({
   onClose,
-  fromFile,
+  way = "type",
   start,
 }: {
   onClose: () => void;
-  fromFile?: boolean;
+  way?: "type" | "read" | "keep";
   start?: { name: string; environment: string };
 }) {
   const t = useTranslations("secrets.add");
@@ -38,7 +48,8 @@ export function AddSecrets({
   const project = useProject();
   const { environment, path } = usePlace();
   const file = useRef<HTMLInputElement>(null);
-  const [lines, setLines] = useState([line(start && { name: start.name })]);
+  const kept = useRef<HTMLInputElement>(null);
+  const [lines, setLines] = useState<Line[]>(way === "keep" ? [] : [line(start && { name: start.name })]);
   const first = start?.environment ?? environment?.slug;
   const [environments, setEnvironments] = useState(first ? [first] : project.environments.map((e) => e.slug));
   const [problem, setProblem] = useState<string>();
@@ -46,7 +57,7 @@ export function AddSecrets({
   const [busy, setBusy] = useState(false);
   const write = useChange(contract.secrets.write);
 
-  const change = (id: number, next: Partial<Item>) => {
+  const change = (id: number, next: Partial<Line>) => {
     setExisting(undefined);
     setLines((now) => now.map((l) => (l.id === id ? { ...l, ...next } : l)));
   };
@@ -80,9 +91,27 @@ export function AddSecrets({
     if (chosen.size > fileLimit) return setProblem(t("tooLarge"));
     take(await chosen.text(), formatOf(chosen.name) ?? "env");
   };
+  const keep = async (chosen: File[]) => {
+    if (chosen.some(({ size }) => size > largestFile)) return setProblem(t("tooLargeToKeep"));
+    const files = await Promise.all(chosen.map(readFile));
+    setExisting(undefined);
+    setProblem(undefined);
+    setLines((now) => {
+      // Somebody who gave a name first means the file for that name.
+      const [named, ...others] = now.filter((l) => l.name && !l.value);
+      const first = files.length === 1 && named && !others.length ? named : undefined;
+      return [
+        ...now.filter((l) => (l.name || l.value) && l !== first),
+        ...files.map((one) => line({ name: first?.name ?? nameFor(one.name), value: one.data, file: one })),
+      ];
+    });
+  };
   const drop = (event: DragEvent) => {
     event.preventDefault();
-    void read(event.dataTransfer.files[0]);
+    const files = [...event.dataTransfer.files];
+    if (!files.length) return;
+    const readable = files.length === 1 && (formatOf(files[0]!.name) || /\.txt$/i.test(files[0]!.name));
+    void (way !== "keep" && readable ? read(files[0]) : keep(files));
   };
 
   const filled = lines.filter((l) => l.name);
@@ -110,10 +139,11 @@ export function AddSecrets({
       }
       let waiting = false;
       for (const slug of environments) {
-        const secrets = filled.map(({ name, value, comment }) => ({
+        const secrets = filled.map(({ name, value, comment, file }) => ({
           name,
           value,
           ...(comment && { comment }),
+          ...(file && { file: { name: file.name } }),
         }));
         for (let i = 0; i < secrets.length; i += 1000)
           waiting =
@@ -137,11 +167,16 @@ export function AddSecrets({
       open
       wide
       onClose={onClose}
-      title={fromFile ? t("fileTitle") : t("title")}
-      description={fromFile ? t("fileText") : t("text")}
+      title={t(way === "keep" ? "keepTitle" : way === "read" ? "fileTitle" : "title")}
+      description={t(way === "keep" ? "keepText" : way === "read" ? "fileText" : "text")}
     >
       <form onSubmit={submit} className="grid gap-4" onDrop={drop} onDragOver={(event) => event.preventDefault()}>
         {problem && <Notice tone="bad">{problem}</Notice>}
+        {way === "keep" && (
+          <FileDrop multiple onFiles={keep}>
+            {t("drop")}
+          </FileDrop>
+        )}
         <div className="grid max-h-[42vh] gap-2 overflow-y-auto p-0.5">
           {lines.map((l, i) => (
             <div key={l.id} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] items-start gap-2">
@@ -154,55 +189,74 @@ export function AddSecrets({
                 dir="ltr"
                 spellCheck={false}
                 autoCapitalize="off"
-                autoFocus={i === lines.length - 1 && !fromFile}
+                autoFocus={i === lines.length - 1 && way === "type"}
                 pattern="[^\s\/=:]+"
                 title={t("nameRule")}
                 className="font-mono text-[13px]"
               />
-              <Textarea
-                value={l.value}
-                onChange={(event) => change(l.id, { value: event.target.value })}
-                placeholder={t("value")}
-                aria-label={t("value")}
-                rows={1}
-                dir="ltr"
-                spellCheck={false}
-                className="field-sizing-content max-h-40 min-h-9 font-mono text-[13px]"
-              />
+              {l.file ? (
+                <FileName file={l.file} className="h-9 px-1" />
+              ) : (
+                <Textarea
+                  value={l.value}
+                  onChange={(event) => change(l.id, { value: event.target.value })}
+                  placeholder={t("value")}
+                  aria-label={t("value")}
+                  rows={1}
+                  dir="ltr"
+                  spellCheck={false}
+                  className="field-sizing-content max-h-40 min-h-9 font-mono text-[13px]"
+                />
+              )}
               <IconButton
                 label={common("remove")}
                 icon={<X className="size-4" />}
-                disabled={lines.length === 1}
-                onClick={() => setLines(lines.filter((other) => other.id !== l.id))}
+                disabled={lines.length === 1 && !l.file}
+                onClick={() => {
+                  const rest = lines.filter((other) => other.id !== l.id);
+                  setLines(rest.length || way === "keep" ? rest : [line()]);
+                }}
               />
             </div>
           ))}
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            size="sm"
-            look="ghost"
-            icon={<Plus className="size-4" />}
-            onClick={() => setLines([...lines, line()])}
-          >
-            {t("another")}
-          </Button>
-          <Button
-            size="sm"
-            look={fromFile ? "secondary" : "ghost"}
-            icon={<FileUp className="size-4" />}
-            onClick={() => file.current?.click()}
-          >
-            {t("chooseFile")}
-          </Button>
-          <input
-            ref={file}
-            type="file"
-            hidden
-            accept=".env,.json,.yaml,.yml,.csv,.txt,text/*"
-            onChange={(event) => void read(event.target.files?.[0])}
-          />
-        </div>
+        {way !== "keep" && (
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              look="ghost"
+              icon={<Plus className="size-4" />}
+              onClick={() => setLines([...lines, line()])}
+            >
+              {t("another")}
+            </Button>
+            <Button
+              size="sm"
+              look={way === "read" ? "secondary" : "ghost"}
+              icon={<FileUp className="size-4" />}
+              onClick={() => file.current?.click()}
+            >
+              {t("chooseFile")}
+            </Button>
+            <Button size="sm" look="ghost" icon={<FileKey2 className="size-4" />} onClick={() => kept.current?.click()}>
+              {t("keepFile")}
+            </Button>
+            <input
+              ref={file}
+              type="file"
+              hidden
+              accept=".env,.json,.yaml,.yml,.csv,.txt,text/*"
+              onChange={(event) => void read(event.target.files?.[0])}
+            />
+            <input
+              ref={kept}
+              type="file"
+              hidden
+              multiple
+              onChange={(event) => void keep([...(event.target.files ?? [])])}
+            />
+          </div>
+        )}
         <fieldset className="grid gap-2">
           <legend className="mb-2 text-[13px] font-medium">{t("where")}</legend>
           <div className="flex flex-wrap gap-2">

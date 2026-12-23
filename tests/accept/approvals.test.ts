@@ -176,6 +176,9 @@ test("no route, import, CLI command or agent writes to a protected path without 
         ...p,
         body: { environment: "prod", path: "/", imports: [{ environment: "dev", path: "/" }] },
       }),
+    "mobile.android": () =>
+      boss.call(contract.mobile.android, { ...p, body: { ...at, make: { owner: "Harbor Coffee" } } }),
+    "mobile.ios": () => boss.call(contract.mobile.ios, { ...p, body: { ...at, storeIssuer: "by the back door" } }),
     "projects.updateEnvironment": () =>
       boss.call(projects.updateEnvironment, { ...p, environment: "prod", body: { slug: "elsewhere" } }),
     "projects.deleteEnvironment": () => boss.call(projects.deleteEnvironment, { ...p, environment: "prod" }),
@@ -191,6 +194,8 @@ test("no route, import, CLI command or agent writes to a protected path without 
     "projects.revoke",
     "folders.create",
     "secrets.search",
+    // It looks into a file that somebody sends, and keeps nothing.
+    "mobile.check",
     "secrets.createTag",
     "secrets.deleteTag",
     "rules.create",

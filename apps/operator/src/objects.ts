@@ -14,10 +14,10 @@ const makerOf = ({ metadata: { labels } }: Item) =>
 /** Whether this Secret belongs to that object. */
 export const isMadeFor = (secret: Item | undefined, kind: string, name: string) =>
   !!secret && makerOf(secret) === `${kind}/${name}`;
-const encoded = (text: string) => Buffer.from(text).toString("base64");
+const encoded = (value: string | Buffer) => Buffer.from(value as string).toString("base64");
 /** What the Secret will hold: every value under its own name, or what the templates say. */
-export function dataOf({ secret }: Pick<Made, "secret">, values: Record<string, string>) {
-  const wanted: [string, string][] = [];
+export function dataOf({ secret }: Pick<Made, "secret">, values: Record<string, string>, files = new Set<string>()) {
+  const wanted: [string, string | Buffer][] = [];
   if (secret.template)
     for (const [key, source] of Object.entries(secret.template))
       try {
@@ -25,7 +25,9 @@ export function dataOf({ secret }: Pick<Made, "secret">, values: Record<string, 
       } catch (error) {
         throw new Mistake(`The template of ${key}: ${(error as Error).message}`);
       }
-  else wanted.push(...Object.entries(values));
+  else
+    for (const [name, value] of Object.entries(values))
+      wanted.push([name, files.has(name) ? Buffer.from(value, "base64") : value]);
   const wrong = wanted.find(([key]) => !/^[-._a-zA-Z0-9]{1,253}$/.test(key));
   if (wrong) throw new Mistake(`Kubernetes does not take ${wrong[0]} as a key. Give it another one with a template.`);
   const data = Object.fromEntries(
@@ -111,8 +113,8 @@ export async function pull(
   spec: PullSpec,
   log: (text: string) => void,
 ): Promise<Outcome> {
-  const { values } = await readValues(access.call, spec, true);
-  const data = dataOf(spec, values);
+  const { values, files } = await readValues(access.call, spec, true);
+  const data = dataOf(spec, values, files);
   const old = await current(cluster, "HirzSecret", object, spec);
   const made = await keep(cluster, "HirzSecret", object, spec, old, data, {}, log);
   return { message: `${Object.keys(data).length} keys`, more: {}, version: made.metadata.resourceVersion };

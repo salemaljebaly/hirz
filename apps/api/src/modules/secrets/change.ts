@@ -165,6 +165,7 @@ async function freeze(ctx: Context, environment: Environment, wishes: Wish[]): P
       ...wish,
       expected: current,
       value: wish.value ?? old!.value,
+      file: wish.value === undefined ? old!.file : wish.file,
       comment: wish.comment ?? old?.comment,
       metadata: wish.metadata ?? old?.metadata,
       tags: wish.tags ?? row?.secret.tags,

@@ -18,6 +18,7 @@ import { endLease, sweepLeases } from "./modules/dynamic/engine";
 import { deliverWebhooks } from "./modules/events/deliver";
 import { watchGateways } from "./modules/gateways";
 import { dueKeys } from "./modules/keys/engine";
+import { tellMobileEndings } from "./modules/mobile/endings";
 import { sendMail } from "./modules/notices";
 import { remind } from "./modules/reminders";
 import { dueRotations, runRotation } from "./modules/rotations/engine";
@@ -27,6 +28,7 @@ import { dueSyncs, runSync } from "./modules/syncs/engine";
 type Handler<N extends JobName> = (services: Services, data: JobData[N]) => Promise<void>;
 const handlers: { [N in JobName]?: Handler<N> } = {
   "secrets.remind": remind,
+  "mobile.endings": tellMobileEndings,
   "cleanup.run": cleanUp,
   "mail.send": sendMail,
   "requests.ask-outside": askOutsideFor,

@@ -72,5 +72,7 @@ export async function readValues(
   );
   const values: Record<string, string> = {};
   for (const item of items) if (item.value !== null) values[item.name] = item.value;
-  return { values, items };
+  // The value of a file is in base64. Whoever gets it as a file gets what is in it.
+  const files = new Set(items.filter(({ file }) => file).map(({ name }) => name));
+  return { values, items, files };
 }

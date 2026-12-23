@@ -21,6 +21,7 @@ import { keys } from "./keys";
 import { kmip } from "./kmip";
 import { machines, machineTemplates } from "./machines";
 import { migrations } from "./migrations";
+import { mobile } from "./mobile";
 import { agents, devices, jobs, organizations, tokens } from "./organizations";
 import { folders, projects, rules, secrets, shares } from "./projects";
 import { rotations } from "./rotations";
@@ -48,6 +49,7 @@ export * from "./insights";
 export * from "./keys";
 export * from "./machines";
 export * from "./migrations";
+export * from "./mobile";
 export * from "./openapi";
 export * from "./organizations";
 export * from "./plans";
@@ -111,6 +113,7 @@ export const contract = {
   accountSessions,
   accountSearches,
   migrations,
+  mobile,
   webhooks,
   events,
   notices,

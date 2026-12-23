@@ -84,6 +84,7 @@
       },
       "dependencies": {
         "@hirz/broker": "workspace:*",
+        "@hirz/certificates": "workspace:*",
         "@hirz/config": "workspace:*",
         "@hirz/contracts": "workspace:*",
         "@hirz/crypto": "workspace:*",

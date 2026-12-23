@@ -1,8 +1,10 @@
 import { readFileSync } from "node:fs";
-import { contract, cover, type SecretWrite } from "@hirz/contracts";
+import { basename } from "node:path";
+import { contract, cover, largestFile, type SecretWrite } from "@hirz/contracts";
 import { type Format, formatOf, formats, parse, print } from "@hirz/formats";
 import type { z } from "zod";
 import { type Context, command, readInput } from "../command";
+import { replaceFile } from "../files";
 import { exits, put, Stop, usage } from "../output";
 
 type Write = z.input<typeof SecretWrite>;
@@ -27,8 +29,10 @@ export const list = command({
       out.table(
         items.map((s) => [
           `${s.path === "/" ? "" : `${s.path}/`}${s.name}`,
-          reveal ? (s.value ?? "") : `v${s.version}`,
-          [s.personal && "yours", s.from && `from ${s.from}`, ...s.tags].filter(Boolean).join(", "),
+          reveal && !s.file ? (s.value ?? "") : `v${s.version}`,
+          [s.file && `file ${s.file.name}`, s.personal && "yours", s.from && `from ${s.from}`, ...s.tags]
+            .filter(Boolean)
+            .join(", "),
         ]),
         ["NAME", reveal ? "VALUE" : "VERSION", ""],
       ),
@@ -37,12 +41,20 @@ export const list = command({
 });
 export const get = command({
   name: "get",
-  about: "Read one secret. In a pipe or with --reveal the value is printed",
+  about: "Read one secret. With --reveal the value is printed",
   takes: "<name>",
-  examples: ["hirz get DATABASE_URL --reveal", "hirz get API_KEY --reveal | pbcopy"],
-  options: { version: { type: "string", about: "An older version" } },
-  async run({ out, call, project, place }, [name], { reveal = false, version }) {
+  examples: [
+    "hirz get DATABASE_URL --reveal",
+    "hirz get API_KEY --reveal | pbcopy",
+    "hirz get ANDROID_KEYSTORE --out upload.jks",
+  ],
+  options: {
+    version: { type: "string", about: "An older version" },
+    out: { type: "string", about: "Write it into this file, which only you can read" },
+  },
+  async run({ out, call, project, place, options }, [name], { version, out: to }) {
     if (!name) throw usage("Name a secret.");
+    const reveal = !!options.reveal || to !== undefined;
     const secret = await call(contract.secrets.get, {
       project,
       name,
@@ -50,6 +62,17 @@ export const get = command({
     });
     if (reveal && secret.value === null)
       throw new Stop(`You may see that ${name} exists, but not its value.`, "not_allowed", exits.notAllowed);
+    const { file } = secret;
+    const content = file && reveal ? Buffer.from(secret.value!, "base64") : (secret.value ?? "");
+    if (to !== undefined) {
+      replaceFile(to, content, { mode: 0o600 });
+      return out.print({ file: to, version: secret.version }, `Written to ${to}.`);
+    }
+    if (file && reveal && !out.json) {
+      // What is in a file would only confuse a terminal. In a pipe it arrives as it is.
+      if (process.stdout.isTTY) throw usage(`${name} is the file ${file.name}. Use --out <file>.`);
+      return void put("stdout", content);
+    }
     out.print(reveal ? secret : cover(contract.secrets.get.response, secret), () =>
       reveal ? secret.value! : `${name} is set, version ${secret.version}. Add --reveal to print it.`,
     );
@@ -63,11 +86,21 @@ export const set = command({
     message: { type: "string", short: "m", about: "Why" },
     personal: { type: "boolean", about: "Only for yourself" },
     comment: { type: "string", about: "A note, stored encrypted" },
+    file: { type: "string", about: "Keep this file as it is. `hirz run` gives a program its path" },
   },
-  examples: ["hirz set API_KEY < key.txt", "hirz set DEBUG=1 LOG_LEVEL=debug -m 'More logs'"],
-  async run({ out, call, project, place, interactive }, names, { message = "", personal = false, comment }) {
+  examples: [
+    "hirz set API_KEY < key.txt",
+    "hirz set DEBUG=1 LOG_LEVEL=debug -m 'More logs'",
+    "hirz set GOOGLE_SERVICES --file google-services.json",
+  ],
+  async run({ out, call, project, place, interactive }, names, { message = "", personal = false, comment, file }) {
     if (!names.length) throw usage("Name a secret.");
     const secrets: Write[] = [];
+    if (file !== undefined) {
+      if (names.length > 1 || names[0]!.includes("=")) throw usage("Name the one secret that this file is.");
+      const { name, data } = givenFile(file);
+      secrets.push({ name: names.pop()!, value: data, file: { name } });
+    }
     for (const it of names) {
       const at = it.indexOf("=");
       if (at > 0) {
@@ -84,7 +117,19 @@ export const set = command({
     out.print(answer, say(answer.request, `Saved ${secrets.map((s) => s.name).join(", ")} in ${place.environment}.`));
   },
 });
-async function askHidden(question: string): Promise<string> {
+/** A file from this computer, the way the API takes it. */
+export function givenFile(path: string) {
+  let bytes: Buffer;
+  try {
+    bytes = readFileSync(path);
+  } catch {
+    throw usage(`${path} cannot be read.`);
+  }
+  if (!bytes.length) throw usage(`${path} is empty.`);
+  if (bytes.length > largestFile) throw usage(`${path} is larger than ${largestFile / 1000} kilobytes.`);
+  return { name: basename(path), data: bytes.toString("base64") };
+}
+export async function askHidden(question: string): Promise<string> {
   put("stderr", question);
   process.stdin.setRawMode(true);
   let text = "";

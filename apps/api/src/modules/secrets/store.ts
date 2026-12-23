@@ -6,6 +6,7 @@ import {
   folders,
   type Place,
   type Reminder,
+  type SecretFile,
   secrets,
   secretVersions,
   type Transaction,
@@ -19,7 +20,13 @@ import { wakeSyncs } from "../syncs/engine";
 import { type Environment, type Folder, makeFolder } from "./places";
 import { checkRules } from "./rules";
 
-export type Content = { value: string; comment?: string; metadata?: Record<string, string> };
+/** Of a file the value is its bytes in base64. */
+export type Content = {
+  value: string;
+  file?: { name: string } | undefined;
+  comment?: string;
+  metadata?: Record<string, string>;
+};
 export type SecretRow = typeof secrets.$inferSelect;
 
 /** One wish in a commit. All of them happen, or none. */
@@ -32,6 +39,8 @@ export type Wish =
       newName?: string | undefined;
       expected?: number | undefined;
       value?: string | undefined;
+      /** Goes with a value: one without it is text. */
+      file?: { name: string } | undefined;
       comment?: string | undefined;
       metadata?: Record<string, string> | undefined;
       tags?: string[] | undefined;
@@ -45,6 +54,10 @@ export type Applied = {
   commitId: string | null;
   written: { name: string; version: number; secretId: string }[];
 };
+
+/** What a list tells about a file without opening it. */
+export const fileOf = ({ value, file }: Content): SecretFile | null =>
+  file ? { name: file.name, size: Buffer.byteLength(value, "base64") } : null;
 
 const placeOf = (row: { environmentId: string; id: string }, version: number) => ({
   environment: row.environmentId,
@@ -201,6 +214,8 @@ export async function applyWishes(
       throw new Refusal("not_found", `${wish.name} does not exist yet, so it needs a value.`);
     const old = row ? openContent(keys, row, row.version, latest.get(row.id)!) : undefined;
     const content: Content = { value: wish.value ?? old!.value };
+    const file = wish.value === undefined ? old?.file : wish.file;
+    if (file) content.file = { name: file.name };
     const comment = wish.comment ?? old?.comment;
     const metadata = wish.metadata ?? old?.metadata;
     if (comment) content.comment = comment;
@@ -212,6 +227,7 @@ export async function applyWishes(
       old &&
       name === row.name &&
       content.value === old.value &&
+      content.file?.name === old.file?.name &&
       (content.comment ?? "") === (old.comment ?? "") &&
       JSON.stringify(content.metadata ?? {}) === JSON.stringify(old.metadata ?? {}) &&
       JSON.stringify(tags) === JSON.stringify(row.tags);
@@ -239,7 +255,7 @@ export async function applyWishes(
     if (row)
       updates.push({
         id,
-        set: { name, version, tags, updatedAt: new Date(), ...again, ...reminder },
+        set: { name, version, tags, file: fileOf(content), updatedAt: new Date(), ...again, ...reminder },
       });
     else
       inserts.push({
@@ -252,6 +268,7 @@ export async function applyWishes(
         ownerId: wish.ownerId,
         version,
         tags,
+        file: fileOf(content),
         ...reminder,
       });
     versions.push({
@@ -290,6 +307,7 @@ export async function applyWishes(
       reminder: null,
       remindOn: null,
       managedBy: null,
+      file: null,
       lastReadAt: null,
       deletedAt: null,
       createdAt: new Date(),
@@ -320,6 +338,7 @@ export async function applyWishes(
       name: wish.place.name,
       folderId: folder.id,
       tags: wish.place.tags,
+      file: fileOf(content),
       version,
       deletedAt: null,
       updatedAt: new Date(),

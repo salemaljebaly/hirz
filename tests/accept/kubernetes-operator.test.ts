@@ -115,6 +115,15 @@ test("a template shapes the keys, a mistake is told without a value, and a stran
     annotations: { note: "b" },
   });
 
+  // A file arrives as what is in it, and not in the base64 that a secret holds it in.
+  const bytes = Buffer.from([0, 255, 10, 200]);
+  const secrets = [{ name: "KEYSTORE", value: bytes.toString("base64"), file: { name: "upload.jks" } }];
+  const { project, environment } = it.place;
+  await it.boss.call(contract.secrets.write, { project, body: { environment, path: "/files", secrets } });
+  await own("files", { path: "/files", secret: { name: "files" } });
+  await settled("hirzsecret", "files", "True");
+  expect((await it.json("secret", "files")).data).toEqual({ KEYSTORE: bytes.toString("base64") });
+
   await own("shaped", { secret: { name: "shaped", template: { x: "{{ GONE }}" } } });
   expect((await settled("hirzsecret", "shaped", "False")).message).toContain("there is no secret GONE");
   expect(Object.keys(await data("shaped"))).toEqual([".pass", "app.conf"]);

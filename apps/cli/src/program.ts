@@ -30,7 +30,8 @@ export class Programs {
         this.#child?.kill(signal);
       });
   }
-  start(given: Record<string, string>): Child {
+  /** `other` wins over the values, and there is nothing in it to hide: the paths of files. */
+  start(given: Record<string, string>, other: Record<string, string> = {}): Child {
     const { out, env } = this.context;
     const left: string[] = [];
     const values = Object.fromEntries(
@@ -42,8 +43,9 @@ export class Programs {
     );
     if (left.length)
       out.note(`Left out ${left.join(", ")}: these change how programs are loaded. --allow-loader-names passes them.`);
+    const more = Object.fromEntries(Object.entries(other).filter(([name]) => !left.includes(name)));
     const { HIRZ_TOKEN: _, HIRZ_ID_TOKEN: __, HIRZ_CLIENT_SECRET: ___, ...own } = env;
-    const all = this.options["keep-own"] ? { ...values, ...own } : { ...own, ...values };
+    const all = this.options["keep-own"] ? { ...values, ...more, ...own } : { ...own, ...values, ...more };
     this.#child = this.#spawn(values, all);
     return this.#child;
   }

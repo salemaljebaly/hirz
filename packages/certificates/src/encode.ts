@@ -19,6 +19,74 @@ export const written = (tag: number, ...parts: Uint8Array[]) => {
   const size = length < 128 ? [length] : length < 256 ? [0x81, length] : [0x82, length >> 8, length & 255];
   return new Uint8Array(Buffer.concat([Buffer.from([tag, ...size]), inner]));
 };
+export type Part = {
+  tag: number;
+  content: Buffer;
+  /** What is in it, when it has parts. */
+  readonly parts: Part[];
+  /** What it says when it is an object identifier. */
+  readonly id: string;
+  /** What it holds when it is an octet string, also one that comes in pieces. */
+  readonly octets: Buffer;
+};
+/** The other way round: what stands one after the other. In BER a part may end with two zeros instead of a length. */
+export const partsOf = (bytes: Buffer): Part[] => readParts(bytes, 0, false).found;
+function readParts(bytes: Buffer, from: number, open: boolean, depth = 0) {
+  const found: Part[] = [];
+  const damaged = () => new RangeError("This is not ASN.1.");
+  if (depth > 50) throw damaged();
+  let at = from;
+  while (at < bytes.length) {
+    const tag = bytes[at]!;
+    let length = bytes[at + 1];
+    if (length === undefined) throw damaged();
+    at += 2;
+    if (open && !tag && !length) return { found, end: at };
+    let content: Buffer;
+    if (length === 0x80) {
+      const { end } = readParts(bytes, at, true, depth + 1);
+      content = bytes.subarray(at, end - 2);
+      at = end;
+    } else {
+      if (length > 127) {
+        const size = length & 127;
+        if (size > 4 || at + size > bytes.length) throw damaged();
+        length = bytes.readUIntBE(at, size);
+        at += size;
+      }
+      if (at + length > bytes.length) throw damaged();
+      content = bytes.subarray(at, (at += length));
+    }
+    found.push({
+      tag,
+      content,
+      get parts() {
+        return partsOf(content);
+      },
+      get id() {
+        return idIn(content);
+      },
+      get octets() {
+        return tag & 0x20 ? Buffer.concat(partsOf(content).map(({ octets }) => octets)) : content;
+      },
+    });
+  }
+  if (open) throw damaged();
+  return { found, end: at };
+}
+function idIn(bytes: Buffer) {
+  const numbers: number[] = [];
+  let next = 0;
+  for (const byte of bytes) {
+    next = next * 128 + (byte & 127);
+    if (byte & 128) continue;
+    numbers.push(next);
+    next = 0;
+  }
+  const [first = 0, ...rest] = numbers;
+  const top = Math.min(2, Math.floor(first / 40));
+  return [top, first - top * 40, ...rest].join(".");
+}
 export const pemOf = (tag: string, bytes: Uint8Array) =>
   `-----BEGIN ${tag}-----\n${Buffer.from(bytes)
     .toString("base64")

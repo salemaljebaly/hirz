@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 import { Button, buttonStyle } from "./button";
 import { Field, Input } from "./field";
 
-const fillable = "input:not([type=hidden], [readonly], :disabled), textarea, [role=combobox]";
+const fillable = "input:not([type=hidden], [type=file], [readonly], :disabled), textarea, [role=combobox]";
 
 /**
  * The one window of the dashboard, at the side of the screen: a form, the details of one thing, a question, or what is

@@ -105,6 +105,8 @@ export const folders = pgTable(
   ],
 );
 
+/** What is told about a secret that is a file. What is in it is sealed like every value. */
+export type SecretFile = { name: string; size: number };
 export type Reminder = { everyDays: number; note?: string };
 
 export const secrets = pgTable(
@@ -124,6 +126,8 @@ export const secrets = pgTable(
     remindOn: date({ mode: "string" }),
     /** Set while something else owns the value, for example a rotation. */
     managedBy: text(),
+    /** Set on a secret that is a file. */
+    file: jsonb().$type<SecretFile>(),
     lastReadAt: time(),
     deletedAt: time(),
     createdAt: createdAt(),
@@ -142,6 +146,8 @@ export const secrets = pgTable(
     inEnvironment(t),
     index().on(t.environmentId, t.name),
     index("secrets_reminders").on(t.remindOn).where(sql`remind_on is not null and deleted_at is null`),
+    index("secrets_files").on(t.projectId).where(sql`file is not null and deleted_at is null`),
+    check("secrets_file", sql`${t.file} is null or (${t.file} ? 'name' and (${t.file}->>'size')::int >= 0)`),
     check("secrets_name", sql`length(${t.name}) <= 512 and ${t.name} ~ '^[^[:space:]/=:]+$'`),
   ],
 );
