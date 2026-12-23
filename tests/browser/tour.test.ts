@@ -1,18 +1,25 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { mkdirSync } from "node:fs";
+import { testDatabaseUrl } from "@hirz/config";
 import { contract } from "@hirz/contracts";
+import { gatewayInstances } from "@hirz/db";
 import { sql } from "drizzle-orm";
+import { checkDecoys } from "../../apps/api/src/modules/decoys/engine";
+import { runRotation } from "../../apps/api/src/modules/rotations/engine";
 import { runSync } from "../../apps/api/src/modules/syncs/engine";
 import { accessibilityProblems, sidewaysScroll, type TestBrowser, testBrowser } from "../support/browser";
+import { ask, customer } from "../support/customer";
 import { join, owner } from "../support/server";
 import { standIns } from "../support/services";
+import { awsWithLog } from "../support/services/decoys";
 import type { StandIn } from "../support/services/stand-in";
 
 let hirz: TestBrowser;
+let shop: Awaited<ReturnType<typeof customer>> & { accounts?: string[] };
 let me: Awaited<ReturnType<typeof owner>>;
 const pictures = process.env.PICTURES;
 beforeAll(async () => {
-  hirz = await testBrowser();
+  hirz = await testBrowser({ HIRZ_ALLOW_PRIVATE_TARGETS: "true" });
   me = await owner(hirz, "Lina");
   await me.call(contract.projects.create, {
     body: { name: "Web shop", description: "The shop and its checkout" },
@@ -90,13 +97,18 @@ beforeAll(async () => {
   });
   await teams(omar, project);
   await services(project);
+  await credentials(project);
   await omar
     .call(contract.organizations.createRole, {
       body: { scope: "project", slug: "x", name: "x", rules: [] },
     })
     .catch(() => {});
 }, 240_000);
-afterAll(() => hirz.stop());
+afterAll(async () => {
+  await hirz.stop();
+  await shop?.drop();
+  for (const name of shop?.accounts ?? []) await ask(testDatabaseUrl(), `drop role if exists ${name}`);
+});
 
 /** Connections, syncs, webhooks and events in the states that somebody meets them in. */
 async function services(project: string) {
@@ -125,6 +137,66 @@ async function services(project: string) {
     project,
     body: { kind: "slack", name: "Channel of the team", settings: { url: "https://hooks.slack.com/services/a/b" } },
   });
+}
+
+/** Gateways, rotations, dynamic secrets with a lease in use, and a decoy that somebody tried. */
+async function credentials(project: string) {
+  shop = await customer();
+  const aws = awsWithLog();
+  hirz.road.use(aws);
+  const office = await me.call(contract.gateways.create, { body: { name: "Office in Tripoli" } });
+  await me.call(contract.gateways.create, { body: { name: "New warehouse" } });
+  for (const name of ["rack-1", "rack-2"])
+    await me.call(contract.gateways.hello, {
+      body: { token: office.token, name, version: "0.1.0", publicKey: btoa(name.padEnd(32)), connected: true },
+    });
+  await hirz.database.system.update(gatewayInstances).set({ relay: "http://here" });
+  const [database, cloud] = [
+    await me.call(contract.connections.create, {
+      body: { kind: "postgresql", name: "Shop database", settings: shop.settings },
+    }),
+    await me.call(contract.connections.create, {
+      body: { kind: aws.connection[0], name: "AWS", settings: aws.connection[1] },
+    }),
+  ];
+  const place = { environment: "prod", path: "/database" };
+  await me.call(contract.folders.create, { project, body: { environment: "prod", path: "/database" } });
+  const accounts = [1, 2].map((number) => `${shop.database}_${number}`);
+  for (const name of accounts) await ask(shop.url, `create role ${name} login password 'x'`);
+  shop.accounts = accounts;
+  const rotation = (name: string, names: string[], prefix: string) =>
+    me.call(contract.rotations.create, {
+      project,
+      body: {
+        ...{ name, kind: "postgres-credentials", connection: database.id, ...place, days: 30 },
+        ...{ settings: { accounts: names }, names: { username: `${prefix}_USER`, password: `${prefix}_PASSWORD` } },
+      },
+    });
+  const good = await rotation("Shop API", accounts, "SHOP");
+  await runRotation(hirz.services, { id: good.id });
+  const bad = await rotation("Reports", ["nobody_there"], "REPORTS");
+  await runRotation(hirz.services, { id: bad.id });
+  const dynamic = await me.call(contract.dynamic.create, {
+    project,
+    body: { name: "orders", kind: "postgresql", connection: database.id, environment: "prod", settings: {} },
+  });
+  await me.call(contract.dynamic.create, {
+    project,
+    body: { name: "servers", kind: "ssh", environment: "prod", settings: { users: ["deploy"] } },
+  });
+  await me.call(contract.dynamic.lease, { project, dynamic: dynamic.id, body: { seconds: 1800 } });
+  await me.call(contract.folders.create, { project, body: { environment: "dev", path: "/old" } });
+  const decoy = await me.call(contract.decoys.create, {
+    project,
+    body: { name: "Old backup key", kind: "aws-iam", connection: cloud.id, environment: "dev", path: "/old" },
+  });
+  const { items } = await me.call(contract.secrets.list, {
+    project,
+    query: { environment: "dev", path: "/old", reveal: "true" },
+  });
+  const key = items.find(({ name }) => name === "AWS_ACCESS_KEY_ID")!.value!;
+  aws.use(key, "eu-west-1", "203.0.113.7", Date.now() + 1000)();
+  await checkDecoys(hirz.services, { id: decoy.id });
 }
 
 /** Groups, machines, approvals, sign-in and what somebody read over a month. */
@@ -224,9 +296,13 @@ const pages: Record<string, string> = {
   access: "/projects/web-shop/access",
   policies: "/projects/web-shop/access?view=policies",
   syncs: "/projects/web-shop/syncs",
+  rotations: "/projects/web-shop/rotations",
+  dynamic: "/projects/web-shop/dynamic",
+  decoys: "/projects/web-shop/decoys",
   events: "/projects/web-shop/events",
   webhooks: "/projects/web-shop/events?view=webhooks",
   connections: "/connections",
+  gateways: "/gateways",
   migrate: "/migrate",
   insights: "/projects/web-shop/insights",
   "project-settings": "/projects/web-shop/settings",

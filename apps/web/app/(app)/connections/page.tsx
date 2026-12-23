@@ -92,7 +92,7 @@ export default function ConnectionsPage() {
                       {common("edit")}
                     </Button>
                     <IconButton
-                      label={t("remove", { name: one.name })}
+                      label={common("removeOne", { name: one.name })}
                       icon={<Trash2 className="size-4" />}
                       onClick={() => setRemoving(one)}
                     />
@@ -110,7 +110,7 @@ export default function ConnectionsPage() {
         <Confirm
           open
           onClose={() => setRemoving(undefined)}
-          title={t("remove", { name: removing.name })}
+          title={common("removeOne", { name: removing.name })}
           description={removing.uses ? t("inUse", { count: removing.uses }) : t("removeText")}
           action={common("remove")}
           busy={remove.isPending}

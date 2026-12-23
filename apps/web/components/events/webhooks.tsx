@@ -28,7 +28,7 @@ export function Webhooks() {
   const project = useProject();
   const [open, setOpen] = useState<Open>();
   const [key, setKey] = useState<string>();
-  const { data } = useApi(contract.webhooks.list, { project: project.slug }, { refetchInterval: 10_000 });
+  const { data } = useApi(contract.webhooks.list, { project: project.slug }, { refetchInterval: 4000 });
   const close = () => setOpen(undefined);
   const add = (
     <Button className="justify-self-start" icon={<Plus className="size-4" />} onClick={() => setOpen({ what: "new" })}>

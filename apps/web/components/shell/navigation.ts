@@ -10,13 +10,17 @@ import {
   Inbox,
   KeyRound,
   Link2,
+  Network,
   Plug,
   Radio,
   RefreshCw,
+  RotateCw,
   ScrollText,
   Settings,
+  Timer,
   Users,
   UsersRound,
+  Worm,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSession } from "@/lib/session";
@@ -29,6 +33,7 @@ export const organizationPages = [
   { key: "shares", href: "/shares", icon: Link2, needs: "shares.create" },
   { key: "machines", href: "/machines", icon: Cpu, needs: "machines.read" },
   { key: "connections", href: "/connections", icon: Plug, needs: "connections.read" },
+  { key: "gateways", href: "/gateways", icon: Network, needs: "gateways.read" },
   { key: "agents", href: "/agents", icon: Bot, needs: "agents.use" },
   { key: "audit", href: "/audit", icon: ScrollText, needs: "audit.read" },
   { key: "settings", href: "/settings", icon: Settings, needs: "organization.read" },
@@ -42,6 +47,9 @@ export const organizationPages = [
 export const projectPages = [
   { key: "secrets", href: "", icon: KeyRound, needs: "secrets.list" },
   { key: "syncs", href: "/syncs", icon: RefreshCw, needs: "syncs.read" },
+  { key: "rotations", href: "/rotations", icon: RotateCw, needs: "rotations.read" },
+  { key: "dynamic", href: "/dynamic", icon: Timer, needs: "dynamic.read" },
+  { key: "decoys", href: "/decoys", icon: Worm, needs: "decoys.manage" },
   { key: "history", href: "/history", icon: Clock, needs: "secrets.list" },
   { key: "events", href: "/events", icon: Radio, needs: "project.read" },
   { key: "insights", href: "/insights", icon: ChartNoAxesColumn, needs: "project.read" },

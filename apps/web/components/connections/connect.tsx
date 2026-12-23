@@ -11,11 +11,13 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { KindForm } from "@/components/kind-form";
 import { Dialog } from "@/components/ui/dialog";
-import { Checkbox } from "@/components/ui/field";
+import { Checkbox, Field } from "@/components/ui/field";
 import { Gallery } from "@/components/ui/gallery";
+import { Select } from "@/components/ui/select";
 import { say } from "@/components/ui/toast";
 import { Advanced } from "@/lib/advanced";
 import { useApi, useChange } from "@/lib/api";
+import { useSession } from "@/lib/session";
 
 export type Connection = Answer<typeof contract.connections.list>["items"][number];
 const byTitle = [...connectionKinds].sort((a, b) => connectionTitles[a].localeCompare(connectionTitles[b]));
@@ -38,6 +40,7 @@ export function ConnectService({
     current?.kind ?? (kinds.length === 1 ? kinds[0] : undefined),
   );
   const [projects, setProjects] = useState<string[] | null>(current?.projects ?? null);
+  const [gateway, setGateway] = useState(current?.gateway?.id ?? null);
   const done = (connection: Connection) => {
     say(t("works", { name: connection.account ?? connection.name }));
     onDone?.(connection);
@@ -78,15 +81,37 @@ export function ConnectService({
         action={current ? t("tryAndSave") : t("tryAndConnect")}
         onSubmit={({ name, settings }) =>
           current
-            ? update.mutate({ connection: current.id, body: { name, settings, projects } })
-            : create.mutate({ body: { kind, name, settings, projects } })
+            ? update.mutate({ connection: current.id, body: { name, settings, projects, gateway } })
+            : create.mutate({ body: { kind, name, settings, projects, gateway } })
         }
       >
+        <WayChoice value={gateway} onChange={setGateway} />
         <Advanced used={!!projects}>
           <ProjectChoice value={projects} onChange={setProjects} />
         </Advanced>
       </KindForm>
     </Dialog>
+  );
+}
+
+/** Straight to the service, or through a gateway inside its network. Whoever has no gateway is not asked. */
+function WayChoice({ value, onChange }: { value: string | null; onChange: (value: string | null) => void }) {
+  const t = useTranslations("connections");
+  const { can } = useSession();
+  const { data } = useApi(contract.gateways.list, {}, { enabled: can("gateways.read") });
+  if (!data?.items.length) return null;
+  return (
+    <Field label={t("way")} hint={t("wayHint")}>
+      <Select
+        label={t("way")}
+        value={value ?? "direct"}
+        onChange={(next) => onChange(next === "direct" ? null : next)}
+        options={[
+          { value: "direct", label: t("direct") },
+          ...data.items.map(({ id, name }) => ({ value: id, label: t("through", { name }) })),
+        ]}
+      />
+    </Field>
   );
 }
 

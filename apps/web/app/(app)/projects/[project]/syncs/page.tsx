@@ -3,6 +3,7 @@ import { contract, syncKinds } from "@hirz/contracts";
 import { Download, Ellipsis, Eye, History, Pause, PencilLine, Play, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { Place } from "@/components/place-fields";
 import type { Sync } from "@/components/syncs/fields";
 import { SyncForm } from "@/components/syncs/form";
 import { BringIn, SyncPlan } from "@/components/syncs/plan";
@@ -13,9 +14,9 @@ import { Confirm } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/field";
 import { Letters } from "@/components/ui/gallery";
 import { Menu, MenuItem, MenuSeparator } from "@/components/ui/menu";
-import { Badge, Empty, Notice, Page, Skeleton } from "@/components/ui/parts";
-import { RecordCard } from "@/components/ui/record";
-import { useApi, useChange, useErrorText } from "@/lib/api";
+import { Badge, Notice, Page } from "@/components/ui/parts";
+import { RecordCard, Records } from "@/components/ui/record";
+import { useApi, useChange } from "@/lib/api";
 import { useDates } from "@/lib/format";
 import { useProject } from "@/lib/project";
 import { fieldsOf } from "@/lib/settings-fields";
@@ -24,11 +25,9 @@ type Open = { what: "edit" | "plan" | "runs" | "bring" | "remove"; sync: Sync } 
 
 export default function SyncsPage() {
   const t = useTranslations("syncs");
-  const common = useTranslations("common");
-  const text = useErrorText();
   const project = useProject();
   const manage = project.can("syncs.manage");
-  const { data, error, refetch } = useApi(
+  const result = useApi(
     contract.syncs.list,
     { project: project.slug },
     { refetchInterval: (answer) => (answer?.items.some(moves) ? 1500 : 15_000) },
@@ -41,22 +40,16 @@ export default function SyncsPage() {
     </Button>
   );
   return (
-    <Page title={t("title")} description={t("text")} actions={!!data?.items.length && add}>
-      {error && !data ? (
-        <Empty title={text(error)} action={<Button onClick={() => refetch()}>{common("tryAgain")}</Button>} />
-      ) : !data ? (
-        <Skeleton className="h-24 rounded-xl" />
-      ) : !data.items.length ? (
-        <Empty icon={<RefreshCw />} title={t("empty")} action={add}>
-          {t("emptyText", { count: Object.keys(syncKinds).length })}
-        </Empty>
-      ) : (
-        <div className="grid gap-3">
-          {data.items.map((sync) => (
-            <SyncCard key={sync.id} sync={sync} manage={manage} onOpen={(what) => setOpen({ what, sync })} />
-          ))}
-        </div>
-      )}
+    <Page title={t("title")} description={t("text")} actions={!!result.data?.items.length && add}>
+      <Records
+        result={result}
+        icon={<RefreshCw />}
+        empty={t("empty")}
+        emptyText={t("emptyText", { count: Object.keys(syncKinds).length })}
+        action={add}
+      >
+        {(sync) => <SyncCard key={sync.id} sync={sync} manage={manage} onOpen={(what) => setOpen({ what, sync })} />}
+      </Records>
       {open?.what === "new" && <SyncForm onClose={close} onDone={(sync) => setOpen({ what: "plan", sync })} />}
       {open?.what === "edit" && (
         <SyncForm
@@ -113,7 +106,7 @@ function SyncCard({
       }
       text={
         <>
-          <bdi className="font-mono">{`${sync.environment}${sync.path === "/" ? "" : `:${sync.path}`}`}</bdi>
+          <Place of={sync} />
           {" · "}
           <bdi>{where.join(" / ") || sync.connection.name}</bdi>
           {!isNew && ` · ${t("items", { count: sync.items })}`}
@@ -140,7 +133,9 @@ function SyncCard({
               </Button>
             )}
             <Menu
-              trigger={<IconButton label={t("more", { name: sync.name })} icon={<Ellipsis className="size-4" />} />}
+              trigger={
+                <IconButton label={common("moreFor", { name: sync.name })} icon={<Ellipsis className="size-4" />} />
+              }
             >
               <MenuItem icon={<PencilLine />} onSelect={() => onOpen("edit")}>
                 {common("edit")}
@@ -201,7 +196,7 @@ function RemoveSync({ sync, onClose }: { sync: Sync; onClose: () => void }) {
     <Confirm
       open
       onClose={onClose}
-      title={t("remove", { name: sync.name })}
+      title={common("removeOne", { name: sync.name })}
       description={
         <span className="grid gap-3">
           {t("removeText", { name: title })}

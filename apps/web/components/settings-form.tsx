@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useMemo, useState } from "react";
 import type { z } from "zod";
 import { useAdvanced } from "@/lib/advanced";
-import { type Draft, fieldsOf, type SettingsField, toDraft, toSettings } from "@/lib/settings-fields";
+import { type Draft, fieldsOf, type SettingsField, toDraft, toSettings, wordsFor } from "@/lib/settings-fields";
 import { Field, Input, Textarea, Toggle } from "./ui/field";
 import { Select } from "./ui/select";
 
@@ -48,6 +48,7 @@ export function SettingsFields({
     label: string;
     value: string;
     required: boolean;
+    many: boolean;
     set: (next: string) => void;
   }) => ReactNode;
 }) {
@@ -56,9 +57,9 @@ export function SettingsFields({
   const [advanced] = useAdvanced();
   const problemOf = useProblems(error);
   const words = (field: SettingsField, area: "labels" | "hints") => {
-    const own = `${area}.${of}_${field.name}` as "labels.url";
-    const shared = `${area}.${field.name}` as "labels.url";
-    return t.has(own) ? t(own) : t.has(shared) ? t(shared) : undefined;
+    // The closest words win: those for this kind, for all kinds of its sort, for everything.
+    const found = wordsFor(of, field.name).find((key) => t.has(`${area}.${key}` as "labels.url"));
+    return found && t(`${area}.${found}` as "labels.url");
   };
   const inUse = (field: SettingsField) => {
     const usual = toDraft([field])[field.name];
@@ -83,10 +84,10 @@ export function SettingsFields({
           label={label}
           hint={hint}
           error={problemOf(name)}
-          {...(!required && { optional: common("optional") })}
+          {...(!required && kind !== "choice" && { optional: common("optional") })}
         >
           {field.picked && pick ? (
-            pick({ field: name, label, value: text, required, set })
+            pick({ field: name, label, value: text, required, many: kind === "list", set })
           ) : kind === "choice" ? (
             <Select
               label={label}

@@ -116,3 +116,6 @@ export function toSettings(fields: SettingsField[], draft: Draft): Record<string
     fields.map((field) => [field.name, read(field)]).filter(([, value]) => value !== undefined),
   );
 }
+
+/** Where the words of a field may be, `dynamic_redis_keys` before `dynamic_keys` before `keys`. */
+export const wordsFor = (of: string, name: string) => [`${of}_${name}`, `${of.split("_")[0]}_${name}`, name];

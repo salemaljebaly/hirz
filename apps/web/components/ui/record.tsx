@@ -1,5 +1,9 @@
+"use client";
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
-import { Card } from "./parts";
+import { useErrorText } from "@/lib/api";
+import { Button } from "./button";
+import { Card, Empty, Skeleton } from "./parts";
 
 /** One thing in a short list of things that are set up once: what it is, how it is doing, what can be done. */
 export const RecordCard = ({
@@ -41,3 +45,33 @@ export const Pairs = ({ items }: { items: { name: ReactNode; value: ReactNode }[
     ))}
   </dl>
 );
+
+/** A short list from the server, with what is shown while there is nothing in it. */
+export function Records<T>({
+  result: { data, error, refetch },
+  icon,
+  empty,
+  emptyText,
+  action,
+  children,
+}: {
+  result: { data: { items: T[] } | undefined; error: unknown; refetch: () => unknown };
+  icon: ReactNode;
+  empty: ReactNode;
+  emptyText?: ReactNode;
+  action?: ReactNode;
+  children: (item: T) => ReactNode;
+}) {
+  const t = useTranslations("common");
+  const text = useErrorText();
+  if (error && !data)
+    return <Empty title={text(error)} action={<Button onClick={() => refetch()}>{t("tryAgain")}</Button>} />;
+  if (!data) return <Skeleton className="h-24 rounded-xl" />;
+  if (!data.items.length)
+    return (
+      <Empty icon={icon} title={empty} action={action}>
+        {emptyText}
+      </Empty>
+    );
+  return <div className="grid gap-3">{data.items.map(children)}</div>;
+}

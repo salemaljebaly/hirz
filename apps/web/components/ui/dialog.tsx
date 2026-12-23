@@ -72,6 +72,7 @@ export function Confirm({
   busy,
   onConfirm,
   type,
+  calm = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -81,6 +82,8 @@ export function Confirm({
   busy?: boolean;
   onConfirm: () => void;
   type?: string;
+  /** Nothing is lost by it, so the button is not red. */
+  calm?: boolean;
 }) {
   const t = useTranslations("common");
   const [typed, setTyped] = useState("");
@@ -105,7 +108,12 @@ export function Confirm({
           </Field>
         )}
         <DialogActions onCancel={onClose}>
-          <Button type="submit" look="danger" {...(busy !== undefined && { busy })} disabled={!!type && typed !== type}>
+          <Button
+            type="submit"
+            look={calm ? "primary" : "danger"}
+            {...(busy !== undefined && { busy })}
+            disabled={!!type && typed !== type}
+          >
             {action}
           </Button>
         </DialogActions>
