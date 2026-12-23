@@ -5,6 +5,7 @@ import { Refusal } from "./core/errors";
 import { jobsSchema } from "./core/jobs";
 import { mcp } from "./core/mcp";
 import { Api } from "./core/server";
+import { agentAsksModule, agentBundlesModule, agentSessionsModule, brokerModule } from "./modules/agent-work";
 import { agentsModule } from "./modules/agents";
 import { approvalsModule } from "./modules/approvals";
 import { auditModule } from "./modules/audit";
@@ -73,6 +74,10 @@ export function createApi(services: Services): Api {
   oauthAppsModule(api);
   devicesModule(api);
   agentsModule(api);
+  agentBundlesModule(api);
+  agentSessionsModule(api);
+  agentAsksModule(api);
+  brokerModule(api);
   mcp(api);
   projectsModule(api);
   secretsModule(api);

@@ -40,6 +40,7 @@ export const words: Record<Language, Words> = {
       "gateway-offline": ({ name }) => `The gateway ${name} is offline`,
       "gateway-online": ({ name }) => `The gateway ${name} is back`,
       "decoy-used": ({ name, project }) => `Somebody used the decoy ${name} in ${project}`,
+      "agent-asks": ({ agent, title }) => `The agent ${agent} needs your approval: ${title}`,
     },
     events: {
       "secrets.changed": ({ who, count: n, project, environment }) =>
@@ -91,6 +92,7 @@ export const words: Record<Language, Words> = {
       "gateway-offline": ({ name }) => `البوابة ${x(name)} غير متصلة`,
       "gateway-online": ({ name }) => `عادت البوابة ${x(name)} إلى الاتصال`,
       "decoy-used": ({ name, project }) => `أحدهم استعمل الفخ ${x(name)} في ${x(project)}`,
+      "agent-asks": ({ agent, title }) => `الوكيل ${x(agent)} ينتظر موافقتك: ${x(title)}`,
     },
     events: {
       "secrets.changed": ({ who, count: n, project, environment }) =>

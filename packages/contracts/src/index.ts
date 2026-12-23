@@ -1,3 +1,4 @@
+import { agentAsks, agentServices, agentSessions, broker, bundles, proxies, skills } from "./agent-work";
 import { policies, requests } from "./approvals";
 import { audit } from "./audit";
 import { connections } from "./connections";
@@ -15,6 +16,7 @@ import { directories, oauthApps, signIn } from "./sign-in";
 import { syncs } from "./syncs";
 import { groups, templates } from "./teams";
 
+export * from "./agent-work";
 export * from "./approvals";
 export * from "./audit";
 export * from "./connections";
@@ -48,6 +50,13 @@ export const contract = {
   tokens,
   devices,
   agents,
+  agentServices,
+  skills,
+  bundles,
+  agentSessions,
+  agentAsks,
+  proxies,
+  broker,
   audit,
   jobs,
   projects,

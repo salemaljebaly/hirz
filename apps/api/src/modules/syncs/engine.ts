@@ -19,7 +19,7 @@ import { notFound, Refusal } from "../../core/errors";
 import { connectionFor, reasonOf, serviceOf } from "../connections";
 import { adminsOf, inform } from "../notices";
 import type { Environment } from "../secrets/places";
-import { Reader } from "../secrets/read";
+import { folderName, Reader, watched } from "../secrets/read";
 import { comparePlaces, type Known, type Planned, type Wanted } from "./plan";
 
 export type SyncRow = typeof syncs.$inferSelect;
@@ -40,7 +40,6 @@ export async function environmentFor(tx: Transaction, row: SyncRow): Promise<Env
   return environment;
 }
 
-const placeName = (place: { environment?: string; path?: string } = {}) => `${place.environment}${place.path}`;
 /**
  * What should be over there, with imports and references filled in. Without
  * `allowed` it counts who asks: they have to be allowed to read every value.
@@ -48,29 +47,19 @@ const placeName = (place: { environment?: string; path?: string } = {}) => `${pl
  */
 export async function gather(ctx: Context, row: SyncRow, environment: Environment, allowed?: string[]) {
   const reads = new Set<string>();
-  const own = placeName({ environment: environment.slug, path: row.path });
+  const own = folderName({ environment: environment.slug, path: row.path });
   const { project } = ctx;
-  const looking: Context = {
-    ...ctx,
-    project: {
-      ...project,
-      can(action, place) {
-        const from = placeName(place);
-        reads.add(from);
-        if (!allowed) return project.can(action, place) || refuseRead(from);
-        if (from !== own && !allowed.includes(from))
-          throw new Blocked(
-            `It would now also send values from ${from}. Look at the plan and accept it again.`,
-            [],
-            "asks",
-          );
-        return true;
-      },
-    },
-  };
-  const refuseRead = (from: string): never => {
-    throw new Refusal("not_allowed", `You may not read ${from}, so you cannot send it to another service.`);
-  };
+  const looking = watched(ctx, (from, place, action) => {
+    reads.add(from);
+    if (!allowed && !project.can(action, place))
+      throw new Refusal("not_allowed", `You may not read ${from}, so you cannot send it to another service.`);
+    if (allowed && from !== own && !allowed.includes(from))
+      throw new Blocked(
+        `It would now also send values from ${from}. Look at the plan and accept it again.`,
+        [],
+        "asks",
+      );
+  });
   const reader = new Reader(looking, { personal: false, check: true });
   const rows = await reader.folder(environment, row.path);
   const { fingerprintKey } = await project.keys();

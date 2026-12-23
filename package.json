@@ -23,6 +23,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
+    "@hirz/broker": "workspace:*",
     "@hirz/config": "workspace:*",
     "@hirz/contracts": "workspace:*",
     "@hirz/crypto": "workspace:*",
@@ -31,7 +32,9 @@
     "@hirz/permissions": "workspace:*",
     "@hirz/providers": "workspace:*",
     "@hirz/sdk": "workspace:*",
+    "@hirz/tunnel": "workspace:*",
     "@modelcontextprotocol/client": "2.6.0",
+    "@modelcontextprotocol/server": "2.6.0",
     "@platformatic/kafka": "2.23.0",
     "@types/bun": "1.5.0",
     "@types/pg": "8.23.1",
@@ -42,7 +45,8 @@
     "jose": "6.3.1",
     "pg": "8.23.1",
     "playwright-core": "1.66.1",
-    "yaml": "2.9.1"
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
   },
   "overrides": {
     "@peculiar/x509": "3.1.0"

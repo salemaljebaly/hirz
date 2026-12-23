@@ -1,28 +1,10 @@
 import { hostname } from "node:os";
 import { ApiError, contract } from "@hirz/contracts";
-import { makeRelay, type RelayData, readRule, startGateway } from "@hirz/tunnel";
+import { makeRelay, type RelayData, startGateway } from "@hirz/tunnel";
 import { command } from "../command";
 import { exits, Stop, usage } from "../output";
+import { portOf, rulesOf, untilStopped } from "../service";
 import { version } from "../version";
-
-const rulesOf = (texts: string[]) =>
-  texts
-    .flatMap((text) => text.split(","))
-    .filter((text) => text.trim())
-    .map((text) => {
-      try {
-        return readRule(text);
-      } catch (error) {
-        throw usage((error as Error).message);
-      }
-    });
-/** Runs until it is told to stop, or until it cannot go on. */
-const untilStopped = (stop: () => unknown, done: Promise<unknown> = new Promise(() => {})) =>
-  new Promise<void>((end, fail) => {
-    for (const signal of ["SIGINT", "SIGTERM"] as const)
-      process.once(signal, () => Promise.resolve(stop()).then(() => end()));
-    done.catch(fail);
-  });
 
 export const gateway = command({
   name: "gateway",
@@ -79,8 +61,7 @@ export const relay = command({
         "no_secret",
         exits.usage,
       );
-    const port = Number(options.port ?? env.PORT ?? 4100);
-    if (!Number.isInteger(port) || port < 0 || port > 65_535) throw usage("A port is a number up to 65535.");
+    const port = portOf(options.port ?? env.PORT, 4100);
     const relay = makeRelay(secret);
     const server = Bun.serve<RelayData>({
       port,

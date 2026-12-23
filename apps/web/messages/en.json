@@ -977,6 +977,8 @@
     "dynamic_lease": "Get credentials from a dynamic secret",
     "dynamic_manage": "Make and change dynamic secrets",
     "decoys_manage": "Plant decoys and see who tried them",
+    "bundles_read": "See what agents may reach",
+    "bundles_manage": "Decide what agents may reach",
     "keys_read": "See encryption keys",
     "keys_use": "Encrypt, decrypt, sign and verify",
     "keys_manage": "Make and change encryption keys",
@@ -1163,7 +1165,26 @@
     "gateways_delete": "Gateway removed",
     "decoys_create": "Decoy planted",
     "decoys_used": "Decoy tried",
-    "decoys_delete": "Decoy removed"
+    "decoys_delete": "Decoy removed",
+    "agentServices_create": "Service for agents made",
+    "agentServices_update": "Service for agents changed",
+    "agentServices_delete": "Service for agents removed",
+    "skills_create": "Skill written",
+    "skills_update": "Skill changed",
+    "skills_delete": "Skill removed",
+    "bundles_create": "Bundle made",
+    "bundles_update": "Bundle changed",
+    "bundles_delete": "Bundle deleted",
+    "agentSessions_start": "Agent started",
+    "agentSessions_stop": "Agent stopped",
+    "agentSessions_stopAll": "All agents stopped",
+    "agentAsks_decide": "Decided about a request of an agent",
+    "proxies_create": "Proxy for agents added",
+    "proxies_newToken": "New token for a proxy",
+    "proxies_delete": "Proxy for agents removed",
+    "broker_open": "Agent got its access",
+    "broker_child": "Agent started another one",
+    "broker_leave": "Agent finished"
   },
   "device": {
     "title": "Sign in a command line",
@@ -2251,7 +2272,8 @@
       "rotation-failed": "A rotation does not work",
       "gateway-offline": "A gateway is offline",
       "gateway-online": "A gateway is back",
-      "decoy-used": "Somebody tried a decoy"
+      "decoy-used": "Somebody tried a decoy",
+      "agent-asks": "An agent needs your approval"
     },
     "says": {
       "request-open": "{who} asks to change secrets in {project}",
@@ -2271,7 +2293,8 @@
       "rotation-failed": "The rotation {name} in {project} does not work",
       "gateway-offline": "The gateway {name} is offline",
       "gateway-online": "The gateway {name} is back",
-      "decoy-used": "Somebody tried the decoy {name} in {project}"
+      "decoy-used": "Somebody tried the decoy {name} in {project}",
+      "agent-asks": "The agent {agent} needs your approval: {title}"
     }
   },
   "migrate": {

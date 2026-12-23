@@ -1,5 +1,14 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { environment } from "@hirz/config";
 import { exits, Stop } from "./output";
@@ -16,6 +25,11 @@ export function writePrivate(path: string, content: string | Uint8Array) {
   writeFileSync(next, content, { mode: 0o600 });
   chmodSync(next, 0o600);
   renameSync(next, path);
+}
+/** A folder that only this person can read, for as long as a program runs. */
+export function folderForNow(name: string) {
+  const folder = mkdtempSync(join(tmpdir(), `${name}-`));
+  return { folder, remove: () => rmSync(folder, { recursive: true, force: true }) };
 }
 const read = <T>(path: string): T | undefined => {
   if (!existsSync(path)) return;

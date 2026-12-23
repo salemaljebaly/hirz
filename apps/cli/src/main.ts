@@ -3,6 +3,7 @@ import { environment } from "@hirz/config";
 import { type Command, Context, everywhere, type Options, parse } from "./command";
 import { login, logout, whoami } from "./commands/account";
 import { agent } from "./commands/agent";
+import { insideSession, proxy, sessions, start, stop, withBundle } from "./commands/agents";
 import { call } from "./commands/call";
 import { gateway, relay } from "./commands/gateway";
 import { lease } from "./commands/lease";
@@ -26,6 +27,11 @@ export const commands: Command[] = [
   run,
   lease,
   agent,
+  withBundle,
+  start,
+  insideSession,
+  sessions,
+  stop,
   imported,
   migrate,
   exported,
@@ -34,6 +40,7 @@ export const commands: Command[] = [
   types,
   gateway,
   relay,
+  proxy,
   call,
 ];
 const other: Record<string, string> = { ls: "list", rm: "delete", unset: "delete" };

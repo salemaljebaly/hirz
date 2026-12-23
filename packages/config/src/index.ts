@@ -46,6 +46,8 @@ const Settings = z.object({
   /** A relay for gateways that runs on its own, and the secret it shares with this server. Without them the server is the relay. */
   HIRZ_RELAY_URL: z.url().optional(),
   HIRZ_RELAY_SECRET: z.string().min(32, "has to be 32 characters or more").optional(),
+  /** What the proxy for agents that comes with this server proves itself with. It serves every organisation. */
+  HIRZ_PROXY_SECRET: z.string().min(32, "has to be 32 characters or more").optional(),
   SMTP_URL: z.string().optional(),
   MAIL_FROM: z.string().default("Hirz <no-reply@localhost>"),
   GOOGLE_CLIENT_ID: z.string().optional(),

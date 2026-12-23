@@ -1,0 +1,22 @@
+{
+  "name": "@hirz/broker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "exports": {
+    ".": "./src/index.ts",
+    "./match": "./src/match.ts"
+  },
+  "dependencies": {
+    "@hirz/contracts": "workspace:*",
+    "@hirz/tunnel": "workspace:*",
+    "@peculiar/x509": "3.1.0",
+    "aws4fetch": "1.0.20",
+    "reflect-metadata": "0.2.2",
+    "ssh2": "2.0.0"
+  },
+  "devDependencies": {
+    "@types/ssh2": "1.15.6"
+  }
+}

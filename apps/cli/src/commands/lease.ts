@@ -5,7 +5,7 @@ import { exits, Stop, usage } from "../output";
 import { endOf, Programs, programOptions } from "../program";
 
 const units = { s: 1, m: 60, h: 3600, d: 86_400 };
-function secondsOf(text: string) {
+export function secondsOf(text: string) {
   const [, number, unit] = /^(\d+)([smhd]?)$/.exec(text) ?? [];
   if (!number) throw usage(`${text} is not a time. Write it like 15m, 2h or 1d.`);
   return Number(number) * units[(unit || "s") as keyof typeof units];

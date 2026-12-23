@@ -11,6 +11,7 @@
     "build": "bun build --compile --minify --outfile dist/hirz src/main.ts"
   },
   "dependencies": {
+    "@hirz/broker": "workspace:*",
     "@hirz/config": "workspace:*",
     "@hirz/contracts": "workspace:*",
     "@hirz/crypto": "workspace:*",

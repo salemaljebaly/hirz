@@ -71,6 +71,7 @@ const reading = [
   "syncs.read",
   "rotations.read",
   "dynamic.read",
+  "bundles.read",
   "keys.read",
   "certificates.read",
   "policies.read",

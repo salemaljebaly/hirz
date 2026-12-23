@@ -26,7 +26,7 @@ import {
   withAttributes,
 } from "@hirz/permissions";
 import { inNetworks } from "@hirz/tunnel/network";
-import { and, eq, gt, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, lte, notInArray, or, sql } from "drizzle-orm";
 import type { Actor, Context, ProjectContext } from "./context";
 import { notFound, Refusal } from "./errors";
 
@@ -52,8 +52,8 @@ export async function byToken(system: Database, token: string, ip: string): Prom
     isNull(tokens.revokedAt),
     or(isNull(tokens.expiresAt), gt(tokens.expiresAt, sql`now()`)),
     or(isNull(tokens.maxUses), sql`${tokens.uses} < ${tokens.maxUses}`),
-    // It fetches new tokens, and opens nothing itself.
-    ne(tokens.kind, "refresh"),
+    // One fetches new tokens and the other opens the proxy for agents. Neither opens anything here.
+    notInArray(tokens.kind, ["refresh", "session"]),
     // What was made from another token ends with it.
     parentsLive,
   );

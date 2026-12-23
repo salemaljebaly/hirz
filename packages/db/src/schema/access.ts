@@ -118,7 +118,7 @@ export const usedProofs = pgTable(
   (t) => [primaryKey({ columns: [t.orgId, t.hash] }), index().on(t.expiresAt)],
 );
 
-export type TokenKind = "personal" | "machine" | "agent" | "oauth" | "refresh";
+export type TokenKind = "personal" | "machine" | "agent" | "oauth" | "refresh" | "session";
 
 /** Every bearer token of the product. Only its hash is stored. */
 export const tokens = pgTable(
@@ -150,7 +150,7 @@ export const tokens = pgTable(
     index().on(t.orgId, t.principalId),
     index().on(t.parentId),
     check("tokens_uses", sql`${t.maxUses} is null or ${t.uses} <= ${t.maxUses}`),
-    check("tokens_kind", sql`${t.kind} in ('personal','machine','agent','oauth','refresh')`),
+    check("tokens_kind", sql`${t.kind} in ('personal','machine','agent','oauth','refresh','session')`),
   ],
 );
 

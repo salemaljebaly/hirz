@@ -1,4 +1,5 @@
 import { environments, folders, imports, secrets, secretVersions } from "@hirz/db";
+import type { Action, Place } from "@hirz/permissions";
 import { and, asc, eq, isNull, or, sql } from "drizzle-orm";
 import type { Context } from "../../core/context";
 import { notFound, Refusal } from "../../core/errors";
@@ -63,6 +64,17 @@ export async function secretsIn(
     if (!chosen.has(key) || row.ownerId) chosen.set(key, row);
   }
   return [...chosen.values()];
+}
+
+export const folderName = ({ environment, path }: Place) => `${environment}${path}`;
+/** The same request, where `look` hears about every folder that a value comes from, and may refuse. */
+export function watched(ctx: Context, look: (from: string, place: Place, action: Action) => void): Context {
+  const { project } = ctx;
+  const can = (action: Action, place: Place = {}) => {
+    look(folderName(place), place, action);
+    return true;
+  };
+  return { ...ctx, project: { ...project, can } };
 }
 
 /**

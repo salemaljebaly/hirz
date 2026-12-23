@@ -15,6 +15,13 @@
       "when": 1797989686762,
       "tag": "0001_rotation-approval",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797991023467,
+      "tag": "0002_agent-sessions",
+      "breakpoints": true
     }
   ]
 }

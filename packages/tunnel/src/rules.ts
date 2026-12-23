@@ -28,12 +28,14 @@ export function readRule(text: string): Rule {
     : { name: new RegExp(`^${what.toLowerCase().replaceAll(".", "\\.").replaceAll("*", "[^.]+(?:\\.[^.]+)*")}$`) };
   return { ...place, ...(port && { port: Number(port) }) };
 }
+export type Lookup = (host: string) => Promise<string[]>;
+const resolve: Lookup = async (host) => (await lookup(host, { all: true })).map(({ address }) => address);
 /** Where to go for this goal, when whoever runs the gateway allows it. The server has no say in it. */
-export async function allowed(rules: Rule[], { host, port }: Goal): Promise<string> {
+export async function allowed(rules: Rule[], { host, port }: Goal, find: Lookup = resolve): Promise<string> {
   const plain = plainAddress(host);
   let found: string[];
   try {
-    found = isIP(plain) ? [plain] : (await lookup(host, { all: true })).map(({ address }) => plainAddress(address));
+    found = isIP(plain) ? [plain] : (await find(host)).map(plainAddress);
   } catch {
     throw new TunnelError("unreachable", `The gateway finds no address for ${host}.`);
   }

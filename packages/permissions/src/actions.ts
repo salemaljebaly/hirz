@@ -56,6 +56,8 @@ export const projectActions = {
   "dynamic.lease": "Get credentials from a dynamic secret",
   "dynamic.manage": "Make and change dynamic secrets",
   "decoys.manage": "Plant decoys and see who tried them",
+  "bundles.read": "See what agents may reach",
+  "bundles.manage": "Decide what agents may reach",
   "keys.read": "See encryption keys",
   "keys.use": "Encrypt, decrypt, sign and verify",
   "keys.manage": "Make and change encryption keys",

@@ -17,6 +17,8 @@ const steps: Record<string, ReturnType<typeof sql>> = {
   "ended tokens": sql`delete from tokens t where coalesce(revoked_at, expires_at) < now() - interval '90 days'
     and not exists (select from leases l where l.token_id = t.id and l.state <> 'ended')`,
   "leases of last season": sql`delete from leases where ended_at < now() - interval '90 days'`,
+  "questions of agents that nobody answered": sql`update agent_asks set state = 'expired' where state in ('open', 'approved') and expires_at < now()`,
+  "what agents asked for last season": sql`delete from agent_requests where at < now() - interval '90 days'`,
   // Something that another system still has to get stays until it was sent.
   "audit events past their time": sql`delete from audit_events e using organizations o where o.id = e.org_id
     and (o.settings->>'auditRetentionDays') is not null and e.at < now() - make_interval(days => (o.settings->>'auditRetentionDays')::int)

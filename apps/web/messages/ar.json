@@ -977,6 +977,8 @@
     "dynamic_lease": "الحصول على بيانات دخول مؤقتة",
     "dynamic_manage": "إنشاء الأسرار الديناميكية وتغييرها",
     "decoys_manage": "زرع المفاتيح الفخ ومعرفة من جرّبها",
+    "bundles_read": "الاطلاع على ما يصل إليه الوكلاء",
+    "bundles_manage": "تحديد ما يصل إليه الوكلاء",
     "keys_read": "الاطلاع على مفاتيح التشفير",
     "keys_use": "التشفير وفكه والتوقيع والتحقق",
     "keys_manage": "إنشاء مفاتيح التشفير وتغييرها",
@@ -1163,7 +1165,26 @@
     "gateways_delete": "حُذفت بوابة",
     "decoys_create": "زُرع مفتاح فخ",
     "decoys_used": "جُرّب مفتاح فخ",
-    "decoys_delete": "حُذف مفتاح فخ"
+    "decoys_delete": "حُذف مفتاح فخ",
+    "agentServices_create": "أُنشئت خدمة للوكلاء",
+    "agentServices_update": "عُدّلت خدمة للوكلاء",
+    "agentServices_delete": "حُذفت خدمة للوكلاء",
+    "skills_create": "كُتبت مهارة",
+    "skills_update": "عُدّلت مهارة",
+    "skills_delete": "حُذفت مهارة",
+    "bundles_create": "أُنشئت حزمة",
+    "bundles_update": "عُدّلت حزمة",
+    "bundles_delete": "حُذفت حزمة",
+    "agentSessions_start": "بدأ وكيل",
+    "agentSessions_stop": "أُوقف وكيل",
+    "agentSessions_stopAll": "أُوقف كل الوكلاء",
+    "agentAsks_decide": "حُسم طلب وكيل",
+    "proxies_create": "أُضيف وسيط للوكلاء",
+    "proxies_newToken": "رمز جديد لوسيط",
+    "proxies_delete": "حُذف وسيط للوكلاء",
+    "broker_open": "استلم وكيل صلاحياته",
+    "broker_child": "وكيل بدأ وكيلًا آخر",
+    "broker_leave": "انتهى وكيل"
   },
   "device": {
     "title": "تسجيل دخول سطر الأوامر",
@@ -2251,7 +2272,8 @@
       "rotation-failed": "تدوير لا يعمل",
       "gateway-offline": "بوابة منقطعة",
       "gateway-online": "بوابة عادت",
-      "decoy-used": "أحد جرّب مفتاحًا فخًا"
+      "decoy-used": "أحد جرّب مفتاحًا فخًا",
+      "agent-asks": "وكيل ينتظر موافقتك"
     },
     "says": {
       "request-open": "يطلب {who} تغيير أسرار في {project}",
@@ -2271,7 +2293,8 @@
       "rotation-failed": "التدوير {name} في {project} لا يعمل",
       "gateway-offline": "البوابة {name} منقطعة",
       "gateway-online": "عادت البوابة {name}",
-      "decoy-used": "أحد جرّب المفتاح الفخ {name} في {project}"
+      "decoy-used": "أحد جرّب المفتاح الفخ {name} في {project}",
+      "agent-asks": "الوكيل {agent} ينتظر موافقتك: {title}"
     }
   },
   "migrate": {
