@@ -6,6 +6,10 @@ export function cloudflareConnection({ token, account }: ConnectionSettings<"clo
   const api = rest("Cloudflare", "https://api.cloudflare.com/client/v4", bearer(token), send);
   const base = `/accounts/${part(account)}`;
   return {
+    account,
+    /** Whether another token of the account works. */
+    verify: (other: string) =>
+      rest("Cloudflare", "https://api.cloudflare.com/client/v4", bearer(other), send)("GET", `${base}/tokens/verify`),
     api: async <T = any>(method: string, path: string, body?: unknown, headers?: Record<string, string>) =>
       (await api<{ result: T }>(method, base + path, body, headers && { headers }))?.result,
     all: <T>(path: string) =>

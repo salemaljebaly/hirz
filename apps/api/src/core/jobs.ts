@@ -19,6 +19,13 @@ export type JobData = {
   "syncs.due": Record<string, never>;
   /** One connection, or without a name all that were not looked at for a day. */
   "connections.check": { id?: string };
+  /** One lease whose time may have come, and all those that have to end for another reason. */
+  "leases.end": { id: string };
+  "leases.sweep": Record<string, never>;
+  "rotations.run": { id: string };
+  "rotations.due": Record<string, never>;
+  "gateways.watch": Record<string, never>;
+  "decoys.check": Record<string, never>;
   /** One project, or all where something waits. */
   "webhooks.deliver": { projectId?: string };
 };
@@ -35,6 +42,13 @@ export const queues: Record<JobName, { schedule?: string; retries?: number; seco
   "syncs.run": { retries: 0, seconds: 660, atOnce: 8 },
   "syncs.due": { schedule: "* * * * *", retries: 0 },
   "connections.check": { schedule: "41 * * * *", retries: 0, seconds: 900 },
+  // They remember themselves when to try again.
+  "leases.end": { retries: 0, seconds: 300, atOnce: 8 },
+  "leases.sweep": { schedule: "* * * * *", retries: 0 },
+  "rotations.run": { retries: 0, seconds: 600, atOnce: 8 },
+  "rotations.due": { schedule: "* * * * *", retries: 0 },
+  "gateways.watch": { schedule: "* * * * *", retries: 0 },
+  "decoys.check": { schedule: "* * * * *", retries: 0, seconds: 600 },
   "webhooks.deliver": { schedule: "* * * * *", retries: 0, seconds: 600, atOnce: 4 },
 };
 export const deadLetter = "dead-letters";

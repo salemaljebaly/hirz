@@ -1,15 +1,6 @@
 import type { MigrationKind, MigrationSource } from "@hirz/contracts";
-import {
-  type AwsService,
-  type Azure,
-  type Choice,
-  type Doppler,
-  type Google,
-  type Infisical,
-  type Service,
-  syncChoices,
-  type Vault,
-} from "@hirz/providers";
+import type { AwsService, Azure, Choice, Doppler, Google, Infisical, Service, Vault } from "@hirz/providers";
+import { syncChoices } from "@hirz/providers/services";
 import { prepare } from "./prepare";
 import { readAwsParameters, readAwsSecrets, readAzureVault, readGoogleSecrets } from "./sources/clouds";
 import { readDoppler } from "./sources/doppler";

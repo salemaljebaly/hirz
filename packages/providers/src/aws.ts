@@ -90,7 +90,9 @@ export function aws(options: {
   send?: Fetch;
 }) {
   const { region, service, send = fetch } = options;
-  const base = options.endpoint ?? `https://${service}.${region}.amazonaws.com`;
+  // Users and roles are the same in every region, so their service has one address.
+  const host = service === "iam" && !/^(cn|us-gov)-/.test(region) ? service : `${service}.${region}`;
+  const base = options.endpoint ?? `https://${host}.amazonaws.com`;
   const signed = async (path: string, init: RequestInit) => {
     const signer = new AwsClient({ ...(await options.keys()), region, service, retries: 0 });
     return send(await signer.sign(base + path, init), { signal: soon() });

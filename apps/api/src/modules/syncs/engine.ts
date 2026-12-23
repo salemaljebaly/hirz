@@ -10,7 +10,8 @@ import {
   syncs,
   type Transaction,
 } from "@hirz/db";
-import { type Change, ProviderError, type SyncPlace, syncPlace, type There } from "@hirz/providers";
+import { type Change, ProviderError, type SyncPlace, type There } from "@hirz/providers";
+import { syncPlace } from "@hirz/providers/services";
 import { and, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { asSystem } from "../../core/as-system";
 import type { Context, Services } from "../../core/context";

@@ -1,7 +1,7 @@
 import { type AnswerInput, type ConnectionKind, contract, type SyncKind, showsOf } from "@hirz/contracts";
 import { sha256 } from "@hirz/crypto";
 import { connections, environments, isDuplicate, outer, syncItems, syncRuns, syncs } from "@hirz/db";
-import { syncChoices } from "@hirz/providers";
+import { syncChoices } from "@hirz/providers/services";
 import { asc, desc, eq, sql } from "drizzle-orm";
 import { refuse } from "../../core/access";
 import type { Context } from "../../core/context";

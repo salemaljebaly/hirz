@@ -1,5 +1,65 @@
-import type { ConnectionKind, ConnectionSettings, SyncKind, SyncTarget } from "@hirz/contracts";
+import type {
+  ConnectionKind,
+  ConnectionSettings,
+  DynamicKind,
+  DynamicSettings,
+  RotationKind,
+  RotationSettings,
+  SyncKind,
+  SyncTarget,
+} from "@hirz/contracts";
+import type { Dynamic, Issuer, Naming, Rotating, Rotor } from "../credentials";
+import { cassandraConnection, cassandraDynamic } from "../databases/cassandra";
+import { clickhouseConnection, clickhouseDynamic, clickhouseRotation } from "../databases/clickhouse";
+import { couchbaseConnection, couchbaseDynamic } from "../databases/couchbase";
+import { elasticConnection, elasticDynamic } from "../databases/elasticsearch";
+import { kafkaConnection, kafkaDynamic } from "../databases/kafka";
+import { milvusConnection, milvusDynamic } from "../databases/milvus";
+import { mongoConnection, mongoDynamic, mongoRotation } from "../databases/mongodb";
+import { azureSqlDynamic, mssqlConnection, mssqlDynamic, mssqlRotation } from "../databases/mssql";
+import { mysqlConnection, mysqlDynamic, mysqlRotation } from "../databases/mysql";
+import { oracleConnection, oracleDynamic, oracleRotation } from "../databases/oracle";
+import { postgresConnection, postgresDynamic, postgresRotation } from "../databases/postgresql";
+import { rabbitConnection, rabbitDynamic } from "../databases/rabbitmq";
+import { redisConnection, redisDynamic, redisRotation } from "../databases/redis";
+import { aseConnection, aseDynamic } from "../databases/sap-ase";
+import { hanaConnection, hanaDynamic } from "../databases/sap-hana";
+import type { Reach } from "../databases/sql";
+import { verticaConnection, verticaDynamic } from "../databases/vertica";
 import type { Fetch } from "../http";
+import { auth0Connection, auth0Rotation } from "../identities/auth0";
+import { awsIamDynamic, awsKeyRotation, elasticacheDynamic, memorydbDynamic } from "../identities/aws";
+import { entraDynamic, entraRotation } from "../identities/azure";
+import { cloudflareTokenRotation, r2Rotation } from "../identities/cloudflare";
+import { convexRotation, convexTeamConnection } from "../identities/convex";
+import { databricksRotation } from "../identities/databricks";
+import { datadogApplicationRotation, datadogConnection, datadogRotation } from "../identities/datadog";
+import { dbtConnection, dbtRotation } from "../identities/dbt";
+import { fireworksConnection, fireworksRotation } from "../identities/fireworks";
+import { githubDynamic } from "../identities/github";
+import { gitlabAccountRotation, gitlabGroupRotation } from "../identities/gitlab";
+import { googleDynamic, googleRotation } from "../identities/google-cloud";
+import { iloConnection, iloRotation } from "../identities/hp-ilo";
+import { apiConnectConnection, apiConnectDynamic } from "../identities/ibm-api-connect";
+import { kubernetesConnection, kubernetesDynamic } from "../identities/kubernetes";
+import { ldapConnection, ldapDynamic, ldapRotation } from "../identities/ldap";
+import { litellmConnection, litellmRotation } from "../identities/litellm";
+import { atlasConnection, atlasDynamic } from "../identities/mongodb-atlas";
+import { neonConnection, neonDynamic } from "../identities/neon";
+import { oauthConnection, oauthDynamic } from "../identities/oauth2";
+import { oktaConnection, oktaRotation } from "../identities/okta";
+import { openaiConnection, openaiRotation } from "../identities/openai";
+import { openrouterConnection, openrouterDynamic, openrouterRotation } from "../identities/openrouter";
+import { planetscaleConnection, planetscaleDynamic } from "../identities/planetscale";
+import { salesforceConnection, salesforceRotation } from "../identities/salesforce";
+import { snowflakeDynamic, snowflakeRotation } from "../identities/snowflake";
+import { sshDynamic } from "../identities/ssh";
+import { sshConnection, unixRotation } from "../identities/ssh-server";
+import { stripeConnection, stripeRotation } from "../identities/stripe";
+import { supabaseRotation } from "../identities/supabase";
+import { tailscaleConnection, tailscaleDynamic } from "../identities/tailscale";
+import { totpDynamic } from "../identities/totp";
+import { windowsConnection, windowsRotation } from "../identities/windows";
 import type { Choice, Connect, Service, Syncing, SyncPlace } from "../sync";
 import { onePasswordConnection, onePasswordSync } from "./1password";
 import { awsConnection, awsParameterStore, awsSecretsManager } from "./aws";
@@ -108,6 +168,44 @@ const connect: { [K in ConnectionKind]: Connect<K> } = {
   azure: azureConnection,
   "google-cloud": googleConnection,
   oci: ociConnection,
+  cassandra: cassandraConnection,
+  clickhouse: clickhouseConnection,
+  couchbase: couchbaseConnection,
+  elasticsearch: elasticConnection,
+  kafka: kafkaConnection,
+  milvus: milvusConnection,
+  mongodb: mongoConnection,
+  mssql: mssqlConnection,
+  mysql: mysqlConnection,
+  oracle: oracleConnection,
+  postgresql: postgresConnection,
+  rabbitmq: rabbitConnection,
+  redis: redisConnection,
+  "sap-ase": aseConnection,
+  "sap-hana": hanaConnection,
+  vertica: verticaConnection,
+  "mongodb-atlas": atlasConnection,
+  auth0: auth0Connection,
+  "convex-team": convexTeamConnection,
+  datadog: datadogConnection,
+  dbt: dbtConnection,
+  fireworks: fireworksConnection,
+  "hp-ilo": iloConnection,
+  "ibm-api-connect": apiConnectConnection,
+  kubernetes: kubernetesConnection,
+  ldap: ldapConnection,
+  litellm: litellmConnection,
+  neon: neonConnection,
+  oauth2: oauthConnection,
+  okta: oktaConnection,
+  "openai-admin": openaiConnection,
+  openrouter: openrouterConnection,
+  planetscale: planetscaleConnection,
+  salesforce: salesforceConnection,
+  ssh: sshConnection,
+  stripe: stripeConnection,
+  tailscale: tailscaleConnection,
+  winrm: windowsConnection,
 };
 const syncings: { [K in SyncKind]: Syncing<any, K> } = {
   github: githubSync,
@@ -168,17 +266,112 @@ const syncings: { [K in SyncKind]: Syncing<any, K> } = {
   "oci-vault": ociSync,
 };
 
-export const service = <K extends ConnectionKind>(kind: K, settings: ConnectionSettings<K>, send: Fetch): Service =>
-  connect[kind](settings, send);
+const dynamics: { [K in DynamicKind]: Dynamic<any, K> } = {
+  postgresql: postgresDynamic,
+  mysql: mysqlDynamic,
+  mssql: mssqlDynamic,
+  "azure-sql-database": azureSqlDynamic,
+  oracle: oracleDynamic,
+  clickhouse: clickhouseDynamic,
+  cassandra: cassandraDynamic,
+  vertica: verticaDynamic,
+  "sap-ase": aseDynamic,
+  "sap-hana": hanaDynamic,
+  "mongo-db": mongoDynamic,
+  redis: redisDynamic,
+  couchbase: couchbaseDynamic,
+  "elastic-search": elasticDynamic,
+  kafka: kafkaDynamic,
+  "rabbit-mq": rabbitDynamic,
+  milvus: milvusDynamic,
+  "aws-elasticache": elasticacheDynamic,
+  "aws-iam": awsIamDynamic,
+  "aws-memorydb": memorydbDynamic,
+  "azure-entra-id": entraDynamic,
+  "gcp-iam": googleDynamic,
+  github: githubDynamic,
+  "ibm-api-connect": apiConnectDynamic,
+  kubernetes: kubernetesDynamic,
+  ldap: ldapDynamic,
+  "mongo-atlas": atlasDynamic,
+  neon: neonDynamic,
+  oauth2: oauthDynamic,
+  openrouter: openrouterDynamic,
+  planetscale: planetscaleDynamic,
+  snowflake: snowflakeDynamic,
+  ssh: sshDynamic,
+  tailscale: tailscaleDynamic,
+  totp: totpDynamic,
+};
+const rotations: { [K in RotationKind]: Rotating<any, K> } = {
+  "postgres-credentials": postgresRotation,
+  "mysql-credentials": mysqlRotation,
+  "mssql-credentials": mssqlRotation,
+  "oracledb-credentials": oracleRotation,
+  "clickhouse-credentials": clickhouseRotation,
+  "mongodb-credentials": mongoRotation,
+  "redis-credentials": redisRotation,
+  "auth0-client-secret": auth0Rotation,
+  "aws-iam-user-secret": awsKeyRotation,
+  "azure-client-secret": entraRotation,
+  "cloudflare-api-token": cloudflareTokenRotation,
+  "cloudflare-r2-access-key": r2Rotation,
+  "convex-access-key": convexRotation,
+  "databricks-service-principal-secret": databricksRotation,
+  "datadog-api-key": datadogRotation,
+  "datadog-application-key-secret": datadogApplicationRotation,
+  "dbt-service-token": dbtRotation,
+  "fireworks-api-key": fireworksRotation,
+  "gcp-service-account-key": googleRotation,
+  "gitlab-group-access-token": gitlabGroupRotation,
+  "gitlab-service-account-token": gitlabAccountRotation,
+  "hp-ilo-local-account": iloRotation,
+  "ldap-password": ldapRotation,
+  "litellm-api-key": litellmRotation,
+  "okta-client-secret": oktaRotation,
+  "openai-service-account": openaiRotation,
+  "openrouter-api-key": openrouterRotation,
+  "salesforce-oauth-credentials": salesforceRotation,
+  "snowflake-user-key-pair": snowflakeRotation,
+  "stripe-api-key": stripeRotation,
+  "supabase-api-key": supabaseRotation,
+  "unix-linux-local-account": unixRotation,
+  "windows-local-account": windowsRotation,
+};
+
+export const service = <K extends ConnectionKind>(
+  kind: K,
+  settings: ConnectionSettings<K>,
+  send: Fetch,
+  reach: Reach,
+): Service => connect[kind](settings, send, reach);
 export const syncPlace = <K extends SyncKind>(kind: K, from: Service, target: SyncTarget<K>): SyncPlace =>
   syncings[kind].place(from, target);
-export async function syncChoices<K extends SyncKind>(
+type Find = (from: Service | undefined, settings: object) => Promise<Choice[]>;
+const choose = async (choices: object = {}, field: string, from: Service | undefined, settings: object) =>
+  Object.hasOwn(choices, field) ? (choices as Record<string, Find>)[field]!(from, settings) : [];
+export const syncChoices = <K extends SyncKind>(
   kind: K,
   from: Service,
   field: string,
   target: Partial<SyncTarget<K>>,
-): Promise<Choice[]> {
-  const { choices = {} } = syncings[kind];
-  const find = (choices as Record<string, (from: Service, target: object) => Promise<Choice[]>>)[field];
-  return Object.hasOwn(choices, field) && find ? find(from, target) : [];
-}
+) => choose(syncings[kind].choices, field, from, target);
+
+/** Whatever makes credentials for a short time, and how their names have to look. */
+export const issuer = <K extends DynamicKind>(
+  kind: K,
+  from: Service | undefined,
+  settings: DynamicSettings<K>,
+): Issuer & { naming: Naming | undefined } => ({
+  ...dynamics[kind].issuer(from, settings),
+  naming: dynamics[kind].naming,
+});
+export const prepared = <K extends DynamicKind>(kind: K, settings: DynamicSettings<K>) =>
+  dynamics[kind].prepare?.(settings);
+export const dynamicChoices = (kind: DynamicKind, from: Service | undefined, field: string, settings: object) =>
+  choose(dynamics[kind].choices, field, from, settings);
+export const rotor = <K extends RotationKind>(kind: K, from: Service, settings: RotationSettings<K>): Rotor =>
+  rotations[kind].rotor(from, settings);
+export const rotationPassword = (kind: RotationKind) => rotations[kind].password;
+export const rotationChoices = (kind: RotationKind, from: Service, field: string, settings: object) =>
+  choose(rotations[kind].choices, field, from, settings);

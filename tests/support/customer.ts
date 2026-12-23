@@ -1,0 +1,72 @@
+import { testDatabaseUrl } from "@hirz/config";
+import { contract } from "@hirz/contracts";
+import { type ClientConfig, Client as Pg } from "pg";
+import { owner, testServer } from "./server";
+
+/** Statements as somebody at the test database server, on a connection of their own. */
+export async function ask(as: string | ClientConfig, ...statements: string[]) {
+  const client = new Pg(typeof as === "string" ? { connectionString: as } : as);
+  // A user that is dropped takes its connection along.
+  client.on("error", () => {});
+  await client.connect();
+  try {
+    let rows: Record<string, unknown>[] = [];
+    for (const statement of statements) rows = (await client.query(statement)).rows;
+    return rows;
+  } finally {
+    await client.end().catch(() => undefined);
+  }
+}
+export const fails = async (work: Promise<unknown>) =>
+  work.then(
+    () => "",
+    (error: Error) => error.message,
+  );
+
+/** A database that belongs to somebody else, with one table, and a way to count who may sign in to it. */
+export async function customer() {
+  const name = `shop_${crypto.randomUUID().slice(0, 8)}`;
+  const admin = new URL(testDatabaseUrl());
+  await ask(admin.href, `create database ${name}`);
+  admin.pathname = `/${name}`;
+  await ask(admin.href, "create table orders (id int)", "insert into orders values (1)");
+  const place = { host: admin.hostname, port: Number(admin.port), database: name };
+  return {
+    ...place,
+    url: admin.href,
+    settings: { ...place, user: admin.username, password: decodeURIComponent(admin.password), tls: "off" },
+    is: async (role: string) =>
+      (await ask(admin.href, `select from pg_roles where rolname = '${role.replaceAll("'", "''")}'`)).length > 0,
+    async drop() {
+      const url = testDatabaseUrl();
+      const left = await ask(
+        admin.href,
+        "select grantee::text as name from information_schema.role_table_grants where table_name = 'orders' and grantee like 'hirz\\_%'",
+      );
+      await ask(url, `drop database ${name} with (force)`);
+      for (const { name } of new Set(left)) await ask(url, `drop role if exists "${name}"`).catch(() => undefined);
+    },
+  };
+}
+
+/** A server, an owner with a project, and a database of a customer that both know. */
+export async function customerBench() {
+  const server = await testServer({ HIRZ_ALLOW_PRIVATE_TARGETS: "true" });
+  const shop = await customer();
+  const boss = await owner(server, "Boss");
+  const { slug: project } = await boss.call(contract.projects.create, { body: { name: "Shop" } });
+  const connection = await boss.call(contract.connections.create, {
+    body: { kind: "postgresql", name: "Shop database", settings: shop.settings },
+  });
+  return {
+    server,
+    shop,
+    boss,
+    project,
+    connection,
+    async stop() {
+      await server.stop();
+      await shop.drop();
+    },
+  };
+}

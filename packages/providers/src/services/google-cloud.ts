@@ -16,6 +16,9 @@ export function googleConnection({ key }: ConnectionSettings<"google-cloud">, se
   const service = (base: string) => rest("Google Cloud", base, async () => bearer((await token()).token), send);
   return {
     service,
+    project: account.project_id,
+    /** Whether another key file works. */
+    signIn: (file: string) => gcpFromKey(JSON.parse(file), send)(),
     async check() {
       await token();
       return account.client_email;

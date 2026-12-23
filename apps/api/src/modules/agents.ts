@@ -9,6 +9,7 @@ import { z } from "zod";
 import { personById, standing } from "../core/access";
 import { record } from "../core/audit";
 import type { Actor, Context } from "../core/context";
+import { cutOffLeases } from "../core/cut-off";
 import { done, notFound, Refusal } from "../core/errors";
 import { limit } from "../core/limits";
 import type { Api, Vars } from "../core/server";
@@ -143,6 +144,7 @@ export function agentsModule(api: Api) {
         .where(and(mine(ctx), eq(tokens.id, params.agent)))
         .returning();
       if (!gone) throw notFound("The agent");
+      await cutOffLeases(ctx.services, ctx.tx);
       ctx.note({ target: gone.name });
       return done;
     },
@@ -268,6 +270,7 @@ export function agentsModule(api: Api) {
           isNull(tokens.revokedAt),
         ),
       );
+    await cutOffLeases(services, services.system);
     return c.json({});
   });
 }

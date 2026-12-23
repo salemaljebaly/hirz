@@ -11,6 +11,7 @@ import { auditModule } from "./modules/audit";
 import { connectionsModule } from "./modules/connections";
 import { devicesModule } from "./modules/devices";
 import { directoriesModule } from "./modules/directories";
+import { dynamicModule } from "./modules/dynamic";
 import { eventsModule } from "./modules/events";
 import { groupsModule } from "./modules/groups";
 import { insightsModule } from "./modules/insights";
@@ -77,6 +78,7 @@ export function createApi(services: Services): Api {
   insightsModule(api);
   connectionsModule(api);
   syncsModule(api);
+  dynamicModule(api);
   migrationsModule(api);
   eventsModule(api);
   noticesModule(api);

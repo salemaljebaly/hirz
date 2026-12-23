@@ -5,6 +5,7 @@ import { deliverAudit } from "./modules/audit/streams";
 import { cleanUp } from "./modules/cleanup";
 import { checkConnections } from "./modules/connections";
 import { syncDirectories } from "./modules/directories/github";
+import { endLease, sweepLeases } from "./modules/dynamic/engine";
 import { deliverWebhooks } from "./modules/events/deliver";
 import { sendMail } from "./modules/notices";
 import { remind } from "./modules/reminders";
@@ -21,6 +22,8 @@ const handlers: { [N in JobName]?: Handler<N> } = {
   "syncs.run": runSync,
   "syncs.due": dueSyncs,
   "connections.check": checkConnections,
+  "leases.end": endLease,
+  "leases.sweep": sweepLeases,
   "webhooks.deliver": deliverWebhooks,
 };
 

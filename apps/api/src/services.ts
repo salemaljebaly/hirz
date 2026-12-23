@@ -9,7 +9,7 @@ import { Jobs, migrateJobs } from "./core/jobs";
 import { Keys } from "./core/keys";
 import { makeLog } from "./core/log";
 import { mailer, type SendMail } from "./core/mail";
-import { outside } from "./core/outside";
+import { outside, reachOutside } from "./core/outside";
 import { Telemetry } from "./core/telemetry";
 
 /** The name of a local key says nothing about the key, but tells two of them apart. */
@@ -84,6 +84,7 @@ export async function start(
     mail,
     telemetry,
     send: options.send ?? outside(settings),
+    reach: reachOutside(settings),
     closing,
     async stop() {
       await Promise.all(closing.map((close) => close()));

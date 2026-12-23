@@ -10,6 +10,7 @@ import {
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { record } from "../../core/audit";
 import type { Services } from "../../core/context";
+import { cutOffLeases } from "../../core/cut-off";
 import { Refusal } from "../../core/errors";
 import { slugFor } from "../../core/slug";
 import { keepAnOwner } from "../organizations";
@@ -34,6 +35,7 @@ export async function sendAway(tx: Transaction, services: Services, userId: stri
     .update(tokens)
     .set({ revokedAt: new Date() })
     .where(and(eq(tokens.principalKind, "user"), eq(tokens.principalId, userId), isNull(tokens.revokedAt)));
+  await cutOffLeases(services, tx);
   return () => services.system.execute(sql`delete from auth."session" where "userId"::text = ${userId}`);
 }
 export async function letIn(tx: Transaction, directory: Directory, userId: string) {

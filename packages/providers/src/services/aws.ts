@@ -21,6 +21,9 @@ export function awsConnection(settings: ConnectionSettings<"aws">, send: Fetch) 
   return {
     region,
     service: (service: string, at = region) => aws({ keys, region: at, service, endpoint, send }),
+    /** The same with another key, to see whether that one works. */
+    with: (other: { accessKeyId: string; secretAccessKey: string }) => (service: string, at: string) =>
+      aws({ keys: async () => other, region: at, service, endpoint, send }),
     check: async () => xmlField(await sts(keys).form("GetCallerIdentity", "2011-06-15", {}), "Arn") ?? "",
   };
 }

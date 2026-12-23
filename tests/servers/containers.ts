@@ -1,14 +1,14 @@
 import type { Stage, There } from "../support/sync-story";
 
 /** Real servers in containers. They stay up between runs, because some need a minute to start. */
-const docker = async (...args: string[]) => {
+export const docker = async (...args: string[]) => {
   const run = Bun.spawn(["docker", ...args], { stdout: "pipe", stderr: "pipe" });
   const [out, bad] = await Promise.all([new Response(run.stdout).text(), new Response(run.stderr).text()]);
   if (await run.exited) throw new Error(`docker ${args[0]}: ${bad.slice(0, 500)}`);
   return out + bad;
 };
 /** Starts a container unless it runs already, and waits until it answers. */
-async function container(
+export async function container(
   name: string,
   options: string[],
   image: string,

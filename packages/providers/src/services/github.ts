@@ -25,7 +25,7 @@ export function githubToken({ token, url }: ConnectionSettings<"github">, send: 
   const api = rest("GitHub", slashless(url), { ...facts, ...bearer(token) }, send);
   return github(api, async () => (await api("GET", "/user")).login);
 }
-export function githubApp(settings: ConnectionSettings<"github-app">, send: Fetch): GitHub {
+export function githubApp(settings: ConnectionSettings<"github-app">, send: Fetch) {
   const base = slashless(settings.url);
   const asApp = () => {
     const now = Math.floor(Date.now() / 1000);
@@ -39,12 +39,21 @@ export function githubApp(settings: ConnectionSettings<"github-app">, send: Fetc
     return { token: answer.token as string, until: Date.parse(answer.expires_at) };
   });
   const api = rest("GitHub", base, async () => ({ ...facts, ...bearer((await token()).token) }), send);
-  return github(api, async () => {
+  const service = github(api, async () => {
     const { slug } = await app("GET", "/app");
     await token();
     return `${slug}[bot]`;
   });
+  return Object.assign(service, {
+    /** A token with fewer rights than the app has. */
+    tokenFor: (body: object): Promise<{ token: string; expires_at: string }> =>
+      app("POST", `/app/installations/${part(settings.installationId)}/access_tokens`, body),
+    // Only the token itself can end it.
+    endToken: (token: string) =>
+      rest("GitHub", base, { ...facts, ...bearer(token) }, send)("DELETE", "/installation/token"),
+  });
 }
+export type GitHubApp = ReturnType<typeof githubApp>;
 
 type Repository = { name: string; full_name: string };
 const repositories = async (service: GitHub, owner: string): Promise<Choice[]> => {

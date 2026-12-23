@@ -35,6 +35,11 @@ export const words: Record<Language, Words> = {
       reminder: ({ name, project }) => `Time to change ${name} in ${project}`,
       "sync-failed": ({ name, project }) => `The sync ${name} in ${project} has stopped`,
       "connection-failing": ({ name }) => `The connection ${name} does not work any more`,
+      "lease-stuck": ({ name, project }) => `A credential of ${name} in ${project} could not be taken away`,
+      "rotation-failed": ({ name, project }) => `The rotation ${name} in ${project} does not work`,
+      "gateway-offline": ({ name }) => `The gateway ${name} is offline`,
+      "gateway-online": ({ name }) => `The gateway ${name} is back`,
+      "decoy-used": ({ name, project }) => `Somebody used the decoy ${name} in ${project}`,
     },
     events: {
       "secrets.changed": ({ who, count: n, project, environment }) =>
@@ -48,6 +53,12 @@ export const words: Record<Language, Words> = {
           : `The request of ${who} in ${project} ${words.en.statuses[status!]}`,
       "sync.failed": ({ name, project, problem }) => `The sync ${name} in ${project} has stopped: ${problem}`,
       "sync.recovered": ({ name, project }) => `The sync ${name} in ${project} works again`,
+      "lease.stuck": ({ dynamic, name, project, problem }) =>
+        `The credential ${name} of ${dynamic} in ${project} could not be taken away: ${problem}`,
+      "rotation.done": ({ name, project }) => `The rotation ${name} in ${project} made a new credential`,
+      "rotation.failed": ({ name, project, problem }) => `The rotation ${name} in ${project} does not work: ${problem}`,
+      "decoy.used": ({ name, project, address }) =>
+        `Somebody used the decoy ${name} in ${project}${address ? ` from ${address}` : ""}`,
       "webhook.test": ({ project }) => `This is a test. Events of ${project} arrive here`,
     },
     statuses: {
@@ -75,6 +86,11 @@ export const words: Record<Language, Words> = {
       reminder: ({ name, project }) => `حان وقت تغيير ${x(name)} في ${x(project)}`,
       "sync-failed": ({ name, project }) => `توقفت المزامنة ${x(name)} في ${x(project)}`,
       "connection-failing": ({ name }) => `الاتصال ${x(name)} لم يعد يعمل`,
+      "lease-stuck": ({ name, project }) => `تعذّر سحب بيانات دخول من ${x(name)} في ${x(project)}`,
+      "rotation-failed": ({ name, project }) => `التدوير ${x(name)} في ${x(project)} لا يعمل`,
+      "gateway-offline": ({ name }) => `البوابة ${x(name)} غير متصلة`,
+      "gateway-online": ({ name }) => `عادت البوابة ${x(name)} إلى الاتصال`,
+      "decoy-used": ({ name, project }) => `أحدهم استعمل الفخ ${x(name)} في ${x(project)}`,
     },
     events: {
       "secrets.changed": ({ who, count: n, project, environment }) =>
@@ -88,6 +104,12 @@ export const words: Record<Language, Words> = {
           : `طلب ${x(who)} في ${x(project)} ${words.ar.statuses[status!]}`,
       "sync.failed": ({ name, project, problem }) => `توقفت المزامنة ${x(name)} في ${x(project)}: ${x(problem)}`,
       "sync.recovered": ({ name, project }) => `عادت المزامنة ${x(name)} في ${x(project)} إلى العمل`,
+      "lease.stuck": ({ dynamic, name, project, problem }) =>
+        `تعذّر سحب ${x(name)} من ${x(dynamic)} في ${x(project)}: ${x(problem)}`,
+      "rotation.done": ({ name, project }) => `التدوير ${x(name)} في ${x(project)} أنشأ بيانات دخول جديدة`,
+      "rotation.failed": ({ name, project, problem }) => `التدوير ${x(name)} في ${x(project)} لا يعمل: ${x(problem)}`,
+      "decoy.used": ({ name, project, address }) =>
+        `أحدهم استعمل الفخ ${x(name)} في ${x(project)}${address ? ` من ${x(address)}` : ""}`,
       "webhook.test": ({ project }) => `هذه تجربة. أحداث ${x(project)} تصل إلى هنا`,
     },
     statuses: {

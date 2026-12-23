@@ -24,6 +24,7 @@ import {
 import { and, asc, desc, eq, gt, isNull, or, sql } from "drizzle-orm";
 import { record } from "../../core/audit";
 import type { Actor, Context, Services } from "../../core/context";
+import { cutOffLeases } from "../../core/cut-off";
 import { done, notFound, Refusal } from "../../core/errors";
 import { mayGive, mayHandOver, organizationRole } from "../../core/give";
 import { keepHidden, openHidden, readSettingsOf, sealHidden, split } from "../../core/hidden";
@@ -203,6 +204,7 @@ export function machinesModule(api: Api) {
         .set({ ...body, ...(disabled !== undefined && { disabledAt: disabled ? new Date() : null }) })
         .where(eq(machines.id, next.id))
         .returning();
+      if (disabled) await cutOffLeases(ctx.services, ctx.tx);
       ctx.note({ target: next.name, ...body, disabled });
       return show({ ...found, machine: machine! });
     },
@@ -259,6 +261,7 @@ export function machinesModule(api: Api) {
         .delete(machineMethods)
         .where(and(eq(machineMethods.machineId, machine.id), eq(machineMethods.kind, kindOf(params.kind))));
       if (!gone.rowCount) throw notFound("This way to sign in");
+      await cutOffLeases(ctx.services, ctx.tx);
       ctx.note({ target: machine.name, method: params.kind });
       return done;
     },
@@ -334,6 +337,7 @@ export function machinesModule(api: Api) {
         )
         .returning();
       if (!gone) throw notFound("The token");
+      await cutOffLeases(ctx.services, ctx.tx);
       ctx.note({ target: machine.name, token: gone.name });
       return done;
     },
@@ -502,6 +506,7 @@ const tokenFor = (machine: Machine, method: Method, token: string) => ({
 async function cutOff(ctx: Context, machine: Machine) {
   const now = new Date();
   await ctx.tx.update(machines).set({ disabledAt: now }).where(eq(machines.id, machine.id));
+  await cutOffLeases(ctx.services, ctx.tx);
   const ended = await ctx.tx
     .update(tokens)
     .set({ revokedAt: now })

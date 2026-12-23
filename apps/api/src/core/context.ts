@@ -1,7 +1,7 @@
 import type { Settings } from "@hirz/config";
 import type { Database, organizations, projects, Transaction } from "@hirz/db";
 import type { Action, Place, Rule } from "@hirz/permissions";
-import type { Fetch } from "@hirz/providers";
+import type { Fetch, Reach } from "@hirz/providers";
 import type { Auth } from "./auth";
 import type { Emit } from "./events";
 import type { Jobs } from "./jobs";
@@ -23,6 +23,8 @@ export type Services = {
   telemetry: Telemetry;
   /** Every request to somebody else goes through here, so none reaches a private network by accident. */
   send: Fetch;
+  /** The same for everything that does not speak HTTP. */
+  reach: Reach;
   /** What has to be let go of when the process ends. */
   closing: (() => Promise<void>)[];
 };

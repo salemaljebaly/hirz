@@ -3,7 +3,7 @@ import { azureFromApp } from "../azure";
 import { bearer, type Fetch, orNone, ProviderError, part, rest } from "../http";
 import { type Choice, oneByOne, pages, syncing, valuesOf } from "../sync";
 
-const graph = "https://graph.microsoft.com";
+export const graph = "https://graph.microsoft.com";
 export function azureConnection(app: ConnectionSettings<"azure">, send: Fetch) {
   /** Every service of Azure wants a token of its own. */
   const service = (base: string, resource: string) => {
@@ -12,6 +12,17 @@ export function azureConnection(app: ConnectionSettings<"azure">, send: Fetch) {
   };
   return {
     service,
+    tenant: app.tenantId,
+    /** Whether another client secret of the same tenant works. A new one is known everywhere after some seconds. */
+    async signIn(clientId: string, clientSecret: string) {
+      for (let i = 0; ; i++)
+        try {
+          return await azureFromApp({ ...app, clientId, clientSecret }, graph, send)();
+        } catch (error) {
+          if (i === 15 || !(error instanceof ProviderError && error.denied)) throw error;
+          await Bun.sleep(2000);
+        }
+    },
     async check() {
       await azureFromApp(app, graph, send)();
       return app.clientId;

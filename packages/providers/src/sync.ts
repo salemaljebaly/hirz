@@ -1,4 +1,5 @@
 import type { ConnectionKind, ConnectionSettings, SyncKind, SyncTarget } from "@hirz/contracts";
+import type { Reach } from "./databases/sql";
 import { type Fetch, ProviderError } from "./http";
 
 /** One name as the other service has it. */
@@ -116,8 +117,12 @@ export async function pages<T, N>(get: (next: N | undefined) => Promise<{ items:
 
 export type Choice = { value: string; label: string };
 /** A signed-in client of one service. `check` answers with the name the service knows us by. */
-export type Service = { check(): Promise<string> };
-export type Connect<K extends ConnectionKind> = (settings: ConnectionSettings<K>, send: Fetch) => Service;
+export type Service = {
+  check(): Promise<string>;
+  /** Settings that nobody typed and that the check found out, such as the host key of a server. */
+  learned?(): Record<string, unknown>;
+};
+export type Connect<K extends ConnectionKind> = (settings: ConnectionSettings<K>, send: Fetch, reach: Reach) => Service;
 export type Syncing<S extends Service, K extends SyncKind> = {
   place(service: S, target: SyncTarget<K>): SyncPlace;
   /** What there is to choose from, for a field of the target. */

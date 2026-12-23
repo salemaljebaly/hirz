@@ -2,6 +2,7 @@ import { contract } from "@hirz/contracts";
 import { hashToken, newToken } from "@hirz/crypto";
 import { tokens } from "@hirz/db";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { cutOffLeases } from "../core/cut-off";
 import { done, notFound, Refusal } from "../core/errors";
 import { deadLetter, type JobName } from "../core/jobs";
 import type { Api } from "../core/server";
@@ -85,6 +86,7 @@ export function tokensModule(api: Api) {
     revokeSelf: async (ctx) => {
       if (!ctx.actor.tokenId) throw new Refusal("invalid_request", "This request was not made with a token.");
       await ctx.tx.update(tokens).set({ revokedAt: new Date() }).where(eq(tokens.id, ctx.actor.tokenId));
+      await cutOffLeases(ctx.services, ctx.tx);
       return done;
     },
     revoke: async (ctx, { params }) => {
@@ -96,6 +98,7 @@ export function tokensModule(api: Api) {
         )
         .returning();
       if (!gone[0]) throw notFound("The token");
+      await cutOffLeases(ctx.services, ctx.tx);
       ctx.note({ target: gone[0].name });
       return done;
     },

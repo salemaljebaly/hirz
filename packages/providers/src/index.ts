@@ -1,9 +1,22 @@
 export * from "./aws";
 export * from "./azure";
+export {
+  type Grant,
+  type Handle,
+  type Held,
+  type Issued,
+  type Issuer,
+  type Keys,
+  type Naming,
+  newName,
+  newPassword,
+  type Rotor,
+  type Turns,
+} from "./credentials";
+export type { Reach } from "./databases/sql";
 export * from "./gcp";
 export * from "./http";
 export * from "./root-key";
-export { service, syncChoices, syncPlace } from "./services";
 export type { AwsService } from "./services/aws";
 export { type Azure, vaultOf } from "./services/azure";
 export type { Doppler } from "./services/doppler";

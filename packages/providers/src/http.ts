@@ -30,6 +30,9 @@ export class ProviderError extends Error {
   }
 }
 export type Fetch = (url: string | URL | Request, init?: RequestInit) => Promise<Response>;
+/** For a service whose certificate is from an authority of its own. */
+export const trusting = (send: Fetch, ca: string | undefined): Fetch =>
+  ca ? (url, init) => send(url, { ...init, tls: { ca } } as RequestInit) : send;
 export type Environment = Record<string, string | undefined>;
 
 /** Says what a bare number means. What a service writes itself may repeat what we sent, so only its code is told. */

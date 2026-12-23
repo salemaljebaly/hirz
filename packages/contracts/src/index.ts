@@ -1,12 +1,14 @@
 import { policies, requests } from "./approvals";
 import { audit } from "./audit";
 import { connections } from "./connections";
+import { dynamic } from "./dynamic";
 import { events, notices, webhooks } from "./events";
 import { insights } from "./insights";
 import { machines, machineTemplates } from "./machines";
 import { migrations } from "./migrations";
 import { agents, devices, jobs, organizations, tokens } from "./organizations";
 import { folders, projects, rules, secrets, shares } from "./projects";
+import { rotations } from "./rotations";
 import { directories, oauthApps, signIn } from "./sign-in";
 import { syncs } from "./syncs";
 import { groups, templates } from "./teams";
@@ -14,6 +16,7 @@ import { groups, templates } from "./teams";
 export * from "./approvals";
 export * from "./audit";
 export * from "./connections";
+export * from "./dynamic";
 export * from "./errors";
 export * from "./events";
 export * from "./insights";
@@ -22,6 +25,7 @@ export * from "./migrations";
 export * from "./openapi";
 export * from "./organizations";
 export * from "./projects";
+export * from "./rotations";
 export * from "./route";
 export * from "./sign-in";
 export * from "./syncs";
@@ -52,6 +56,8 @@ export const contract = {
   insights,
   connections,
   syncs,
+  rotations,
+  dynamic,
   migrations,
   webhooks,
   events,

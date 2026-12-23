@@ -20,6 +20,46 @@ const org = () =>
     .notNull()
     .references(() => organizations.id, { onDelete: "cascade" });
 
+/** A program inside a network of a customer that opens connections there for us. */
+export const gateways = pgTable(
+  "gateways",
+  {
+    id: id(),
+    orgId: org(),
+    name: text().notNull(),
+    hash: text().notNull().unique(),
+    hint: text().notNull(),
+    /** Since when none of its instances answers. Null also before the first one came. */
+    offlineSince: time(),
+    reportedAt: time(),
+    seenAt: time(),
+    createdAt: createdAt(),
+  },
+  (t) => [unique().on(t.orgId, t.id), unique().on(t.orgId, t.name)],
+);
+/** Several instances of one gateway stand in for each other. */
+export const gatewayInstances = pgTable(
+  "gateway_instances",
+  {
+    id: id(),
+    orgId: uuid().notNull(),
+    gatewayId: uuid().notNull(),
+    name: text().notNull(),
+    version: text().notNull(),
+    /** What it proves at the start of every connection that it is itself. */
+    publicKey: bytes().notNull(),
+    /** Which relay holds its connection. */
+    relay: text().notNull(),
+    address: text(),
+    connectedAt: createdAt(),
+    seenAt: time().notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({ columns: [t.orgId, t.gatewayId], foreignColumns: [gateways.orgId, gateways.id] }).onDelete("cascade"),
+    unique().on(t.gatewayId, t.publicKey),
+  ],
+);
+
 /** One credential for one other service. What is secret in it is sealed. */
 export const connections = pgTable(
   "connections",
@@ -32,13 +72,19 @@ export const connections = pgTable(
     sealed: bytes(),
     /** Null means every project may use it. */
     projects: uuid().array(),
+    /** The way into a network that is closed from outside. */
+    gatewayId: uuid(),
     account: text(),
     checkedAt: time(),
     failingSince: time(),
     lastError: text(),
     createdAt: createdAt(),
   },
-  (t) => [unique().on(t.orgId, t.id), unique().on(t.orgId, t.name)],
+  (t) => [
+    unique().on(t.orgId, t.id),
+    unique().on(t.orgId, t.name),
+    foreignKey({ columns: [t.orgId, t.gatewayId], foreignColumns: [gateways.orgId, gateways.id] }),
+  ],
 );
 
 export type SyncOptions = {

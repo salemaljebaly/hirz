@@ -1,4 +1,5 @@
 export * from "./access";
+export * from "./credentials";
 export * from "./delivery";
 export * from "./events";
 export * from "./organizations";

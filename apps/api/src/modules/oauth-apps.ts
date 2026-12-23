@@ -8,6 +8,7 @@ import type { Context as Http } from "hono";
 import { isUuid, parentsLive, personById, standing } from "../core/access";
 import { record } from "../core/audit";
 import type { Actor, Context } from "../core/context";
+import { cutOffLeases } from "../core/cut-off";
 import { done, notFound, Refusal } from "../core/errors";
 import { limit } from "../core/limits";
 import type { Api, Vars } from "../core/server";
@@ -122,6 +123,7 @@ export function oauthAppsModule(api: Api) {
     delete: async (ctx, { params }) => {
       const old = await appOf(ctx.tx, params.app);
       await ctx.tx.delete(oauthApps).where(eq(oauthApps.id, old.id));
+      await cutOffLeases(ctx.services, ctx.tx);
       ctx.note({ target: old.name });
       return done;
     },
@@ -291,6 +293,7 @@ export async function appToken(api: Api, c: Http<Vars>, form: Record<string, str
       if (parent.hash !== hashToken(given)) {
         // An old one came back, so two parties hold the same thing. Both are cut off.
         await tx.update(tokens).set({ revokedAt: new Date() }).where(eq(tokens.id, parent.id));
+        await cutOffLeases(services, tx);
         return;
       }
       return forPerson(tx, parent.principalId, "oauthApps.refresh", async () => {

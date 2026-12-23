@@ -9,7 +9,10 @@ export function gitlabConnection({ token, url }: ConnectionSettings<"gitlab">, s
       const items = await api<T[]>("GET", `${path}${path.includes("?") ? "&" : "?"}per_page=100&page=${page}`);
       return { items, next: items.length === 100 ? page + 1 : null };
     });
-  return { api, all, check: async () => (await api("GET", "/user")).username as string };
+  /** Whether another token works. */
+  const signIn = (other: string) =>
+    rest("GitLab", `${slashless(url)}/api/v4`, { "private-token": other }, send)("GET", "/user");
+  return { api, all, signIn, check: async () => (await api("GET", "/user")).username as string };
 }
 type GitLab = ReturnType<typeof gitlabConnection>;
 type Variable = {

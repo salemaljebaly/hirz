@@ -1,7 +1,7 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { environment, type Settings } from "@hirz/config";
-import type { Fetch } from "@hirz/providers";
+import type { Fetch, Reach } from "@hirz/providers";
 import { Refusal } from "./errors";
 import { inNetworks, plainAddress } from "./network";
 
@@ -84,3 +84,8 @@ export const outside =
       tls: { ...tls, serverName: name },
     } as RequestInit);
   };
+
+/** The same check for drivers of databases and other programs that open connections themselves. */
+export const reachOutside =
+  (settings: Settings, find?: Lookup): Reach =>
+  async (host, port) => ({ host: (await outsideAddresses(host, settings, find))[0]!, port });

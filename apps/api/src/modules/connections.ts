@@ -1,11 +1,25 @@
 import { type AnswerInput, type ConnectionKind, connectionSettings, contract } from "@hirz/contracts";
-import { connections, inOrganization, isDuplicate, projects, syncs, type Transaction } from "@hirz/db";
-import { ProviderError, type Service, service } from "@hirz/providers";
+import {
+  connections,
+  decoys,
+  dynamicSecrets,
+  gateways,
+  inOrganization,
+  isDuplicate,
+  leases,
+  projects,
+  rotations,
+  syncs,
+  type Transaction,
+} from "@hirz/db";
+import { ProviderError, type Service } from "@hirz/providers";
+import { service } from "@hirz/providers/services";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { Context, Services } from "../core/context";
 import { done, notFound, Refusal } from "../core/errors";
 import { keepHidden, openHidden, readSettingsOf, sealHidden, split } from "../core/hidden";
 import type { Api } from "../core/server";
+import { type Way, wayOf } from "../core/way";
 import { connectionKeepers, inform } from "./notices";
 
 export type ConnectionRow = typeof connections.$inferSelect;
@@ -16,7 +30,9 @@ export const patient = (tx: Transaction) => tx.execute(sql`set local idle_in_tra
 export async function serviceOf(services: Services, tx: Transaction, row: ConnectionRow): Promise<Service> {
   const kind = row.kind as ConnectionKind;
   const hidden = await openHidden(services, tx, row.orgId, row);
-  return service(kind, connectionSettings[kind].parse({ ...row.settings, ...hidden }) as never, services.send);
+  const settings = connectionSettings[kind].parse({ ...row.settings, ...hidden });
+  const { send, reach } = await wayOf(services, row);
+  return service(kind, settings as never, send, reach);
 }
 /** What went wrong at the other service, in words that are safe to show. */
 export const reasonOf = (error: unknown) =>
@@ -48,6 +64,20 @@ const outcomeOf = (services: Services, tx: Transaction, row: ConnectionRow) =>
       }),
     );
 
+/** What waited because the credential was wrong is tried again now. */
+async function goOn(tx: Transaction, id: string) {
+  const set = { nextTryAt: new Date() };
+  await tx.update(syncs).set(set).where(eq(syncs.connectionId, id));
+  await tx
+    .update(leases)
+    .set(set)
+    .where(and(eq(leases.connectionId, id), eq(leases.state, "ending")));
+  await tx
+    .update(rotations)
+    .set(set)
+    .where(and(eq(rotations.connectionId, id), eq(rotations.state, "failing")));
+}
+
 /**
  * Looks whether stored credentials still work, before somebody needs them.
  * When one does not, those who manage connections hear about it once. When it
@@ -73,8 +103,7 @@ export async function checkConnections(services: Services, { id }: { id?: string
         .where(and(eq(connections.id, row.id), row.sealed ? eq(connections.sealed, row.sealed) : undefined))
         .returning();
       if (!now) return;
-      if (row.failingSince && !now.failingSince)
-        await tx.update(syncs).set({ nextTryAt: new Date() }).where(eq(syncs.connectionId, row.id));
+      if (row.failingSince && !now.failingSince) await goOn(tx, row.id);
       if (now.failingSince && !row.failingSince)
         await inform({ tx, jobs }, { orgId: row.orgId, projectId: null }, await connectionKeepers(tx, row.orgId), {
           kind: "connection-failing",
@@ -87,7 +116,19 @@ export async function checkConnections(services: Services, { id }: { id?: string
 
 export function connectionsModule(api: Api) {
   const { services } = api;
-  const uses = (tx: Transaction, id: string) => tx.$count(syncs, eq(syncs.connectionId, id));
+  /** Everything that would stop working without it. */
+  const uses = async (tx: Transaction, id: string) => {
+    const { rows } = await tx.execute<{ count: number }>(sql`select (
+      (select count(*) from ${syncs} where connection_id = ${id}) + (select count(*) from ${rotations} where connection_id = ${id})
+      + (select count(*) from ${dynamicSecrets} where connection_id = ${id}) + (select count(*) from ${decoys} where connection_id = ${id})
+      + (select count(*) from ${leases} where connection_id = ${id} and state in ('issuing', 'active', 'ending')))::int as count`);
+    return rows[0]!.count;
+  };
+  const gatewayName = async (tx: Transaction, id: string | null) => {
+    if (!id) return null;
+    const [row] = await tx.select({ id: gateways.id, name: gateways.name }).from(gateways).where(eq(gateways.id, id));
+    return row ?? null;
+  };
   const show = async (ctx: Context, row: ConnectionRow): Promise<AnswerInput<typeof contract.connections.create>> => ({
     id: row.id,
     kind: row.kind as ConnectionKind,
@@ -95,6 +136,7 @@ export function connectionsModule(api: Api) {
     settings: row.settings,
     hasSecret: !!row.sealed,
     projects: row.projects,
+    gateway: await gatewayName(ctx.tx, row.gatewayId),
     account: row.account,
     checkedAt: row.checkedAt?.toISOString() ?? null,
     failingSince: row.failingSince?.toISOString() ?? null,
@@ -112,10 +154,19 @@ export function connectionsModule(api: Api) {
     const found = await ctx.tx.select({ id: projects.id }).from(projects).where(inArray(projects.id, ids));
     if (found.length !== new Set(ids).size) throw notFound("One of the projects");
   };
-  const tryOut = (kind: ConnectionKind, settings: unknown) =>
-    service(kind, settings as never, services.send)
-      .check()
-      .catch(toRefusal);
+  /** Whether it works, who we are there, and what it told about itself. */
+  const tryOut = async (kind: ConnectionKind, settings: Record<string, unknown>, way: Way) => {
+    const { send, reach } = await wayOf(services, way);
+    const client = service(kind, settings as never, send, reach);
+    const account = await client.check().catch(toRefusal);
+    return { account, full: { ...settings, ...client.learned?.() } };
+  };
+  const needGateway = async (ctx: Context, id: string | null | undefined) => {
+    if (!id) return id ?? null;
+    const [row] = await ctx.tx.select().from(gateways).where(sql`${gateways.id}::text = ${id}`);
+    if (!row) throw notFound("The gateway");
+    return row.id;
+  };
   const sameName = (error: unknown): never => {
     if (isDuplicate(error)) throw new Refusal("already_exists", "There is a connection with this name.");
     throw error;
@@ -135,8 +186,9 @@ export function connectionsModule(api: Api) {
       const type = connectionSettings[body.kind];
       const settings = readSettingsOf(type, body.settings);
       await patient(ctx.tx);
-      const account = await tryOut(body.kind, settings);
-      const { shown, hidden } = split(type, settings);
+      const gatewayId = await needGateway(ctx, body.gateway);
+      const { account, full } = await tryOut(body.kind, settings, { orgId: ctx.org.id, gatewayId });
+      const { shown, hidden } = split(type, full);
       const sealed = await sealHidden(services, ctx.tx, ctx.org.id, id, hidden);
       const [row] = await ctx.tx
         .insert(connections)
@@ -148,6 +200,7 @@ export function connectionsModule(api: Api) {
           settings: shown,
           sealed,
           projects: body.projects,
+          gatewayId,
           account,
           ...worked,
           checkedAt: new Date(),
@@ -157,30 +210,33 @@ export function connectionsModule(api: Api) {
       ctx.note({ target: body.name, kind: body.kind, account, settings: shown });
       return show(ctx, row!);
     },
-    update: async (ctx, { params, body: { name, settings, projects } }) => {
+    update: async (ctx, { params, body: { name, settings, projects, gateway } }) => {
       const old = await rowOf(ctx, params.connection);
       await needProjects(ctx, projects);
       const kind = old.kind as ConnectionKind;
       const type = connectionSettings[kind];
       let next = {};
-      if (settings) {
+      const gatewayId = gateway === undefined ? old.gatewayId : await needGateway(ctx, gateway);
+      if (settings || gatewayId !== old.gatewayId) {
         const now = await openHidden(services, ctx.tx, ctx.org.id, old);
-        const full = readSettingsOf(type, keepHidden(type, old.settings, now, settings));
+        const wanted = settings ? keepHidden(type, old.settings, now, settings) : { ...old.settings, ...now };
         await patient(ctx.tx);
-        const account = await tryOut(kind, full);
+        const { account, full } = await tryOut(kind, readSettingsOf(type, wanted), { orgId: ctx.org.id, gatewayId });
         const { shown, hidden } = split(type, full);
         const sealed = await sealHidden(services, ctx.tx, ctx.org.id, old.id, hidden);
-        next = { settings: shown, sealed, account, ...worked, checkedAt: new Date() };
+        next = { settings: shown, sealed, account, gatewayId, ...worked, checkedAt: new Date() };
         // Whoever fixed a credential wants to see the rest go on.
-        await ctx.tx.update(syncs).set({ nextTryAt: new Date() }).where(eq(syncs.connectionId, old.id));
+        await goOn(ctx.tx, old.id);
       }
       if (projects) {
-        const [other] = await ctx.tx
-          .select({ name: syncs.name, project: syncs.projectId })
-          .from(syncs)
-          .where(eq(syncs.connectionId, old.id))
-          .then((rows) => rows.filter((row) => !projects.includes(row.project)));
-        if (other) throw new Refusal("in_use", `The sync "${other.name}" of another project uses it.`);
+        for (const table of [syncs, rotations, dynamicSecrets, decoys]) {
+          const rows = await ctx.tx
+            .select({ name: table.name, project: table.projectId })
+            .from(table)
+            .where(eq(table.connectionId, old.id));
+          const other = rows.find((row) => !projects.includes(row.project));
+          if (other) throw new Refusal("in_use", `"${other.name}" of another project uses it.`);
+        }
       }
       const [row] = await ctx.tx
         .update(connections)
@@ -203,7 +259,9 @@ export function connectionsModule(api: Api) {
     delete: async (ctx, { params }) => {
       const row = await rowOf(ctx, params.connection);
       const count = await uses(ctx.tx, row.id);
-      if (count) throw new Refusal("in_use", `${count} syncs still use this connection.`, { uses: count });
+      if (count) throw new Refusal("in_use", `${count} things still use this connection.`, { uses: count });
+      // Leases that are over still name it.
+      await ctx.tx.update(leases).set({ connectionId: null }).where(eq(leases.connectionId, row.id));
       await ctx.tx.delete(connections).where(eq(connections.id, row.id));
       ctx.note({ target: row.name });
       return done;

@@ -29,6 +29,22 @@ export const eventData = {
   }),
   "sync.failed": z.object({ ...sync, state: z.string(), problem: z.string() }),
   "sync.recovered": z.object(sync),
+  "lease.stuck": z.object({
+    id,
+    dynamic: z.string(),
+    name: z.string().describe("What the credential is called at the other side, where it still works."),
+    environment: slug,
+    path: z.string(),
+    problem: z.string(),
+  }),
+  "rotation.done": z.object({ ...sync, names: z.array(z.string()) }),
+  "rotation.failed": z.object({ ...sync, step: z.string(), problem: z.string() }),
+  "decoy.used": z.object({
+    ...sync,
+    at: when,
+    address: z.string().nullable(),
+    what: z.string().nullable().describe("What was tried with it."),
+  }),
   "webhook.test": z.object({ webhook: z.string() }),
 } satisfies Record<string, z.ZodType>;
 export type EventKind = keyof typeof eventData;
@@ -211,6 +227,11 @@ export const noticeKinds = [
   "reminder",
   "sync-failed",
   "connection-failing",
+  "lease-stuck",
+  "rotation-failed",
+  "gateway-offline",
+  "gateway-online",
+  "decoy-used",
 ] as const;
 export type NoticeKind = (typeof noticeKinds)[number];
 const Notice = z.object({

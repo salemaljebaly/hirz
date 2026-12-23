@@ -19,7 +19,7 @@ export function snowflakeConnection({ account, token, role }: ConnectionSettings
     const columns = answer.resultSetMetaData.rowType.map((column) => column.name.toLowerCase());
     return answer.data.map((row) => Object.fromEntries(row.map((cell, i) => [columns[i]!, cell])));
   };
-  return { run, check: async () => (await run("SELECT CURRENT_USER() AS ME"))[0]!.me! };
+  return { run, account, check: async () => (await run("SELECT CURRENT_USER() AS ME"))[0]!.me! };
 }
 type Snowflake = ReturnType<typeof snowflakeConnection>;
 

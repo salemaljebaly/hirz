@@ -5,12 +5,29 @@
   "type": "module",
   "license": "Apache-2.0",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./services": "./src/services/index.ts"
   },
   "dependencies": {
     "@hirz/contracts": "workspace:*",
     "@hirz/crypto": "workspace:*",
     "@hirz/formats": "workspace:*",
-    "aws4fetch": "1.0.20"
+    "@peculiar/x509": "3.1.0",
+    "@platformatic/kafka": "2.23.0",
+    "aws4fetch": "1.0.20",
+    "cassandra-driver": "4.10.0",
+    "hdb": "2.30.1",
+    "jose": "6.3.1",
+    "ldapts": "9.3.6",
+    "mongodb": "7.10.1",
+    "oracledb": "26.1.0",
+    "pg": "8.23.1",
+    "reflect-metadata": "0.2.2",
+    "ssh2": "2.0.0",
+    "tedious": "20.6.0",
+    "vertica-nodejs": "1.1.4"
+  },
+  "devDependencies": {
+    "@types/ssh2": "1.15.6"
   }
 }

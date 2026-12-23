@@ -14,6 +14,7 @@ import { projectActions, type Rule } from "@hirz/permissions";
 import { and, asc, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { isUuid, refuse } from "../core/access";
 import type { Context, Project } from "../core/context";
+import { cutOffLeases } from "../core/cut-off";
 import { done, notFound, Refusal } from "../core/errors";
 import { mayGive, projectRole } from "../core/give";
 import type { Api } from "../core/server";
@@ -167,6 +168,7 @@ export function projectsModule(api: Api) {
       if (row.deletionProtected)
         throw new Refusal("protected", "This project is protected. Turn the protection off first.");
       await ctx.tx.update(projects).set({ deletedAt: new Date() }).where(eq(projects.id, row.id));
+      await cutOffLeases(ctx.services, ctx.tx);
       ctx.note({ target: row.name });
       return done;
     },
@@ -215,6 +217,7 @@ export function projectsModule(api: Api) {
       if (!ctx.project.can("secrets.delete", { environment: row.slug, path: "/", name: "", tags: [] }))
         refuse("secrets.delete", { environment: row.slug });
       await ctx.tx.delete(environments).where(eq(environments.id, row.id));
+      await cutOffLeases(ctx.services, ctx.tx);
       ctx.note({ target: row.slug });
       return done;
     },

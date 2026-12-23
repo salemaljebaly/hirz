@@ -20625,10 +20625,48 @@
                               "devin",
                               "ona",
                               "convex",
+                              "convex-team",
                               "camunda",
                               "keeper-password-manager",
                               "zabbix",
-                              "doppler"
+                              "doppler",
+                              "postgresql",
+                              "mysql",
+                              "mssql",
+                              "oracle",
+                              "clickhouse",
+                              "cassandra",
+                              "couchbase",
+                              "mongodb",
+                              "mongodb-atlas",
+                              "redis",
+                              "elasticsearch",
+                              "kafka",
+                              "rabbitmq",
+                              "milvus",
+                              "vertica",
+                              "sap-ase",
+                              "sap-hana",
+                              "ldap",
+                              "kubernetes",
+                              "ssh",
+                              "winrm",
+                              "hp-ilo",
+                              "tailscale",
+                              "neon",
+                              "planetscale",
+                              "openrouter",
+                              "oauth2",
+                              "ibm-api-connect",
+                              "auth0",
+                              "datadog",
+                              "dbt",
+                              "fireworks",
+                              "litellm",
+                              "okta",
+                              "openai-admin",
+                              "salesforce",
+                              "stripe"
                             ]
                           },
                           "name": {
@@ -20661,6 +20699,32 @@
                               }
                             ],
                             "description": "The projects that may use it. Every project may when it is null."
+                          },
+                          "gateway": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The way into a private network."
                           },
                           "account": {
                             "description": "Who the other service says we are.",
@@ -20716,6 +20780,7 @@
                           "settings",
                           "hasSecret",
                           "projects",
+                          "gateway",
                           "account",
                           "checkedAt",
                           "failingSince",
@@ -20814,10 +20879,48 @@
                       "devin",
                       "ona",
                       "convex",
+                      "convex-team",
                       "camunda",
                       "keeper-password-manager",
                       "zabbix",
-                      "doppler"
+                      "doppler",
+                      "postgresql",
+                      "mysql",
+                      "mssql",
+                      "oracle",
+                      "clickhouse",
+                      "cassandra",
+                      "couchbase",
+                      "mongodb",
+                      "mongodb-atlas",
+                      "redis",
+                      "elasticsearch",
+                      "kafka",
+                      "rabbitmq",
+                      "milvus",
+                      "vertica",
+                      "sap-ase",
+                      "sap-hana",
+                      "ldap",
+                      "kubernetes",
+                      "ssh",
+                      "winrm",
+                      "hp-ilo",
+                      "tailscale",
+                      "neon",
+                      "planetscale",
+                      "openrouter",
+                      "oauth2",
+                      "ibm-api-connect",
+                      "auth0",
+                      "datadog",
+                      "dbt",
+                      "fireworks",
+                      "litellm",
+                      "okta",
+                      "openai-admin",
+                      "salesforce",
+                      "stripe"
                     ]
                   },
                   "name": {
@@ -20851,6 +20954,20 @@
                       }
                     ],
                     "description": "The projects that may use it. Every project may when it is null."
+                  },
+                  "gateway": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "A gateway inside the network of the service. Null reaches it directly."
                   }
                 },
                 "required": [
@@ -20927,10 +21044,48 @@
                         "devin",
                         "ona",
                         "convex",
+                        "convex-team",
                         "camunda",
                         "keeper-password-manager",
                         "zabbix",
-                        "doppler"
+                        "doppler",
+                        "postgresql",
+                        "mysql",
+                        "mssql",
+                        "oracle",
+                        "clickhouse",
+                        "cassandra",
+                        "couchbase",
+                        "mongodb",
+                        "mongodb-atlas",
+                        "redis",
+                        "elasticsearch",
+                        "kafka",
+                        "rabbitmq",
+                        "milvus",
+                        "vertica",
+                        "sap-ase",
+                        "sap-hana",
+                        "ldap",
+                        "kubernetes",
+                        "ssh",
+                        "winrm",
+                        "hp-ilo",
+                        "tailscale",
+                        "neon",
+                        "planetscale",
+                        "openrouter",
+                        "oauth2",
+                        "ibm-api-connect",
+                        "auth0",
+                        "datadog",
+                        "dbt",
+                        "fireworks",
+                        "litellm",
+                        "okta",
+                        "openai-admin",
+                        "salesforce",
+                        "stripe"
                       ]
                     },
                     "name": {
@@ -20963,6 +21118,32 @@
                         }
                       ],
                       "description": "The projects that may use it. Every project may when it is null."
+                    },
+                    "gateway": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The way into a private network."
                     },
                     "account": {
                       "description": "Who the other service says we are.",
@@ -21018,6 +21199,7 @@
                     "settings",
                     "hasSecret",
                     "projects",
+                    "gateway",
                     "account",
                     "checkedAt",
                     "failingSince",
@@ -21099,6 +21281,19 @@
                       }
                     ],
                     "description": "The projects that may use it. Every project may when it is null."
+                  },
+                  "gateway": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "A gateway inside the network of the service. Null reaches it directly."
                   }
                 }
               }
@@ -21170,10 +21365,48 @@
                         "devin",
                         "ona",
                         "convex",
+                        "convex-team",
                         "camunda",
                         "keeper-password-manager",
                         "zabbix",
-                        "doppler"
+                        "doppler",
+                        "postgresql",
+                        "mysql",
+                        "mssql",
+                        "oracle",
+                        "clickhouse",
+                        "cassandra",
+                        "couchbase",
+                        "mongodb",
+                        "mongodb-atlas",
+                        "redis",
+                        "elasticsearch",
+                        "kafka",
+                        "rabbitmq",
+                        "milvus",
+                        "vertica",
+                        "sap-ase",
+                        "sap-hana",
+                        "ldap",
+                        "kubernetes",
+                        "ssh",
+                        "winrm",
+                        "hp-ilo",
+                        "tailscale",
+                        "neon",
+                        "planetscale",
+                        "openrouter",
+                        "oauth2",
+                        "ibm-api-connect",
+                        "auth0",
+                        "datadog",
+                        "dbt",
+                        "fireworks",
+                        "litellm",
+                        "okta",
+                        "openai-admin",
+                        "salesforce",
+                        "stripe"
                       ]
                     },
                     "name": {
@@ -21206,6 +21439,32 @@
                         }
                       ],
                       "description": "The projects that may use it. Every project may when it is null."
+                    },
+                    "gateway": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The way into a private network."
                     },
                     "account": {
                       "description": "Who the other service says we are.",
@@ -21261,6 +21520,7 @@
                     "settings",
                     "hasSecret",
                     "projects",
+                    "gateway",
                     "account",
                     "checkedAt",
                     "failingSince",
@@ -21421,10 +21681,48 @@
                         "devin",
                         "ona",
                         "convex",
+                        "convex-team",
                         "camunda",
                         "keeper-password-manager",
                         "zabbix",
-                        "doppler"
+                        "doppler",
+                        "postgresql",
+                        "mysql",
+                        "mssql",
+                        "oracle",
+                        "clickhouse",
+                        "cassandra",
+                        "couchbase",
+                        "mongodb",
+                        "mongodb-atlas",
+                        "redis",
+                        "elasticsearch",
+                        "kafka",
+                        "rabbitmq",
+                        "milvus",
+                        "vertica",
+                        "sap-ase",
+                        "sap-hana",
+                        "ldap",
+                        "kubernetes",
+                        "ssh",
+                        "winrm",
+                        "hp-ilo",
+                        "tailscale",
+                        "neon",
+                        "planetscale",
+                        "openrouter",
+                        "oauth2",
+                        "ibm-api-connect",
+                        "auth0",
+                        "datadog",
+                        "dbt",
+                        "fireworks",
+                        "litellm",
+                        "okta",
+                        "openai-admin",
+                        "salesforce",
+                        "stripe"
                       ]
                     },
                     "name": {
@@ -21457,6 +21755,32 @@
                         }
                       ],
                       "description": "The projects that may use it. Every project may when it is null."
+                    },
+                    "gateway": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The way into a private network."
                     },
                     "account": {
                       "description": "Who the other service says we are.",
@@ -21512,6 +21836,7 @@
                     "settings",
                     "hasSecret",
                     "projects",
+                    "gateway",
                     "account",
                     "checkedAt",
                     "failingSince",
@@ -21626,10 +21951,48 @@
                               "devin",
                               "ona",
                               "convex",
+                              "convex-team",
                               "camunda",
                               "keeper-password-manager",
                               "zabbix",
-                              "doppler"
+                              "doppler",
+                              "postgresql",
+                              "mysql",
+                              "mssql",
+                              "oracle",
+                              "clickhouse",
+                              "cassandra",
+                              "couchbase",
+                              "mongodb",
+                              "mongodb-atlas",
+                              "redis",
+                              "elasticsearch",
+                              "kafka",
+                              "rabbitmq",
+                              "milvus",
+                              "vertica",
+                              "sap-ase",
+                              "sap-hana",
+                              "ldap",
+                              "kubernetes",
+                              "ssh",
+                              "winrm",
+                              "hp-ilo",
+                              "tailscale",
+                              "neon",
+                              "planetscale",
+                              "openrouter",
+                              "oauth2",
+                              "ibm-api-connect",
+                              "auth0",
+                              "datadog",
+                              "dbt",
+                              "fireworks",
+                              "litellm",
+                              "okta",
+                              "openai-admin",
+                              "salesforce",
+                              "stripe"
                             ]
                           },
                           "name": {
@@ -24397,6 +24760,3793 @@
         }
       }
     },
+    "/v1/projects/{project}/rotations": {
+      "get": {
+        "operationId": "rotations.list",
+        "tags": [
+          "rotations"
+        ],
+        "summary": "Rotations of a project",
+        "x-permission": "rotations.read",
+        "x-agent": "read",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "postgres-credentials",
+                              "mysql-credentials",
+                              "mssql-credentials",
+                              "oracledb-credentials",
+                              "clickhouse-credentials",
+                              "mongodb-credentials",
+                              "redis-credentials",
+                              "ldap-password",
+                              "unix-linux-local-account",
+                              "windows-local-account",
+                              "hp-ilo-local-account",
+                              "auth0-client-secret",
+                              "aws-iam-user-secret",
+                              "azure-client-secret",
+                              "gcp-service-account-key",
+                              "cloudflare-api-token",
+                              "cloudflare-r2-access-key",
+                              "convex-access-key",
+                              "databricks-service-principal-secret",
+                              "datadog-api-key",
+                              "datadog-application-key-secret",
+                              "dbt-service-token",
+                              "fireworks-api-key",
+                              "gitlab-group-access-token",
+                              "gitlab-service-account-token",
+                              "litellm-api-key",
+                              "okta-client-secret",
+                              "openai-service-account",
+                              "openrouter-api-key",
+                              "salesforce-oauth-credentials",
+                              "snowflake-user-key-pair",
+                              "stripe-api-key",
+                              "supabase-api-key"
+                            ]
+                          },
+                          "connection": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "environment": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                          },
+                          "path": {
+                            "type": "string"
+                          },
+                          "settings": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string",
+                              "maxLength": 60
+                            },
+                            "additionalProperties": {}
+                          },
+                          "names": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "type": "string"
+                            }
+                          },
+                          "days": {
+                            "type": "number"
+                          },
+                          "at": {
+                            "type": "string"
+                          },
+                          "overlap": {
+                            "type": "number"
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "new",
+                              "ready",
+                              "rotating",
+                              "overlap",
+                              "failing",
+                              "paused"
+                            ]
+                          },
+                          "problem": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "gap": {
+                            "type": "boolean"
+                          },
+                          "count": {
+                            "type": "number",
+                            "description": "How many times it was rotated."
+                          },
+                          "rotatedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "oldEndsAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When the credential before this one stops working."
+                          },
+                          "nextAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "kind",
+                          "connection",
+                          "environment",
+                          "path",
+                          "settings",
+                          "names",
+                          "days",
+                          "at",
+                          "overlap",
+                          "state",
+                          "problem",
+                          "gap",
+                          "count",
+                          "rotatedAt",
+                          "oldEndsAt",
+                          "nextAt",
+                          "createdAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "rotations.create",
+        "tags": [
+          "rotations"
+        ],
+        "summary": "Rotate a credential on a schedule. The first one is made at once",
+        "x-permission": "rotations.manage",
+        "x-agent": "write",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "postgres-credentials",
+                      "mysql-credentials",
+                      "mssql-credentials",
+                      "oracledb-credentials",
+                      "clickhouse-credentials",
+                      "mongodb-credentials",
+                      "redis-credentials",
+                      "ldap-password",
+                      "unix-linux-local-account",
+                      "windows-local-account",
+                      "hp-ilo-local-account",
+                      "auth0-client-secret",
+                      "aws-iam-user-secret",
+                      "azure-client-secret",
+                      "gcp-service-account-key",
+                      "cloudflare-api-token",
+                      "cloudflare-r2-access-key",
+                      "convex-access-key",
+                      "databricks-service-principal-secret",
+                      "datadog-api-key",
+                      "datadog-application-key-secret",
+                      "dbt-service-token",
+                      "fireworks-api-key",
+                      "gitlab-group-access-token",
+                      "gitlab-service-account-token",
+                      "litellm-api-key",
+                      "okta-client-secret",
+                      "openai-service-account",
+                      "openrouter-api-key",
+                      "salesforce-oauth-credentials",
+                      "snowflake-user-key-pair",
+                      "stripe-api-key",
+                      "supabase-api-key"
+                    ]
+                  },
+                  "connection": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "environment": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                  },
+                  "path": {
+                    "default": "/",
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "settings": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "maxLength": 60
+                    },
+                    "additionalProperties": {}
+                  },
+                  "names": {
+                    "default": {},
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "maxLength": 60
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "pattern": "^[^\\s/=:]{1,512}$"
+                    },
+                    "description": "Which secret gets which part of the credential. Parts that are left out get their usual names."
+                  },
+                  "days": {
+                    "default": 30,
+                    "description": "How many days between two rotations.",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 365
+                  },
+                  "at": {
+                    "default": "03:00",
+                    "description": "The time of day, in the time zone of the organisation.",
+                    "type": "string",
+                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                  },
+                  "overlap": {
+                    "default": 86400,
+                    "description": "How many seconds the old credential goes on working after the new one is there.",
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2592000
+                  }
+                },
+                "required": [
+                  "name",
+                  "kind",
+                  "connection",
+                  "environment",
+                  "settings"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "postgres-credentials",
+                        "mysql-credentials",
+                        "mssql-credentials",
+                        "oracledb-credentials",
+                        "clickhouse-credentials",
+                        "mongodb-credentials",
+                        "redis-credentials",
+                        "ldap-password",
+                        "unix-linux-local-account",
+                        "windows-local-account",
+                        "hp-ilo-local-account",
+                        "auth0-client-secret",
+                        "aws-iam-user-secret",
+                        "azure-client-secret",
+                        "gcp-service-account-key",
+                        "cloudflare-api-token",
+                        "cloudflare-r2-access-key",
+                        "convex-access-key",
+                        "databricks-service-principal-secret",
+                        "datadog-api-key",
+                        "datadog-application-key-secret",
+                        "dbt-service-token",
+                        "fireworks-api-key",
+                        "gitlab-group-access-token",
+                        "gitlab-service-account-token",
+                        "litellm-api-key",
+                        "okta-client-secret",
+                        "openai-service-account",
+                        "openrouter-api-key",
+                        "salesforce-oauth-credentials",
+                        "snowflake-user-key-pair",
+                        "stripe-api-key",
+                        "supabase-api-key"
+                      ]
+                    },
+                    "connection": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "environment": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "settings": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "maxLength": 60
+                      },
+                      "additionalProperties": {}
+                    },
+                    "names": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
+                    "days": {
+                      "type": "number"
+                    },
+                    "at": {
+                      "type": "string"
+                    },
+                    "overlap": {
+                      "type": "number"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "new",
+                        "ready",
+                        "rotating",
+                        "overlap",
+                        "failing",
+                        "paused"
+                      ]
+                    },
+                    "problem": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "gap": {
+                      "type": "boolean"
+                    },
+                    "count": {
+                      "type": "number",
+                      "description": "How many times it was rotated."
+                    },
+                    "rotatedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "oldEndsAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "When the credential before this one stops working."
+                    },
+                    "nextAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "kind",
+                    "connection",
+                    "environment",
+                    "path",
+                    "settings",
+                    "names",
+                    "days",
+                    "at",
+                    "overlap",
+                    "state",
+                    "problem",
+                    "gap",
+                    "count",
+                    "rotatedAt",
+                    "oldEndsAt",
+                    "nextAt",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/rotations/{rotation}": {
+      "get": {
+        "operationId": "rotations.get",
+        "tags": [
+          "rotations"
+        ],
+        "summary": "One rotation",
+        "x-permission": "rotations.read",
+        "x-agent": "read",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "rotation",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "postgres-credentials",
+                        "mysql-credentials",
+                        "mssql-credentials",
+                        "oracledb-credentials",
+                        "clickhouse-credentials",
+                        "mongodb-credentials",
+                        "redis-credentials",
+                        "ldap-password",
+                        "unix-linux-local-account",
+                        "windows-local-account",
+                        "hp-ilo-local-account",
+                        "auth0-client-secret",
+                        "aws-iam-user-secret",
+                        "azure-client-secret",
+                        "gcp-service-account-key",
+                        "cloudflare-api-token",
+                        "cloudflare-r2-access-key",
+                        "convex-access-key",
+                        "databricks-service-principal-secret",
+                        "datadog-api-key",
+                        "datadog-application-key-secret",
+                        "dbt-service-token",
+                        "fireworks-api-key",
+                        "gitlab-group-access-token",
+                        "gitlab-service-account-token",
+                        "litellm-api-key",
+                        "okta-client-secret",
+                        "openai-service-account",
+                        "openrouter-api-key",
+                        "salesforce-oauth-credentials",
+                        "snowflake-user-key-pair",
+                        "stripe-api-key",
+                        "supabase-api-key"
+                      ]
+                    },
+                    "connection": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "environment": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "settings": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "maxLength": 60
+                      },
+                      "additionalProperties": {}
+                    },
+                    "names": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
+                    "days": {
+                      "type": "number"
+                    },
+                    "at": {
+                      "type": "string"
+                    },
+                    "overlap": {
+                      "type": "number"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "new",
+                        "ready",
+                        "rotating",
+                        "overlap",
+                        "failing",
+                        "paused"
+                      ]
+                    },
+                    "problem": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "gap": {
+                      "type": "boolean"
+                    },
+                    "count": {
+                      "type": "number",
+                      "description": "How many times it was rotated."
+                    },
+                    "rotatedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "oldEndsAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "When the credential before this one stops working."
+                    },
+                    "nextAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "kind",
+                    "connection",
+                    "environment",
+                    "path",
+                    "settings",
+                    "names",
+                    "days",
+                    "at",
+                    "overlap",
+                    "state",
+                    "problem",
+                    "gap",
+                    "count",
+                    "rotatedAt",
+                    "oldEndsAt",
+                    "nextAt",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "rotations.update",
+        "tags": [
+          "rotations"
+        ],
+        "summary": "Change the schedule of a rotation, or pause it",
+        "x-permission": "rotations.manage",
+        "x-agent": "write",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "rotation",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "connection": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 365
+                  },
+                  "at": {
+                    "type": "string",
+                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                  },
+                  "overlap": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2592000
+                  },
+                  "paused": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "postgres-credentials",
+                        "mysql-credentials",
+                        "mssql-credentials",
+                        "oracledb-credentials",
+                        "clickhouse-credentials",
+                        "mongodb-credentials",
+                        "redis-credentials",
+                        "ldap-password",
+                        "unix-linux-local-account",
+                        "windows-local-account",
+                        "hp-ilo-local-account",
+                        "auth0-client-secret",
+                        "aws-iam-user-secret",
+                        "azure-client-secret",
+                        "gcp-service-account-key",
+                        "cloudflare-api-token",
+                        "cloudflare-r2-access-key",
+                        "convex-access-key",
+                        "databricks-service-principal-secret",
+                        "datadog-api-key",
+                        "datadog-application-key-secret",
+                        "dbt-service-token",
+                        "fireworks-api-key",
+                        "gitlab-group-access-token",
+                        "gitlab-service-account-token",
+                        "litellm-api-key",
+                        "okta-client-secret",
+                        "openai-service-account",
+                        "openrouter-api-key",
+                        "salesforce-oauth-credentials",
+                        "snowflake-user-key-pair",
+                        "stripe-api-key",
+                        "supabase-api-key"
+                      ]
+                    },
+                    "connection": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "environment": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "settings": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "maxLength": 60
+                      },
+                      "additionalProperties": {}
+                    },
+                    "names": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
+                    "days": {
+                      "type": "number"
+                    },
+                    "at": {
+                      "type": "string"
+                    },
+                    "overlap": {
+                      "type": "number"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "new",
+                        "ready",
+                        "rotating",
+                        "overlap",
+                        "failing",
+                        "paused"
+                      ]
+                    },
+                    "problem": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "gap": {
+                      "type": "boolean"
+                    },
+                    "count": {
+                      "type": "number",
+                      "description": "How many times it was rotated."
+                    },
+                    "rotatedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "oldEndsAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "When the credential before this one stops working."
+                    },
+                    "nextAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "kind",
+                    "connection",
+                    "environment",
+                    "path",
+                    "settings",
+                    "names",
+                    "days",
+                    "at",
+                    "overlap",
+                    "state",
+                    "problem",
+                    "gap",
+                    "count",
+                    "rotatedAt",
+                    "oldEndsAt",
+                    "nextAt",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "rotations.delete",
+        "tags": [
+          "rotations"
+        ],
+        "summary": "Stop a rotation. The secrets stay as they are and can be changed by hand again",
+        "x-permission": "rotations.manage",
+        "x-agent": "confirm",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "rotation",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "done": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "done"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/rotations/{rotation}/rotate": {
+      "post": {
+        "operationId": "rotations.rotate",
+        "tags": [
+          "rotations"
+        ],
+        "summary": "Rotate now",
+        "x-permission": "rotations.manage",
+        "x-agent": "confirm",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "rotation",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "cut": {
+                    "default": false,
+                    "description": "End the old credential as soon as the new one is there. For one that has leaked.",
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "postgres-credentials",
+                        "mysql-credentials",
+                        "mssql-credentials",
+                        "oracledb-credentials",
+                        "clickhouse-credentials",
+                        "mongodb-credentials",
+                        "redis-credentials",
+                        "ldap-password",
+                        "unix-linux-local-account",
+                        "windows-local-account",
+                        "hp-ilo-local-account",
+                        "auth0-client-secret",
+                        "aws-iam-user-secret",
+                        "azure-client-secret",
+                        "gcp-service-account-key",
+                        "cloudflare-api-token",
+                        "cloudflare-r2-access-key",
+                        "convex-access-key",
+                        "databricks-service-principal-secret",
+                        "datadog-api-key",
+                        "datadog-application-key-secret",
+                        "dbt-service-token",
+                        "fireworks-api-key",
+                        "gitlab-group-access-token",
+                        "gitlab-service-account-token",
+                        "litellm-api-key",
+                        "okta-client-secret",
+                        "openai-service-account",
+                        "openrouter-api-key",
+                        "salesforce-oauth-credentials",
+                        "snowflake-user-key-pair",
+                        "stripe-api-key",
+                        "supabase-api-key"
+                      ]
+                    },
+                    "connection": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "environment": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "settings": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "maxLength": 60
+                      },
+                      "additionalProperties": {}
+                    },
+                    "names": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
+                    "days": {
+                      "type": "number"
+                    },
+                    "at": {
+                      "type": "string"
+                    },
+                    "overlap": {
+                      "type": "number"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "new",
+                        "ready",
+                        "rotating",
+                        "overlap",
+                        "failing",
+                        "paused"
+                      ]
+                    },
+                    "problem": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "gap": {
+                      "type": "boolean"
+                    },
+                    "count": {
+                      "type": "number",
+                      "description": "How many times it was rotated."
+                    },
+                    "rotatedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "oldEndsAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "When the credential before this one stops working."
+                    },
+                    "nextAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "kind",
+                    "connection",
+                    "environment",
+                    "path",
+                    "settings",
+                    "names",
+                    "days",
+                    "at",
+                    "overlap",
+                    "state",
+                    "problem",
+                    "gap",
+                    "count",
+                    "rotatedAt",
+                    "oldEndsAt",
+                    "nextAt",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/rotations/{rotation}/runs": {
+      "get": {
+        "operationId": "rotations.runs",
+        "tags": [
+          "rotations"
+        ],
+        "summary": "The last rotations",
+        "x-permission": "rotations.read",
+        "x-agent": "read",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "rotation",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          },
+                          "by": {
+                            "type": "string"
+                          },
+                          "result": {
+                            "type": "string",
+                            "enum": [
+                              "rotated",
+                              "failed",
+                              "retired"
+                            ]
+                          },
+                          "step": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "making",
+                                  "checking",
+                                  "publishing",
+                                  "retiring"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Where it stopped."
+                          },
+                          "problem": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "at",
+                          "by",
+                          "result",
+                          "step",
+                          "problem"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/connections/{connection}/rotation-choices": {
+      "post": {
+        "operationId": "rotations.choices",
+        "tags": [
+          "rotations"
+        ],
+        "summary": "What the other service has to choose from, for one field of a rotation",
+        "x-permission": "rotations.manage",
+        "x-agent": "read",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "connection",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "postgres-credentials",
+                      "mysql-credentials",
+                      "mssql-credentials",
+                      "oracledb-credentials",
+                      "clickhouse-credentials",
+                      "mongodb-credentials",
+                      "redis-credentials",
+                      "ldap-password",
+                      "unix-linux-local-account",
+                      "windows-local-account",
+                      "hp-ilo-local-account",
+                      "auth0-client-secret",
+                      "aws-iam-user-secret",
+                      "azure-client-secret",
+                      "gcp-service-account-key",
+                      "cloudflare-api-token",
+                      "cloudflare-r2-access-key",
+                      "convex-access-key",
+                      "databricks-service-principal-secret",
+                      "datadog-api-key",
+                      "datadog-application-key-secret",
+                      "dbt-service-token",
+                      "fireworks-api-key",
+                      "gitlab-group-access-token",
+                      "gitlab-service-account-token",
+                      "litellm-api-key",
+                      "okta-client-secret",
+                      "openai-service-account",
+                      "openrouter-api-key",
+                      "salesforce-oauth-credentials",
+                      "snowflake-user-key-pair",
+                      "stripe-api-key",
+                      "supabase-api-key"
+                    ]
+                  },
+                  "field": {
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "settings": {
+                    "default": {},
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "maxLength": 60
+                    },
+                    "additionalProperties": {}
+                  }
+                },
+                "required": [
+                  "kind",
+                  "field"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "label"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/dynamic": {
+      "get": {
+        "operationId": "dynamic.list",
+        "tags": [
+          "dynamic"
+        ],
+        "summary": "Dynamic secrets of a project",
+        "x-permission": "dynamic.read",
+        "x-agent": "read",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "postgresql",
+                              "mysql",
+                              "mssql",
+                              "azure-sql-database",
+                              "oracle",
+                              "clickhouse",
+                              "cassandra",
+                              "vertica",
+                              "sap-ase",
+                              "sap-hana",
+                              "snowflake",
+                              "mongo-db",
+                              "mongo-atlas",
+                              "redis",
+                              "aws-elasticache",
+                              "aws-memorydb",
+                              "couchbase",
+                              "elastic-search",
+                              "kafka",
+                              "rabbit-mq",
+                              "milvus",
+                              "aws-iam",
+                              "azure-entra-id",
+                              "gcp-iam",
+                              "github",
+                              "kubernetes",
+                              "ldap",
+                              "ssh",
+                              "totp",
+                              "tailscale",
+                              "neon",
+                              "planetscale",
+                              "openrouter",
+                              "oauth2",
+                              "ibm-api-connect"
+                            ]
+                          },
+                          "connection": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "environment": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                          },
+                          "path": {
+                            "type": "string"
+                          },
+                          "settings": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string",
+                              "maxLength": 60
+                            },
+                            "additionalProperties": {}
+                          },
+                          "hasSecret": {
+                            "type": "boolean"
+                          },
+                          "publicKey": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "usual": {
+                            "type": "number"
+                          },
+                          "longest": {
+                            "type": "number"
+                          },
+                          "fields": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "renews": {
+                            "type": "boolean"
+                          },
+                          "ends": {
+                            "type": "string",
+                            "enum": [
+                              "now",
+                              "itself"
+                            ]
+                          },
+                          "active": {
+                            "type": "number",
+                            "description": "Leases that are in use."
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "kind",
+                          "connection",
+                          "environment",
+                          "path",
+                          "settings",
+                          "hasSecret",
+                          "publicKey",
+                          "usual",
+                          "longest",
+                          "fields",
+                          "renews",
+                          "ends",
+                          "active",
+                          "createdAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "dynamic.create",
+        "tags": [
+          "dynamic"
+        ],
+        "summary": "Make a dynamic secret. One credential is made and taken away again to see that it works",
+        "x-permission": "dynamic.manage",
+        "x-agent": "write",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "postgresql",
+                      "mysql",
+                      "mssql",
+                      "azure-sql-database",
+                      "oracle",
+                      "clickhouse",
+                      "cassandra",
+                      "vertica",
+                      "sap-ase",
+                      "sap-hana",
+                      "snowflake",
+                      "mongo-db",
+                      "mongo-atlas",
+                      "redis",
+                      "aws-elasticache",
+                      "aws-memorydb",
+                      "couchbase",
+                      "elastic-search",
+                      "kafka",
+                      "rabbit-mq",
+                      "milvus",
+                      "aws-iam",
+                      "azure-entra-id",
+                      "gcp-iam",
+                      "github",
+                      "kubernetes",
+                      "ldap",
+                      "ssh",
+                      "totp",
+                      "tailscale",
+                      "neon",
+                      "planetscale",
+                      "openrouter",
+                      "oauth2",
+                      "ibm-api-connect"
+                    ]
+                  },
+                  "connection": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "environment": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                  },
+                  "path": {
+                    "default": "/",
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "settings": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "maxLength": 60
+                    },
+                    "additionalProperties": {},
+                    "x-secret": true
+                  },
+                  "usual": {
+                    "default": 3600,
+                    "description": "How many seconds a lease lasts when nobody says otherwise.",
+                    "type": "integer",
+                    "minimum": 60,
+                    "maximum": 31536000
+                  },
+                  "longest": {
+                    "default": 86400,
+                    "description": "The most seconds that a lease may reach, renewals included.",
+                    "type": "integer",
+                    "minimum": 60,
+                    "maximum": 31536000
+                  }
+                },
+                "required": [
+                  "name",
+                  "kind",
+                  "environment",
+                  "settings"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "postgresql",
+                        "mysql",
+                        "mssql",
+                        "azure-sql-database",
+                        "oracle",
+                        "clickhouse",
+                        "cassandra",
+                        "vertica",
+                        "sap-ase",
+                        "sap-hana",
+                        "snowflake",
+                        "mongo-db",
+                        "mongo-atlas",
+                        "redis",
+                        "aws-elasticache",
+                        "aws-memorydb",
+                        "couchbase",
+                        "elastic-search",
+                        "kafka",
+                        "rabbit-mq",
+                        "milvus",
+                        "aws-iam",
+                        "azure-entra-id",
+                        "gcp-iam",
+                        "github",
+                        "kubernetes",
+                        "ldap",
+                        "ssh",
+                        "totp",
+                        "tailscale",
+                        "neon",
+                        "planetscale",
+                        "openrouter",
+                        "oauth2",
+                        "ibm-api-connect"
+                      ]
+                    },
+                    "connection": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "environment": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "settings": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "maxLength": 60
+                      },
+                      "additionalProperties": {}
+                    },
+                    "hasSecret": {
+                      "type": "boolean"
+                    },
+                    "publicKey": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "usual": {
+                      "type": "number"
+                    },
+                    "longest": {
+                      "type": "number"
+                    },
+                    "fields": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "renews": {
+                      "type": "boolean"
+                    },
+                    "ends": {
+                      "type": "string",
+                      "enum": [
+                        "now",
+                        "itself"
+                      ]
+                    },
+                    "active": {
+                      "type": "number",
+                      "description": "Leases that are in use."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "kind",
+                    "connection",
+                    "environment",
+                    "path",
+                    "settings",
+                    "hasSecret",
+                    "publicKey",
+                    "usual",
+                    "longest",
+                    "fields",
+                    "renews",
+                    "ends",
+                    "active",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/dynamic/{dynamic}": {
+      "get": {
+        "operationId": "dynamic.get",
+        "tags": [
+          "dynamic"
+        ],
+        "summary": "One dynamic secret",
+        "x-permission": "dynamic.read",
+        "x-agent": "read",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dynamic",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "postgresql",
+                        "mysql",
+                        "mssql",
+                        "azure-sql-database",
+                        "oracle",
+                        "clickhouse",
+                        "cassandra",
+                        "vertica",
+                        "sap-ase",
+                        "sap-hana",
+                        "snowflake",
+                        "mongo-db",
+                        "mongo-atlas",
+                        "redis",
+                        "aws-elasticache",
+                        "aws-memorydb",
+                        "couchbase",
+                        "elastic-search",
+                        "kafka",
+                        "rabbit-mq",
+                        "milvus",
+                        "aws-iam",
+                        "azure-entra-id",
+                        "gcp-iam",
+                        "github",
+                        "kubernetes",
+                        "ldap",
+                        "ssh",
+                        "totp",
+                        "tailscale",
+                        "neon",
+                        "planetscale",
+                        "openrouter",
+                        "oauth2",
+                        "ibm-api-connect"
+                      ]
+                    },
+                    "connection": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "environment": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "settings": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "maxLength": 60
+                      },
+                      "additionalProperties": {}
+                    },
+                    "hasSecret": {
+                      "type": "boolean"
+                    },
+                    "publicKey": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "usual": {
+                      "type": "number"
+                    },
+                    "longest": {
+                      "type": "number"
+                    },
+                    "fields": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "renews": {
+                      "type": "boolean"
+                    },
+                    "ends": {
+                      "type": "string",
+                      "enum": [
+                        "now",
+                        "itself"
+                      ]
+                    },
+                    "active": {
+                      "type": "number",
+                      "description": "Leases that are in use."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "kind",
+                    "connection",
+                    "environment",
+                    "path",
+                    "settings",
+                    "hasSecret",
+                    "publicKey",
+                    "usual",
+                    "longest",
+                    "fields",
+                    "renews",
+                    "ends",
+                    "active",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "dynamic.update",
+        "tags": [
+          "dynamic"
+        ],
+        "summary": "Change a dynamic secret. Leases that are in use keep what they have",
+        "x-permission": "dynamic.manage",
+        "x-agent": "write",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dynamic",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                  },
+                  "connection": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "settings": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "maxLength": 60
+                    },
+                    "additionalProperties": {},
+                    "x-secret": true
+                  },
+                  "usual": {
+                    "type": "integer",
+                    "minimum": 60,
+                    "maximum": 31536000
+                  },
+                  "longest": {
+                    "type": "integer",
+                    "minimum": 60,
+                    "maximum": 31536000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "postgresql",
+                        "mysql",
+                        "mssql",
+                        "azure-sql-database",
+                        "oracle",
+                        "clickhouse",
+                        "cassandra",
+                        "vertica",
+                        "sap-ase",
+                        "sap-hana",
+                        "snowflake",
+                        "mongo-db",
+                        "mongo-atlas",
+                        "redis",
+                        "aws-elasticache",
+                        "aws-memorydb",
+                        "couchbase",
+                        "elastic-search",
+                        "kafka",
+                        "rabbit-mq",
+                        "milvus",
+                        "aws-iam",
+                        "azure-entra-id",
+                        "gcp-iam",
+                        "github",
+                        "kubernetes",
+                        "ldap",
+                        "ssh",
+                        "totp",
+                        "tailscale",
+                        "neon",
+                        "planetscale",
+                        "openrouter",
+                        "oauth2",
+                        "ibm-api-connect"
+                      ]
+                    },
+                    "connection": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "environment": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "settings": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "maxLength": 60
+                      },
+                      "additionalProperties": {}
+                    },
+                    "hasSecret": {
+                      "type": "boolean"
+                    },
+                    "publicKey": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "usual": {
+                      "type": "number"
+                    },
+                    "longest": {
+                      "type": "number"
+                    },
+                    "fields": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "renews": {
+                      "type": "boolean"
+                    },
+                    "ends": {
+                      "type": "string",
+                      "enum": [
+                        "now",
+                        "itself"
+                      ]
+                    },
+                    "active": {
+                      "type": "number",
+                      "description": "Leases that are in use."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "kind",
+                    "connection",
+                    "environment",
+                    "path",
+                    "settings",
+                    "hasSecret",
+                    "publicKey",
+                    "usual",
+                    "longest",
+                    "fields",
+                    "renews",
+                    "ends",
+                    "active",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "dynamic.delete",
+        "tags": [
+          "dynamic"
+        ],
+        "summary": "Delete a dynamic secret and end every lease of it",
+        "x-permission": "dynamic.manage",
+        "x-agent": "confirm",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dynamic",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "done": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "done"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/dynamic/{dynamic}/leases": {
+      "post": {
+        "operationId": "dynamic.lease",
+        "tags": [
+          "dynamic"
+        ],
+        "summary": "Get a credential of your own for a short time",
+        "x-permission": "dynamic.lease",
+        "x-agent": "write",
+        "x-sensitive": true,
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dynamic",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "seconds": {
+                    "description": "Seconds. Empty means the usual time of the dynamic secret.",
+                    "type": "integer",
+                    "minimum": 60,
+                    "maximum": 31536000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "dynamic": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "postgresql",
+                            "mysql",
+                            "mssql",
+                            "azure-sql-database",
+                            "oracle",
+                            "clickhouse",
+                            "cassandra",
+                            "vertica",
+                            "sap-ase",
+                            "sap-hana",
+                            "snowflake",
+                            "mongo-db",
+                            "mongo-atlas",
+                            "redis",
+                            "aws-elasticache",
+                            "aws-memorydb",
+                            "couchbase",
+                            "elastic-search",
+                            "kafka",
+                            "rabbit-mq",
+                            "milvus",
+                            "aws-iam",
+                            "azure-entra-id",
+                            "gcp-iam",
+                            "github",
+                            "kubernetes",
+                            "ldap",
+                            "ssh",
+                            "totp",
+                            "tailscale",
+                            "neon",
+                            "planetscale",
+                            "openrouter",
+                            "oauth2",
+                            "ibm-api-connect"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "kind"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "environment": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "holder": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "id",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "issuing",
+                        "active",
+                        "ending",
+                        "ended",
+                        "failed"
+                      ]
+                    },
+                    "problem": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "renews": {
+                      "type": "boolean"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    "latest": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                      "description": "It cannot be renewed beyond this."
+                    },
+                    "endedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "fields": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string",
+                            "x-secret": true
+                          },
+                          "secret": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "secret"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "The credential. It is shown now and never again."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "dynamic",
+                    "environment",
+                    "path",
+                    "name",
+                    "holder",
+                    "state",
+                    "problem",
+                    "renews",
+                    "createdAt",
+                    "expiresAt",
+                    "latest",
+                    "endedAt",
+                    "fields"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/leases": {
+      "get": {
+        "operationId": "dynamic.leases",
+        "tags": [
+          "dynamic"
+        ],
+        "summary": "Leases of a project",
+        "x-permission": "dynamic.read",
+        "x-agent": "read",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dynamic",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "all",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Also those that have ended.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "dynamic": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "postgresql",
+                                  "mysql",
+                                  "mssql",
+                                  "azure-sql-database",
+                                  "oracle",
+                                  "clickhouse",
+                                  "cassandra",
+                                  "vertica",
+                                  "sap-ase",
+                                  "sap-hana",
+                                  "snowflake",
+                                  "mongo-db",
+                                  "mongo-atlas",
+                                  "redis",
+                                  "aws-elasticache",
+                                  "aws-memorydb",
+                                  "couchbase",
+                                  "elastic-search",
+                                  "kafka",
+                                  "rabbit-mq",
+                                  "milvus",
+                                  "aws-iam",
+                                  "azure-entra-id",
+                                  "gcp-iam",
+                                  "github",
+                                  "kubernetes",
+                                  "ldap",
+                                  "ssh",
+                                  "totp",
+                                  "tailscale",
+                                  "neon",
+                                  "planetscale",
+                                  "openrouter",
+                                  "oauth2",
+                                  "ibm-api-connect"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "kind"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "environment": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                          },
+                          "path": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "holder": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "id",
+                              "name"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "issuing",
+                              "active",
+                              "ending",
+                              "ended",
+                              "failed"
+                            ]
+                          },
+                          "problem": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "renews": {
+                            "type": "boolean"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          },
+                          "expiresAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          },
+                          "latest": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                            "description": "It cannot be renewed beyond this."
+                          },
+                          "endedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "dynamic",
+                          "environment",
+                          "path",
+                          "name",
+                          "holder",
+                          "state",
+                          "problem",
+                          "renews",
+                          "createdAt",
+                          "expiresAt",
+                          "latest",
+                          "endedAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/leases/{lease}/renew": {
+      "post": {
+        "operationId": "dynamic.renew",
+        "tags": [
+          "dynamic"
+        ],
+        "summary": "Move the end of a lease",
+        "x-permission": "dynamic.lease",
+        "x-agent": "write",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lease",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "seconds": {
+                    "description": "Seconds. Empty means the usual time of the dynamic secret.",
+                    "type": "integer",
+                    "minimum": 60,
+                    "maximum": 31536000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "dynamic": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "postgresql",
+                            "mysql",
+                            "mssql",
+                            "azure-sql-database",
+                            "oracle",
+                            "clickhouse",
+                            "cassandra",
+                            "vertica",
+                            "sap-ase",
+                            "sap-hana",
+                            "snowflake",
+                            "mongo-db",
+                            "mongo-atlas",
+                            "redis",
+                            "aws-elasticache",
+                            "aws-memorydb",
+                            "couchbase",
+                            "elastic-search",
+                            "kafka",
+                            "rabbit-mq",
+                            "milvus",
+                            "aws-iam",
+                            "azure-entra-id",
+                            "gcp-iam",
+                            "github",
+                            "kubernetes",
+                            "ldap",
+                            "ssh",
+                            "totp",
+                            "tailscale",
+                            "neon",
+                            "planetscale",
+                            "openrouter",
+                            "oauth2",
+                            "ibm-api-connect"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "kind"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "environment": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "holder": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "id",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "issuing",
+                        "active",
+                        "ending",
+                        "ended",
+                        "failed"
+                      ]
+                    },
+                    "problem": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "renews": {
+                      "type": "boolean"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    "latest": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                      "description": "It cannot be renewed beyond this."
+                    },
+                    "endedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "dynamic",
+                    "environment",
+                    "path",
+                    "name",
+                    "holder",
+                    "state",
+                    "problem",
+                    "renews",
+                    "createdAt",
+                    "expiresAt",
+                    "latest",
+                    "endedAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/leases/{lease}/end": {
+      "post": {
+        "operationId": "dynamic.end",
+        "tags": [
+          "dynamic"
+        ],
+        "summary": "End a lease now",
+        "x-permission": "dynamic.lease",
+        "x-agent": "write",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lease",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "forget": {
+                    "default": false,
+                    "description": "Also when the other side cannot be reached. What was made there then stays there.",
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "dynamic": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "postgresql",
+                            "mysql",
+                            "mssql",
+                            "azure-sql-database",
+                            "oracle",
+                            "clickhouse",
+                            "cassandra",
+                            "vertica",
+                            "sap-ase",
+                            "sap-hana",
+                            "snowflake",
+                            "mongo-db",
+                            "mongo-atlas",
+                            "redis",
+                            "aws-elasticache",
+                            "aws-memorydb",
+                            "couchbase",
+                            "elastic-search",
+                            "kafka",
+                            "rabbit-mq",
+                            "milvus",
+                            "aws-iam",
+                            "azure-entra-id",
+                            "gcp-iam",
+                            "github",
+                            "kubernetes",
+                            "ldap",
+                            "ssh",
+                            "totp",
+                            "tailscale",
+                            "neon",
+                            "planetscale",
+                            "openrouter",
+                            "oauth2",
+                            "ibm-api-connect"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "kind"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "environment": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "holder": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "id",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "issuing",
+                        "active",
+                        "ending",
+                        "ended",
+                        "failed"
+                      ]
+                    },
+                    "problem": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "renews": {
+                      "type": "boolean"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    "latest": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                      "description": "It cannot be renewed beyond this."
+                    },
+                    "endedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "dynamic",
+                    "environment",
+                    "path",
+                    "name",
+                    "holder",
+                    "state",
+                    "problem",
+                    "renews",
+                    "createdAt",
+                    "expiresAt",
+                    "latest",
+                    "endedAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/connections/{connection}/dynamic-choices": {
+      "post": {
+        "operationId": "dynamic.choices",
+        "tags": [
+          "dynamic"
+        ],
+        "summary": "What the other service has to choose from, for one field of a dynamic secret",
+        "x-permission": "dynamic.manage",
+        "x-agent": "read",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "connection",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "postgresql",
+                      "mysql",
+                      "mssql",
+                      "azure-sql-database",
+                      "oracle",
+                      "clickhouse",
+                      "cassandra",
+                      "vertica",
+                      "sap-ase",
+                      "sap-hana",
+                      "snowflake",
+                      "mongo-db",
+                      "mongo-atlas",
+                      "redis",
+                      "aws-elasticache",
+                      "aws-memorydb",
+                      "couchbase",
+                      "elastic-search",
+                      "kafka",
+                      "rabbit-mq",
+                      "milvus",
+                      "aws-iam",
+                      "azure-entra-id",
+                      "gcp-iam",
+                      "github",
+                      "kubernetes",
+                      "ldap",
+                      "ssh",
+                      "totp",
+                      "tailscale",
+                      "neon",
+                      "planetscale",
+                      "openrouter",
+                      "oauth2",
+                      "ibm-api-connect"
+                    ]
+                  },
+                  "field": {
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "settings": {
+                    "default": {},
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "maxLength": 60
+                    },
+                    "additionalProperties": {}
+                  }
+                },
+                "required": [
+                  "kind",
+                  "field"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "label"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "It was not done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/migrations/choices": {
       "post": {
         "operationId": "migrations.choices",
@@ -25571,7 +29721,11 @@
                         "request.opened",
                         "request.closed",
                         "sync.failed",
-                        "sync.recovered"
+                        "sync.recovered",
+                        "lease.stuck",
+                        "rotation.done",
+                        "rotation.failed",
+                        "decoy.used"
                       ]
                     }
                   },
@@ -25833,7 +29987,11 @@
                         "request.opened",
                         "request.closed",
                         "sync.failed",
-                        "sync.recovered"
+                        "sync.recovered",
+                        "lease.stuck",
+                        "rotation.done",
+                        "rotation.failed",
+                        "decoy.used"
                       ]
                     }
                   },
@@ -26581,6 +30739,10 @@
                               "request.closed",
                               "sync.failed",
                               "sync.recovered",
+                              "lease.stuck",
+                              "rotation.done",
+                              "rotation.failed",
+                              "decoy.used",
                               "webhook.test",
                               "events.lost"
                             ]
@@ -26819,7 +30981,12 @@
                               "request-glass",
                               "reminder",
                               "sync-failed",
-                              "connection-failing"
+                              "connection-failing",
+                              "lease-stuck",
+                              "rotation-failed",
+                              "gateway-offline",
+                              "gateway-online",
+                              "decoy-used"
                             ]
                           },
                           "data": {
@@ -26981,7 +31148,12 @@
                           "request-glass",
                           "reminder",
                           "sync-failed",
-                          "connection-failing"
+                          "connection-failing",
+                          "lease-stuck",
+                          "rotation-failed",
+                          "gateway-offline",
+                          "gateway-online",
+                          "decoy-used"
                         ]
                       },
                       "description": "Kinds that do not come by mail."
@@ -27032,7 +31204,12 @@
                         "request-glass",
                         "reminder",
                         "sync-failed",
-                        "connection-failing"
+                        "connection-failing",
+                        "lease-stuck",
+                        "rotation-failed",
+                        "gateway-offline",
+                        "gateway-online",
+                        "decoy-used"
                       ]
                     },
                     "description": "Kinds that do not come by mail."
@@ -27063,7 +31240,12 @@
                           "request-glass",
                           "reminder",
                           "sync-failed",
-                          "connection-failing"
+                          "connection-failing",
+                          "lease-stuck",
+                          "rotation-failed",
+                          "gateway-offline",
+                          "gateway-online",
+                          "decoy-used"
                         ]
                       },
                       "description": "Kinds that do not come by mail."

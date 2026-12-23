@@ -23,6 +23,7 @@ import { and, asc, eq, gt, isNull, sql } from "drizzle-orm";
 import { allowed, standing } from "../core/access";
 import { record } from "../core/audit";
 import type { Actor, Context, OpenContextWithActor, Organization } from "../core/context";
+import { cutOffLeases } from "../core/cut-off";
 import { done, notFound, Refusal } from "../core/errors";
 import { mayGive, mayHandOver, organizationRole } from "../core/give";
 import { type Api, open } from "../core/server";
@@ -293,6 +294,7 @@ export function organizationsModule(api: Api) {
           ...(suspended !== undefined && { suspendedAt: suspended ? new Date() : null }),
         })
         .where(eq(members.id, row.id));
+      if (suspended) await cutOffLeases(ctx.services, ctx.tx);
       ctx.note({ target: row.email, ...body });
       return showMember(await member(ctx.tx, row.id));
     },
@@ -305,6 +307,7 @@ export function organizationsModule(api: Api) {
       }
       if (row.role === "owner") await keepAnOwner(ctx.tx, row.id);
       await forget(ctx, row.userId);
+      await cutOffLeases(ctx.services, ctx.tx);
       ctx.note({ target: row.email, leaving });
       return done;
     },
