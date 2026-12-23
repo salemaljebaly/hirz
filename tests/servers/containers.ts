@@ -291,7 +291,11 @@ async function rundeck(): Promise<Stage> {
     ["-p", `127.0.0.1:${port}:4440`, "-e", `RUNDECK_GRAILS_URL=${base}`],
     "rundeck/rundeck:5.17.0",
     [],
-    () => caller(base)("GET", "/user/login"),
+    // Its page for signing in is there some seconds before its API, which says 503 until then.
+    async () => {
+      const { status } = await fetch(`${base}/api/41/system/info`);
+      if (status !== 403) throw new Error(`Rundeck is not ready: ${status}`);
+    },
   );
   const first = await fetch(`${base}/user/login`);
   const cookie = first.headers.getSetCookie()[0]!.split(";")[0]!;
