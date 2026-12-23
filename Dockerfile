@@ -64,6 +64,8 @@ RUN bun build apps/cli/src/main.ts --external cpu-features --external '*.node' -
 FROM oven/bun:1.5.0-alpine AS cli
 ENV NODE_ENV=production HIRZ_NO_KEYCHAIN=1
 COPY --from=programs-build /out/cli.js /app/
+# For what a proxy or a gateway keeps. A new volume takes over whose it is.
+RUN mkdir /data && chown 65532:65532 /data
 COPY LICENSE /app/
 USER 65532:65532
 ENTRYPOINT ["bun", "/app/cli.js"]

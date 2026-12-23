@@ -6,6 +6,7 @@
       "name": "hirz",
       "devDependencies": {
         "@biomejs/biome": "2.6.11",
+        "@devcontainers/cli": "0.93.0",
         "@hirz/broker": "workspace:*",
         "@hirz/config": "workspace:*",
         "@hirz/contracts": "workspace:*",
@@ -350,6 +351,8 @@
     "@biomejs/cli-win32-arm64": ["@biomejs/cli-win32-arm64@2.6.11", "", { "os": "win32", "cpu": "arm64" }, "sha512-Ihg71B52msrK8ioEQFGtnlRl5h0UFqaJCyJ/sbfzm2WgKVyg9oLQjHvDkKIhy+2okRWhwpWxwi485PbhO5wh0g=="],
 
     "@biomejs/cli-win32-x64": ["@biomejs/cli-win32-x64@2.6.11", "", { "os": "win32", "cpu": "x64" }, "sha512-437Nx3EftvyX0c6HwOPmtehmgjLR5sROsNEilp7sb+6rUmYPTjItsC6AG+Cuhp/xbgi0deMQ9+lyo1CKvxwHJQ=="],
+
+    "@devcontainers/cli": ["@devcontainers/cli@0.93.0", "", { "bin": { "devcontainer": "devcontainer.js" } }, "sha512-6oaKr3HakQSU33REqORLQukMPS80HHIYiVnBmrSPZbeUlWQgQkF0vOehL1txiB3I84gv7asJ0Vt3jb8rmmmhsA=="],
 
     "@drizzle-team/brocli": ["@drizzle-team/brocli@0.10.2", "", {}, "sha512-z33Il7l5dKjUgGULTqBsQBQwckHh5AbIuxhdsIxDDiZAzBOrZO6q9ogcWC65kU382AfynTfgNumVcNIjuIua6w=="],
 

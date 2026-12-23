@@ -329,8 +329,8 @@ export const Bundle = z.object({
 const bundle = {
   name: slug,
   description: z.string().trim().max(500),
-  services: z.array(id).max(200),
-  skills: z.array(id).max(200),
+  services: z.array(z.string().min(1).max(100)).max(200).describe("Their ids or their names."),
+  skills: z.array(z.string().min(1).max(100)).max(200).describe("Their ids or their names."),
   elsewhere: z
     .enum(["refuse", "open"])
     .describe("What happens with addresses that no service covers. `open` lets them through without a credential."),

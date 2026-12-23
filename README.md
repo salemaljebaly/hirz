@@ -4,7 +4,7 @@ Secrets for people, machines and agents. Open source, all of it.
 
 - **Easy first.** Paste an `.env` file, run `hirz run -- npm start`, done. What most people never need stays out of sight until they ask for it.
 - **Sealed.** Every value is encrypted with a key of its own project, under a root key that stays with you: a file, AWS KMS, Google Cloud KMS, Azure Key Vault or a hardware module.
-- **Made for agents too.** Agents get their own sign-in, their own limits and their own trail. Values stay covered unless you open them, and big changes wait for your yes.
+- **Made for agents too.** Agents use a credential and never see it. They get their own limits and their own trail, big changes wait for your yes, and one switch stops them all.
 - **One licence, no locked parts.** Apache-2.0 for every feature.
 
 ## Start
@@ -31,6 +31,7 @@ The secrets reach the app as environment variables. No file is written. There ar
 - [Move here](docs/migrate/README.md) from `.env` files or another tool
 - [Syncs, webhooks and notices](docs/syncs.md)
 - [Rotations](docs/rotations.md), [dynamic secrets](docs/dynamic-secrets.md) and [decoys](docs/decoys.md)
+- [Agents](docs/agents.md) that use a credential and never see it
 - [Gateways](docs/gateways.md) into private networks
 - [Builds](docs/ci.md): GitHub, GitLab, Bitbucket, Jenkins
 - [Kubernetes](docs/kubernetes.md)

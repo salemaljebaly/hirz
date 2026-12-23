@@ -23,6 +23,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
+    "@devcontainers/cli": "0.93.0",
     "@hirz/broker": "workspace:*",
     "@hirz/config": "workspace:*",
     "@hirz/contracts": "workspace:*",

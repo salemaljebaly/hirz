@@ -24,6 +24,8 @@ export function surroundings(
     /** Paths to the certificate of the proxy, alone and together with the public ones. */
     certificate: string;
     bundle: string;
+    /** The file with the MCP servers. */
+    mcp: string;
     doors: Door[];
   },
 ): Record<string, string> {
@@ -53,6 +55,7 @@ export function surroundings(
     CARGO_HTTP_CAINFO: bundle,
     HIRZ_AGENT_PROXY: to.proxy.replace(/\/$/, ""),
     HIRZ_AGENT_TOKEN: to.token,
+    HIRZ_MCP_CONFIG: to.mcp,
   };
   for (const service of setUp.services) {
     const door = to.doors.find((one) => one.service === service.name);
@@ -76,6 +79,23 @@ export function surroundings(
     values[name] = value.replace(/\{([a-z0-9.-]+)\}/g, (text, key: string) => known[key] ?? text);
   return values;
 }
+
+/** The MCP servers of a bundle, in the form that most programs of agents read. */
+export const mcpConfig = (setUp: SetUp, { proxy, token }: { proxy: string; token: string }) =>
+  JSON.stringify(
+    {
+      mcpServers: Object.fromEntries(
+        setUp.services
+          .filter(({ kind }) => kind === "mcp")
+          .map(({ name }) => [
+            name,
+            { type: "http", url: `${proxy.replace(/\/$/, "")}/s/${name}`, headers: { "x-hirz-session": token } },
+          ]),
+      ),
+    },
+    null,
+    2,
+  );
 
 /** For the program that everybody calls ssh. Behind each name is a door that only this agent has. */
 export const sshConfig = (doors: Door[]) =>

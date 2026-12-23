@@ -73,6 +73,16 @@ docker compose up -d --build --wait
 
 The database is brought to the new version when the API starts. Two servers that start together take turns.
 
+## Agents
+
+```bash
+docker compose --profile agents up -d --wait
+```
+
+This adds the proxy that [agents in containers](agents/containers.md) go through. It has a token for all organisations of this server, which the first start makes. `HIRZ_PROXY_ALLOW` in the `.env` file says where it may go, `HIRZ_PROXY_PORT` where it listens on this machine.
+
+A server without compose takes the same token from `HIRZ_PROXY_SECRET`. Without it, each organisation adds [proxies of its own](agents/proxy.md).
+
 ## Watch it
 
 | What                        | Where                                                              |

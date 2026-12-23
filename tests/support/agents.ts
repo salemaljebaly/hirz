@@ -8,7 +8,7 @@ import { readRule } from "@hirz/tunnel";
 import { $ } from "bun";
 import { plant } from "./canaries";
 import { scratch } from "./scratch";
-import { type Client, owner, testServer } from "./server";
+import { type Client, owner, type TestServer, testServer } from "./server";
 
 const { agentServices, bundles, agentSessions, proxies, projects, secrets } = contract;
 export type Seen = { method: string; url: string; headers: IncomingMessage["headers"]; body: string };
@@ -64,9 +64,9 @@ export type Api = Awaited<ReturnType<typeof strangeApi>>;
 export const canary = () => plant(`sk-canary-${crypto.randomUUID()}/+=`);
 
 /** A server, a project with one secret, an API that wants it, and a proxy that agents go through. */
-export async function agentBench(options: { api?: Api; trust?: string[] } = {}) {
+export async function agentBench(options: { api?: Api; trust?: string[]; server?: TestServer } = {}) {
   const [server, api] = await Promise.all([
-    testServer({ HIRZ_ALLOW_PRIVATE_TARGETS: "true" }),
+    options.server ?? testServer({ HIRZ_ALLOW_PRIVATE_TARGETS: "true" }),
     options.api ?? strangeApi(),
   ]);
   const boss = await owner(server, "Boss");

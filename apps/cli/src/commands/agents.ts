@@ -6,6 +6,7 @@ import {
   door,
   fromServer,
   identityIn,
+  mcpConfig,
   newIdentity,
   type SetUp,
   sshConfig,
@@ -53,6 +54,7 @@ async function inside(
   try {
     writeFileSync(join(folder, "ca.pem"), certificate);
     writeFileSync(join(folder, "bundle.pem"), bundleOf(certificate));
+    writeFileSync(join(folder, "mcp.json"), mcpConfig(setUp, { proxy, token }));
     const shells = doors.filter(({ service }) => sockets.some(({ name, kind }) => name === service && kind === "ssh"));
     writeFileSync(join(folder, "ssh"), sshConfig(shells));
     const skills = to.skills ? resolve(to.skills) : join(folder, "skills");
@@ -66,6 +68,7 @@ async function inside(
         ...{ proxy, token, doors },
         certificate: `${folder}/ca.pem`,
         bundle: `${folder}/bundle.pem`,
+        mcp: `${folder}/mcp.json`,
       }),
       ...(shells.length && { HIRZ_SSH_CONFIG: `${folder}/ssh`, GIT_SSH_COMMAND: `ssh -F ${folder}/ssh` }),
       ...(setUp.skills.length && { HIRZ_SKILLS: skills }),

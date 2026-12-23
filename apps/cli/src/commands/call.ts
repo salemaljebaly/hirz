@@ -15,9 +15,10 @@ export const call = command({
   options: {
     body: { type: "string", about: "The body as JSON, or - for standard input" },
     about: { type: "boolean", about: "Show the fields of the route" },
+    get: { type: "string", about: "Print only this field of the answer, for scripts" },
   },
   examples: ["hirz call", "hirz call projects.grant --about", `hirz call projects.create --body '{"name":"Shop"}'`],
-  async run({ out, call: send, link, env, options: common }, [id, ...fields], { body, about, reveal = false }) {
+  async run({ out, call: send, link, env, options: common }, [id, ...fields], { body, about, get, reveal = false }) {
     if (!id)
       return out.print(
         routes.map(({ id, route }) => ({
@@ -80,6 +81,10 @@ export const call = command({
       return;
     }
     const shown = reveal ? answer : cover(route.response, answer);
-    out.print(shown, JSON.stringify(shown, null, 2));
+    if (get === undefined) return out.print(shown, JSON.stringify(shown, null, 2));
+    const value = (shown as Record<string, unknown> | null)?.[get];
+    if (value === undefined)
+      throw usage(`The answer has no field ${get}. It was: ${Object.keys(shown as object).join(", ")}.`);
+    out.print(value, typeof value === "string" ? value : JSON.stringify(value));
   },
 });

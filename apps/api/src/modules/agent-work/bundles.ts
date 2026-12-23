@@ -10,7 +10,7 @@ import {
   isDuplicate,
   type Transaction,
 } from "@hirz/db";
-import { and, asc, count, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 import type { Context } from "../../core/context";
 import { done, notFound, Refusal } from "../../core/errors";
 import { readSettingsOf } from "../../core/hidden";
@@ -283,15 +283,20 @@ export function agentBundlesModule(api: Api) {
   ) => {
     const { tx } = ctx;
     const orgId = ctx.org.id;
-    const known = async (table: typeof agentServices | typeof agentSkills, ids: string[], what: string) => {
-      const own = [...new Set(ids)];
-      if (!own.length) return own;
-      const [found] = await tx
-        .select({ count: count() })
+    /** People and scripts write names, the dashboard sends ids. */
+    const known = async (table: typeof agentServices | typeof agentSkills, wanted: string[], what: string) => {
+      if (!wanted.length) return [];
+      const found = await tx
+        .select({ id: table.id, name: table.name })
         .from(table)
-        .where(and(eq(table.projectId, inProject(ctx)), inArray(table.id, own)));
-      if (found!.count !== own.length) throw notFound(what);
-      return own;
+        .where(
+          and(
+            eq(table.projectId, inProject(ctx)),
+            or(inArray(sql`${table.id}::text`, wanted), inArray(table.name, wanted)),
+          ),
+        );
+      if (wanted.some((one) => !found.some(({ id, name }) => one === id || one === name))) throw notFound(what);
+      return found.map(({ id }) => id);
     };
     if (wanted) {
       const ids = await known(agentServices, wanted, "One of the services");

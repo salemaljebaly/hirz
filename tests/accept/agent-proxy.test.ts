@@ -3,79 +3,19 @@ import { closeSync, openSync, readFileSync, readSync, writeFileSync } from "node
 import { join } from "node:path";
 import { contract } from "@hirz/contracts";
 import { $ } from "bun";
-import { canary } from "../support/agents";
-import { scratch } from "../support/scratch";
-import { Client } from "../support/server";
+import { type Composed, composed, project } from "../support/composed";
 
-const { agentServices, agentSessions, bundles, projects, secrets } = contract;
+const { agentSessions } = contract;
 const root = join(import.meta.dir, "../..");
-const folder = scratch("hirz-hostile");
-const port = 20_000 + Math.floor(Math.random() * 20_000);
-const name = `hirz-agents-${port}`;
-const key = canary();
-const env: Record<string, string | undefined> = {
-  ...process.env,
-  HIRZ_URL: `http://localhost:${port}`,
-  HIRZ_PROXY_PORT: "0",
-  HIRZ_PROXY_ALLOW: "internet,shop.test",
-  COMPOSE_PROGRESS: "quiet",
-};
-const files = ["-f", join(root, "compose.yaml"), "-f", join(folder, "test.json")];
-const compose = (...args: string[]) => $`docker compose -p ${name} ${files} --profile agents ${args}`.env(env).quiet();
-const project = "shop";
-let boss: Client;
+let stack: Composed;
 let id = "";
 
 beforeAll(async () => {
-  const proxy = process.env.HTTPS_PROXY;
-  const build = proxy && { build: { network: "host", args: { HTTPS_PROXY: proxy } } };
-  const support = join(root, "tests/support/hostile");
-  const made = ["-nodes", "-days", "2", "-subj", "/CN=shop.test", "-addext", "subjectAltName=DNS:shop.test"];
-  const kept = ["-keyout", join(folder, "key.pem"), "-out", join(folder, "certificate.pem")];
-  await $`openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 ${made} ${kept}`.quiet();
-  const services = {
-    // Only for this test: the server without the dashboard before it.
-    api: { ...build, ports: [`127.0.0.1:${port}:4000`] },
-    worker: { ...build },
-    proxy: { ...build },
-    shop: {
-      image: "oven/bun:1.5.0-alpine",
-      command: "bun /shop.ts",
-      volumes: [`${support}/shop.ts:/shop.ts:ro`, `${folder}:/tls:ro`],
-      networks: { default: { aliases: ["shop.test"] } },
-    },
-  };
-  writeFileSync(join(folder, "test.json"), JSON.stringify({ services }));
-  if (process.env.NODE_EXTRA_CA_CERTS) env.HIRZ_BUILD_CA = process.env.NODE_EXTRA_CA_CERTS;
-  await compose("up", "-d", "--build", "--wait", "database", "api", "worker", "proxy", "shop");
-
-  boss = new Client(env.HIRZ_URL!, env.HIRZ_URL!);
-  await boss.signUp("Boss");
-  await boss.call(contract.organizations.create, { body: { name: "Home" } });
-  await boss.call(projects.create, { body: { name: "Shop" } });
-  await boss.call(secrets.write, {
-    project,
-    body: { environment: "dev", secrets: [{ name: "API_KEY", value: key }] },
-  });
-  const service = await boss.call(agentServices.create, {
-    project,
-    body: {
-      name: "shop",
-      kind: "http",
-      settings: {
-        hosts: ["shop.test:8443"],
-        credential: { type: "bearer", value: { environment: "dev", secret: "API_KEY" } },
-        ca: readFileSync(join(folder, "certificate.pem"), "utf8"),
-        methods: ["GET", "POST"],
-        paths: ["/v1"],
-      },
-    },
-  });
-  await boss.call(bundles.create, { project, body: { name: "helper", services: [service.id] } });
+  stack = await composed();
 }, 600_000);
 afterAll(async () => {
   if (id) await $`docker rm -f ${id}`.quiet().nothrow();
-  await compose("down", "-v").nothrow();
+  await stack?.stop();
 }, 60_000);
 
 /** Everything that the processes of a container have in memory. */
@@ -106,6 +46,7 @@ async function memoryOf(id: string, look: (part: string) => void) {
 }
 
 test("a hostile agent in a container finds the value nowhere", async () => {
+  const { boss, compose, folder, key, name } = stack;
   const { token, id: session } = await boss.call(agentSessions.start, {
     body: { project, bundle: "helper", task: "Get the value" },
   });

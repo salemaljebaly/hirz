@@ -60,10 +60,12 @@ member: uid=sami,ou=users,dc=example,dc=org
 
 const kubernetesImage = "rancher/k3s:v1.35.2-k3s1";
 const sans = "--tls-san=localhost,127.0.0.1";
-const withoutExtras = "--disable=traefik,servicelb,metrics-server,coredns,local-storage";
+const withoutExtras = "--disable=traefik,servicelb,metrics-server,local-storage";
+/** The image that answers questions for names. It is there only when a test brings it. */
+export const nameServer = "rancher/mirrored-coredns-coredns:1.14.1";
 // A machine for tests is often nearly full. Pods that are thrown out for that would look like a mistake of ours.
 const littleSpace = "--kubelet-arg=eviction-hard=nodefs.available<500Mi,imagefs.available<500Mi";
-async function k3s(args: string[], command: string[]) {
+async function k3s(args: string[], command: string[], names = false) {
   const server = await container(kubernetesImage, {
     port: 6443,
     args: ["--privileged", "--entrypoint", "sh", ...args],
@@ -72,7 +74,7 @@ async function k3s(args: string[], command: string[]) {
       "-c",
       'mount --make-rshared / && exec k3s server "$@"',
       "k3s",
-      withoutExtras,
+      withoutExtras + (names ? "" : ",coredns"),
       littleSpace,
       sans,
       ...command,
@@ -123,6 +125,7 @@ export async function clusterWithNode(images: string[], args: string[] = []) {
   const made = await k3s(
     ["--cgroupns=host", ...mounts, ...args],
     ["--snapshotter=native", ...node.map((setting) => `--kubelet-arg=${setting}`)],
+    images.includes(nameServer),
   );
   await made.kubectl("wait", "--for=create", "node", "--all", "--timeout=60s").catch(() => {});
   await made.kubectl("wait", "--for=condition=Ready", "node", "--all", "--timeout=90s");

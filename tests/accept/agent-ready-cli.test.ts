@@ -17,6 +17,7 @@ beforeAll(async () => {
     project: cli.project.slug,
     body: { name: "code", kind: "totp", environment: "dev", settings: { seed: "JBSWY3DPEHPK3PXP" } },
   });
+  await boss.call(contract.bundles.create, { project: cli.project.slug, body: { name: "helper", services: [] } });
   await cli.json(["set", `API_KEY=${canary}`, `URL=https://\${API_KEY}@example.com`]);
   await cli.json(["set", `API_KEY=${canary}-2`]);
   writeFileSync(
@@ -47,17 +48,23 @@ const uses: Record<string, string[]> = {
   run: ["run", "--", process.execPath, "-e", "console.log('{}')"],
   lease: ["lease", "code", "--", process.execPath, "-e", "console.log('{}')"],
   export: ["export", "--reveal"],
+  with: ["with", "helper", "--", process.execPath, "-e", "console.log('{}')"],
+  start: ["start", "helper", "--reveal"],
+  sessions: ["sessions"],
+  stop: ["stop", "--all"],
   logout: ["logout"],
 };
 test("every command answers with JSON, and no value shows unless it is asked for", async () => {
-  // These two run until somebody stops them. Their own test does.
-  const lasting = ["gateway", "relay"];
+  // These run until somebody stops them, or inside a session. Their own tests start them.
+  const lasting = ["gateway", "relay", "proxy", "inside"];
   expect([...Object.keys(uses), ...lasting].sort()).toEqual(commands.map((c) => c.name).sort());
   for (const [name, args] of Object.entries(uses)) {
     const at = args.indexOf("--");
     const all = at < 0 ? [...args, "--json"] : [...args.slice(0, at), "--json", ...args.slice(at)];
     const answer = await cli.run(all, name === "login" ? cli.token : "");
-    expect({ name, code: answer.code, problems: answer.problems }).toEqual({ name, code: 0, problems: "" });
+    // Notes are JSON too, one in each line, and never in the way of the answer.
+    const problems = answer.problems.split("\n").filter((line) => line && !JSON.parse(line).note);
+    expect({ name, code: answer.code, problems }).toEqual({ name, code: 0, problems: [] });
     JSON.parse(answer.out);
     if (!args.includes("--reveal")) expect(answer.out).not.toContain(canary);
     expect(answer.out).not.toContain(cli.token);
@@ -86,7 +93,11 @@ test("every route that returns secrets covers them, and --reveal uncovers", asyn
   expect((await own.run([...invite, "--reveal"])).out).toContain("/invitation#");
   // And a program cannot make itself more tokens.
   expect((await own.run(["call", "tokens.create", "--body", '{"name":"CI","days":1}'])).code).toBe(4);
-});
+  // A script takes one field.
+  expect(
+    (await own.run(["call", "secrets.get", "name=API_KEY", "environment=dev", "--reveal", "--get", "value"])).out,
+  ).toBe(`${canary}\n`);
+}, 20_000);
 test("problems are JSON on standard error, with a code that does not change", async () => {
   const own = await signedIn(server, await owner(server, "Third"));
   const answer = await own.run(["get", "NOTHING", "--json"]);
