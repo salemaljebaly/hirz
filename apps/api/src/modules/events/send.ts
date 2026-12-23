@@ -34,22 +34,20 @@ export function describe({ settings }: Pick<Services, "settings">, { event, lang
   const about = data as Record<string, any>;
   const say = wordsFor(language);
   const changes: { name: string }[] = about.changes ?? [];
-  const sentence = say.events[kind]?.({
+  const facts = Object.entries(about).filter(([, value]) => ["string", "number"].includes(typeof value));
+  const sentence = say.events[kind]({
+    ...Object.fromEntries(facts.map(([name, value]) => [name, String(value)])),
     who: about.requester ?? by.name,
     project: project.name,
-    environment: about.environment ?? "",
-    name: about.name ?? "",
     count: String(changes.length + (about.more ?? 0)),
     access: about.kind === "access" ? "yes" : "",
     certificate: about.kind === "certificate" ? "yes" : "",
-    status: about.status ?? "",
     emergency: about.emergency ? "yes" : "",
-    problem: about.problem ?? "",
   });
   const names = changes.slice(0, 20).map(({ name }) => name);
   if (changes.length + (about.more ?? 0) > names.length) names.push("…");
   const page = kind.startsWith("request.") ? `/requests/${project.slug}/${about.id}` : `/projects/${project.slug}`;
-  return { title: sentence ?? kind, names, link: settings.HIRZ_URL + page, look: say.look };
+  return { title: sentence, names, link: settings.HIRZ_URL + page, look: say.look };
 }
 const plain = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 

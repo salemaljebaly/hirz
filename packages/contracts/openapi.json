@@ -18800,6 +18800,13 @@
                           "keepVersions": {
                             "type": "number"
                           },
+                          "certificateAlerts": {
+                            "type": "array",
+                            "items": {
+                              "type": "number"
+                            },
+                            "description": "How many days before a certificate ends people are told."
+                          },
                           "environments": {
                             "type": "array",
                             "items": {
@@ -18854,6 +18861,7 @@
                           "description",
                           "deletionProtected",
                           "keepVersions",
+                          "certificateAlerts",
                           "environments",
                           "createdAt",
                           "deletedAt"
@@ -18952,6 +18960,13 @@
                     "keepVersions": {
                       "type": "number"
                     },
+                    "certificateAlerts": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "description": "How many days before a certificate ends people are told."
+                    },
                     "environments": {
                       "type": "array",
                       "items": {
@@ -19006,6 +19021,7 @@
                     "description",
                     "deletionProtected",
                     "keepVersions",
+                    "certificateAlerts",
                     "environments",
                     "createdAt",
                     "deletedAt"
@@ -19075,6 +19091,13 @@
                     "keepVersions": {
                       "type": "number"
                     },
+                    "certificateAlerts": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "description": "How many days before a certificate ends people are told."
+                    },
                     "environments": {
                       "type": "array",
                       "items": {
@@ -19135,6 +19158,7 @@
                     "description",
                     "deletionProtected",
                     "keepVersions",
+                    "certificateAlerts",
                     "environments",
                     "createdAt",
                     "deletedAt",
@@ -19202,6 +19226,15 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 1000
+                  },
+                  "certificateAlerts": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 365
+                    }
                   }
                 }
               }
@@ -19235,6 +19268,13 @@
                     },
                     "keepVersions": {
                       "type": "number"
+                    },
+                    "certificateAlerts": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "description": "How many days before a certificate ends people are told."
                     },
                     "environments": {
                       "type": "array",
@@ -19290,6 +19330,7 @@
                     "description",
                     "deletionProtected",
                     "keepVersions",
+                    "certificateAlerts",
                     "environments",
                     "createdAt",
                     "deletedAt"
@@ -19410,6 +19451,13 @@
                     "keepVersions": {
                       "type": "number"
                     },
+                    "certificateAlerts": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "description": "How many days before a certificate ends people are told."
+                    },
                     "environments": {
                       "type": "array",
                       "items": {
@@ -19464,6 +19512,7 @@
                     "description",
                     "deletionProtected",
                     "keepVersions",
+                    "certificateAlerts",
                     "environments",
                     "createdAt",
                     "deletedAt"
@@ -50368,7 +50417,9 @@
                         "certificate.issued",
                         "certificate.renewed",
                         "certificate.revoked",
-                        "certificate.failed"
+                        "certificate.failed",
+                        "certificate.ending",
+                        "authority.ending"
                       ]
                     }
                   },
@@ -50640,7 +50691,9 @@
                         "certificate.issued",
                         "certificate.renewed",
                         "certificate.revoked",
-                        "certificate.failed"
+                        "certificate.failed",
+                        "certificate.ending",
+                        "authority.ending"
                       ]
                     }
                   },
@@ -51398,6 +51451,8 @@
                               "certificate.renewed",
                               "certificate.revoked",
                               "certificate.failed",
+                              "certificate.ending",
+                              "authority.ending",
                               "webhook.test",
                               "events.lost"
                             ]
@@ -51643,6 +51698,7 @@
                               "gateway-online",
                               "decoy-used",
                               "agent-asks",
+                              "certificate-ending",
                               "payment-failed",
                               "plan-ended",
                               "requests-over"
@@ -51814,6 +51870,7 @@
                           "gateway-online",
                           "decoy-used",
                           "agent-asks",
+                          "certificate-ending",
                           "payment-failed",
                           "plan-ended",
                           "requests-over"
@@ -51874,6 +51931,7 @@
                         "gateway-online",
                         "decoy-used",
                         "agent-asks",
+                        "certificate-ending",
                         "payment-failed",
                         "plan-ended",
                         "requests-over"
@@ -51914,6 +51972,7 @@
                           "gateway-online",
                           "decoy-used",
                           "agent-asks",
+                          "certificate-ending",
                           "payment-failed",
                           "plan-ended",
                           "requests-over"

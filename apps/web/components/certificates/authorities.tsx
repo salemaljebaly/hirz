@@ -31,6 +31,7 @@ import { useDates } from "@/lib/format";
 import { useProject } from "@/lib/project";
 import { saveFile } from "@/lib/save-file";
 import { apart } from "@/lib/text";
+import { Alerts } from "./alerts";
 import { BringAuthority, InstallCertificate, NewAuthority } from "./authority-form";
 import { type Authority, fileOf, type Profile } from "./parts";
 import { ProfileForm } from "./profile-form";
@@ -109,6 +110,7 @@ export function Authorities({
           <ProfileCard key={one.id} of={one} manage={manage} onOpen={(what) => setOpen({ what, profile: one })} />
         ))}
       </section>
+      <Alerts />
       {open && "authority" in open && (
         <>
           {open.what === "trust" && <Trust of={open.authority} onClose={close} />}

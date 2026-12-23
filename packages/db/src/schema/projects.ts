@@ -33,6 +33,8 @@ export const projects = pgTable(
     description: text().notNull().default(""),
     deletionProtected: boolean().notNull().default(false),
     keepVersions: integer().notNull().default(0),
+    /** How many days before a certificate ends people are told. */
+    certificateAlerts: integer().array().notNull().default([30, 14, 7, 1]),
     templateId: uuid(),
     deletedAt: time(),
     createdAt: createdAt(),

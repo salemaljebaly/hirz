@@ -53,6 +53,14 @@ export const eventData = {
   "certificate.renewed": z.object(certificate),
   "certificate.revoked": z.object({ ...certificate, reason: z.string() }),
   "certificate.failed": z.object({ ...certificate, problem: z.string() }),
+  "certificate.ending": z.object({
+    ...certificate,
+    days: z.number().describe("How many are left. 0 when it is over."),
+  }),
+  "authority.ending": z.object({
+    ...{ id, name: z.string(), version: z.number(), endsAt: when },
+    days: z.number().describe("How many are left. 0 when it is over."),
+  }),
   "webhook.test": z.object({ webhook: z.string() }),
 } satisfies Record<string, z.ZodType>;
 export type EventKind = keyof typeof eventData;
@@ -241,6 +249,7 @@ export const noticeKinds = [
   "gateway-online",
   "decoy-used",
   "agent-asks",
+  "certificate-ending",
   "payment-failed",
   "plan-ended",
   "requests-over",

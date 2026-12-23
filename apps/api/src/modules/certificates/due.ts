@@ -4,6 +4,7 @@ import type { PgColumn } from "drizzle-orm/pg-core";
 import { asSystem } from "../../core/as-system";
 import type { Context, Services } from "../../core/context";
 import { Refusal } from "../../core/errors";
+import { tellEndings } from "./alerts";
 import { certifyAuthority, DAY, listDays, readyAuthority, versionOf, writeList } from "./authorities";
 import { eventOf, renew } from "./issue";
 
@@ -134,4 +135,6 @@ export async function dueCertificates(services: Services) {
         error,
       });
     }
+  // After the renewals, so nobody hears about one that has just gone well.
+  await tellEndings(services);
 }

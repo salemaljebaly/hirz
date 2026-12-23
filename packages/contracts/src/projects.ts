@@ -27,6 +27,7 @@ export const Project = z.object({
   description: z.string(),
   deletionProtected: z.boolean(),
   keepVersions: z.number(),
+  certificateAlerts: z.array(z.number()).describe("How many days before a certificate ends people are told."),
   environments: z.array(Environment),
   createdAt: when,
   deletedAt: when.nullable(),
@@ -85,6 +86,10 @@ export const projects = {
         description: z.string().max(500),
         deletionProtected: z.boolean(),
         keepVersions: z.number().int().min(0).max(1000),
+        certificateAlerts: z
+          .array(z.number().int().min(1).max(365))
+          .max(10)
+          .transform((days) => [...new Set(days)].sort((a, b) => b - a)),
       })
       .partial(),
     response: Project,

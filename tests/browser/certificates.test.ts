@@ -97,6 +97,16 @@ test("the list, the authorities with what a computer has to trust, and the rules
   expect([issuer === subject, ca]).toEqual([true, true]);
   await page.keyboard.press("Escape");
 
+  const alerts = page.locator("section", { has: page.getByRole("heading", { name: "Alerts" }) });
+  await alerts.getByText("Days before the end: 30, 14, 7, and 1").waitFor();
+  await alerts.getByRole("button", { name: "Edit" }).click();
+  await page.getByLabel("Days before the end").fill("60, 400");
+  await page.getByText("Write up to ten numbers").waitFor();
+  await page.getByLabel("Days before the end").fill("7, 60");
+  await fine(page, "certificates-alerts");
+  await page.getByRole("button", { name: "Save" }).click();
+  await alerts.getByText("Days before the end: 60 and 7").waitFor();
+
   await page.getByRole("button", { name: "New rule" }).click();
   await page.getByLabel("Name", { exact: true }).fill("phones");
   await page.getByLabel(/Only for these names/).fill("phones.shop.internal");

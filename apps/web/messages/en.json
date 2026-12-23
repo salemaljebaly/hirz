@@ -2286,7 +2286,9 @@
       "certificate_issued": "A certificate was issued",
       "certificate_renewed": "A certificate was renewed",
       "certificate_revoked": "A certificate was revoked",
-      "certificate_failed": "A certificate could not be renewed"
+      "certificate_failed": "A certificate could not be renewed",
+      "certificate_ending": "A certificate ends soon",
+      "authority_ending": "An authority ends soon"
     },
     "lease_stuck": "A credential of {dynamic} could not be ended",
     "rotation_done": "The rotation {name} made a new credential",
@@ -2298,7 +2300,9 @@
     "certificate_issued": "A certificate for {name} was issued",
     "certificate_renewed": "The certificate for {name} was renewed",
     "certificate_revoked": "The certificate for {name} was revoked",
-    "certificate_failed": "The certificate for {name} could not be renewed"
+    "certificate_failed": "The certificate for {name} could not be renewed",
+    "certificate_ending": "The certificate for {name} {days, plural, =0 {has ended} one {ends in a day} other {ends in # days}}",
+    "authority_ending": "The authority {name} {days, plural, =0 {has ended} one {ends in a day} other {ends in # days}}"
   },
   "webhooks": {
     "new": "Tell somebody",
@@ -2372,6 +2376,7 @@
       "gateway-online": "A gateway is back",
       "decoy-used": "Somebody tried a decoy",
       "agent-asks": "An agent needs your approval",
+      "certificate-ending": "A certificate ends soon",
       "payment-failed": "A payment did not work",
       "plan-ended": "Our plan ended because it was not paid",
       "requests-over": "We send more requests than our plan has"
@@ -2397,6 +2402,11 @@
       "gateway-online": "The gateway {name} is back",
       "decoy-used": "Somebody tried the decoy {name} in {project}",
       "agent-asks": "The agent {agent} needs your approval: {title}",
+      "certificate-ending": {
+        "certificate": "The certificate for {name} in {project} {days, plural, =0 {has ended} one {ends in a day} other {ends in # days}}",
+        "authority": "The authority {name} in {project} {days, plural, =0 {has ended} one {ends in a day} other {ends in # days}}",
+        "many": "{count} certificates in {project} end soon, or have ended"
+      },
       "payment-failed": "The payment for {place} did not work. Look at the card, or enter another one",
       "plan-ended": "{place} is on the free plan now, because it was not paid. Nothing was deleted",
       "requests-over": "{place} sent more than {max} requests this month. Everything goes on working"
@@ -2952,6 +2962,15 @@
     "chain": "Everybody who signs, as PEM",
     "rules": "Rules",
     "rulesText": "What may be issued. Give somebody the right to one rule only, and they get nothing else.",
+    "alerts": {
+      "title": "Alerts",
+      "text": "Before a certificate ends, its owner and the administrators hear about it.",
+      "days": "Days before the end",
+      "daysHint": "Separated by commas. Everybody hears once for each day, and once more when it has ended.",
+      "none": "Only when it has ended",
+      "list": "Days before the end: {days}",
+      "badDays": "Write up to ten numbers from 1 to 365."
+    },
     "newRule": "New rule",
     "ruleNameHint": "Programs use this name. Small letters, digits and dashes.",
     "whoSigns": "Who signs",

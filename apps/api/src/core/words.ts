@@ -1,4 +1,4 @@
-import type { Language, NoticeKind } from "@hirz/contracts";
+import type { EventKind, Language, NoticeKind } from "@hirz/contracts";
 
 /**
  * What the server itself says to people, in mails and in channels. The
@@ -8,7 +8,7 @@ type Data = Record<string, string>;
 type Sentence = (data: Data) => string;
 type Words = {
   notices: Record<NoticeKind, Sentence>;
-  events: Record<string, Sentence>;
+  events: Record<EventKind | "events.lost", Sentence>;
   statuses: Data;
   look: string;
   test: string;
@@ -26,6 +26,19 @@ const count = (n: string, one: string, two: string, few: string, many: string) =
   return `${n} ${last >= 3 && last <= 10 ? few : many}`;
 };
 
+const ends: Record<Language, Sentence> = {
+  en: ({ kind, name, count: n, days, project }) => {
+    if (kind === "many") return `${n} certificates in ${project} end soon, or have ended`;
+    const what = kind === "authority" ? `The authority ${name}` : `The certificate for ${name}`;
+    return `${what} in ${project} ${days === "0" ? "has ended" : `ends in ${days === "1" ? "a day" : `${days} days`}`}`;
+  },
+  ar: ({ kind, name, count: n, days, project }) => {
+    if (kind === "many") return `${n} شهادة في ${x(project)} تنتهي قريبًا أو انتهت`;
+    const what = kind === "authority" ? `سلطة الشهادات ${x(name)}` : `شهادة ${x(name)}`;
+    const left = count(days!, "يوم واحد", "يومين", "أيام", "يومًا");
+    return `${what} في ${x(project)} ${days === "0" ? "انتهت" : `تنتهي بعد ${left}`}`;
+  },
+};
 const asks: Record<Language, Sentence> = {
   en: ({ who, project, access, certificate }) => {
     if (certificate) return `${who} asks for a certificate in ${project}`;
@@ -52,6 +65,7 @@ export const words: Record<Language, Words> = {
       "gateway-online": ({ name }) => `The gateway ${name} is back`,
       "decoy-used": ({ name, project }) => `Somebody used the decoy ${name} in ${project}`,
       "agent-asks": ({ agent, title }) => `The agent ${agent} needs your approval: ${title}`,
+      "certificate-ending": (data) => ends.en(data),
       "payment-failed": ({ place }) => `The payment for ${place} did not work. Look at the card, or enter another one`,
       "plan-ended": ({ place }) => `${place} is on the free plan now, because it was not paid. Nothing was deleted`,
       "requests-over": ({ place, max }) => `${place} used more than the ${max} requests of its plan this month`,
@@ -73,11 +87,16 @@ export const words: Record<Language, Words> = {
       "rotation.failed": ({ name, project, problem }) => `The rotation ${name} in ${project} does not work: ${problem}`,
       "decoy.used": ({ name, project, address }) =>
         `Somebody used the decoy ${name} in ${project}${address ? ` from ${address}` : ""}`,
+      "key.rotated": ({ name, project, version }) => `The encryption key ${name} in ${project} has version ${version}`,
+      "key.removing": ({ name, project }) => `The encryption key ${name} in ${project} will be deleted`,
+      "events.lost": ({ project }) => `Some events of ${project} could not be kept`,
       "certificate.issued": ({ name, project }) => `A certificate for ${name} was issued in ${project}`,
       "certificate.renewed": ({ name, project }) => `The certificate for ${name} in ${project} was renewed`,
       "certificate.revoked": ({ name, project }) => `The certificate for ${name} in ${project} was revoked`,
       "certificate.failed": ({ name, project, problem }) =>
         `The certificate for ${name} in ${project} could not be renewed: ${problem}`,
+      "certificate.ending": (data) => ends.en(data),
+      "authority.ending": (data) => ends.en({ ...data, kind: "authority" }),
       "webhook.test": ({ project }) => `This is a test. Events of ${project} arrive here`,
     },
     statuses: {
@@ -114,6 +133,7 @@ export const words: Record<Language, Words> = {
       "gateway-online": ({ name }) => `عادت البوابة ${x(name)} إلى الاتصال`,
       "decoy-used": ({ name, project }) => `أحدهم استعمل الفخ ${x(name)} في ${x(project)}`,
       "agent-asks": ({ agent, title }) => `الوكيل ${x(agent)} ينتظر موافقتك: ${x(title)}`,
+      "certificate-ending": (data) => ends.ar(data),
       "payment-failed": ({ place }) => `لم تنجح دفعة ${x(place)}. راجع البطاقة أو أدخل غيرها`,
       "plan-ended": ({ place }) => `${x(place)} الآن على الخطة المجانية لأنها لم تُدفع. لم يُحذف شيء`,
       "requests-over": ({ place, max }) => `استعملت ${x(place)} أكثر من ${x(max)} طلب في خطتها هذا الشهر`,
@@ -135,11 +155,16 @@ export const words: Record<Language, Words> = {
       "rotation.failed": ({ name, project, problem }) => `التدوير ${x(name)} في ${x(project)} لا يعمل: ${x(problem)}`,
       "decoy.used": ({ name, project, address }) =>
         `أحدهم استعمل الفخ ${x(name)} في ${x(project)}${address ? ` من ${x(address)}` : ""}`,
+      "key.rotated": ({ name, project, version }) => `صار لمفتاح التشفير ${x(name)} في ${x(project)} النسخة ${version}`,
+      "key.removing": ({ name, project }) => `سيُحذف مفتاح التشفير ${x(name)} في ${x(project)}`,
+      "events.lost": ({ project }) => `تعذّر حفظ بعض أحداث ${x(project)}`,
       "certificate.issued": ({ name, project }) => `صدرت شهادة لـ ${x(name)} في ${x(project)}`,
       "certificate.renewed": ({ name, project }) => `جُدّدت شهادة ${x(name)} في ${x(project)}`,
       "certificate.revoked": ({ name, project }) => `أُبطلت شهادة ${x(name)} في ${x(project)}`,
       "certificate.failed": ({ name, project, problem }) =>
         `تعذّر تجديد شهادة ${x(name)} في ${x(project)}: ${x(problem)}`,
+      "certificate.ending": (data) => ends.ar(data),
+      "authority.ending": (data) => ends.ar({ ...data, kind: "authority" }),
       "webhook.test": ({ project }) => `هذه تجربة. أحداث ${x(project)} تصل إلى هنا`,
     },
     statuses: {

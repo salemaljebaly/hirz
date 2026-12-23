@@ -50,6 +50,7 @@ function Line({ event }: { event: ProjectEvent }) {
     environment: String(data.environment ?? ""),
     requester: String(data.requester ?? ""),
     count: changes.length + more,
+    days: Number(data.days),
   };
   const says = (): string => {
     switch (event.kind) {

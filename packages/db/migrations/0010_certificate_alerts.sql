@@ -1,0 +1,1 @@
+ALTER TABLE "projects" ADD COLUMN "certificate_alerts" integer[] DEFAULT '{30,14,7,1}' NOT NULL;

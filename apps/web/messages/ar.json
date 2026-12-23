@@ -2286,7 +2286,9 @@
       "certificate_issued": "صدرت شهادة",
       "certificate_renewed": "جُدّدت شهادة",
       "certificate_revoked": "أُبطلت شهادة",
-      "certificate_failed": "تعذّر تجديد شهادة"
+      "certificate_failed": "تعذّر تجديد شهادة",
+      "certificate_ending": "شهادة قربت تنتهي",
+      "authority_ending": "سلطة شهادات قربت تنتهي"
     },
     "lease_stuck": "تعذّر إنهاء بيانات دخول من {dynamic}",
     "rotation_done": "صنع التدوير {name} بيانات دخول جديدة",
@@ -2298,7 +2300,9 @@
     "certificate_issued": "صدرت شهادة لـ {name}",
     "certificate_renewed": "جُدّدت شهادة {name}",
     "certificate_revoked": "أُبطلت شهادة {name}",
-    "certificate_failed": "تعذّر تجديد شهادة {name}"
+    "certificate_failed": "تعذّر تجديد شهادة {name}",
+    "certificate_ending": "شهادة {name} {days, plural, =0 {انتهت} one {تنتهي بعد يوم} two {تنتهي بعد يومين} few {تنتهي بعد # أيام} other {تنتهي بعد # يومًا}}",
+    "authority_ending": "سلطة الشهادات {name} {days, plural, =0 {انتهت} one {تنتهي بعد يوم} two {تنتهي بعد يومين} few {تنتهي بعد # أيام} other {تنتهي بعد # يومًا}}"
   },
   "webhooks": {
     "new": "أخبر جهة",
@@ -2372,6 +2376,7 @@
       "gateway-online": "بوابة عادت",
       "decoy-used": "أحد جرّب مفتاحًا فخًا",
       "agent-asks": "وكيل ينتظر موافقتك",
+      "certificate-ending": "شهادة قربت تنتهي",
       "payment-failed": "لم تنجح دفعة",
       "plan-ended": "انتهت خطتنا لأنها لم تُدفع",
       "requests-over": "طلباتنا أكثر مما في خطتنا"
@@ -2397,6 +2402,11 @@
       "gateway-online": "عادت البوابة {name}",
       "decoy-used": "أحد جرّب المفتاح الفخ {name} في {project}",
       "agent-asks": "الوكيل {agent} ينتظر موافقتك: {title}",
+      "certificate-ending": {
+        "certificate": "شهادة {name} في {project} {days, plural, =0 {انتهت} one {تنتهي بعد يوم} two {تنتهي بعد يومين} few {تنتهي بعد # أيام} other {تنتهي بعد # يومًا}}",
+        "authority": "سلطة الشهادات {name} في {project} {days, plural, =0 {انتهت} one {تنتهي بعد يوم} two {تنتهي بعد يومين} few {تنتهي بعد # أيام} other {تنتهي بعد # يومًا}}",
+        "many": "{count} شهادة في {project} تنتهي قريبًا أو انتهت"
+      },
       "payment-failed": "لم تنجح دفعة {place}. راجع البطاقة أو أدخل غيرها",
       "plan-ended": "{place} الآن على الخطة المجانية لأنها لم تُدفع. لم يُحذف شيء",
       "requests-over": "أرسلت {place} أكثر من {max} طلب هذا الشهر. كل شيء مستمر في العمل"
@@ -2952,6 +2962,15 @@
     "chain": "كل من يوقّع، بصيغة PEM",
     "rules": "القواعد",
     "rulesText": "ما يُسمح بإصداره. أعطِ شخصًا حق قاعدة واحدة فقط، فلن يحصل على غيرها.",
+    "alerts": {
+      "title": "التنبيهات",
+      "text": "قبل أن تنتهي شهادة، يصل الخبر إلى صاحبها وإلى المديرين.",
+      "days": "كم يومًا قبل النهاية",
+      "daysHint": "افصل بينها بفواصل. يصل خبر واحد لكل يوم منها، وخبر أخير عندما تنتهي.",
+      "none": "فقط عندما تنتهي",
+      "list": "الأيام قبل النهاية: {days}",
+      "badDays": "اكتب حتى عشرة أرقام بين 1 و365."
+    },
     "newRule": "قاعدة جديدة",
     "ruleNameHint": "تستعمل البرامج هذا الاسم. حروف صغيرة وأرقام وشرطات.",
     "whoSigns": "من يوقّع",

@@ -87,6 +87,17 @@ Not every program asks. Browsers mostly do not. Short lives protect better than 
 
 The answers are at `/pki` and come over plain HTTP, because nobody can check a certificate to check a certificate. They are signed, so nobody can change them on the way. If other machines reach this server under another address, set `HIRZ_PKI_URL` before you make the first authority. The address stands in every certificate.
 
+## Before one ends
+
+People hear 30, 14, 7 and 1 days before a certificate ends, and once more when it has ended. The notice goes to its owner and to the administrators of the project, in the bell and by mail. Choose other days under **Authorities and rules**, at **Alerts**.
+
+- What renews itself stays quiet. You hear about it only when the renewal does not work.
+- A certificate for a few days is told in its last half, not on its first day.
+- A root needs more time, because every computer has to trust the new one first. You hear 365, 180 and 90 days before, and then on the usual days.
+- More than five at once come as one notice.
+
+A program of yours can hear it too: the events `certificate.ending` and `authority.ending` go to a program, Slack, Teams or a mailbox that you add under **Events**.
+
 ## Authorities
 
 **Make an authority** makes two. The root signs only the other one, and computers trust it for ten years. The second signs your certificates and is replaced by itself, with a new key, before it ends.
@@ -97,6 +108,6 @@ With **More options** you also get these:
 - **One that you have already.** Bring its certificate and its key. Everything that it signed stays good.
 - **One under another system**, such as the authority of your company. You download a request, they sign it, and you install their certificate.
 
-A root is never replaced by itself, because every computer has to trust the new one first. You hear about it in time.
+A root is never replaced by itself, because every computer has to trust the new one first. You [hear about it](#before-one-ends) a year before.
 
 The keys of authorities are encrypted with the key of the project, are never shown and cannot be downloaded.
