@@ -195,6 +195,7 @@ export class Api {
       // Somebody who came through single sign-on gave a second factor there, or their organisation does not ask for one.
       secondFactor: !!user.twoFactorEnabled || !!session.via,
       sessionId: session.id,
+      toured: !!user.toured,
       ...(session.home && { home: session.home, guarded: !!user.twoFactorEnabled }),
       limits: null,
     };

@@ -45,6 +45,16 @@
   },
   "overrides": [
     {
+      "includes": ["apps/site/app/globals.css"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noDescendingSpecificity": "off"
+          }
+        }
+      }
+    },
+    {
       "includes": ["apps/web/components/secrets/matrix.tsx"],
       "linter": {
         "rules": {

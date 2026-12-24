@@ -177,6 +177,84 @@
   }
 }
 
+/* The pictures of the tour play once and rest on their last frame, which is also what somebody sees who wants no motion. */
+@utility arrive {
+  animation: arrive 450ms cubic-bezier(0.22, 1, 0.36, 1) var(--at, 0ms) both;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@utility stretch {
+  transform-origin: left;
+  animation: stretch 500ms ease-out var(--at, 0ms) both;
+  &:dir(rtl) {
+    transform-origin: right;
+  }
+}
+@keyframes stretch {
+  from {
+    transform: scaleX(0);
+  }
+}
+@utility typed {
+  animation: typed 900ms steps(24) var(--at, 0ms) both;
+}
+@keyframes typed {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@utility travel {
+  animation: travel 900ms cubic-bezier(0.65, 0, 0.35, 1) var(--at, 0ms) both;
+}
+@keyframes travel {
+  from {
+    opacity: 0;
+    inset-inline-start: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+}
+@utility scan {
+  animation: scan 1400ms ease-in-out var(--at, 0ms) both;
+}
+@keyframes scan {
+  from {
+    opacity: 1;
+    top: 0;
+  }
+  90% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    top: 100%;
+  }
+}
+@utility drain {
+  animation: drain 1600ms ease-in-out var(--at, 0ms) both;
+}
+@keyframes drain {
+  from {
+    stroke-dashoffset: 0;
+  }
+}
+@utility turn {
+  animation: turn 900ms cubic-bezier(0.65, 0, 0.35, 1) var(--at, 0ms) both;
+}
+@keyframes turn {
+  from {
+    transform: rotate(-360deg);
+  }
+}
+
 @utility popup {
   background: var(--raised);
   border: 1px solid var(--line);

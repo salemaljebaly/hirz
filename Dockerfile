@@ -22,6 +22,7 @@ WORKDIR /src
 COPY package.json bun.lock bunfig.toml ./
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
+COPY apps/site/package.json apps/site/
 COPY apps/cli/package.json apps/cli/
 COPY apps/operator/package.json apps/operator/
 COPY ci/github/package.json ci/github/

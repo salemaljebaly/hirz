@@ -1,9 +1,10 @@
 "use client";
 import { contract } from "@hirz/contracts";
-import { Boxes, KeyRound, Languages, Moon, Plus, ServerCog, Sun, UserRound } from "lucide-react";
+import { Boxes, Compass, KeyRound, Languages, Moon, Plus, ServerCog, Sun, UserRound } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useDeferredValue, useMemo, useState } from "react";
+import { openTour } from "@/components/tour/tour";
 import { type Entry, Finder, FinderList, type Section } from "@/components/ui/finder";
 import { localeNames, locales } from "@/i18n/locales";
 import { useApi } from "@/lib/api";
@@ -20,6 +21,7 @@ export const Palette = () => <Finder event={event}>{(close) => <Contents close={
 function Contents({ close }: { close: () => void }) {
   const t = useTranslations("palette");
   const nav = useTranslations("nav");
+  const tour = useTranslations("tour");
   const router = useRouter();
   const { can, administrator } = useSession();
   const { project: slug } = useParams<{ project?: string }>();
@@ -123,6 +125,13 @@ function Contents({ close }: { close: () => void }) {
                 },
               ]
             : []),
+          {
+            id: "tour",
+            title: tour("title"),
+            words: "tour onboarding help start",
+            icon: <Compass />,
+            run: openTour,
+          },
           theme === "dark"
             ? {
                 id: "light",
@@ -161,6 +170,7 @@ function Contents({ close }: { close: () => void }) {
     locale,
     t,
     nav,
+    tour,
     router,
     can,
     organizationPages,

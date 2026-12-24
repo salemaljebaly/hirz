@@ -200,6 +200,7 @@ test("a company connects its directory, asks for it, and its people come in with
   await guest.getByRole("alert").waitFor();
   await guest.getByLabel("Password").fill("sami-password-1");
   await guest.getByRole("button", { name: "Sign in" }).click();
+  await guest.getByRole("button", { name: "Not now" }).click();
   await guest.getByRole("heading", { name: "Projects" }).waitFor();
   await fine(guest, "after-directory");
   const { items } = await me.call(contract.organizations.members, { query: { search: "sami" } });
