@@ -73,22 +73,29 @@ export async function testBrowser(settings: Record<string, string> = {}) {
     executablePath: process.env.CHROMIUM_PATH ?? "/opt/pw-browsers/chromium",
   });
   const problems: string[] = [];
+  const toured = new WeakSet<Client>();
   return {
     ...server,
     webUrl: url,
     browser,
     road,
     problems,
-    /** A new window. With a client, it is signed in as that person. */
+    /** A new window. With a client, it is signed in as that person, who has seen the tour unless they are new. */
     async open(
       options: BrowserContextOptions & {
         as?: Client;
         language?: "en" | "ar";
         theme?: "light" | "dark";
         advanced?: boolean;
+        isNew?: boolean;
       } = {},
     ): Promise<Page> {
-      const { as, language = "en", theme = "light", advanced = false, ...rest } = options;
+      const { as, language = "en", theme = "light", advanced = false, isNew = false, ...rest } = options;
+      if (as && !isNew && !toured.has(as)) {
+        const { ok } = await as.fetch("/api/auth/update-user", { method: "POST", body: { toured: true } });
+        if (!ok) throw new Error("The tour could not be marked as seen.");
+        toured.add(as);
+      }
       const context = await browser.newContext({
         baseURL: url,
         locale: language,

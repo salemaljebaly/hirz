@@ -62,12 +62,21 @@ export function Drawer({
 }
 
 /** Buttons at the end of a form: cancel first, the action last. They stay in sight however long it is. */
-export function DialogActions({ onCancel, children }: { onCancel: () => void; children: ReactNode }) {
+export function DialogActions({
+  onCancel,
+  cancel,
+  children,
+}: {
+  onCancel: () => void;
+  /** Another word for the first button, where nothing is cancelled. */
+  cancel?: string;
+  children: ReactNode;
+}) {
   const t = useTranslations("common");
   return (
     <div className="sticky -bottom-6 -mx-6 mt-6 -mb-6 flex justify-end gap-2 border-line border-t bg-raised px-6 py-4">
       <Button look="ghost" onClick={onCancel}>
-        {t("cancel")}
+        {cancel ?? t("cancel")}
       </Button>
       {children}
     </div>

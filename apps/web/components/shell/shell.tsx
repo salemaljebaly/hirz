@@ -6,6 +6,7 @@ import {
   BookOpen,
   Check,
   ChevronsUpDown,
+  Compass,
   LogOut,
   Menu as MenuIcon,
   Plus,
@@ -19,6 +20,7 @@ import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useState } from "react";
+import { openTour, Tour } from "@/components/tour/tour";
 import { Button, IconButton } from "@/components/ui/button";
 import { Mark } from "@/components/ui/mark";
 import { Menu, MenuItem, MenuLink, MenuSeparator, MenuTitle } from "@/components/ui/menu";
@@ -67,9 +69,10 @@ function OrganizationSwitcher() {
   );
 }
 
-function PersonMenu() {
+function PersonMenu({ onGo }: { onGo?: () => void }) {
   const t = useTranslations("shell");
   const docs = useTranslations("docs");
+  const tour = useTranslations("tour");
   const { actor, administrator } = useSession();
   const signOut = async () => {
     await auth.signOut();
@@ -105,6 +108,15 @@ function PersonMenu() {
       <MenuLink link={<Link href={"/docs" as "/"} />} icon={<BookOpen />}>
         {docs("title")}
       </MenuLink>
+      <MenuItem
+        icon={<Compass />}
+        onSelect={() => {
+          onGo?.();
+          openTour();
+        }}
+      >
+        {tour("title")}
+      </MenuItem>
       <MenuSeparator />
       <PreferenceItems />
       <MenuSeparator />
@@ -144,6 +156,7 @@ function Navigation({ onGo }: { onGo?: () => void }) {
           <Link
             key={key}
             href={href as Route}
+            data-page={key}
             {...(onGo && { onClick: onGo })}
             aria-current={current ? "page" : undefined}
             className={cn(row, current ? "bg-hover font-medium [&_svg]:text-ink" : "text-muted hover:text-ink")}
@@ -181,7 +194,7 @@ function Sidebar({ onGo }: { onGo?: () => void }) {
       <div className="grow overflow-y-auto">
         <Navigation {...(onGo && { onGo })} />
       </div>
-      <PersonMenu />
+      <PersonMenu {...(onGo && { onGo })} />
     </div>
   );
 }
@@ -248,6 +261,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
       </main>
       <Palette />
+      <Tour />
     </div>
   );
 }

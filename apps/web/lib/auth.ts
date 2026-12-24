@@ -8,6 +8,8 @@ export const auth = createAuthClient({
   plugins: [
     twoFactorClient(),
     passkeyClient(),
-    inferAdditionalFields({ user: { language: { type: "string", required: false } } }),
+    inferAdditionalFields({
+      user: { language: { type: "string", required: false }, toured: { type: "boolean", required: false } },
+    }),
   ],
 });

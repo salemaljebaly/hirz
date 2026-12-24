@@ -4580,5 +4580,94 @@
     "unknown": "Not known",
     "here": "Looked after here",
     "addThis": "Add"
+  },
+  "tour": {
+    "title": "A tour of Hirz",
+    "step": "Step {step} of {count}",
+    "steps": "Steps of the tour",
+    "goTo": "Step {step}: {title}",
+    "start": "Start the tour",
+    "notNow": "Not now",
+    "finish": "Done",
+    "open": "Open one of these pages",
+    "again": "You find this tour again in the menu under your name, or with <keys></keys>.",
+    "welcome": {
+      "title": "Welcome to Hirz",
+      "text": "Your passwords and keys live in one safe place. Your apps, your team and your agents get only what you allow. See what it can do in two minutes."
+    },
+    "secrets": {
+      "title": "All environments side by side",
+      "text": "A project holds the secrets of one app. Development, staging and production stand next to each other, so a missing value catches your eye. Paste a whole .env file and the form fills itself."
+    },
+    "run": {
+      "title": "Your app gets them when it starts",
+      "text": "No more .env files sent in a chat. Put one command in front of the one you know, and your app starts with the secrets of its environment. Builds, servers and Kubernetes get them the same way."
+    },
+    "syncs": {
+      "title": "Change it once, and it changes everywhere",
+      "text": "A sync copies secrets into the services that you deploy to, and keeps them the same. You see exactly what would happen before anything is sent."
+    },
+    "changes": {
+      "title": "Passwords that change by themselves",
+      "text": "A rotation makes a new password on schedule and puts it where the old one was. A dynamic secret is made for one person, works for an hour or as long as you say, and then it is gone."
+    },
+    "agents": {
+      "title": "Agents work, and never see a key",
+      "text": "An agent calls a service the usual way, and Hirz puts the key in on the way out. When something matters, the agent waits for your yes. You can give it from your phone."
+    },
+    "together": {
+      "title": "A second look before production",
+      "text": "Decide who sees what, down to a single folder. A change to production can wait until somebody else has looked at it, and the audit log keeps who did what."
+    },
+    "watch": {
+      "title": "You hear about a leak first",
+      "text": "Hirz reads your repositories with their whole history, and helps you change a secret that has leaked. A decoy is a key that opens nothing: whoever tries it gives themselves away."
+    },
+    "more": {
+      "title": "There is more when you need it",
+      "text": "Every feature is open to everybody. None of them waits behind a paid plan.",
+      "certificates": "Certificates that renew themselves",
+      "keys": "Encrypt and sign without holding a key",
+      "accounts": "Open servers and databases without a password",
+      "mobile": "Sign Android and iOS apps",
+      "gateways": "Reach a private network without an open port",
+      "machines": "Let builds and servers in without a password"
+    },
+    "begin": {
+      "title": "Where do you want to begin?",
+      "text": "You can start small. Everything else is there when you want it.",
+      "project": "Make a project",
+      "projectText": "It starts with three environments.",
+      "move": "Bring what you have",
+      "moveText": "From .env files or another secrets manager. You see a report first.",
+      "people": "Invite your team",
+      "peopleText": "Everybody gets a role that fits.",
+      "docs": "Read the documentation",
+      "docsText": "Guides and commands to copy.",
+      "advanced": "Show advanced options",
+      "advancedText": "You are in easy mode, which leaves out what most people never need.",
+      "easy": "Hide advanced options",
+      "easyText": "Easy mode leaves out what most people never need."
+    },
+    "scene": {
+      "app": "Your app",
+      "team": "Your team",
+      "agent": "Your agent",
+      "missing": "Missing",
+      "ready": "Ready",
+      "changed": "New password",
+      "ends": "Ends by itself",
+      "service": "The service",
+      "noKey": "Sees no key",
+      "change": "Turn on the new checkout",
+      "waits": "Waits for a yes",
+      "approved": "Approved",
+      "log1": "Lina asked for a change",
+      "log2": "Omar approved it",
+      "leaked": "Leaked",
+      "decoy": "Somebody tried a decoy",
+      "chat": "A chat",
+      "note": "A note"
+    }
   }
 }

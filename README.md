@@ -113,6 +113,6 @@ docker run -d --name hirz-pg -p 54329:5432 -e POSTGRES_PASSWORD=postgres postgre
 bun run verify
 ```
 
-`bun run dev` starts everything on <http://localhost:3000>, and `bun test tests` runs the real server, the browser, the command line and the containers. The rules for changes are in [AGENTS.md](AGENTS.md), and the reasons behind them in [docs/decisions](docs/decisions/README.md).
+`bun run dev` starts everything on <http://localhost:3000>, `bun run --filter @hirz/site dev` the landing page on <http://localhost:3100>, and `bun test tests` runs the real server, the browser, the command line and the containers. The rules for changes are in [AGENTS.md](AGENTS.md), and the reasons behind them in [docs/decisions](docs/decisions/README.md).
 
 Did you find a problem with security? Do not open an issue. Use the private report form of the repository.

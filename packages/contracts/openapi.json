@@ -251,6 +251,9 @@
                     "administrator": {
                       "type": "boolean"
                     },
+                    "toured": {
+                      "type": "boolean"
+                    },
                     "plans": {
                       "type": "boolean"
                     },
@@ -288,6 +291,7 @@
                     "actions",
                     "needsSecondFactor",
                     "administrator",
+                    "toured",
                     "plans",
                     "stopped"
                   ],
