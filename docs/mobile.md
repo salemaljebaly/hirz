@@ -108,7 +108,7 @@ hirz mobile define API_BASE_URL MAPS_KEY
 
 The names stand in `.hirz.json`. Put that into Git, and everybody builds with the same ones. Each `hirz mobile run -- flutter …` then gives the app the values of its environment, and Dart reads them as usual:
 
-```dart
+```text
 const api = String.fromEnvironment('API_BASE_URL');
 ```
 

@@ -4257,6 +4257,152 @@
       "people": "People",
       "run": "Run it yourself",
       "more": "More"
+    },
+    "copyForAi": "Copy for an AI tool",
+    "copied": "Copied",
+    "asText": "As text",
+    "terminal": "Terminal",
+    "tryIt": "Try it here",
+    "onlyEnglish": "This page is in English only.",
+    "hero": {
+      "title": "Hirz documentation",
+      "about": "Keep the secrets of your projects in one place, and hand them to people, programs and agents.",
+      "ways": {
+        "app": {
+          "title": "Give an app its secrets",
+          "about": "Store them once and start any program with them."
+        },
+        "agents": {
+          "title": "Let an agent work without keys",
+          "about": "It uses your services and never sees a credential."
+        },
+        "keys": {
+          "title": "Change keys on a schedule",
+          "about": "New credentials come by themselves, and nothing stops working."
+        },
+        "run": {
+          "title": "Run it yourself",
+          "about": "On your computer, a server, a cloud or Kubernetes."
+        }
+      }
+    },
+    "mine": {
+      "title": "Put your server into the commands",
+      "about": "Write your address and your project once. Every command in this documentation is then ready to copy. It stays in this browser.",
+      "server": "Address of your server",
+      "here": "Use this server",
+      "project": "Project",
+      "projectHint": "The short name in the address of the project.",
+      "noAddress": "This is not an address.",
+      "noProject": "Small letters, numbers and hyphens only."
+    },
+    "deploy": {
+      "title": "Which way fits you?",
+      "about": "Choose a place, and copy the commands for it.",
+      "where": "Where should it run?",
+      "places": {
+        "docker": "Docker on one machine",
+        "server": "A Linux server",
+        "kubernetes": "Kubernetes",
+        "aws": "AWS",
+        "google": "Google Cloud",
+        "azure": "Azure"
+      },
+      "domain": "Your domain",
+      "optional": "optional",
+      "domainHint": "Point it at the machine first. Without one it works too.",
+      "domainNeeded": "A cluster needs one, with a certificate.",
+      "noDomain": "This is not a domain.",
+      "backups": "Send backups to a storage",
+      "backupsHint": "To Amazon S3, or anything that speaks like it. Put in your bucket.",
+      "ingress": "What lets visitors into the cluster?",
+      "traefik": "Traefik, as in k3s",
+      "safe": "Three copies of the database",
+      "safeHint": "When one goes, another takes over. One copy is enough for a trial.",
+      "steps": {
+        "get": "Get the files",
+        "settings": "Write down your settings",
+        "start": "Start it",
+        "backups": "Send the backups away",
+        "watch": "Wait until it is there",
+        "open": "Open it"
+      },
+      "after": {
+        "docker": "The first account that you make runs the server.",
+        "server": "After a minute it shows a link. Open it and make the first account.",
+        "kubernetes": "Then open the address, and keep the root key in another place.",
+        "aws": "It takes about five minutes. The link is under Outputs, at Open.",
+        "google": "At the end it shows the link for the first account.",
+        "azure": "Choose a region there. The link is under Outputs, at open."
+      },
+      "guide": "Read the guide"
+    },
+    "agentStory": {
+      "title": "Follow one request of an agent",
+      "about": "The agent works for a shop. Choose what it asks for, and watch where the key is.",
+      "choose": "The agent wants to",
+      "requests": {
+        "read": "read the orders",
+        "delete": "delete an order",
+        "refund": "pay money back"
+      },
+      "agent": "Agent",
+      "agentSees": "What it has: no key.",
+      "proxy": "Proxy of Hirz",
+      "proxyDoes": "Looks at the rules.",
+      "service": "Your service",
+      "serviceGets": "What arrives there.",
+      "ruleYes": "Allowed by the bundle.",
+      "ruleNo": "The bundle does not allow it.",
+      "waits": "A person has to decide. You are that person:",
+      "personYes": "A person has agreed.",
+      "personNo": "A person has refused.",
+      "approve": "Approve",
+      "refuse": "Refuse",
+      "putsIn": "The key goes in here, on the way out.",
+      "nothingCame": "Nothing arrived.",
+      "end": {
+        "done": "The agent has its answer and never saw the key.",
+        "refused": "The request ended at the proxy. The service heard nothing of it."
+      }
+    },
+    "readers": {
+      "title": "Who can read your secrets?",
+      "about": "Somebody has got hold of something. Choose what, and see how far it brings them.",
+      "database": "A copy of the database",
+      "rootKey": "The root key",
+      "chain": {
+        "root": "Root key",
+        "organisation": "Key of the organisation",
+        "project": "Key of the project",
+        "value": "The value of a secret"
+      },
+      "opens": "open",
+      "sealed": "sealed",
+      "missing": "not there",
+      "onlyDatabase": "They read nothing. Everything in the database is sealed.",
+      "onlyRoot": "They read nothing. A key without anything to open is of no use.",
+      "neither": "They have nothing.",
+      "everything": "They read everything. So never keep the root key beside the backups."
+    },
+    "references": {
+      "title": "Change a value and see what comes out",
+      "about": "On one side is what is stored in a folder. On the other is what a program gets.",
+      "folder": "Stored in the folder",
+      "also": "There is one more secret, somewhere else: <name></name>",
+      "gets": "What a program gets",
+      "missing": "<name></name> does not exist.",
+      "circle": "The references go in a circle at <name></name>.",
+      "notReadable": "One of the lines cannot be read. Write NAME=value."
+    },
+    "request": {
+      "title": "Put a request together",
+      "optional": "optional",
+      "body": "Body, as JSON",
+      "notJson": "This is not valid JSON.",
+      "as": "Write it for",
+      "commandLine": "Command line",
+      "notSent": "Nothing is sent from here. Copy it and run it yourself."
     }
   },
   "accounts": {

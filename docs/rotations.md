@@ -1,5 +1,7 @@
 # Credentials that change on a schedule
 
+A rotation makes a new credential, writes it into the secrets and ends the old one, without a program stopping.
+
 1. Connect the service under **Connections**, with an account that may change others.
 2. In the project open **Rotations**, choose the kind and the account, and say how often.
 

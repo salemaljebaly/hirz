@@ -2,6 +2,8 @@
 
 An agent needs your services, not your keys. Hirz starts it behind a proxy. The agent calls the service the usual way, and the proxy puts the credential in on the way out. In answers the value is covered again.
 
+<!-- try: agent -->
+
 ## Say what it may use
 
 In a project, open **Agents**. Under **Services** add what agents may reach. Under **Bundles** put together what one kind of agent gets, and who may start it. Those people need no right to read the secrets.

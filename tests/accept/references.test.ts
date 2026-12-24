@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { contract } from "@hirz/contracts";
+import { fillReferences } from "../../apps/web/lib/docs/references";
 import { type Client, join, owner, refused, type TestServer, testServer } from "../support/server";
 
 let server: TestServer;
@@ -85,4 +86,19 @@ test("a reference loop is refused with the path of the loop", async () => {
 test("a missing reference is an error that names it", async () => {
   await put("dev", "/", { BROKEN: "${NOT_THERE}" });
   expect((await refused(get("dev", "/", "BROKEN"))).message).toContain("NOT_THERE");
+});
+
+test("the documentation fills in references as the server does", async () => {
+  const here = { NAME: "app", LINK: "${NAME}/${staging.shared.URL}", TEXT: "$${NAME} $5 ${", LAST: "${LINK}${NAME}" };
+  await put("staging", "/shared", { URL: "https://api" });
+  await put("dev", "/docs", here);
+  const text = Object.entries(here)
+    .map(([name, value]) => `${name}=${value}`)
+    .join("\n");
+  const shown = fillReferences(text, { "staging.shared.URL": "https://api" });
+  expect(shown).toHaveLength(4);
+  for (const one of shown) {
+    const value = (await get("dev", "/docs", one.name)) ?? "";
+    expect(one).toEqual({ name: one.name, value });
+  }
 });

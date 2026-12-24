@@ -1,5 +1,7 @@
 # Work with secrets
 
+Write, read, import and export secrets, let them refer to each other, and go back when a change was wrong.
+
 ## Add and read
 
 In the dashboard, open a project and press **Add secrets**. Paste a whole `.env` file into the first name and it fills the form.
@@ -55,6 +57,8 @@ hirz set --environment dev 'API_URL=${staging.shared.API_URL}'
 ```
 
 Programs get the filled-in value. Whoever reads it needs the right to read every part of it. `$${NAME}` stays as it is.
+
+<!-- try: references -->
 
 ## Folders and imports
 

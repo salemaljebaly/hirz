@@ -1,8 +1,9 @@
 import { SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { DocsFinder, DocsSearch } from "@/components/docs/finder";
+import { OtherLanguage } from "@/components/docs/language";
 import { DocsMenu, DocsNavigation } from "@/components/docs/navigation";
 import { PreferenceItems } from "@/components/shell/preferences";
 import { IconButton } from "@/components/ui/button";
@@ -12,8 +13,8 @@ import { inOrder } from "@/lib/docs/pages";
 import { readDoc } from "@/lib/docs/read";
 
 export default async function DocsLayout({ children }: { children: ReactNode }) {
-  const t = await getTranslations();
-  const titles = Object.fromEntries(inOrder.map((slug) => [slug, readDoc(slug)?.title ?? slug]));
+  const [t, locale] = await Promise.all([getTranslations(), getLocale()]);
+  const titles = Object.fromEntries(inOrder.map((slug) => [slug, readDoc(slug, locale)?.title ?? slug]));
   return (
     <>
       <a
@@ -26,9 +27,10 @@ export default async function DocsLayout({ children }: { children: ReactNode }) 
         <DocsMenu titles={titles} />
         <Link href={"/docs" as "/"} className="flex grow items-center gap-2 font-semibold">
           <Mark className="size-5" />
-          Hirz <span className="font-normal text-muted">{t("docs.title")}</span>
+          Hirz <span className="hidden font-normal text-muted sm:inline">{t("docs.title")}</span>
         </Link>
         <DocsSearch />
+        <OtherLanguage />
         <Menu trigger={<IconButton label={t("auth.preferences")} icon={<SlidersHorizontal className="size-4" />} />}>
           <PreferenceItems />
         </Menu>

@@ -15,6 +15,10 @@ Open <http://localhost:3000>, make an account and a project, and paste your `.en
 
 ## 2. Install the command line
 
+It comes from your own server, so its address stands in the command.
+
+<!-- try: mine -->
+
 ```sh
 curl -fsSL https://hirz.example.com/install.sh | sh
 ```
@@ -33,6 +37,8 @@ The app gets the secrets as environment variables. A secret that is a file is th
 
 ## What next
 
+<!-- cards -->
+
 | You want to                                | Read                                                             |
 | ------------------------------------------ | ---------------------------------------------------------------- |
 | know what the words mean                   | [The parts](concepts.md)                                         |
@@ -47,4 +53,13 @@ The app gets the secrets as environment variables. A secret that is a file is th
 | stop sharing passwords of databases        | [Dynamic secrets](dynamic-secrets.md), [Rotations](rotations.md) |
 | open servers without knowing the password  | [Servers and databases](accounts.md)                             |
 
-Agents can read these pages too. `/llms.txt` on your server lists them, and each page has its text at the same address with `.md` at the end.
+## Read this with an AI tool
+
+| On your server              | What it is                                                |
+| --------------------------- | --------------------------------------------------------- |
+| `/llms.txt`                 | Every page with one line about it. Give a tool this first |
+| `/llms-full.txt`            | All pages in one file                                     |
+| `/docs/agents.md`           | One page as text. Every address works with `.md`          |
+| `/openapi.json`, and `/mcp` | [The API](api.md), described and as tools                 |
+
+**Copy for an AI tool** at the top of a page copies its text.

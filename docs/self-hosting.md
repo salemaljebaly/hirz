@@ -1,11 +1,17 @@
 # Run it yourself
 
+Hirz runs on one computer, on a server at any provider, in the big clouds and in Kubernetes. It is the same program everywhere, with every feature.
+
+<!-- try: deploy -->
+
 | Where                                                    | How                                            |
 | -------------------------------------------------------- | ---------------------------------------------- |
 | A Linux server, at Hetzner, DigitalOcean or anywhere     | [One command](deploy/server.md)                |
 | AWS, Google Cloud, Azure                                 | [One server in your account](deploy/clouds.md) |
 | Kubernetes, with more than one copy of each part         | [The Helm chart](deploy/kubernetes.md)         |
 | Your own machine, or anywhere you like to do it yourself | This page                                      |
+
+## On one machine
 
 One machine with Docker is enough. The compose file starts PostgreSQL, the API, the worker, the dashboard and one door in front of them.
 
