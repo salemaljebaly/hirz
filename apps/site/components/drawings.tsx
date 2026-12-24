@@ -10,7 +10,7 @@ const keyhole = "M0 -27a17 17 0 0 1 8.5 31.7l4.5 22.3h-26l4.5-22.3A17 17 0 0 1 0
 
 export const Mark = () => (
   <svg viewBox="-16 -16 32 32" className="mark" aria-hidden="true">
-    <Star half={10} round={2} />
+    <Star half={10} round={2} className="star" />
     <path d={keyhole} transform="scale(.2)" />
   </svg>
 );
@@ -21,118 +21,9 @@ const around = (count: number, radius: number) =>
     return { x: +(Math.cos(angle) * radius).toFixed(1), y: +(Math.sin(angle) * radius).toFixed(1) };
   });
 
-const Chain = ({ links, y }: { links: number; y: number }) => (
-  <g className="chain">
-    {Array.from({ length: links }, (_, index) => ({ top: y + index * 21, side: index % 2 === 1 })).map(
-      ({ top, side }) => (
-        <rect
-          key={top}
-          x={side ? -2.5 : -8}
-          y={top}
-          width={side ? 5 : 16}
-          height="28"
-          rx={side ? 2.5 : 8}
-          className={side ? "side" : "face"}
-        />
-      ),
-    )}
-  </g>
-);
-
-const glyphs = {
-  person: (
-    <>
-      <circle cy="-11" r="9" />
-      <path d="M-17 17a17 17 0 0 1 34 0Z" />
-    </>
-  ),
-  server: (
-    <>
-      <rect x="-17" y="-17" width="34" height="14" rx="3" />
-      <rect x="-17" y="2" width="34" height="14" rx="3" />
-    </>
-  ),
-  agent: (
-    <>
-      <path d="M-2 -23h4v8h-4Z" />
-      <rect x="-18" y="-16" width="36" height="28" rx="8" />
-      <path d="M-9 -6h5v8h-5ZM4 -6h5v8h-5Z" className="cut" />
-    </>
-  ),
-};
-
-/** The amulet of the first screen. It hangs, so it swings: a little by itself and more while the page scrolls. */
-export const Amulet = ({ label }: { label: string }) => (
-  <svg viewBox="-330 -440 660 980" className="amulet" role="img" aria-label={label}>
-    <defs>
-      <linearGradient id="silver" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stopColor="#ffffff" />
-        <stop offset=".55" stopColor="#d5d9dd" />
-        <stop offset="1" stopColor="#979ea6" />
-      </linearGradient>
-      <linearGradient id="hollow" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stopColor="#8b929a" />
-        <stop offset="1" stopColor="#eceef0" />
-      </linearGradient>
-      <radialGradient id="stone" cx=".36" cy=".3" r=".8">
-        <stop offset="0" stopColor="#ff8a4c" />
-        <stop offset=".5" stopColor="#d2420c" />
-        <stop offset="1" stopColor="#6d1c02" />
-      </radialGradient>
-    </defs>
-    <g className="swing">
-      <Chain links={8} y={-440} />
-      <g className="cast" transform="translate(26 34)">
-        <Star half={190} round={10} />
-      </g>
-      {[
-        { x: -150, y: 150, kind: "person" as const },
-        { x: 0, y: 232, kind: "server" as const },
-        { x: 150, y: 150, kind: "agent" as const },
-      ].map(({ x, y, kind }) => (
-        <g key={kind} transform={`translate(${x} ${y})`}>
-          <g className={`pendant ${kind}`}>
-            <Chain links={5} y={0} />
-            <g transform="translate(0 165)">
-              <path d="M0 -62 46 -16V28L0 70-46 28V-16Z" className="cast" transform="translate(10 14)" />
-              <path d="M0 -62 46 -16V28L0 70-46 28V-16Z" fill="url(#silver)" />
-              <path d="M0 -50 37 -13V24L0 58-37 24V-13Z" className="engraved" />
-              <g className="glyph" transform="translate(0 5)">
-                {glyphs[kind]}
-              </g>
-            </g>
-          </g>
-        </g>
-      ))}
-      <circle cy="-440" r="11" className="nail" />
-      <circle cy="-262" r="24" className="bail" />
-      <g fill="url(#silver)">
-        <Star half={190} round={10} />
-      </g>
-      <Star half={176} round={6} className="engraved" />
-      <g fill="url(#silver)">
-        {around(48, 164).map(({ x, y }) => (
-          <circle key={`${x} ${y}`} cx={x} cy={y} r="6.5" className="bead" />
-        ))}
-      </g>
-      <g fill="url(#hollow)">
-        <Star half={104} round={5} />
-      </g>
-      <Star half={92} round={4} className="engraved" />
-      {around(8, 112).map(({ x, y }, index) => (
-        <circle key={`${x} ${y}`} cx={x} cy={y} r="8" className={index % 2 ? "gem" : "gem ink"} />
-      ))}
-      <circle r="76" className="bezel" />
-      <circle r="67" fill="url(#stone)" />
-      <path d="M-44 -22A50 50 0 0 1 -8 -51" className="shine" />
-      <path d={keyhole} className="hole" />
-    </g>
-  </svg>
-);
-
-/** A value on paper folds up, then one star after the other closes around it. The style sheet moves it. */
-export const Seals = ({ label }: { label: string }) => (
-  <svg viewBox="-300 -300 600 600" className="seals" role="img" aria-label={label}>
+/** Three keys that close around a value, one after the other. The style sheet moves them. */
+export const Seals = () => (
+  <svg viewBox="-300 -300 600 600" className="seals" aria-hidden="true">
     <g className="ring root">
       <Star half={190} round={10} />
       {around(8, 226).map(({ x, y }) => (
@@ -146,12 +37,6 @@ export const Seals = ({ label }: { label: string }) => (
     <g className="ring project">
       <Star half={104} round={7} />
       <Star half={93} round={5} className="engraved" />
-    </g>
-    <g className="paper">
-      <rect x="-215" y="-46" width="430" height="92" rx="6" />
-      <text textAnchor="middle" y="8" direction="ltr">
-        postgres://shop:hunter2@db
-      </text>
     </g>
     <g className="slip">
       <circle r="62" />

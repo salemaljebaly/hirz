@@ -1,26 +1,11 @@
 import { dynamicKindNames, rotationKindNames, syncKinds } from "@hirz/contracts";
-import Image from "next/image";
 import { links } from "@/lib/links";
 import { home, type Locale, messages } from "@/lib/messages";
-import approvalDark from "../../../docs/pictures/approval-dark.png";
-import approvalLight from "../../../docs/pictures/approval-light.png";
-import databaseDark from "../../../docs/pictures/database-dark.png";
-import databaseLight from "../../../docs/pictures/database-light.png";
-import insightsDark from "../../../docs/pictures/insights-dark.png";
-import insightsLight from "../../../docs/pictures/insights-light.png";
-import secretsDark from "../../../docs/pictures/secrets-dark.png";
-import secretsLight from "../../../docs/pictures/secrets-light.png";
 import { CopyCommand } from "./copy-command";
-import { Amulet, Mark, Place, Seals, Tick } from "./drawings";
+import { Mark, Place, Seals, Tick } from "./drawings";
+import { Pattern } from "./pattern";
+import { Product } from "./product";
 import { ScrollStage } from "./scroll-stage";
-
-/** The same pictures of the real product as in the README. `bun run pictures` makes them again. */
-const pictures = {
-  secrets: [secretsLight, secretsDark],
-  approval: [approvalLight, approvalDark],
-  database: [databaseLight, databaseDark],
-  insights: [insightsLight, insightsDark],
-} as const;
 
 /** Counted from what the server offers, so the page cannot promise more than there is. */
 const counts = {
@@ -59,42 +44,66 @@ export function Landing({ locale }: { locale: Locale }) {
       </header>
 
       <main id="content">
-        <ScrollStage className="hero">
-          <div className="words">
-            <h1>{t.hero.title}</h1>
-            <p className="lead">{t.hero.lead}</p>
-            <p className="actions">
-              <a href="#start" className="button">
-                {t.hero.start}
-              </a>
-              <a href={links.docs} className="button quiet">
-                {t.hero.docs}
-              </a>
-            </p>
-            <p className="name">{t.hero.name}</p>
-          </div>
-          <Amulet label={t.hero.art} />
-        </ScrollStage>
+        <section className="hero">
+          <Pattern />
+          <Mark />
+          <h1>{t.hero.title}</h1>
+          <p className="lead">{t.hero.lead}</p>
+          <p className="actions">
+            <a href="#start" className="button">
+              {t.hero.start}
+            </a>
+            <a href={links.docs} className="button quiet">
+              {t.hero.docs}
+            </a>
+          </p>
+        </section>
 
-        <ScrollStage className="sealed" id="sealed" pinned>
-          <h2>{t.sealed.title}</h2>
-          <div className="stage">
-            <Seals label={t.sealed.art} />
-            <ul className="caption" aria-hidden="true">
-              {t.sealed.steps.map(({ name }) => (
-                <li key={name}>{name}</li>
+        <section className="product">
+          <Product t={t.product} />
+        </section>
+
+        <ScrollStage className="sealed" id="sealed">
+          <div className="pin">
+            <div className="steps">
+              <h2>{t.sealed.title}</h2>
+              <ol>
+                {t.sealed.steps.map(({ title, text }, index) => (
+                  <li key={title}>
+                    <h3>{title}</h3>
+                    <p>
+                      {text} {index === t.sealed.steps.length - 1 && <a href={links.encryption}>{t.sealed.more}</a>}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            </div>
+            <div className="scene" aria-hidden="true">
+              <div className="paper file" dir="ltr">
+                <b>{t.sealed.papers.file}</b>
+                <code>
+                  MAIL_FROM=hello@shop
+                  <br />
+                  DB_PASSWORD=<mark>hunter2</mark>
+                  <br />
+                  SEARCH_KEY=search
+                </code>
+              </div>
+              <div className="paper chat">
+                <p>{t.sealed.papers.chat}</p>
+                <p>{t.sealed.papers.answer}</p>
+              </div>
+              <div className="paper memo" dir="ltr">
+                {t.sealed.papers.note}
+              </div>
+              <Seals />
+              {t.sealed.steps.slice(1).map(({ name }) => (
+                <span key={name} className="tag">
+                  {name}
+                </span>
               ))}
-            </ul>
+            </div>
           </div>
-          <ol>
-            {t.sealed.steps.map(({ title, text }, index) => (
-              <li key={title}>
-                <h3>{title}</h3>
-                <p>{text}</p>
-                {index === t.sealed.steps.length - 1 && <a href={links.encryption}>{t.sealed.more}</a>}
-              </li>
-            ))}
-          </ol>
         </ScrollStage>
 
         <section className="agents" id="agents">
@@ -103,16 +112,34 @@ export function Landing({ locale }: { locale: Locale }) {
             <p className="lead">{t.agents.lead}</p>
           </div>
           <ScrollStage className="lane" aria-hidden="true">
-            <div className="stop">{t.agents.agent}</div>
+            <div className="party terminal">
+              <h3>{t.agents.agent}</h3>
+              <code dir="ltr">$ hirz with helper -- my-agent</code>
+              <p>{t.agents.task}</p>
+              <p>{t.agents.asks}</p>
+              <p className="late">{t.agents.sees}</p>
+            </div>
             <div className="gate">
               <Mark />
+              <p>{t.agents.gate}</p>
             </div>
-            <div className="stop">{t.agents.service}</div>
+            <div className="party service">
+              <h3>{t.agents.service}</h3>
+              <code dir="ltr">api.payments.example</code>
+              <p className="late">{t.agents.done}</p>
+              <code className="late" dir="ltr">
+                200 OK
+              </code>
+            </div>
             <div className="track">
-              <div className="request">
-                <b>{t.agents.request}</b>
-                <span className="without">{t.agents.without}</span>
-                <span className="with">{t.agents.with}</span>
+              <div className="request" dir="ltr">
+                <code>POST /v1/refunds</code>
+                <code className="without">
+                  Authorization: <bdi>{t.agents.without}</bdi>
+                </code>
+                <code className="with">
+                  Authorization: <bdi>{t.agents.with}</bdi>
+                </code>
               </div>
             </div>
           </ScrollStage>
@@ -130,25 +157,6 @@ export function Landing({ locale }: { locale: Locale }) {
               {t.agents.limit} <a href={links.containers}>{t.agents.more}</a>
             </p>
           </div>
-        </section>
-
-        <section className="tour">
-          <h2>{t.tour.title}</h2>
-          {t.tour.items.map(({ picture, title, text, alt }) => {
-            const [light, dark] = pictures[picture as keyof typeof pictures];
-            return (
-              <article key={picture} className={picture}>
-                <div>
-                  <h3>{title}</h3>
-                  <p>{text}</p>
-                </div>
-                <picture>
-                  <source media="(prefers-color-scheme: dark)" srcSet={dark.src} />
-                  <Image src={light} alt={alt} />
-                </picture>
-              </article>
-            );
-          })}
         </section>
 
         <section className="open" id="open">
@@ -234,6 +242,7 @@ export function Landing({ locale }: { locale: Locale }) {
         </section>
 
         <section className="start" id="start">
+          <Pattern />
           <h2>{t.start.title}</h2>
           <p className="lead">{t.start.lead}</p>
           <CopyCommand copy={t.start.copy} copied={t.start.copied} />
@@ -252,6 +261,7 @@ export function Landing({ locale }: { locale: Locale }) {
         <a href={home[other]} hrefLang={other} lang={other}>
           {t.nav.language}
         </a>
+        <p>{t.footer.name}</p>
       </footer>
     </>
   );

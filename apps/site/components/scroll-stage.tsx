@@ -3,11 +3,11 @@ import { type ComponentProps, useEffect, useRef } from "react";
 
 /**
  * Tells the drawings inside how far the reader has scrolled, as `--p` from 0 to 1.
- * `pinned` counts while the section is taller than the window and passes behind it,
- * otherwise from the moment it comes in until its middle has passed the middle.
+ * A section much taller than the window counts while it passes behind it. Any other one
+ * counts from the moment it comes in until its middle has passed the middle.
  * Without JavaScript, and for people who asked for less motion, `--p` stays 1: the finished picture.
  */
-export function ScrollStage({ pinned = false, ...props }: ComponentProps<"section"> & { pinned?: boolean }) {
+export function ScrollStage(props: ComponentProps<"section">) {
   const section = useRef<HTMLElement>(null);
   useEffect(() => {
     const element = section.current;
@@ -17,7 +17,10 @@ export function ScrollStage({ pinned = false, ...props }: ComponentProps<"sectio
     const draw = () => {
       frame = 0;
       const { top, height } = element.getBoundingClientRect();
-      const passed = pinned ? -top / (height - innerHeight) : (innerHeight - top) / (innerHeight / 2 + height / 2);
+      const passed =
+        height > innerHeight * 1.6
+          ? -top / (height - innerHeight)
+          : (innerHeight - top) / (innerHeight / 2 + height / 2);
       element.style.setProperty("--p", calm.matches ? "1" : Math.min(1, Math.max(0, passed)).toFixed(4));
     };
     const ask = () => {
@@ -33,6 +36,6 @@ export function ScrollStage({ pinned = false, ...props }: ComponentProps<"sectio
       removeEventListener("resize", ask);
       calm.removeEventListener("change", ask);
     };
-  }, [pinned]);
+  }, []);
   return <section ref={section} {...props} />;
 }

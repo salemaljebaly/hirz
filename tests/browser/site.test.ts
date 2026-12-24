@@ -46,17 +46,20 @@ test("both languages say the same things, and every guide they point at exists",
   expect(files.filter((file) => !existsSync(`${root}/${file}`))).toEqual([]);
 });
 
-test("reads well in both languages and themes, on a phone and on a wide screen", async () => {
+test("reads well in both languages, on every screen of the drawn dashboard, on a phone and on a wide screen", async () => {
   for (const locale of locales)
-    for (const colorScheme of ["light", "dark"] as const)
-      for (const width of [360, 720, 1440]) {
-        const page = await open(locale, { colorScheme, reducedMotion: "reduce", viewport: { width, height: 800 } });
-        const where = `${locale} ${colorScheme} ${width}`;
-        expect([where, await page.getAttribute("html", "dir")]).toEqual([where, locale === "ar" ? "rtl" : "ltr"]);
+    for (const width of [360, 720, 1440]) {
+      const page = await open(locale, { reducedMotion: "reduce", viewport: { width, height: 800 } });
+      expect(await page.getAttribute("html", "dir")).toBe(locale === "ar" ? "rtl" : "ltr");
+      const { nav } = messages[locale].product;
+      for (const screen of ["secrets", "requests", "accounts", "insights"] as const) {
+        await page.locator(".frame nav").getByRole("button", { name: nav[screen] }).click();
+        const where = `${locale} ${width} ${screen}`;
         expect([where, await accessibilityProblems(page)]).toEqual([where, []]);
         expect([where, await sidewaysScroll(page)]).toEqual([where, 0]);
-        await page.close();
       }
+      await page.close();
+    }
 }, 120_000);
 
 test("scrolling closes the keys around the value, and less motion shows them closed", async () => {
@@ -69,6 +72,33 @@ test("scrolling closes the keys around the value, and less motion shows them clo
   const calm = await open("en", { reducedMotion: "reduce" });
   expect(await calm.evaluate(progress(".sealed"))).toBe(1);
   await calm.close();
+});
+
+test("the drawn dashboard answers", async () => {
+  const t = messages.en.product;
+  const page = await open("en");
+  const frame = page.locator(".frame");
+  const press = (name: string) => frame.getByRole("button", { name, exact: true }).click();
+  await press(`${t.secrets.missing}, ${t.secrets.fill}: CHECKOUT_V2`);
+  await press(`${t.secrets.missing}, ${t.secrets.fill}: SESSION_SECRET`);
+  await frame.getByText(t.secrets.none).waitFor();
+  await frame.getByRole("textbox").fill("mail");
+  expect(await frame.locator("tbody tr").count()).toBe(1);
+
+  await press(t.nav.requests);
+  await press(t.requests.hide);
+  expect(await frame.getByText("api-v2").count()).toBe(0);
+  await press(t.requests.approve);
+  await frame.getByText(t.requests.done).waitFor();
+
+  await page.getByRole("button", { name: t.screens.accounts.title }).click();
+  await press(t.accounts.run);
+  await frame.getByRole("cell", { name: "Rana Khalil" }).waitFor();
+
+  await press(t.nav.insights);
+  await frame.getByRole("slider").fill("0");
+  await frame.getByText(`${t.insights.day} 1: 58`).waitFor();
+  await page.close();
 });
 
 test("copies the command, and changes the language", async () => {
