@@ -41,6 +41,26 @@ test("no sentence is empty, and Arabic uses Western digits", () => {
     expect({ key, ok: !!text.trim() && !/[٠-٩]/.test(text) }).toEqual({ key, ok: true });
 });
 
+/** Two words for one thing make a reader look for a difference that is not there. */
+test("Arabic has one word for one thing", () => {
+  const instead = {
+    خادم: /سيرفر/,
+    عنقود: /كلستر/,
+    استعمال: /استخد|[يتن]ستخدم/,
+    "رمز استرجاع": /استرداد/,
+    "كلمة مرور": /كلمة (ال)?سر/,
+    "أسرار مؤقتة": /ديناميكي/,
+    "خطافات الويب": /ويب هوك/,
+    "ًا": /اً/,
+  };
+  const found = [...arabic].flatMap(([key, text]) =>
+    Object.entries(instead)
+      .filter(([, other]) => other.test(text))
+      .map(([word]) => `${key}: ${word}`),
+  );
+  expect(found).toEqual([]);
+});
+
 test("every right and every recorded event has words in both languages", () => {
   const key = (name: string) => name.replaceAll(".", "_");
   for (const action of [...Object.keys(organizationActions), ...Object.keys(projectActions)])

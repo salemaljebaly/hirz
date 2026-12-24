@@ -88,6 +88,8 @@ test("it runs again from the menu, from the keyboard and on a phone, and leads t
   await step(page, "All environments side by side");
   await page.getByRole("button", { name: /^Step 4:/ }).click();
   await step(page, "Passwords that change by themselves");
+  // The places in the menu are measured after the step is drawn, so they come a moment later than its title.
+  await page.locator("[data-lifted]").nth(1).waitFor();
   expect(await page.locator("[data-lifted]").allInnerTexts()).toEqual(["Rotations", "Dynamic secrets"]);
   await tour(page).getByRole("button", { name: "Rotations" }).click();
   await page.waitForURL("**/projects/shop/rotations");
