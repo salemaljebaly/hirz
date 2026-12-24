@@ -57,6 +57,18 @@ database:
 
 Every value is explained in [values.yaml](../../deploy/kubernetes/server/values.yaml). Settings such as `HIRZ_SIGN_UP` go under `settings`. Settings that nobody should read there, such as `SMTP_URL`, go into a Secret of yours, whose name you give as `settingsSecret`.
 
+## On k3s
+
+[k3s](https://k3s.io) is a small Kubernetes that one command installs, on one server or on many. It brings a storage class, and the way in is Traefik, so write `className: traefik` under `ingress`. With one server, `database.replicas: 1` saves memory, because three copies on one machine go down together.
+
+Our tests run the chart on k3s, with a port of the machine as the way in. The way through its Traefik was not tested.
+
+## When it gets more work
+
+The chart keeps the number of copies that you give it. It does not add copies by itself when the load grows. Write more under `api.replicas`, `web.replicas` and `worker.replicas`, and run the command to [update](#update).
+
+Machines that come and go with the load are the job of your cluster or your cloud. Hirz neither starts nor stops a machine. [How much it carries](../self-hosting.md#how-much-it-carries) says what one small server can do.
+
 ## Back up and put back
 
 A backup is made every night at 2:15 and the newest 14 stay, in a volume of their own. Copy them out of the cluster too. To make one now:

@@ -1,5 +1,7 @@
 # Syncs, webhooks and notices
 
+Hirz copies secrets into other services and tells your programs and your team what happened.
+
 ## Send secrets to another service
 
 1. Open **Connections** and connect the service. The credential is tried first and stored only when it works. Nobody can read it again.

@@ -14,8 +14,15 @@ export const pages = {
   certificates: ["certificates", "certificate-services", "certificate-places", "certificate-programs"],
   people: ["access", "single-sign-on", "audit"],
   run: ["self-hosting", "deploy/server", "deploy/clouds", "deploy/kubernetes", "releases", "migrate"],
-  more: ["api", "security-review", "decisions"],
+  more: ["commands", "api", "security-review", "decisions"],
 } as const;
+
+export type Group = keyof typeof pages;
+export const groupOf = (slug: string) =>
+  (Object.keys(pages) as Group[]).find((group) => (pages[group] as readonly string[]).includes(slug)) ?? "more";
+
+/** Made from the code, or for those who check it: these stay in English, and every other page is in Arabic too. */
+export const englishOnly = (slug: string) => /^(commands|security-review|decisions)(\/|$)/.test(slug);
 
 export const inOrder = Object.values(pages).flat() as string[];
 export const hrefOf = (slug: string) => (slug ? `/docs/${slug}` : "/docs");

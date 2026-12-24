@@ -17,11 +17,8 @@ async function action() {
   });
   return outputs[0]!.text();
 }
-/** The second half of the page about the command line. The first half is written by hand. */
-async function commandLine() {
-  const page = "docs/command-line.md";
-  const heading = "## Every command\n";
-  const [before] = (await Bun.file(`${root}/${page}`).text()).split(heading);
+/** The page with every command. How to work with them is written by hand, in `docs/command-line.md`. */
+function commandList() {
   const table = (options: Options) => {
     const rows = Object.entries(options).map(([name, { short, type, about }]) => [
       `\`--${name}${type === "string" ? " <…>" : ""}\`${short ? `, \`-${short}\`` : ""}`,
@@ -34,7 +31,7 @@ async function commandLine() {
   };
   const parts = commands.map(({ name, takes, about, options, examples }) =>
     [
-      `### hirz ${name}`,
+      `## hirz ${name}`,
       `${about}.`,
       `\`hirz ${name}${takes ? ` ${takes}` : ""}\``,
       options && table(options),
@@ -43,11 +40,16 @@ async function commandLine() {
       .filter(Boolean)
       .join("\n\n"),
   );
-  return `${[`${before}${heading}`.trimEnd(), "These work with all of them:", table(everywhere), ...parts].join("\n\n")}\n`;
+  const beginning = [
+    "# Every command",
+    "How to install `hirz`, and what it does in scripts, is on the page about [the command line](command-line.md).",
+    "These options work with all commands:",
+  ];
+  return `${[...beginning, table(everywhere), ...parts].join("\n\n")}\n`;
 }
 const files: Record<string, string> = {
   "packages/contracts/openapi.json": `${JSON.stringify(toOpenApi(contract, version), null, 2)}\n`,
-  "docs/command-line.md": await commandLine(),
+  "docs/commands.md": commandList(),
   "ci/github/dist/index.js": await action(),
   ...Object.fromEntries(
     definitions().map((one) => [

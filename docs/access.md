@@ -1,5 +1,7 @@
 # Who may do what
 
+A role says what somebody may do, and it counts for the organisation, a project or one place in it.
+
 ## Roles
 
 Everybody has one role in the organisation:

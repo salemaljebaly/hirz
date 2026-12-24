@@ -4,6 +4,8 @@ Often you need none: [`hirz run`](README.md#3-start-your-app-with-the-secrets) h
 
 All of them read `HIRZ_URL`, `HIRZ_TOKEN`, `HIRZ_PROJECT`, `HIRZ_ENVIRONMENT` and `HIRZ_PATH`, unless you pass something else.
 
+<!-- tabs -->
+
 ## TypeScript
 
 ```ts
@@ -85,6 +87,8 @@ let url = hirz.get("DATABASE_URL")?;
 hirz.set([("API_KEY", key)], "New key")?;
 let watching = hirz.on_change(|names| println!("Changed: {names:?}"));
 ```
+
+<!-- end -->
 
 ## What they all do
 

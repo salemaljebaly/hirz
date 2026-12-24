@@ -38,3 +38,5 @@ In places where a **policy** says so, a change waits as a **request** until some
 ## How they are kept
 
 Each value is encrypted under a key made for it alone, from the key of its project. That key is sealed by the key of the organisation, and that one by the root key, which is outside the database. [How a value is encrypted](decisions/encryption.md) has the details.
+
+<!-- try: readers -->
