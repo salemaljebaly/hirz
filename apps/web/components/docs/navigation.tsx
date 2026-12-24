@@ -1,44 +1,82 @@
 "use client";
 import { Dialog } from "@base-ui/react/dialog";
-import { Menu, X } from "lucide-react";
+import {
+  BadgeCheck,
+  BookOpen,
+  Bot,
+  ChevronDown,
+  KeyRound,
+  Menu,
+  PlugZap,
+  Rocket,
+  Server,
+  Users,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { IconButton } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
-import { hrefOf, pages } from "@/lib/docs/pages";
+import { type Group, hrefOf, pages } from "@/lib/docs/pages";
 
 export type Titles = Record<string, string>;
+
+const icons: Record<Group, typeof Rocket> = {
+  start: Rocket,
+  use: PlugZap,
+  agents: Bot,
+  keys: KeyRound,
+  certificates: BadgeCheck,
+  people: Users,
+  run: Server,
+  more: BookOpen,
+};
 
 function List({ titles }: { titles: Titles }) {
   const t = useTranslations("docs");
   const pathname = usePathname();
+  const isCurrent = (slug: string) =>
+    pathname === hrefOf(slug) || ((slug === "api" || slug === "decisions") && pathname.startsWith(`${hrefOf(slug)}/`));
   return (
-    <nav aria-label={t("title")} className="grid gap-6 text-[13px]">
-      {Object.entries(pages).map(([group, slugs]) => (
-        <div key={group} className="grid gap-0.5">
-          <h2 className="px-2.5 pb-1 font-semibold">{t(`groups.${group as keyof typeof pages}`)}</h2>
-          {slugs.map((slug) => {
-            const href = hrefOf(slug);
-            const inside = (slug === "api" || slug === "decisions") && pathname.startsWith(`${href}/`);
-            const current = pathname === href || inside;
-            return (
-              <Link
-                key={slug}
-                href={href as "/"}
-                aria-current={current ? "page" : undefined}
-                className={cn(
-                  "rounded-lg px-2.5 py-1.5 transition-colors hover:bg-hover",
-                  current ? "bg-hover font-medium" : "text-muted hover:text-ink",
-                )}
-              >
-                <span dir="ltr">{titles[slug]}</span>
-              </Link>
-            );
-          })}
-        </div>
-      ))}
+    <nav aria-label={t("title")} className="grid gap-1 text-[13px]">
+      {(Object.keys(pages) as Group[]).map((group) => {
+        const slugs: readonly string[] = pages[group];
+        const Icon = icons[group];
+        const here = slugs.some(isCurrent);
+        return (
+          // The key opens the group of a page that somebody comes to, and leaves the others as they are.
+          <details key={`${group} ${here}`} open={here || group === "start"} className="group/part">
+            <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg px-2.5 py-2 font-semibold hover:bg-hover [&::-webkit-details-marker]:hidden">
+              <Icon className={cn("size-4", here ? "text-brand" : "text-muted")} aria-hidden />
+              <span className="grow">{t(`groups.${group}`)}</span>
+              <ChevronDown
+                className="size-3.5 text-faint transition-transform group-open/part:rotate-180"
+                aria-hidden
+              />
+            </summary>
+            <ul className="ms-4.5 mt-0.5 mb-3 grid border-s border-line">
+              {slugs.map((slug) => (
+                <li key={slug}>
+                  <Link
+                    href={hrefOf(slug) as "/"}
+                    aria-current={isCurrent(slug) ? "page" : undefined}
+                    className={cn(
+                      "-ms-px block border-s-2 py-1.5 ps-3.5 transition-colors",
+                      isCurrent(slug)
+                        ? "border-brand font-medium"
+                        : "border-transparent text-muted hover:border-line-strong hover:text-ink",
+                    )}
+                  >
+                    <bdi>{titles[slug]}</bdi>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </details>
+        );
+      })}
     </nav>
   );
 }

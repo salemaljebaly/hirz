@@ -2,7 +2,9 @@ import { type AnyContract, contract, file, type Route } from "@hirz/contracts";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { Badge } from "@/components/ui/parts";
-import { Grid, Heading, Mono } from "./text";
+import type { Shape } from "@/lib/docs/request";
+import { Grid, Heading, Mono } from "./elements";
+import { RequestBuilder } from "./try/request";
 
 type Schema = {
   type?: string | string[];
@@ -57,6 +59,22 @@ export const areas = Object.keys(contract);
 export const routesOf = (area: string): [string, Route][] =>
   areas.includes(area) ? Object.entries((contract as AnyContract)[area]!) : [];
 
+/** A body with every field that has to be there, to begin with. */
+function bodyOf(schema: Schema): unknown {
+  if (schema.default !== undefined) return schema.default;
+  if (schema.const !== undefined) return schema.const;
+  if (schema.enum) return schema.enum[0];
+  const several = choices(schema);
+  if (several) return bodyOf(several[0]!);
+  if (schema.properties) {
+    const needed = Object.entries(schema.properties).filter(([name]) => schema.required?.includes(name));
+    return Object.fromEntries(needed.map(([name, one]) => [name, bodyOf(one)]));
+  }
+  const type = [schema.type].flat()[0];
+  if (type === "array") return schema.items ? [bodyOf(schema.items)] : [];
+  return { object: {}, boolean: false, number: 0, integer: 0, null: null }[type as "object"] ?? "…";
+}
+
 async function Fields({ title, fields }: { title: string; fields: Field[] }) {
   const t = await getTranslations("docs");
   if (!fields.length) return null;
@@ -91,6 +109,18 @@ export async function Reference({ area }: { area: string }) {
       about: t("inPath"),
     }));
     const query = fieldsOf(schemaOf(z.object(route.query ?? {}), "input"));
+    const shape: Shape = {
+      id: `${area}.${name}`,
+      method: route.method,
+      path: route.path,
+      parts: [
+        ...places.map(({ name }) => ({ name, in: "path" as const, needed: true })),
+        ...query
+          .filter(({ name }) => !name.includes("."))
+          .map(({ name, needed }) => ({ name, in: "query" as const, needed })),
+      ],
+      ...(route.body && { body: JSON.stringify(bodyOf(schemaOf(route.body, "input")), null, 2) }),
+    };
     const body = route.body ? fieldsOf(schemaOf(route.body, "input")) : [];
     const answer = route.response === file ? [] : fieldsOf(schemaOf(route.response, "output"));
     return (
@@ -108,6 +138,7 @@ export async function Reference({ area }: { area: string }) {
           <Mono>{`hirz call ${area}.${name}`}</Mono> · {t("right")}: <Mono>{route.access}</Mono> · {t("forAgents")}:{" "}
           {t(`agent.${route.agent ?? "never"}`)}
         </p>
+        <RequestBuilder shape={shape} />
         <Fields title={t("parameters")} fields={[...places, ...query]} />
         <Fields title={t("body")} fields={body} />
         <Fields title={t("answer")} fields={answer} />

@@ -9,7 +9,8 @@ import { readJobs } from "../apps/cli/src/commands/agent";
 import { commands } from "../apps/cli/src/main";
 import { inject } from "../apps/operator/src/inject";
 import { LeaseSpec, PullSpec, PushSpec } from "../apps/operator/src/schema";
-import { inOrder } from "../apps/web/lib/docs/pages";
+import { stepsFor } from "../apps/web/lib/docs/deploy";
+import { englishOnly, inOrder } from "../apps/web/lib/docs/pages";
 import { blocksOf, samples } from "./support/guide";
 import { scratch } from "./support/scratch";
 
@@ -17,8 +18,9 @@ const root = `${import.meta.dir}/..`;
 const pages = ["README.md", ...new Bun.Glob("docs/**/*.md").scanSync(root)];
 const read = (page: string) => readFileSync(join(root, page), "utf8");
 test("every link leads somewhere, also to a heading", () => {
+  // A heading keeps the name it has in English, so that a link works in both languages.
   const anchors = (page: string) =>
-    [...read(page).matchAll(/^#+ (.+)$/gm)].map(([, title]) =>
+    [...read(page.replace("docs/ar/", "docs/")).matchAll(/^#+ (.+)$/gm)].map(([, title]) =>
       title!
         .toLowerCase()
         .replace(/[^\w\s-]/g, "")
@@ -58,6 +60,31 @@ test("the settings for a database of your own are ones that the chart takes", as
   const made = await $`${helm} template hirz deploy/kubernetes/server -f ${file}`.cwd(root).quiet().text();
   expect(made).toContain("DATABASE_URL");
   expect(made).not.toContain("kind: StatefulSet");
+});
+
+test("what the page puts together for a reader is what the chart and the scripts take", async () => {
+  const wish = { domain: "secrets.acme.dev", backups: true, ingress: "traefik", safe: false } as const;
+  const file = join(scratch("hirz-docs"), "values.yaml");
+  writeFileSync(file, stepsFor({ place: "kubernetes", ...wish })[0]!.text);
+  const helm = process.env.HELM ?? "helm";
+  const made = await $`${helm} template hirz deploy/kubernetes/server -f ${file}`.cwd(root).quiet().text();
+  expect(made).toContain("ingressClassName: traefik");
+  expect(made).toContain("host: secrets.acme.dev");
+  const { kind, spec } = made
+    .split(/^---$/m)
+    .map((one) => parse(one))
+    .find((one) => one?.kind === "StatefulSet");
+  expect({ kind, replicas: spec.replicas }).toEqual({ kind: "StatefulSet", replicas: 1 });
+  const scripts = { server: "deploy/server/install.sh", google: "deploy/google-cloud/hirz.sh" } as const;
+  for (const [place, script] of Object.entries(scripts)) {
+    const text = stepsFor({ place: place as keyof typeof scripts, ...wish })
+      .map((step) => step.text)
+      .join("\n");
+    expect(text).toContain("--domain secrets.acme.dev");
+    expect(read(script)).toMatch(/^ *--domain\) domain=\$2/m);
+  }
+  expect(stepsFor({ place: "aws", ...wish })[1]!.text).toContain("Domain=secrets.acme.dev");
+  expect(read("deploy/aws/hirz.yaml")).toMatch(/^Parameters:[\s\S]*^ {2}Domain:/m);
 });
 
 test("the program in the guide knows a message of ours from any other", async () => {
@@ -115,8 +142,31 @@ test("every page can be reached from the list at the side", () => {
     (page) =>
       page.startsWith("docs/") &&
       !page.startsWith("docs/decisions/") &&
+      !page.startsWith("docs/ar/") &&
       !listed.some((one) => [one, `${one}.md`, `${one}/README.md`].includes(page)),
   );
   expect(lost).toEqual([]);
   for (const one of listed) expect(pages.some((page) => page.startsWith(one)) || one).toBe(true);
+});
+
+test("every page says the same in Arabic", () => {
+  const english = pages.filter((page) => {
+    const slug = page.replace(/^docs\/|(\/?README)?\.md$/g, "");
+    return page.startsWith("docs/") && !page.startsWith("docs/ar/") && !englishOnly(slug);
+  });
+  const twin = (page: string) => page.replace("docs/", "docs/ar/");
+  expect(pages.filter((page) => page.startsWith("docs/ar/")).sort()).toEqual(english.map(twin).sort());
+  // What a page is made of: its headings, its samples, the parts that a reader can try, and the rows of its tables.
+  const parts = (page: string) => {
+    const text = read(page);
+    const prose = text.replace(/^```[\s\S]*?^```$/gm, "");
+    return {
+      headings: [...prose.matchAll(/^(#+) /gm)].map(([, level]) => level!.length),
+      samples: blocksOf(text),
+      marks: [...prose.matchAll(/^<!-- .+ -->$/gm)].map(String),
+      rows: [...prose.matchAll(/^\|/gm)].length,
+      steps: [...prose.matchAll(/^\d+\. /gm)].length,
+    };
+  };
+  for (const page of english) expect({ page, ...parts(twin(page)) }).toEqual({ page, ...parts(page) });
 });

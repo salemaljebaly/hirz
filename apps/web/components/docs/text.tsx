@@ -1,74 +1,18 @@
+import { TriangleAlert } from "lucide-react";
 import type { Token, Tokens } from "marked";
-import Link from "next/link";
-import { createElement, Fragment, type ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import { anchorOf } from "@/lib/docs/pages";
+import type { Heading as HeadingToken } from "@/lib/docs/read";
+import { A, Grid, Heading, inARow, Mono } from "./elements";
 import { Sample } from "./sample";
+import { Setup } from "./setup";
+import { type Tab, Tabbed } from "./tabbed";
+import { AgentStory } from "./try/agent";
+import { DeployChooser } from "./try/deploy";
+import { WhoReads } from "./try/readers";
+import { References } from "./try/references";
 
 type Follow = (href: string) => string;
-/** Elements in an order that never changes, so they need no keys. */
-const inARow = (all: ReactNode[]) => createElement(Fragment, null, ...all);
-
-export const A = ({ href, children }: { href: string; children: ReactNode }) => {
-  const look = "font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink";
-  return href.startsWith("/") ? (
-    <Link href={href as "/"} className={look}>
-      {children}
-    </Link>
-  ) : (
-    <a href={href} className={look}>
-      {children}
-    </a>
-  );
-};
-export const Mono = ({ children }: { children: ReactNode }) => (
-  <code className="rounded bg-sunken px-1 py-0.5 font-mono text-[0.9em] break-words">{children}</code>
-);
-export const headings = {
-  1: "text-2xl font-semibold tracking-tight sm:text-3xl",
-  2: "mt-6 scroll-mt-20 border-t border-line pt-6 text-lg font-semibold tracking-tight",
-  3: "mt-2 scroll-mt-20 font-semibold",
-};
-export function Heading({ depth, anchor, children }: { depth: number; anchor?: string; children: ReactNode }) {
-  const Tag = `h${depth}` as "h2";
-  return (
-    <Tag id={anchor} className={headings[Math.min(depth, 3) as 1]}>
-      {anchor ? (
-        <a href={`#${anchor}`} className="decoration-line-strong underline-offset-4 hover:underline">
-          {children}
-        </a>
-      ) : (
-        children
-      )}
-    </Tag>
-  );
-}
-export const Grid = ({ head, rows }: { head: ReactNode[]; rows: ReactNode[][] }) => (
-  // A wide table scrolls in its own box, and a keyboard has to reach that box.
-  // biome-ignore lint/a11y/noNoninteractiveTabindex: see above
-  <section tabIndex={0} aria-label="Table" className="overflow-x-auto rounded-xl border border-line">
-    <table className="w-full text-start text-[13px]">
-      <thead className="bg-sunken text-muted">
-        {createElement(
-          "tr",
-          null,
-          ...head.map((cell) => createElement("th", { className: "px-3 py-2 text-start font-medium" }, cell)),
-        )}
-      </thead>
-      <tbody>
-        {inARow(
-          rows.map((row) =>
-            createElement(
-              "tr",
-              { className: "border-t border-line align-top" },
-              ...row.map((cell) => createElement("td", { className: "min-w-28 px-3 py-2" }, cell)),
-            ),
-          ),
-        )}
-      </tbody>
-    </table>
-  </section>
-);
 
 const inline = (tokens: Token[] | undefined, follow: Follow): ReactNode =>
   inARow((tokens ?? []).map((token) => piece(token, follow)));
@@ -79,6 +23,8 @@ function piece(token: Token, follow: Follow): ReactNode {
       return <strong className="font-semibold">{inline(token.tokens, follow)}</strong>;
     case "em":
       return <em>{inline(token.tokens, follow)}</em>;
+    case "html":
+      return null;
     case "codespan":
       return <Mono>{token.text}</Mono>;
     case "link":
@@ -93,9 +39,9 @@ function piece(token: Token, follow: Follow): ReactNode {
 function block(token: Token, follow: Follow): ReactNode {
   switch (token.type) {
     case "heading": {
-      const { depth, text, tokens } = token as Tokens.Heading;
+      const { depth, anchor, tokens } = token as HeadingToken;
       return (
-        <Heading depth={depth} {...(depth > 1 && { anchor: anchorOf(text) })}>
+        <Heading depth={depth} {...(depth > 1 && { anchor })}>
           {inline(tokens, follow)}
         </Heading>
       );
@@ -106,7 +52,12 @@ function block(token: Token, follow: Follow): ReactNode {
       const { ordered, items } = token as Tokens.List;
       const Tag = ordered ? "ol" : "ul";
       return (
-        <Tag className={cn("grid gap-2 ps-5 marker:text-faint", ordered ? "list-decimal" : "list-disc")}>
+        <Tag
+          className={cn(
+            "grid grid-cols-[minmax(0,1fr)] gap-2 ps-5 marker:text-faint",
+            ordered ? "list-decimal" : "list-disc",
+          )}
+        >
           {inARow(
             items.map(({ tokens }) =>
               createElement("li", { className: "space-y-3 ps-1" }, <Text tokens={tokens} follow={follow} />),
@@ -120,15 +71,90 @@ function block(token: Token, follow: Follow): ReactNode {
       const cells = (row: Tokens.TableCell[]) => row.map((cell) => inline(cell.tokens, follow));
       return <Grid head={cells(header)} rows={rows.map(cells)} />;
     }
+    case "blockquote":
+      return (
+        <div className="flex gap-3 rounded-xl bg-warn-soft px-4 py-3">
+          <TriangleAlert className="mt-1 size-4 shrink-0 text-warn" aria-hidden />
+          <div className="min-w-0 space-y-3">
+            <Text tokens={token.tokens ?? []} follow={follow} />
+          </div>
+        </div>
+      );
     case "paragraph":
       return <p>{inline(token.tokens, follow)}</p>;
     case "space":
-    case "html":
       return null;
+    case "html":
+      return tries[markOf(token)?.replace("try: ", "") ?? ""] ?? null;
     default:
       return piece(token, follow);
   }
 }
+/** `<!-- cards -->` and its kind: words in a page that only this reader understands. Elsewhere nobody sees them. */
+const markOf = (token: Token | undefined) =>
+  token?.type === "html" ? token.raw.match(/^<!-- (.+?) -->\s*$/)?.[1] : undefined;
+const tries: Record<string, ReactNode> = {
+  deploy: <DeployChooser />,
+  agent: <AgentStory />,
+  readers: <WhoReads />,
+  references: <References />,
+  mine: <Setup open />,
+};
+
+/** A table with what somebody wants to do and the page about it, as cards. */
+function Cards({ rows, follow }: { rows: Tokens.TableCell[][]; follow: Follow }) {
+  return (
+    <ul className="grid gap-3 sm:grid-cols-2">
+      {inARow(
+        rows.map(([wish, read]) =>
+          createElement(
+            "li",
+            {
+              className:
+                "grid content-start gap-1 rounded-xl border border-line bg-surface p-4 transition-colors hover:border-line-strong",
+            },
+            <span className="text-[13px] text-muted">{inline(wish!.tokens, follow)}</span>,
+            <span>{inline(read!.tokens, follow)}</span>,
+          ),
+        ),
+      )}
+    </ul>
+  );
+}
+/** Each heading between the marks is a tab, with all that stands below it. */
+function tabsOf(tokens: Token[], follow: Follow): Tab[] {
+  const starts = tokens.flatMap((one, i) => (one.type === "heading" ? [i] : []));
+  return starts.map((from, i) => {
+    const { text, anchor } = tokens[from] as HeadingToken;
+    return { title: text, anchor, content: <Text tokens={tokens.slice(from + 1, starts[i + 1])} follow={follow} /> };
+  });
+}
+/** Pieces between `tabs` and `end`. The list of headings beside a page leaves them out, because one tab is open. */
+export function* piecesOf(
+  tokens: Token[],
+): Generator<{ kind: "block" | "cards"; token: Token } | { kind: "tabs"; tokens: Token[] }> {
+  for (let i = 0; i < tokens.length; i++) {
+    const mark = markOf(tokens[i]);
+    if (mark === "tabs") {
+      const end = tokens.findIndex((one, at) => at > i && markOf(one) === "end");
+      yield { kind: "tabs", tokens: tokens.slice(i + 1, end) };
+      i = end;
+    } else if (mark === "cards") {
+      while (tokens[++i]?.type !== "table");
+      yield { kind: "cards", token: tokens[i]! };
+    } else yield { kind: "block", token: tokens[i]! };
+  }
+}
+
 /** A page of Markdown as elements. Nothing of it reaches the browser as HTML text. */
-export const Text = ({ tokens, follow }: { tokens: Token[]; follow: Follow }) =>
-  inARow(tokens.map((token) => block(token, follow)));
+export const Text = ({ tokens, follow }: { tokens: Token[]; follow: Follow }): ReactNode =>
+  inARow(
+    [...piecesOf(tokens)].map((piece) => {
+      if (piece.kind === "tabs") {
+        const tabs = tabsOf(piece.tokens, follow);
+        return <Tabbed label={tabs.map(({ title }) => title).join(", ")} tabs={tabs} />;
+      }
+      if (piece.kind === "cards") return <Cards rows={(piece.token as Tokens.Table).rows} follow={follow} />;
+      return block(piece.token, follow);
+    }),
+  );
