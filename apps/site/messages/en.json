@@ -6,9 +6,9 @@
   "nav": {
     "skip": "Skip to the content",
     "label": "Main",
-    "sealed": "Encryption",
+    "sealed": "Protection",
     "agents": "Agents",
-    "open": "What is included",
+    "open": "Features",
     "run": "Where it runs",
     "docs": "Docs",
     "github": "GitHub",
@@ -21,31 +21,35 @@
     "docs": "Read the docs"
   },
   "product": {
-    "note": "A working drawing of the dashboard, with the data of a shop that does not exist. Click around.",
+    "note": "A working model of the dashboard with the data of a made-up shop. Look around and press the buttons.",
     "screens": {
       "secrets": {
-        "title": "See what is missing",
-        "text": "Every environment side by side. Equal letters are equal values, so a gap shows before production finds it."
+        "title": "Find what is missing",
+        "text": "Compare development, staging and production in one table, and fill the gaps before something breaks."
       },
       "requests": {
-        "title": "Nobody changes production alone",
-        "text": "A change waits until somebody else has looked at the old and the new value."
+        "title": "Look before it ships",
+        "text": "No change reaches production until somebody else has seen it and said yes."
       },
       "accounts": {
-        "title": "Open the database without its password",
-        "text": "Your team connects from the browser or the terminal. Nobody learns the password, and each session is recorded."
+        "title": "Get in without a password",
+        "text": "Your team opens the database in the browser, and nobody learns its password."
       },
       "insights": {
-        "title": "Know what is old",
-        "text": "See who reads what, which values never change and which secrets you can finally delete."
+        "title": "Clear out what is old",
+        "text": "See which secrets are old and which nobody reads, and delete them with confidence."
       }
     },
     "nav": {
       "secrets": "Secrets",
-      "requests": "Requests",
+      "syncs": "Syncs",
+      "rotations": "Rotations",
       "accounts": "Accounts",
+      "agents": "Agents",
+      "certificates": "Certificates",
+      "requests": "Requests",
       "insights": "Insights",
-      "others": ["Syncs", "Rotations", "Agents", "Certificates", "Audit log"]
+      "audit": "Audit log"
     },
     "company": "Harbor Coffee",
     "project": "Shop",
@@ -93,30 +97,100 @@
       "never": "Never read",
       "reads": "Reads in the last 30 days",
       "day": "Day"
+    },
+    "syncs": {
+      "title": "Syncs",
+      "text": "Every change of your secrets reaches these services.",
+      "same": "In step",
+      "changes": "2 changes not sent",
+      "look": "See what changes",
+      "send": "Send the changes",
+      "sending": "Sending"
+    },
+    "rotations": {
+      "title": "Rotations",
+      "text": "Passwords change on schedule, and your apps keep running.",
+      "every": "Every 30 days",
+      "next": "Changes again in 12 days",
+      "now": "Change it now",
+      "steps": [
+        "A new password was made",
+        "It was tried and it works",
+        "Your apps have it",
+        "The old one ends in a day"
+      ],
+      "done": "Changed just now, and no app stopped."
+    },
+    "agents": {
+      "title": "Ticket helper asks for your yes",
+      "by": "It works with the rights of Lina",
+      "task": "Task: answer ticket 4711",
+      "waiting": "Waits for you",
+      "approved": "The request was sent. The agent never saw the key.",
+      "refused": "Refused, and nothing was sent.",
+      "approve": "Approve",
+      "refuse": "Refuse",
+      "stop": "Stop all agents",
+      "stopped": "All agents are stopped and their connections are cut.",
+      "again": "Start again"
+    },
+    "certificates": {
+      "title": "Certificates",
+      "text": "They renew themselves before they end, or when you say so.",
+      "left": "days left",
+      "renew": "Renew now",
+      "renewed": "Renewed"
+    },
+    "audit": {
+      "title": "Audit log",
+      "text": "What you tried here is written down too. Come back after a look around.",
+      "you": "You",
+      "now": "now",
+      "all": "Everything",
+      "people": "People",
+      "machines": "Machines and agents",
+      "before": [
+        ["Omar", "asked for a change in production", "5 minutes ago", "person"],
+        ["Shop server", "read DATABASE_URL", "9 minutes ago", "machine"],
+        ["Ticket helper", "asked for a refund", "12 minutes ago", "machine"],
+        ["Lina", "added MAPS_KEY", "yesterday", "person"]
+      ],
+      "did": {
+        "fill": "added {name} to production",
+        "approve": "approved a change in production",
+        "refuse": "refused a change in production",
+        "run": "ran a query on shop-db",
+        "sync": "sent 2 changes to Vercel",
+        "rotate": "changed the password of shop-db",
+        "agentYes": "approved a request of Ticket helper",
+        "agentNo": "refused a request of Ticket helper",
+        "stop": "stopped all agents",
+        "renew": "renewed {name}"
+      }
     }
   },
   "sealed": {
-    "title": "Follow one password inside",
+    "title": "What happens to your password inside Hirz?",
     "steps": [
       {
         "name": "Plain text",
-        "title": "Today it lies around",
-        "text": "The password of your database is in an .env file, in a chat from last spring and on the laptop of somebody who left."
+        "title": "Before Hirz it lies around",
+        "text": "The password of your database is in an .env file, in a chat and on somebody's screen. Whoever finds one of them finds your data."
       },
       {
         "name": "Project key",
-        "title": "It gets a key of its own",
-        "text": "Paste the file into Hirz. Each value is encrypted under a key made for it alone, from the key of its project."
+        "title": "It is encrypted when you save it",
+        "text": "Hirz encrypts each value under a key made for it alone, from the key of its project. The database never holds the original."
       },
       {
         "name": "Organisation key",
-        "title": "Your organisation closes around it",
-        "text": "The project key is sealed by the key of your organisation. The database itself refuses to show one organisation the rows of another."
+        "title": "Then the project key is locked",
+        "text": "The key of each project is itself encrypted with the key of your organisation, so another organisation on the same server cannot read your secrets."
       },
       {
         "name": "Root key",
-        "title": "You hold the last key",
-        "text": "The root key stays outside the database: in a file, in AWS KMS, Google Cloud KMS, Azure Key Vault or a hardware module. A stolen backup opens nothing without it."
+        "title": "And the last key is yours",
+        "text": "The root key is not in the database. It is in a file of yours or in a key service such as AWS KMS. Somebody who steals a whole backup cannot open it."
       }
     ],
     "more": "How a value is encrypted",
@@ -125,13 +199,14 @@
       "chat": "What is the database password again?",
       "answer": "hunter2, do not tell anyone",
       "note": "db = hunter2"
-    }
+    },
+    "stored": "The password now"
   },
   "agents": {
-    "title": "AI agents use your keys and never see them",
-    "lead": "Start an agent through Hirz and it calls your services the usual way. The key is added on the way out and covered again in the answer.",
+    "title": "Let the agent work, and keep your keys",
+    "lead": "An AI agent has to reach your services to finish a task. It does not have to see their keys. Its request goes through Hirz, which adds the key and passes it on.",
     "agent": "Your agent",
-    "service": "Your service",
+    "service": "Payments",
     "without": "no key",
     "with": "key added",
     "beats": [
@@ -151,33 +226,33 @@
     "proof": "We let a hostile program loose in a container. It tried about fifty ways to get the value and found it nowhere.",
     "limit": "On your own computer this protects you from mistakes. Put an agent you do not trust in a container.",
     "more": "Run an agent in a container",
-    "task": "Refund order 1042",
-    "asks": "I need to refund an order.",
-    "sees": "The agent never saw a key.",
-    "gate": "Hirz checks and adds the key",
-    "done": "Refund made"
+    "task": "Task: refund order 1042",
+    "asks": "Sending the refund…",
+    "sees": "Done, and the agent never saw the key.",
+    "gate": "Hirz checks the rights and adds the key",
+    "done": "The customer has the money back"
   },
   "open": {
-    "title": "No enterprise edition, because everything is already in",
-    "lead": "Security features are usually where the price list starts. In Hirz a plan or a licence key can never switch a feature off. That is a rule of the project, and a test holds it.",
-    "feature": "What teams need",
-    "elsewhere": "Usually",
+    "title": "Every feature for everybody, and no paid edition",
+    "lead": "Other tools charge more for the basics of security. In Hirz all of it is there from the first day, with no limit on users on your own server.",
+    "feature": "Feature",
+    "elsewhere": "In other tools",
     "here": "In Hirz",
     "included": "Included",
     "rows": [
-      ["Single sign-on with SAML", "Paid plan"],
-      ["Automatic password rotation", "Paid plan"],
-      ["Credentials made on demand that expire", "Higher plan or enterprise"],
-      ["People added and removed by your directory (SCIM)", "Enterprise"],
-      ["The audit log sent to your own systems", "Enterprise"],
-      ["As many people and machines as you have", "3 to 5 free, then paid per seat"]
+      ["Single sign-on (SAML)", "Paid plan"],
+      ["Passwords that change by themselves", "Paid plan"],
+      ["Temporary accounts that expire", "Higher plan"],
+      ["Users from your directory (SCIM)", "Enterprise plan"],
+      ["The audit log in your own systems", "Enterprise plan"],
+      ["Unlimited users and machines", "Paid per user"]
     ],
-    "note": "“Usually” is what the public price pages of two popular hosted secrets managers said on 23 December 2026. Plans change, and self-hosting them can follow other terms."
+    "note": "Based on the public price pages of two well-known hosted tools on 23 December 2026. Their plans may change, and hosting them yourself can follow other terms."
   },
   "run": {
-    "title": "Any cloud, or none",
-    "lead": "Your secrets stay on machines you control. Start on a laptop, move to a server, grow into a cluster, and take your data along.",
-    "guide": "Read the guide",
+    "title": "Run it where it suits you",
+    "lead": "Your secrets stay on machines that you own. Start on your laptop, move to a server or a cloud when you need to, and take your data along.",
+    "guide": "How to run it",
     "places": [
       {
         "kind": "laptop",
@@ -191,22 +266,31 @@
       },
       {
         "kind": "clouds",
-        "title": "AWS, Google Cloud, Azure",
+        "title": "AWS, Google Cloud or Azure",
         "text": "A template makes a server in your account, with the root key in the vault of that cloud."
       },
       {
         "kind": "kubernetes",
-        "title": "Your Kubernetes, k3s too",
-        "text": "A Helm chart runs several copies of each part. When a database fails, the next one takes over, after about 10 seconds in our test."
+        "title": "Kubernetes or k3s",
+        "text": "Several copies of each part. When the main database fails, another one takes over, after about 10 seconds in our test."
       }
     ]
   },
   "more": {
-    "title": "And there is more in the box",
+    "title": "More than a place to keep passwords",
+    "lead": "Secrets change, expire and leak. Hirz looks after them for as long as they live.",
     "counts": {
-      "syncs": "services it can send secrets to",
-      "rotations": "kinds of credentials it changes on a schedule",
-      "dynamic": "kinds of credentials it makes on demand"
+      "syncs": "services get your secrets from Hirz, and an update whenever one changes.",
+      "rotations": "kinds of credentials change on schedule, while your apps keep running.",
+      "dynamic": "kinds of temporary accounts, made when needed and deleted by themselves."
+    },
+    "labels": {
+      "syncs": "Syncs",
+      "rotations": "Rotation",
+      "dynamic": "Temporary accounts",
+      "old": "The old password",
+      "new": "The new password",
+      "ends": "Ends in an hour"
     },
     "items": [
       {
@@ -242,12 +326,12 @@
     ]
   },
   "status": {
-    "title": "What you should know first",
+    "title": "Before you rely on it",
     "text": "Hirz is new. Version 0.1 is not released yet, and nobody independent has reviewed its security. Many connections to other services were tested against stand-ins, not live accounts. We write down what was checked and what was not.",
     "more": "Read our own security review"
   },
   "start": {
-    "title": "Put your first secret away",
+    "title": "Try it on your laptop now",
     "lead": "You need Docker. Then open localhost:3000 and paste your .env file.",
     "copy": "Copy",
     "copied": "Copied"

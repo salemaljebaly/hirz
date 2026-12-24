@@ -1,18 +1,12 @@
-import { dynamicKindNames, rotationKindNames, syncKinds } from "@hirz/contracts";
 import { links } from "@/lib/links";
 import { home, type Locale, messages } from "@/lib/messages";
 import { CopyCommand } from "./copy-command";
-import { Mark, Place, Seals, Tick } from "./drawings";
+import { Mark, Seals, Tick } from "./drawings";
+import { More } from "./more";
 import { Pattern } from "./pattern";
+import { Place } from "./places";
 import { Product } from "./product";
 import { ScrollStage } from "./scroll-stage";
-
-/** Counted from what the server offers, so the page cannot promise more than there is. */
-const counts = {
-  syncs: [Object.keys(syncKinds).length, links.syncs],
-  rotations: [rotationKindNames.length, links.rotations],
-  dynamic: [dynamicKindNames.length, links.dynamic],
-} as const;
 
 export function Landing({ locale }: { locale: Locale }) {
   const t = messages[locale];
@@ -79,29 +73,43 @@ export function Landing({ locale }: { locale: Locale }) {
               </ol>
             </div>
             <div className="scene" aria-hidden="true">
-              <div className="paper file" dir="ltr">
-                <b>{t.sealed.papers.file}</b>
-                <code>
-                  MAIL_FROM=hello@shop
-                  <br />
-                  DB_PASSWORD=<mark>hunter2</mark>
-                  <br />
-                  SEARCH_KEY=search
+              <div className="space">
+                <Seals />
+                <div className="paper file" dir="ltr">
+                  <b>{t.sealed.papers.file}</b>
+                  <code>
+                    MAIL_FROM=hello@shop
+                    <br />
+                    DB_PASSWORD=hunter2
+                    <br />
+                    SEARCH_KEY=search
+                  </code>
+                </div>
+                <div className="paper chat">
+                  <p>{t.sealed.papers.chat}</p>
+                  <p>{t.sealed.papers.answer}</p>
+                </div>
+                <div className="paper memo" dir="ltr">
+                  {t.sealed.papers.note}
+                </div>
+                {["from-file", "from-chat", "from-memo"].map((from) => (
+                  <code key={from} className={`word ${from}`}>
+                    hunter2
+                  </code>
+                ))}
+              </div>
+              <div className="stored">
+                <span>{t.sealed.stored}</span>
+                <code dir="ltr">
+                  <i>hunter2</i>
+                  <i>q8Zt0vK1xR…c4Wm9=</i>
                 </code>
+                <ul>
+                  {t.sealed.steps.slice(1).map(({ name }) => (
+                    <li key={name}>{name}</li>
+                  ))}
+                </ul>
               </div>
-              <div className="paper chat">
-                <p>{t.sealed.papers.chat}</p>
-                <p>{t.sealed.papers.answer}</p>
-              </div>
-              <div className="paper memo" dir="ltr">
-                {t.sealed.papers.note}
-              </div>
-              <Seals />
-              {t.sealed.steps.slice(1).map(({ name }) => (
-                <span key={name} className="tag">
-                  {name}
-                </span>
-              ))}
             </div>
           </div>
         </ScrollStage>
@@ -160,7 +168,7 @@ export function Landing({ locale }: { locale: Locale }) {
         </section>
 
         <section className="open" id="open">
-          <div className="heading">
+          <div className="heading middle">
             <h2>{t.open.title}</h2>
             <p className="lead">{t.open.lead}</p>
           </div>
@@ -177,7 +185,9 @@ export function Landing({ locale }: { locale: Locale }) {
                 {t.open.rows.map(([feature, usual]) => (
                   <tr key={feature}>
                     <th scope="row">{feature}</th>
-                    <td>{usual}</td>
+                    <td>
+                      <s>{usual}</s>
+                    </td>
                     <td>
                       <Tick />
                       {t.open.included}
@@ -195,7 +205,7 @@ export function Landing({ locale }: { locale: Locale }) {
             <h2>{t.run.title}</h2>
             <p className="lead">{t.run.lead}</p>
           </div>
-          <ScrollStage className="places">
+          <div className="places">
             {t.run.places.map(({ kind, title, text }) => (
               <article key={kind}>
                 <Place kind={kind} />
@@ -206,32 +216,10 @@ export function Landing({ locale }: { locale: Locale }) {
                 </a>
               </article>
             ))}
-          </ScrollStage>
+          </div>
         </section>
 
-        <section className="more">
-          <h2>{t.more.title}</h2>
-          <ul className="counts">
-            {(["syncs", "rotations", "dynamic"] as const).map((what) => (
-              <li key={what}>
-                <a href={counts[what][1]}>
-                  <b>{counts[what][0]}</b>
-                  {t.more.counts[what]}
-                </a>
-              </li>
-            ))}
-          </ul>
-          <ul className="items">
-            {t.more.items.map(({ link, title, text }) => (
-              <li key={link}>
-                <h3>
-                  <a href={links[link as "keys"]}>{title}</a>
-                </h3>
-                <p>{text}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <More t={t.more} />
 
         <section className="status">
           <h2>{t.status.title}</h2>

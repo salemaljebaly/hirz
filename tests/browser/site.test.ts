@@ -52,8 +52,8 @@ test("reads well in both languages, on every screen of the drawn dashboard, on a
       const page = await open(locale, { reducedMotion: "reduce", viewport: { width, height: 800 } });
       expect(await page.getAttribute("html", "dir")).toBe(locale === "ar" ? "rtl" : "ltr");
       const { nav } = messages[locale].product;
-      for (const screen of ["secrets", "requests", "accounts", "insights"] as const) {
-        await page.locator(".frame nav").getByRole("button", { name: nav[screen] }).click();
+      for (const [screen, name] of Object.entries(nav)) {
+        await page.locator(".frame nav").getByRole("button", { name, exact: true }).click();
         const where = `${locale} ${width} ${screen}`;
         expect([where, await accessibilityProblems(page)]).toEqual([where, []]);
         expect([where, await sidewaysScroll(page)]).toEqual([where, 0]);
@@ -83,7 +83,7 @@ test("the drawn dashboard answers", async () => {
   await press(`${t.secrets.missing}, ${t.secrets.fill}: SESSION_SECRET`);
   await frame.getByText(t.secrets.none).waitFor();
   await frame.getByRole("textbox").fill("mail");
-  expect(await frame.locator("tbody tr").count()).toBe(1);
+  expect(await frame.locator(".matrix tbody tr").count()).toBe(1);
 
   await press(t.nav.requests);
   await press(t.requests.hide);
@@ -98,6 +98,32 @@ test("the drawn dashboard answers", async () => {
   await press(t.nav.insights);
   await frame.getByRole("slider").fill("0");
   await frame.getByText(`${t.insights.day} 1: 58`).waitFor();
+
+  await press(t.nav.syncs);
+  await press(t.syncs.look);
+  await press(t.syncs.send);
+  await frame.getByText(t.syncs.changes).waitFor({ state: "detached" });
+
+  await press(t.nav.rotations);
+  await press(t.rotations.now);
+  await frame.getByText(t.rotations.done).waitFor();
+
+  await press(t.nav.agents);
+  await press(t.agents.refuse);
+  await frame.getByText(t.agents.refused).waitFor();
+  await press(t.agents.again);
+  await press(t.agents.stop);
+  await frame.getByText(t.agents.stopped).waitFor();
+
+  await press(t.nav.certificates);
+  await press(`${t.certificates.renew}: db.harbor.internal`);
+  await frame.getByText(t.certificates.renewed, { exact: true }).waitFor();
+
+  await press(t.nav.audit);
+  const events = frame.locator(".events li");
+  expect(await events.first().innerText()).toContain("renewed db.harbor.internal");
+  await frame.getByRole("radio", { name: t.audit.machines }).check();
+  expect(await events.count()).toBe(2);
   await page.close();
 });
 

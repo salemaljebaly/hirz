@@ -5,10 +5,12 @@ import {
   ChartNoAxesColumn,
   Check,
   Clock,
+  CloudUpload,
   Eye,
   EyeOff,
   Inbox,
   KeyRound,
+  OctagonX,
   Play,
   Plus,
   RefreshCw,
@@ -18,15 +20,29 @@ import {
   SquareTerminal,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import type { Messages } from "@/lib/messages";
 import { Mark } from "./drawings";
 
 type Words = Messages["product"];
-const screens = ["secrets", "requests", "accounts", "insights"] as const;
-type Screen = (typeof screens)[number];
-const icons = { secrets: KeyRound, requests: Inbox, accounts: SquareTerminal, insights: ChartNoAxesColumn };
-const otherIcons = [RefreshCw, RotateCw, Bot, BadgeCheck, ScrollText];
+const icons = {
+  secrets: KeyRound,
+  syncs: RefreshCw,
+  rotations: RotateCw,
+  accounts: SquareTerminal,
+  agents: Bot,
+  certificates: BadgeCheck,
+  requests: Inbox,
+  insights: ChartNoAxesColumn,
+  audit: ScrollText,
+};
+type Screen = keyof typeof icons;
+const screens = Object.keys(icons) as Screen[];
+/** The screens that the cards under the dashboard speak of. */
+const reasons = ["secrets", "requests", "accounts", "insights"] as const;
+
+/** Writes what the visitor did into the audit log of the drawing. */
+type Log = (what: keyof Words["audit"]["did"], name?: string) => void;
 
 type Row = { name: string; values: (string | null)[] };
 const shop: Row[] = [
@@ -39,7 +55,7 @@ const shop: Row[] = [
   { name: "SESSION_SECRET", values: ["A", "B", null] },
 ];
 
-function Secrets({ t }: { t: Words["secrets"] }) {
+function Secrets({ t, log }: { t: Words["secrets"]; log: Log }) {
   const [filled, setFilled] = useState<string[]>([]);
   const [only, setOnly] = useState(false);
   const [wanted, setWanted] = useState("");
@@ -98,7 +114,10 @@ function Secrets({ t }: { t: Words["secrets"] }) {
                       type="button"
                       className="gap"
                       aria-label={`${t.missing}, ${t.fill}: ${name}`}
-                      onClick={() => setFilled([...filled, name])}
+                      onClick={() => {
+                        setFilled([...filled, name]);
+                        log("fill", name);
+                      }}
                     >
                       <span>{t.missing}</span>
                       <Plus />
@@ -122,9 +141,13 @@ function Secrets({ t }: { t: Words["secrets"] }) {
   );
 }
 
-function Requests({ t }: { t: Words["requests"] }) {
+function Requests({ t, log }: { t: Words["requests"]; log: Log }) {
   const [answer, setAnswer] = useState<"waiting" | "approved" | "refused">("waiting");
   const [open, setOpen] = useState(true);
+  const decide = (to: "approved" | "refused") => {
+    setAnswer(to);
+    log(to === "approved" ? "approve" : "refuse");
+  };
   const say = (value: string) => (open ? value : "••••••••••••");
   return (
     <>
@@ -137,11 +160,11 @@ function Requests({ t }: { t: Words["requests"] }) {
         </div>
         {answer === "waiting" && (
           <div className="buttons">
-            <button type="button" className="plain" onClick={() => setAnswer("refused")}>
+            <button type="button" className="plain" onClick={() => decide("refused")}>
               <X />
               {t.refuse}
             </button>
-            <button type="button" className="solid" onClick={() => setAnswer("approved")}>
+            <button type="button" className="solid" onClick={() => decide("approved")}>
               <Check />
               {t.approve}
             </button>
@@ -214,7 +237,7 @@ const queries = [
   },
 ];
 
-function Accounts({ t }: { t: Words["accounts"] }) {
+function Accounts({ t, log }: { t: Words["accounts"]; log: Log }) {
   const [chosen, setChosen] = useState(0);
   const [state, setState] = useState<"new" | "running" | "done">("new");
   useEffect(() => {
@@ -230,7 +253,14 @@ function Accounts({ t }: { t: Words["accounts"] }) {
           <bdi dir="ltr">shop-db</bdi> <span className="badge">PostgreSQL</span>{" "}
           <span className="badge refused live">{t.recorded}</span>
         </h3>
-        <button type="button" className="solid" onClick={() => setState("running")}>
+        <button
+          type="button"
+          className="solid"
+          onClick={() => {
+            setState("running");
+            log("run");
+          }}
+        >
           <Play />
           {state === "running" ? t.running : t.run}
         </button>
@@ -347,9 +377,306 @@ function Insights({ t }: { t: Words["insights"] }) {
   );
 }
 
-/** The dashboard, drawn again so that it answers: the same words and colours, and data that is made up. */
+const targets = [
+  { name: "GitHub Actions", where: "harbor/web" },
+  { name: "Vercel", where: "harbor-shop" },
+  { name: "AWS Secrets Manager", where: "eu-central-1" },
+];
+
+function Syncs({ t, log }: { t: Words["syncs"]; log: Log }) {
+  const [state, setState] = useState<"behind" | "planned" | "sending" | "same">("behind");
+  useEffect(() => {
+    if (state !== "sending") return;
+    const sent = setTimeout(() => setState("same"), 1300);
+    return () => clearTimeout(sent);
+  }, [state]);
+  return (
+    <>
+      <header>
+        <div>
+          <h3>{t.title}</h3>
+          <p className="quiet">{t.text}</p>
+        </div>
+      </header>
+      <ul className="rows" aria-live="polite">
+        {targets.map(({ name, where }) => {
+          const same = name !== "Vercel" || state === "same";
+          return (
+            <li key={name}>
+              <CloudUpload />
+              <p>
+                <b dir="ltr">{name}</b>
+                <code dir="ltr">{where}</code>
+              </p>
+              <span key={String(same)} className={`badge pop ${same ? "approved" : "changed"}`}>
+                {same ? t.same : t.changes}
+              </span>
+              {!same && state === "behind" && (
+                <button type="button" className="plain" onClick={() => setState("planned")}>
+                  <Eye />
+                  {t.look}
+                </button>
+              )}
+              {!same && state !== "behind" && (
+                <div className="plan">
+                  <code dir="ltr">+ CHECKOUT_V2</code>
+                  <code dir="ltr">~ MAPS_KEY</code>
+                  {state === "sending" && <i className="going" />}
+                  <button
+                    type="button"
+                    className="solid"
+                    disabled={state === "sending"}
+                    onClick={() => {
+                      setState("sending");
+                      log("sync");
+                    }}
+                  >
+                    <CloudUpload />
+                    {state === "sending" ? t.sending : t.send}
+                  </button>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
+function Rotations({ t, log }: { t: Words["rotations"]; log: Log }) {
+  /** How many steps are behind us. Nothing has started at -1. */
+  const [step, setStep] = useState(-1);
+  const running = step >= 0 && step < t.steps.length;
+  useEffect(() => {
+    if (!running) return;
+    const next = setTimeout(() => setStep(step + 1), 650);
+    return () => clearTimeout(next);
+  }, [running, step]);
+  return (
+    <>
+      <header>
+        <div>
+          <h3>
+            <bdi dir="ltr">shop-db</bdi> <span className="badge">PostgreSQL</span>
+          </h3>
+          <p className="quiet">{t.text}</p>
+        </div>
+        <button
+          type="button"
+          className="solid"
+          disabled={running}
+          onClick={() => {
+            setStep(0);
+            log("rotate");
+          }}
+        >
+          <RotateCw className={running ? "spin" : undefined} />
+          {t.now}
+        </button>
+      </header>
+      <p className="quiet">
+        {t.every} · {t.next}
+      </p>
+      <ol className="stages">
+        {t.steps.map((text, index) => (
+          <li key={text} className={index < step ? "done" : index === step ? "now" : undefined}>
+            <span>{index < step ? <Check /> : index + 1}</span>
+            {text}
+          </li>
+        ))}
+      </ol>
+      <p className="says" aria-live="polite">
+        {step === t.steps.length && (
+          <span className="good pop">
+            <Check />
+            {t.done}
+          </span>
+        )}
+      </p>
+    </>
+  );
+}
+
+function Agents({ t, log }: { t: Words["agents"]; log: Log }) {
+  const [state, setState] = useState<"waiting" | "approved" | "refused" | "stopped">("waiting");
+  const decide = (to: "approved" | "refused" | "stopped") => {
+    setState(to);
+    log(({ approved: "agentYes", refused: "agentNo", stopped: "stop" } as const)[to]);
+  };
+  return (
+    <>
+      <header>
+        <div>
+          <h3>{t.title}</h3>
+          <p className="quiet">
+            {t.by} · {t.task}
+          </p>
+        </div>
+        {state !== "stopped" && (
+          <button type="button" className="plain danger" onClick={() => decide("stopped")}>
+            <OctagonX />
+            {t.stop}
+          </button>
+        )}
+      </header>
+      <div className={`change ask ${state}`}>
+        <pre dir="ltr">
+          <b>POST</b> api.payments.example/v1/refunds{"\n\n"}
+          {'{ "order": 1042, "amount": "189.50" }'}
+        </pre>
+        {state === "waiting" && (
+          <div className="buttons">
+            <button type="button" className="plain" onClick={() => decide("refused")}>
+              <X />
+              {t.refuse}
+            </button>
+            <button type="button" className="solid" onClick={() => decide("approved")}>
+              <Check />
+              {t.approve}
+            </button>
+          </div>
+        )}
+      </div>
+      <p className="says" aria-live="polite">
+        {state === "waiting" ? (
+          <span className="quiet">
+            <Clock />
+            {t.waiting}
+          </span>
+        ) : (
+          <>
+            <span className={`pop ${state === "approved" ? "good" : "bad"}`}>
+              {state === "approved" ? <Check /> : <X />}
+              {t[state]}
+            </span>{" "}
+            <button type="button" className="link" onClick={() => setState("waiting")}>
+              {t.again}
+            </button>
+          </>
+        )}
+      </p>
+    </>
+  );
+}
+
+const lifetime = 90;
+const issued = [
+  { name: "db.harbor.internal", left: 12 },
+  { name: "api.harbor.internal", left: 41 },
+  { name: "cache.harbor.internal", left: 78 },
+];
+
+function Certificates({ t, log }: { t: Words["certificates"]; log: Log }) {
+  const [renewed, setRenewed] = useState<string[]>([]);
+  return (
+    <>
+      <header>
+        <div>
+          <h3>{t.title}</h3>
+          <p className="quiet">{t.text}</p>
+        </div>
+      </header>
+      <ul className="rows" aria-live="polite">
+        {issued.map(({ name, left }) => {
+          const fresh = renewed.includes(name);
+          const days = fresh ? lifetime : left;
+          return (
+            <li key={name}>
+              <BadgeCheck />
+              <p>
+                <b dir="ltr">{name}</b>
+                <span className="quiet">
+                  {days} {t.left}
+                </span>
+              </p>
+              {fresh ? (
+                <span className="badge approved pop">{t.renewed}</span>
+              ) : (
+                <button
+                  type="button"
+                  className="plain"
+                  aria-label={`${t.renew}: ${name}`}
+                  onClick={() => {
+                    setRenewed([...renewed, name]);
+                    log("renew", name);
+                  }}
+                >
+                  <RefreshCw />
+                  {t.renew}
+                </button>
+              )}
+              <i className={`left ${days < 30 ? "soon" : ""}`}>
+                <i style={{ scale: `${days / lifetime} 1` }} />
+              </i>
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
+function Audit({ t, done }: { t: Words["audit"]; done: string[] }) {
+  const [kind, setKind] = useState<"all" | "people" | "machines">("all");
+  const events = [
+    ...done.map((what) => ({ who: t.you, what, when: t.now, by: "person" })),
+    ...t.before.map(([who, what, when, by]) => ({ who: who!, what: what!, when: when!, by: by! })),
+  ]
+    .filter(({ by }) => kind === "all" || (by === "person") === (kind === "people"))
+    .slice(0, 7)
+    .map((event, index) => ({ index, ...event }));
+  return (
+    <>
+      <header>
+        <div>
+          <h3>{t.title}</h3>
+          <p className="quiet">{t.text}</p>
+        </div>
+      </header>
+      <fieldset className="segments">
+        <legend className="hidden">{t.title}</legend>
+        {(["all", "people", "machines"] as const).map((name) => (
+          <label key={name}>
+            <input type="radio" name="kind" checked={name === kind} onChange={() => setKind(name)} />
+            {t[name]}
+          </label>
+        ))}
+      </fieldset>
+      <ul className="rows events">
+        {events.map(({ index, who, what, when, by }) => (
+          <li key={index}>
+            {by === "person" ? <i className="face">{who.slice(0, 1)}</i> : <Bot />}
+            <p>
+              <b>{who}</b> <span>{what}</span>
+            </p>
+            <span className="quiet">{when}</span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/**
+ * The dashboard, drawn again so that it answers: the same words and colours, and data that is made up.
+ * Every screen stays in the page, so that what the visitor did is still there when they come back.
+ */
 export function Product({ t }: { t: Words }) {
   const [screen, setScreen] = useState<Screen>("secrets");
+  const [done, setDone] = useState<string[]>([]);
+  const log: Log = (what, name = "") => setDone((before) => [t.audit.did[what].replace("{name}", name), ...before]);
+  const drawn: Record<Screen, ReactNode> = {
+    secrets: <Secrets t={t.secrets} log={log} />,
+    syncs: <Syncs t={t.syncs} log={log} />,
+    rotations: <Rotations t={t.rotations} log={log} />,
+    accounts: <Accounts t={t.accounts} log={log} />,
+    agents: <Agents t={t.agents} log={log} />,
+    certificates: <Certificates t={t.certificates} log={log} />,
+    requests: <Requests t={t.requests} log={log} />,
+    insights: <Insights t={t.insights} />,
+    audit: <Audit t={t.audit} done={done} />,
+  };
   return (
     <>
       <div className="frame">
@@ -370,37 +697,29 @@ export function Product({ t }: { t: Words }) {
               );
             })}
           </nav>
-          <ul aria-hidden="true">
-            {t.nav.others.map((name, index) => {
-              const Icon = otherIcons[index]!;
-              return (
-                <li key={name}>
-                  <Icon />
-                  {name}
-                </li>
-              );
-            })}
-          </ul>
         </aside>
-        <div className="screen" key={screen}>
-          {screen === "secrets" && <Secrets t={t.secrets} />}
-          {screen === "requests" && <Requests t={t.requests} />}
-          {screen === "accounts" && <Accounts t={t.accounts} />}
-          {screen === "insights" && <Insights t={t.insights} />}
-        </div>
+        {screens.map((name) => (
+          <div key={name} className="screen" hidden={name !== screen}>
+            {drawn[name]}
+          </div>
+        ))}
       </div>
       <p className="note">{t.note}</p>
       <ul className="reasons">
-        {screens.map((name) => (
-          <li key={name} className={name === screen ? "on" : undefined}>
-            <h2>
-              <button type="button" aria-pressed={name === screen} onClick={() => setScreen(name)}>
-                {t.screens[name].title}
-              </button>
-            </h2>
-            <p>{t.screens[name].text}</p>
-          </li>
-        ))}
+        {reasons.map((name) => {
+          const Icon = icons[name];
+          return (
+            <li key={name} className={name === screen ? "on" : undefined}>
+              <Icon />
+              <h2>
+                <button type="button" aria-pressed={name === screen} onClick={() => setScreen(name)}>
+                  {t.screens[name].title}
+                </button>
+              </h2>
+              <p>{t.screens[name].text}</p>
+            </li>
+          );
+        })}
       </ul>
     </>
   );
