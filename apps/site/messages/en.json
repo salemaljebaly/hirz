@@ -1,0 +1,206 @@
+{
+  "meta": {
+    "title": "Hirz, the open-source secrets manager",
+    "description": "Passwords, API keys and certificates for your people, servers and AI agents. Every feature is open source, and it runs wherever you choose."
+  },
+  "nav": {
+    "skip": "Skip to the content",
+    "label": "Main",
+    "sealed": "Encryption",
+    "agents": "Agents",
+    "open": "What is included",
+    "run": "Where it runs",
+    "docs": "Docs",
+    "github": "GitHub",
+    "language": "العربية"
+  },
+  "hero": {
+    "title": "The secrets manager with nothing held back",
+    "lead": "Hirz keeps the passwords, API keys and certificates of your people, your servers and your AI agents. All of it is open source, and it runs wherever you choose.",
+    "start": "Run it on your laptop",
+    "docs": "Read the docs",
+    "name": "In Arabic, a hirz is an amulet, and the safe place where something precious is kept.",
+    "art": "A silver amulet on a chain, shaped like an eight-pointed star with a keyhole in a red stone. Three pendants hang from it: a person, a server and an agent."
+  },
+  "sealed": {
+    "title": "Follow one password inside",
+    "art": "A password on a slip of paper. As you scroll it folds up, and three star-shaped keys close around it.",
+    "steps": [
+      {
+        "name": "Plain text",
+        "title": "Today it lies around",
+        "text": "The password of your database is in an .env file, in a chat from last spring and on the laptop of somebody who left."
+      },
+      {
+        "name": "Project key",
+        "title": "It gets a key of its own",
+        "text": "Paste the file into Hirz. Each value is encrypted under a key made for it alone, from the key of its project."
+      },
+      {
+        "name": "Organisation key",
+        "title": "Your organisation closes around it",
+        "text": "The project key is sealed by the key of your organisation. The database itself refuses to show one organisation the rows of another."
+      },
+      {
+        "name": "Root key",
+        "title": "You hold the last key",
+        "text": "The root key stays outside the database: in a file, in AWS KMS, Google Cloud KMS, Azure Key Vault or a hardware module. A stolen backup opens nothing without it."
+      }
+    ],
+    "more": "How a value is encrypted"
+  },
+  "agents": {
+    "title": "AI agents use your keys and never see them",
+    "lead": "Start an agent through Hirz and it calls your services the usual way. The key is added on the way out and covered again in the answer.",
+    "agent": "Your agent",
+    "service": "Your service",
+    "request": "Refund order 1042",
+    "without": "no key",
+    "with": "key added",
+    "beats": [
+      {
+        "title": "It asks for what it needs",
+        "text": "You choose which services, methods and paths an agent may use. Everything else is refused before it leaves."
+      },
+      {
+        "title": "You say yes",
+        "text": "Big changes wait for a person, who sees exactly what will be sent, also on a phone. If the agent changes one letter, it has to ask again."
+      },
+      {
+        "title": "You can stop it",
+        "text": "Every request is listed. One switch stops all agents and cuts their open connections within two seconds."
+      }
+    ],
+    "proof": "We let a hostile program loose in a container. It tried about fifty ways to get the value and found it nowhere.",
+    "limit": "On your own computer this protects you from mistakes. Put an agent you do not trust in a container.",
+    "more": "Run an agent in a container"
+  },
+  "tour": {
+    "title": "Easy on the first day, complete on every other",
+    "items": [
+      {
+        "picture": "secrets",
+        "title": "See what is missing before production does",
+        "text": "Development, staging and production stand side by side. Equal letters are equal values, so a missing or forgotten one is obvious without showing any.",
+        "alt": "The secrets of a shop in three environments. Two of them are marked as missing in production."
+      },
+      {
+        "picture": "approval",
+        "title": "Nobody changes production alone",
+        "text": "A change waits until somebody else has looked at the old and the new value. In an emergency there is a way through, and everybody hears about it.",
+        "alt": "A change to two secrets of production that waits for approval."
+      },
+      {
+        "picture": "database",
+        "title": "Open the database without its password",
+        "text": "Your team connects to servers and databases from the browser or the terminal. Nobody learns the password, and each session is recorded.",
+        "alt": "A database asked in the browser, in a session marked as recorded."
+      },
+      {
+        "picture": "insights",
+        "title": "Know what is old and what nobody reads",
+        "text": "See which secrets are used, who reads most, and which ones you can finally delete.",
+        "alt": "A chart of how often secrets were read in the last 30 days."
+      }
+    ]
+  },
+  "open": {
+    "title": "No enterprise edition, because everything is already in",
+    "lead": "Security features are usually where the price list starts. In Hirz a plan or a licence key can never switch a feature off. That is a rule of the project, and a test holds it.",
+    "feature": "What teams need",
+    "elsewhere": "Usually",
+    "here": "In Hirz",
+    "included": "Included",
+    "rows": [
+      ["Single sign-on with SAML", "Paid plan"],
+      ["Automatic password rotation", "Paid plan"],
+      ["Credentials made on demand that expire", "Higher plan or enterprise"],
+      ["People added and removed by your directory (SCIM)", "Enterprise"],
+      ["The audit log sent to your own systems", "Enterprise"],
+      ["As many people and machines as you have", "3 to 5 free, then paid per seat"]
+    ],
+    "note": "“Usually” is what the public price pages of two popular hosted secrets managers said on 23 December 2026. Plans change, and self-hosting them can follow other terms."
+  },
+  "run": {
+    "title": "Any cloud, or none",
+    "lead": "Your secrets stay on machines you control. Start on a laptop, move to a server, grow into a cluster, and take your data along.",
+    "guide": "Read the guide",
+    "places": [
+      {
+        "kind": "laptop",
+        "title": "Your laptop",
+        "text": "Docker and three lines. Good for a first look."
+      },
+      {
+        "kind": "server",
+        "title": "Any Linux server",
+        "text": "One command sets up HTTPS and a backup every night, at any provider."
+      },
+      {
+        "kind": "clouds",
+        "title": "AWS, Google Cloud, Azure",
+        "text": "A template makes a server in your account, with the root key in the vault of that cloud."
+      },
+      {
+        "kind": "kubernetes",
+        "title": "Your Kubernetes, k3s too",
+        "text": "A Helm chart runs several copies of each part. When a database fails, the next one takes over, after about 10 seconds in our test."
+      }
+    ]
+  },
+  "more": {
+    "title": "And there is more in the box",
+    "counts": {
+      "syncs": "services it can send secrets to",
+      "rotations": "kinds of credentials it changes on a schedule",
+      "dynamic": "kinds of credentials it makes on demand"
+    },
+    "items": [
+      {
+        "link": "certificates",
+        "title": "Certificates",
+        "text": "Issued by your own authority and renewed before they end."
+      },
+      {
+        "link": "keys",
+        "title": "Encryption keys",
+        "text": "Encrypt and sign for your programs, and never leave."
+      },
+      {
+        "link": "leaks",
+        "title": "Leaked secrets",
+        "text": "Found in your repositories and their history, then changed."
+      },
+      {
+        "link": "decoys",
+        "title": "Decoys",
+        "text": "False credentials that warn you when somebody tries them."
+      },
+      {
+        "link": "mobile",
+        "title": "Mobile apps",
+        "text": "Keystores and certificates that exist only while a build runs."
+      },
+      {
+        "link": "move",
+        "title": "Moving in",
+        "text": "Bring what you already keep in another tool."
+      }
+    ]
+  },
+  "status": {
+    "title": "What you should know first",
+    "text": "Hirz is new. Version 0.1 is not released yet, and nobody independent has reviewed its security. Many connections to other services were tested against stand-ins, not live accounts. We write down what was checked and what was not.",
+    "more": "Read our own security review"
+  },
+  "start": {
+    "title": "Put your first secret away",
+    "lead": "You need Docker. Then open localhost:3000 and paste your .env file.",
+    "copy": "Copy",
+    "copied": "Copied"
+  },
+  "footer": {
+    "licence": "Apache-2.0 licence",
+    "security": "Report a security problem"
+  }
+}

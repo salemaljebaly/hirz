@@ -2,7 +2,8 @@
 
 Hirz is an open-source secrets manager: a Bun and TypeScript monorepo with an
 API with its worker (`apps/api`, Hono), a dashboard (`apps/web`, Next.js), a
-CLI (`apps/cli`) and shared packages, on PostgreSQL. The modules that other
+CLI (`apps/cli`), the public landing page (`apps/site`, plain files made by
+Next.js) and shared packages, on PostgreSQL. The modules that other
 programs load to sign are Rust (`native`).
 People trust it with their keys. When safety and speed pull apart, choose
 safety and say so.
