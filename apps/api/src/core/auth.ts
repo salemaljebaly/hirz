@@ -100,6 +100,8 @@ function options(settings: Settings, pool: Pool, system: Database, send: SendMai
     user: {
       additionalFields: {
         language: { type: "string", required: false, validator: { input: z.enum(languages).nullable() } },
+        /** They have seen the tour, so it does not open by itself again, on any device. */
+        toured: { type: "boolean", required: false },
       },
     },
     emailAndPassword: {

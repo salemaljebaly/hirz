@@ -40,6 +40,8 @@ export type Actor = {
   email: string | null;
   secondFactor: boolean | null;
   sessionId?: string;
+  /** They have seen the tour of the dashboard. */
+  toured?: boolean;
   /**
    * The organisation whose single sign-on let them in. It speaks for its own
    * people and places only: to others, `guarded` says that this person has a
