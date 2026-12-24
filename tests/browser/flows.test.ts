@@ -259,6 +259,8 @@ test("an invited person opens the link, signs up and lands in the organisation",
   await page.getByLabel("Password").fill("a long enough password");
   await page.getByRole("button", { name: "Sign up" }).click();
   await page.getByRole("button", { name: "Join" }).click();
+  await page.getByRole("heading", { name: "Welcome to Hirz" }).waitFor();
+  await page.getByRole("button", { name: "Not now" }).click();
   await page.getByRole("heading", { name: "Projects" }).waitFor();
   await page.getByText("Host Ltd").first().waitFor();
   noProblems();

@@ -208,6 +208,8 @@ export function organizationsModule(api: Api) {
         actions: [],
         needsSecondFactor: false,
         administrator: !!actor.sessionId && !actor.assumedBy && (await runsServer(ctx.services.system, actor.id)),
+        // A program needs no tour, and somebody who sees the product as another person does not take theirs.
+        toured: !actor.sessionId || !!actor.assumedBy || !!actor.toured,
         plans: !!ctx.services.settings.STRIPE_SECRET_KEY,
         stopped: null,
       };

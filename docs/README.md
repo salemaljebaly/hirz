@@ -11,7 +11,7 @@ git clone https://github.com/salemaljebaly/hirz && cd hirz
 docker compose up -d --wait
 ```
 
-Open <http://localhost:3000>, make an account and a project, and paste your `.env` file into **Add secrets**. For a server that others can reach, read [Run it yourself](self-hosting.md).
+Open <http://localhost:3000>, make an account and a project, and paste your `.env` file into **Add secrets**. A short tour shows what there is. Start it again at any time from the menu under your name. For a server that others can reach, read [Run it yourself](self-hosting.md).
 
 ## 2. Install the command line
 
